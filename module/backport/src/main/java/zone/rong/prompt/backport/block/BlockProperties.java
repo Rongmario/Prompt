@@ -1,0 +1,216 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.backport.block;
+
+import java.util.function.ToIntFunction;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.material.MapColor;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
+
+/**
+ * What a block is made of and how it behaves, as modern Minecraft's {@code BlockBehaviour.Properties}
+ * is. 1.12.2 splits this between constructor arguments and setters on the block, so this collects it
+ * and applies it in one place.
+ *
+ * <p>Mutable and chainable, which is what {@code properties(p -> p.sound(...).strength(2))} needs.
+ * The modern class is mutable too.
+ *
+ * <p>{@link Material} and {@link MapColor} have to reach {@link Block}'s constructor, so a block
+ * built from these properties has to accept them, which {@link BaseBlock} does.
+ */
+public final class BlockProperties {
+
+    private Material material;
+    private MapColor mapColor;
+    private SoundType sound = SoundType.STONE;
+    private float destroyTime = 1.0F;
+    private float explosionResistance = 1.0F;
+    private ToIntFunction<IBlockState> lightEmission = state -> 0;
+    private int lightOpacity = 255;
+    private boolean occludes = true;
+    private boolean randomTicks;
+    private boolean requiresCorrectToolForDrops;
+    private float friction = 0.6F;
+    private String harvestTool;
+    private int harvestLevel = -1;
+
+    private BlockProperties(Material material, MapColor mapColor) {
+        this.material = material;
+        this.mapColor = mapColor;
+    }
+
+    public static BlockProperties of(Material material) {
+        return new BlockProperties(material, material.getMaterialMapColor());
+    }
+
+    public static BlockProperties of(Material material, MapColor mapColor) {
+        return new BlockProperties(material, mapColor);
+    }
+
+    /**
+     * Starts from another block's material, map colour, sound, strength and opacity, which is what
+     * {@code initialProperties} does.
+     *
+     * <p>Strength is read through the world-aware getters with no world, because 1.12.2 keeps the
+     * fields protected and its own access transformers are SRG-named. A block that varies its
+     * strength by position reports its default here, which is the value worth copying anyway.
+     */
+    public static BlockProperties copyOf(Block block) {
+        IBlockState state = block.getDefaultState();
+        Material material = block.getMaterial(state);
+        BlockProperties properties = new BlockProperties(material, material.getMaterialMapColor());
+        properties.sound = block.getSoundType();
+        properties.destroyTime = block.getBlockHardness(state, null, null);
+        properties.explosionResistance = block.getExplosionResistance(null);
+        properties.lightOpacity = block.getLightOpacity(state);
+        properties.occludes = block.isOpaqueCube(state);
+        return properties;
+    }
+
+    public Material material() {
+        return this.material;
+    }
+
+    public MapColor mapColorValue() {
+        return this.mapColor;
+    }
+
+    public BlockProperties material(Material material) {
+        this.material = material;
+        return this;
+    }
+
+    public BlockProperties mapColor(MapColor mapColor) {
+        this.mapColor = mapColor;
+        return this;
+    }
+
+    public BlockProperties sound(SoundType sound) {
+        this.sound = sound;
+        return this;
+    }
+
+    public BlockProperties strength(float destroyTime, float explosionResistance) {
+        this.destroyTime = destroyTime;
+        this.explosionResistance = explosionResistance;
+        return this;
+    }
+
+    public BlockProperties strength(float strength) {
+        return this.strength(strength, strength);
+    }
+
+    public BlockProperties instabreak() {
+        return this.strength(0.0F, 0.0F);
+    }
+
+    /**
+     * Unbreakable by hand and immune to explosions, which is bedrock's behaviour. The number is
+     * modern Minecraft's, and is what 1.12.2 bedrock also reports.
+     */
+    public BlockProperties indestructible() {
+        this.destroyTime = -1.0F;
+        this.explosionResistance = 3600000.0F;
+        return this;
+    }
+
+    public BlockProperties lightLevel(ToIntFunction<IBlockState> lightEmission) {
+        this.lightEmission = lightEmission;
+        return this;
+    }
+
+    public BlockProperties lightLevel(int lightEmission) {
+        return this.lightLevel(state -> lightEmission);
+    }
+
+    /**
+     * How much light the block blocks, 0 to 255. Modern Minecraft derives this from the shape; on
+     * 1.12.2 it is a number, so a non-cube block has to say.
+     */
+    public BlockProperties lightOpacity(int lightOpacity) {
+        this.lightOpacity = lightOpacity;
+        return this;
+    }
+
+    /**
+     * Stops neighbouring faces being culled, for a block that does not fill its cube.
+     */
+    public BlockProperties noOcclusion() {
+        this.occludes = false;
+        this.lightOpacity = 0;
+        return this;
+    }
+
+    public BlockProperties randomTicks() {
+        this.randomTicks = true;
+        return this;
+    }
+
+    public BlockProperties requiresCorrectToolForDrops() {
+        this.requiresCorrectToolForDrops = true;
+        return this;
+    }
+
+    public BlockProperties friction(float friction) {
+        this.friction = friction;
+        return this;
+    }
+
+    /**
+     * 1.12.2 expresses tool requirements per block rather than through tags, so a ported
+     * {@code pickaxeOnly()} transformer lands here.
+     */
+    public BlockProperties harvestTool(String toolClass, int level) {
+        this.harvestTool = toolClass;
+        this.harvestLevel = level;
+        return this;
+    }
+
+    public boolean occludes() {
+        return this.occludes;
+    }
+
+    public boolean requiresCorrectToolForDropsValue() {
+        return this.requiresCorrectToolForDrops;
+    }
+
+    public int lightEmissionFor(IBlockState state) {
+        return this.lightEmission.applyAsInt(state);
+    }
+
+    public SoundType soundValue() {
+        return this.sound;
+    }
+
+    /**
+     * Applies everything that is neither a constructor argument nor read back through an override.
+     * Called by {@link BaseBlock}, and usable on a block that extends a vanilla class instead.
+     *
+     * <p>The sound type and the occlusion flags are not applied here: 1.12.2 keeps their setters
+     * and fields protected, so {@link BaseBlock} overrides the getters instead.
+     */
+    public void applyTo(Block block) {
+        if (this.destroyTime < 0.0F) {
+            block.setBlockUnbreakable();
+        } else {
+            block.setHardness(this.destroyTime);
+        }
+        // 1.12.2 stores resistance times three and reports it divided by five, so a modern value
+        // has to be scaled by five thirds to come back out unchanged. Vanilla's own numbers agree:
+        // stone's setResistance(10) reports 6, which is exactly modern stone's resistance.
+        block.setResistance(this.explosionResistance * 5.0F / 3.0F);
+        block.setLightOpacity(this.lightOpacity);
+        block.setLightLevel(this.lightEmission.applyAsInt(block.getDefaultState()) / 15.0F);
+        block.setTickRandomly(this.randomTicks);
+        block.setDefaultSlipperiness(this.friction);
+        if (this.harvestTool != null) {
+            block.setHarvestLevel(this.harvestTool, this.harvestLevel);
+        }
+    }
+}

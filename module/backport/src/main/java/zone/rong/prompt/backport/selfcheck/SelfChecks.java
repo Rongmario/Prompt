@@ -25,6 +25,7 @@ public final class SelfChecks {
         check("Registry", RegistrySelfCheck::run);
         check("Shapes", ShapeSelfCheck::run);
         check("Render", RenderSelfCheck::run);
+        check("Registrate", RegistrateSelfCheck::run);
         System.out.println("backport self-checks passed");
     }
 
