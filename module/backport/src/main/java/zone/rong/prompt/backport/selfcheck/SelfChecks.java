@@ -23,6 +23,7 @@ public final class SelfChecks {
         check("BackportCodecs", BackportCodecsSelfCheck::run);
         check("Text", TextSelfCheck::run);
         check("Registry", RegistrySelfCheck::run);
+        check("Shapes", ShapeSelfCheck::run);
         System.out.println("backport self-checks passed");
     }
 
