@@ -133,7 +133,7 @@ tasks.register('selfCheck', JavaExec) {
     group 'verification'
     description 'Runs the backport layer self-checks'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'zone.rong.prompt.backport.selfcheck.NbtOpsSelfCheck'
+    mainClass = 'zone.rong.prompt.backport.selfcheck.SelfChecks'
     jvmArgs '-ea'
 }
 

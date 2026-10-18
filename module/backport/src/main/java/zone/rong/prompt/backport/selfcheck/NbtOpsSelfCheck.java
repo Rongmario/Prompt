@@ -21,9 +21,6 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import zone.rong.prompt.backport.codec.NbtOps;
 
-/**
- * Run with {@code ./gradlew selfCheck}. Asserts have to be on, which that task does.
- */
 public final class NbtOpsSelfCheck {
 
     private NbtOpsSelfCheck() {}
@@ -38,14 +35,13 @@ public final class NbtOpsSelfCheck {
         ).apply(instance, Widget::new));
     }
 
-    public static void main(String[] args) {
+    static void run() {
         records();
         primitives();
         lists();
         maps();
         heterogeneousListIsRejected();
         crossOps();
-        System.out.println("NbtOps self-check passed");
     }
 
     private static void records() {
