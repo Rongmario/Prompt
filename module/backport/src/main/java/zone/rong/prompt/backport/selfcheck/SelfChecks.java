@@ -21,6 +21,8 @@ public final class SelfChecks {
         check("StreamCodec", StreamCodecSelfCheck::run);
         check("DataComponents", DataComponentSelfCheck::run);
         check("BackportCodecs", BackportCodecsSelfCheck::run);
+        check("Text", TextSelfCheck::run);
+        check("Registry", RegistrySelfCheck::run);
         System.out.println("backport self-checks passed");
     }
 
