@@ -57,9 +57,31 @@ repositories {
             includeGroup 'mezz'
         }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name 'Mojang'
+                url 'https://libraries.minecraft.net'
+            }
+        }
+        filter {
+            includeModule 'com.mojang', 'datafixerupper'
+        }
+    }
+}
+
+// Modules mirror Cleanroom's own module/ layout, so upstreaming one is a directory move.
+sourceSets.main {
+    java.srcDirs += ['module/backport/src/main/java']
+    resources.srcDirs += ['module/backport/src/main/resources']
 }
 
 dependencies {
+    // Cleanroom ships no DataFixerUpper, so Codec has to come from somewhere. Only Mojang publishes
+    // it. guava, gson and fastutil are on the Cleanroom classpath already, hence no transitives.
+    // TODO: packaging. A release has to either shade this unrelocated or depend on a platform copy,
+    // see request C1 in docs/research/07-kirino-requirements.md
+    implementation('com.mojang:datafixerupper:8.0.16') { transitive = false }
     implementation cleanroom.userdev(cleanroom_version) {
         accessTransformers.from(accessTransformerNames.collect { "src/main/resources/META-INF/$it" })
     }
@@ -104,6 +126,19 @@ jar {
             }
         }
     }
+}
+
+// Assert-based self-checks for the backport layer. No test framework, see PLAN.md conventions.
+tasks.register('selfCheck', JavaExec) {
+    group 'verification'
+    description 'Runs the backport layer self-checks'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'zone.rong.prompt.backport.selfcheck.NbtOpsSelfCheck'
+    jvmArgs '-ea'
+}
+
+tasks.named('check') {
+    dependsOn 'selfCheck'
 }
 
 tasks.withType(Checkstyle).configureEach {
