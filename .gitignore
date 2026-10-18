@@ -124,3 +124,7 @@ $RECYCLE.BIN/
 # <<< cleanroom-conventions
 
 runs
+
+## Prompt
+# Shallow reference checkouts, recreate with tools/fetch-research.sh
+.research/
