@@ -14,10 +14,13 @@ import zone.rong.prompt.api.stress.BlockStressValues;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.registrate.BlockBuilder;
 import zone.rong.prompt.backport.registrate.BlockEntry;
+import zone.rong.prompt.content.decoration.encasing.CasingBlock;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
+import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
+import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedShaftBlock;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlock;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlock;
 
@@ -78,6 +81,54 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<CasingBlock> ANDESITE_CASING = Prompt.REGISTRATE
+        .block("andesite_casing", CasingBlock::new)
+        .transform(casing())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CasingBlock> BRASS_CASING = Prompt.REGISTRATE
+        .block("brass_casing", CasingBlock::new)
+        .transform(casing())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<EncasedShaftBlock> ANDESITE_ENCASED_SHAFT = Prompt.REGISTRATE
+        .block("andesite_encased_shaft", p -> new EncasedShaftBlock(p, ANDESITE_CASING::get))
+        .transform(encased())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<EncasedShaftBlock> BRASS_ENCASED_SHAFT = Prompt.REGISTRATE
+        .block("brass_encased_shaft", p -> new EncasedShaftBlock(p, BRASS_CASING::get))
+        .transform(encased())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<EncasedCogwheelBlock> ANDESITE_ENCASED_COGWHEEL = Prompt.REGISTRATE
+        .block("andesite_encased_cogwheel", p -> new EncasedCogwheelBlock(p, false, ANDESITE_CASING::get))
+        .transform(encasedCogwheel())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<EncasedCogwheelBlock> BRASS_ENCASED_COGWHEEL = Prompt.REGISTRATE
+        .block("brass_encased_cogwheel", p -> new EncasedCogwheelBlock(p, false, BRASS_CASING::get))
+        .transform(encasedCogwheel())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<EncasedCogwheelBlock> ANDESITE_ENCASED_LARGE_COGWHEEL = Prompt.REGISTRATE
+        .block("andesite_encased_large_cogwheel", p -> new EncasedCogwheelBlock(p, true, ANDESITE_CASING::get))
+        .transform(encasedCogwheel())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<EncasedCogwheelBlock> BRASS_ENCASED_LARGE_COGWHEEL = Prompt.REGISTRATE
+        .block("brass_encased_large_cogwheel", p -> new EncasedCogwheelBlock(p, true, BRASS_CASING::get))
+        .transform(encasedCogwheel())
+        .simpleItem()
+        .register();
+
     private AllBlocks() {}
 
     /**
@@ -109,5 +160,41 @@ public final class AllBlocks {
      */
     private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> noStressImpact() {
         return builder -> builder.onRegister(block -> BlockStressValues.setImpact(block, 0.0D));
+    }
+
+    /**
+     * Casing blocks take stone's hardness but sound like wood, which is Create's own choice.
+     */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> casing() {
+        return builder -> builder
+            .initialProperties(() -> Blocks.STONE)
+            .properties(p -> p.sound(SoundType.WOOD)
+                .strength(1.5F, 6.0F)
+                .harvestTool("pickaxe", 0))
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
+    }
+
+    /**
+     * An encased relay. It keeps the casing's andesite hardness, and does not occlude, because its
+     * shafts stick out past the cube.
+     */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> encased() {
+        return builder -> builder
+            .initialProperties(() -> Blocks.STONE)
+            .properties(p -> p.sound(SoundType.STONE)
+                .strength(1.5F, 6.0F)
+                .harvestTool("pickaxe", 0))
+            .properties(BlockProperties::noOcclusion)
+            .transform(noStressImpact())
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
+    }
+
+    /**
+     * An encased cogwheel's teeth are cut out of its side faces, so it needs the cutout layer and
+     * the mipmaps a plain cutout would drop.
+     */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> encasedCogwheel() {
+        return builder -> AllBlocks.<T>encased().apply(builder)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED);
     }
 }

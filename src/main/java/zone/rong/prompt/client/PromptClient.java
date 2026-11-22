@@ -44,6 +44,14 @@ public final class PromptClient {
         itemModel(AllBlocks.GEARBOX.get());
         itemModel(AllBlocks.CLUTCH.get());
         itemModel(AllBlocks.GEARSHIFT.get());
+        itemModel(AllBlocks.ANDESITE_CASING.get());
+        itemModel(AllBlocks.BRASS_CASING.get());
+        itemModel(AllBlocks.ANDESITE_ENCASED_SHAFT.get());
+        itemModel(AllBlocks.BRASS_ENCASED_SHAFT.get());
+        itemModel(AllBlocks.ANDESITE_ENCASED_COGWHEEL.get());
+        itemModel(AllBlocks.BRASS_ENCASED_COGWHEEL.get());
+        itemModel(AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL.get());
+        itemModel(AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL.get());
 
         KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
         BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);

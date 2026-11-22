@@ -43,6 +43,7 @@ public final class PromptAssets {
     static {
         relays();
         transmission();
+        encasing();
     }
 
     private PromptAssets() {}
@@ -161,5 +162,65 @@ public final class PromptAssets {
         blockTexture("gearshift_off");
         blockTexture("gearshift_on");
         blockTexture("funnel/andesite_funnel_frame");
+    }
+
+    /**
+     * The casing blockstates are not fetched. Create writes their single variant under the key
+     * {@code ""}, which 1.12.2 never looks up, so Prompt ships its own two files keyed
+     * {@code "normal"} instead. Everything else comes from the jar.
+     */
+    private static void encasing() {
+        blockState("andesite_encased_shaft");
+        blockState("brass_encased_shaft");
+        blockState("andesite_encased_cogwheel");
+        blockState("brass_encased_cogwheel");
+        blockState("andesite_encased_large_cogwheel");
+        blockState("brass_encased_large_cogwheel");
+
+        blockModel("andesite_casing");
+        blockModel("brass_casing");
+        blockModel("encased_shaft/block");
+        blockModel("encased_shaft/block_andesite");
+        blockModel("encased_shaft/block_brass");
+        blockModel("encased_shaft/item");
+        blockModel("encased_shaft/item_andesite");
+        blockModel("encased_shaft/item_brass");
+        blockModel("encased_cogwheel/block");
+        blockModel("encased_cogwheel/block_top");
+        blockModel("encased_cogwheel/block_bottom");
+        blockModel("encased_cogwheel/block_top_bottom");
+        blockModel("encased_cogwheel/item");
+        blockModel("encased_large_cogwheel/block");
+        blockModel("encased_large_cogwheel/block_top");
+        blockModel("encased_large_cogwheel/block_bottom");
+        blockModel("encased_large_cogwheel/block_top_bottom");
+        blockModel("encased_large_cogwheel/item");
+
+        for (String casing : new String[] { "andesite", "brass" }) {
+            for (String cog : new String[] { "encased_cogwheel", "encased_large_cogwheel" }) {
+                blockModel(casing + "_" + cog);
+                blockModel(casing + "_" + cog + "_top");
+                blockModel(casing + "_" + cog + "_bottom");
+                blockModel(casing + "_" + cog + "_top_bottom");
+            }
+        }
+
+        itemModel("andesite_casing");
+        itemModel("brass_casing");
+        itemModel("andesite_encased_shaft");
+        itemModel("brass_encased_shaft");
+        itemModel("andesite_encased_cogwheel");
+        itemModel("brass_encased_cogwheel");
+        itemModel("andesite_encased_large_cogwheel");
+        itemModel("brass_encased_large_cogwheel");
+
+        blockTexture("brass_casing");
+        blockTexture("brass_gearbox");
+        blockTexture("andesite_encased_cogwheel_side");
+        blockTexture("andesite_encased_cogwheel_side_connected");
+        blockTexture("brass_encased_cogwheel_side");
+        blockTexture("brass_encased_cogwheel_side_connected");
+
+        vanillaTexture("1.21.1", "block/stripped_dark_oak_log_top");
     }
 }

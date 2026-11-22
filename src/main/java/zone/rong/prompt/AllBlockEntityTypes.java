@@ -20,7 +20,10 @@ public final class AllBlockEntityTypes {
      */
     public static final BlockEntityEntry<SimpleKineticBlockEntity> SIMPLE_KINETIC = Prompt.REGISTRATE
         .blockEntity("simple_kinetic", SimpleKineticBlockEntity.class, SimpleKineticBlockEntity::new)
-        .validBlocks(AllBlocks.SHAFT, AllBlocks.COGWHEEL, AllBlocks.LARGE_COGWHEEL)
+        .validBlocks(AllBlocks.SHAFT, AllBlocks.COGWHEEL, AllBlocks.LARGE_COGWHEEL,
+            AllBlocks.ANDESITE_ENCASED_SHAFT, AllBlocks.BRASS_ENCASED_SHAFT,
+            AllBlocks.ANDESITE_ENCASED_COGWHEEL, AllBlocks.BRASS_ENCASED_COGWHEEL,
+            AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL, AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL)
         .register();
 
     public static final BlockEntityEntry<CreativeMotorBlockEntity> CREATIVE_MOTOR = Prompt.REGISTRATE
