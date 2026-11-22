@@ -1,0 +1,86 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.backport.render;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+
+/**
+ * Redirects a model's texture coordinates from its stitched sprite onto a taller scroll sheet,
+ * which is how Create animates a belt surface without animating the model.
+ *
+ * <p>The sheet stays out of the block atlas. 1.12.2 rejects a non-square sprite that carries no
+ * animation metadata, and declaring one as an animation would put a single frame in the atlas,
+ * which is the opposite of what scrolling through the frames needs. So the sheet is bound as a
+ * texture of its own and the shift maps into it directly. See {@code docs/divergences.md}.
+ */
+@SideOnly(Side.CLIENT)
+public final class SpriteShift {
+
+    private final ResourceLocation original;
+    private final ResourceLocation sheet;
+    private final float frameSpan;
+
+    private TextureAtlasSprite originalSprite;
+
+    private SpriteShift(ResourceLocation original, ResourceLocation sheet, int frames) {
+        this.original = original;
+        this.sheet = sheet;
+        this.frameSpan = 1.0F / frames;
+    }
+
+    /**
+     * @param frames how many copies of the original the sheet stacks vertically
+     */
+    public static SpriteShift of(ResourceLocation original, ResourceLocation sheet, int frames) {
+        return new SpriteShift(original, sheet, frames);
+    }
+
+    public ResourceLocation originalLocation() {
+        return this.original;
+    }
+
+    /**
+     * The sheet as a bindable texture path, which is what a render type wants.
+     */
+    public ResourceLocation sheetTexture() {
+        return new ResourceLocation(this.sheet.getNamespace(),
+            "textures/" + this.sheet.getPath() + ".png");
+    }
+
+    /**
+     * Resolved lazily, because the atlas only holds the original once it has been stitched.
+     */
+    public TextureAtlasSprite original() {
+        if (this.originalSprite == null) {
+            this.originalSprite = Minecraft.getMinecraft().getTextureMapBlocks()
+                .getAtlasSprite(this.original.toString());
+        }
+        return this.originalSprite;
+    }
+
+    public void invalidate() {
+        this.originalSprite = null;
+    }
+
+    /**
+     * Maps a coordinate out of the atlas and into the sheet's first frame, slid down by
+     * {@code vScroll}. The frames repeat, so a scroll of up to one frame never runs off the sheet
+     * and never seams.
+     *
+     * @param vScroll how far down the sheet to slide, as a fraction of the whole sheet
+     */
+    public ModelBuffer.UvShift scrolling(float vScroll) {
+        return (u, v, out) -> {
+            TextureAtlasSprite from = this.original();
+            out[0] = from.getUnInterpolatedU(u) / 16.0F;
+            out[1] = from.getUnInterpolatedV(v) / 16.0F * this.frameSpan + vScroll;
+        };
+    }
+}

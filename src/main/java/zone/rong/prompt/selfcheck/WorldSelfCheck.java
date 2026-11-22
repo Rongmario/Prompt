@@ -79,8 +79,15 @@ public final class WorldSelfCheck {
 
     private static final double CAMERA_Z = 10.0D;
 
+    // The belt sits behind the chain rig from the first camera, so it gets a shot of its own.
+    private static final double BELT_CAMERA_X = 2.5D;
+
+    private static final double BELT_CAMERA_Y = 7.0D;
+
+    private static final double BELT_CAMERA_Z = -8.0D;
+
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
-        FRAMING, SHOOTING, DONE }
+        FRAMING, SHOOTING, SHOOTING_BELT, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -113,6 +120,7 @@ public final class WorldSelfCheck {
             case READING -> reading(mc);
             case FRAMING -> framing(mc);
             case SHOOTING -> shooting(mc);
+            case SHOOTING_BELT -> shootingBelt(mc);
             case DONE -> { }
         }
     }
@@ -345,6 +353,30 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck.png", mc.displayWidth,
             mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck.png");
+        advance(Phase.SHOOTING_BELT);
+    }
+
+    /**
+     * A second shot of the belt run on its own, from the far side, where nothing else is in the
+     * way.
+     */
+    private static void shootingBelt(Minecraft mc) {
+        aimBelt(mc);
+        if (ticksInPhase == 1) {
+            MinecraftServer server = server(mc);
+            if (server != null) {
+                for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                    player.setPositionAndUpdate(BELT_CAMERA_X, BELT_CAMERA_Y, BELT_CAMERA_Z);
+                }
+            }
+            mc.renderGlobal.loadRenderers();
+        }
+        if (ticksInPhase < 60) {
+            return;
+        }
+        ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-belt.png", mc.displayWidth,
+            mc.displayHeight, mc.getFramebuffer());
+        LOGGER.info("saved screenshots/prompt-worldcheck-belt.png");
         advance(Phase.DONE);
         if (FAILURES.isEmpty()) {
             LOGGER.info("world self-check passed");
@@ -359,6 +391,19 @@ public final class WorldSelfCheck {
      */
     private static void aim(Minecraft mc) {
         mc.player.setPositionAndRotation(CAMERA_X, CAMERA_Y, CAMERA_Z, 180.0F, 15.0F);
+        mc.player.prevPosX = mc.player.lastTickPosX = mc.player.posX;
+        mc.player.prevPosY = mc.player.lastTickPosY = mc.player.posY;
+        mc.player.prevPosZ = mc.player.lastTickPosZ = mc.player.posZ;
+        mc.player.prevRotationYaw = mc.player.rotationYaw;
+        mc.player.prevRotationPitch = mc.player.rotationPitch;
+        mc.player.rotationYawHead = mc.player.prevRotationYawHead = mc.player.rotationYaw;
+    }
+
+    /**
+     * Yaw 0 looks south, which is where the belt is from this side.
+     */
+    private static void aimBelt(Minecraft mc) {
+        mc.player.setPositionAndRotation(BELT_CAMERA_X, BELT_CAMERA_Y, BELT_CAMERA_Z, 0.0F, 20.0F);
         mc.player.prevPosX = mc.player.lastTickPosX = mc.player.posX;
         mc.player.prevPosY = mc.player.lastTickPosY = mc.player.posY;
         mc.player.prevPosZ = mc.player.lastTickPosZ = mc.player.posZ;

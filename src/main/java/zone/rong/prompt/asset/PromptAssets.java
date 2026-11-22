@@ -276,6 +276,8 @@ public final class PromptAssets {
         blockTexture("belt");
         blockTexture("belt_offset");
         blockTexture("belt_diagonal");
+        blockTexture("belt_scroll");
+        blockTexture("belt_diagonal_scroll");
         VERBATIM.add("assets/create/textures/item/belt_connector.png");
 
         vanillaTexture("1.21.1", "block/dark_oak_log");

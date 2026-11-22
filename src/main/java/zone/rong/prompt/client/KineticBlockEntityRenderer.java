@@ -42,7 +42,7 @@ public final class KineticBlockEntityRenderer extends BlockEntityRenderer<Kineti
 
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
-        pose.mulPose(this.spin(axis, this.angle(blockEntity, partialTick, speed)));
+        pose.mulPose(spin(axis, angle(blockEntity, partialTick, speed)));
 
         quad(consumer, pose, -0.3F, 0.3F, packedLight, packedOverlay);
         // The back face, because the render type does not disable culling.
@@ -54,12 +54,12 @@ public final class KineticBlockEntityRenderer extends BlockEntityRenderer<Kineti
     /**
      * Create's own conversion: three tenths of a degree per tick per unit of speed.
      */
-    private float angle(KineticBlockEntity blockEntity, float partialTick, float speed) {
+    public static float angle(KineticBlockEntity blockEntity, float partialTick, float speed) {
         float time = blockEntity.getWorld().getTotalWorldTime() + partialTick;
         return (time * speed * 3.0F / 10.0F) % 360.0F;
     }
 
-    private Quaternionf spin(EnumFacing.Axis axis, float degrees) {
+    public static Quaternionf spin(EnumFacing.Axis axis, float degrees) {
         float radians = (float) Math.toRadians(degrees);
         return switch (axis) {
             case X -> new Quaternionf().rotateX(radians);

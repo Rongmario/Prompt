@@ -8,7 +8,10 @@ package zone.rong.prompt.client;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.common.Mod;
@@ -20,6 +23,8 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
+import zone.rong.prompt.backport.render.PartialModel;
+import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
@@ -69,6 +74,26 @@ public final class PromptClient {
         BlockEntityRenderers.register(GearshiftBlockEntity.class, renderer);
         BlockEntityRenderers.register(ChainDriveBlockEntity.class, renderer);
         BlockEntityRenderers.register(ChainGearshiftBlockEntity.class, renderer);
+        BlockEntityRenderers.register(BeltBlockEntity.class, new BeltRenderer());
+    }
+
+    /**
+     * A partial model is in no blockstate, so nothing else asks the atlas for its textures.
+     */
+    @SubscribeEvent
+    public static void onTextureStitch(TextureStitchEvent.Pre event) {
+        AllSpriteShifts.invalidateAll();
+        for (ResourceLocation texture : AllPartialModels.textures()) {
+            event.getMap().registerSprite(texture);
+        }
+    }
+
+    /**
+     * Bakes the partial models. Runs after the stitch, which is what their texture lookups need.
+     */
+    @SubscribeEvent
+    public static void onModelBake(ModelBakeEvent event) {
+        PartialModel.bakeAll();
     }
 
     /**
