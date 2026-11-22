@@ -5,11 +5,12 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.block.Block;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
+import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.model.ModelLoader;
-import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -17,7 +18,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
-import zone.rong.prompt.content.kinetics.ShaftBlockEntity;
+import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
+import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 
 /**
  * Client wiring. Renderers are bound here rather than from the registry declarations, because
@@ -32,11 +34,14 @@ public final class PromptClient {
 
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
-        Item shaft = Item.getItemFromBlock(AllBlocks.SHAFT.get());
-        ModelLoader.setCustomModelResourceLocation(shaft, 0,
-            new ModelResourceLocation(shaft.getRegistryName(), "inventory"));
+        itemModel(AllBlocks.SHAFT.get());
+        itemModel(AllBlocks.COGWHEEL.get());
+        itemModel(AllBlocks.LARGE_COGWHEEL.get());
+        itemModel(AllBlocks.CREATIVE_MOTOR.get());
 
-        BlockEntityRenderers.register(ShaftBlockEntity.class, new ShaftRenderer());
+        KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
+        BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);
+        BlockEntityRenderers.register(CreativeMotorBlockEntity.class, renderer);
     }
 
     /**
@@ -49,5 +54,11 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onRenderWorldLast(RenderWorldLastEvent event) {
         BlockEntityRenderers.flush(0.0D, 0.0D, 0.0D);
+    }
+
+    private static void itemModel(Block block) {
+        Item item = Item.getItemFromBlock(block);
+        ModelLoader.setCustomModelResourceLocation(item, 0,
+            new ModelResourceLocation(item.getRegistryName(), "inventory"));
     }
 }

@@ -38,9 +38,10 @@ public final class PromptAssets {
 
     private static final List<String> VERBATIM = new ArrayList<>();
     private static final Map<String, String> RENAMED = new LinkedHashMap<>();
+    private static final Map<String, List<String>> VANILLA = new LinkedHashMap<>();
 
     static {
-        shaft();
+        kinetics();
     }
 
     private PromptAssets() {}
@@ -57,6 +58,7 @@ public final class PromptAssets {
         // A second request, because moving and renaming the same file in one request would collide
         // on the source path. The jar is downloaded once either way.
         RENAMED.forEach((from, to) -> source(assetMover).moveAs(from, to));
+        VANILLA.forEach((version, paths) -> assetMover.fromJava(version).move(paths));
     }
 
     private static AssetRequest source(AssetMoverAPI assetMover) {
@@ -90,11 +92,46 @@ public final class PromptAssets {
         VERBATIM.add("assets/create/textures/block/" + name + ".png");
     }
 
-    private static void shaft() {
+    private static void vanillaTexture(String version, String path) {
+        VANILLA.computeIfAbsent(version, ignored -> new ArrayList<>())
+            .add("assets/minecraft/textures/" + path + ".png");
+    }
+
+    /**
+     * Resolved from the jar with {@code tools/asset-manifest.sh} plus the models' own parent and
+     * texture references, so nothing here is guessed.
+     */
+    private static void kinetics() {
         blockState("shaft");
+        blockState("cogwheel");
+        blockState("large_cogwheel");
+        blockState("creative_motor");
+
         blockModel("shaft");
+        blockModel("cogwheel");
+        blockModel("large_cogwheel");
+        blockModel("large_wheels");
+        blockModel("creative_motor/block");
+        blockModel("creative_motor/block_vertical");
+        blockModel("creative_motor/item");
+
         itemModel("shaft");
+        itemModel("cogwheel");
+        itemModel("large_cogwheel");
+        itemModel("creative_motor");
+
         blockTexture("axis");
         blockTexture("axis_top");
+        blockTexture("cogwheel");
+        blockTexture("cogwheel_axis");
+        blockTexture("large_cogwheel");
+        blockTexture("creative_casing");
+        blockTexture("creative_motor");
+        blockTexture("flap_display_front");
+
+        // Create's cogwheel models name vanilla 1.21 textures, which 1.12.2 has no equivalent of,
+        // so they come from the modern client jar at the path the models ask for.
+        vanillaTexture("1.21.1", "block/stripped_spruce_log");
+        vanillaTexture("1.21.1", "block/stripped_spruce_log_top");
     }
 }

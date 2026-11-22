@@ -1,0 +1,207 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.foundation.blockEntity;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ITickable;
+import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+
+/**
+ * The base of nearly every block entity here.
+ *
+ * <p>Three things it adds. Behaviours, which are composed in the constructor and get their own
+ * tick and their own share of the NBT. A lazy tick, every ten ticks by default, for work that does
+ * not need to happen every tick. And a {@code clientPacket} flag on read and write, so the network
+ * form can be smaller than the saved form.
+ *
+ * <p>An array map rather than a hash map, because a block entity has two or three behaviours and
+ * the keys are compared by identity.
+ */
+public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITickable {
+
+    private final Map<BehaviourType<?>, BlockEntityBehaviour> behaviours = new Reference2ObjectArrayMap<>();
+
+    private boolean initialized;
+    private boolean firstNbtRead = true;
+    private boolean chunkUnloaded;
+
+    protected int lazyTickRate;
+    protected int lazyTickCounter;
+
+    protected SmartBlockEntity() {
+        this.setLazyTickRate(10);
+
+        List<BlockEntityBehaviour> list = new ArrayList<>();
+        this.addBehaviours(list);
+        list.forEach(behaviour -> this.behaviours.put(behaviour.getType(), behaviour));
+    }
+
+    public abstract void addBehaviours(List<BlockEntityBehaviour> behaviours);
+
+    /**
+     * Behaviours whose construction depends on this block entity's own NBT. Added just before that
+     * NBT is read.
+     */
+    public void addBehavioursDeferred(List<BlockEntityBehaviour> behaviours) {}
+
+    public void initialize() {
+        this.forEachBehaviour(BlockEntityBehaviour::initialize);
+        this.lazyTick();
+    }
+
+    public void tick() {
+        if (!this.initialized && this.hasWorld()) {
+            this.initialize();
+            this.initialized = true;
+        }
+
+        if (this.lazyTickCounter-- <= 0) {
+            this.lazyTickCounter = this.lazyTickRate;
+            this.lazyTick();
+        }
+
+        this.forEachBehaviour(BlockEntityBehaviour::tick);
+    }
+
+    public void lazyTick() {}
+
+    @Override
+    public final void update() {
+        this.tick();
+    }
+
+    /**
+     * Hook this rather than {@code readFromNBT}, so the client and disk paths stay distinguishable.
+     */
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        if (this.firstNbtRead) {
+            this.firstNbtRead = false;
+            List<BlockEntityBehaviour> list = new ArrayList<>();
+            this.addBehavioursDeferred(list);
+            list.forEach(behaviour -> this.behaviours.put(behaviour.getType(), behaviour));
+        }
+        super.readFromNBT(tag);
+        this.forEachBehaviour(behaviour -> behaviour.read(tag, clientPacket));
+    }
+
+    /**
+     * Hook this rather than {@code writeToNBT}.
+     */
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        NBTTagCompound result = super.writeToNBT(tag);
+        this.forEachBehaviour(behaviour -> behaviour.write(result, clientPacket));
+        return result;
+    }
+
+    @Override
+    public final void readFromNBT(NBTTagCompound tag) {
+        this.read(tag, false);
+    }
+
+    @Override
+    public final NBTTagCompound writeToNBT(NBTTagCompound tag) {
+        return this.write(tag, false);
+    }
+
+    @Override
+    public final void readClient(NBTTagCompound tag) {
+        this.read(tag, true);
+    }
+
+    @Override
+    public final NBTTagCompound writeClient(NBTTagCompound tag) {
+        return this.write(tag, true);
+    }
+
+    @Override
+    public void onChunkUnload() {
+        this.chunkUnloaded = true;
+        super.onChunkUnload();
+    }
+
+    /**
+     * 1.12.2 calls this both when the block goes and when the chunk unloads, so the two are told
+     * apart by the flag. {@link #remove()} is only for the block actually leaving.
+     */
+    @Override
+    public final void invalidate() {
+        super.invalidate();
+        if (!this.chunkUnloaded) {
+            this.remove();
+        }
+        this.forEachBehaviour(BlockEntityBehaviour::unload);
+    }
+
+    /**
+     * The block is gone or was picked up by a contraption. Where kinetics detach.
+     */
+    public void remove() {}
+
+    /**
+     * The block was broken. Where contents drop.
+     */
+    public void destroy() {
+        this.forEachBehaviour(BlockEntityBehaviour::destroy);
+    }
+
+    public void onBlockChanged(IBlockState oldState) {
+        this.forEachBehaviour(behaviour -> behaviour.onBlockChanged(oldState));
+    }
+
+    public void onNeighborChanged(BlockPos neighborPos) {
+        this.forEachBehaviour(behaviour -> behaviour.onNeighborChanged(neighborPos));
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T extends BlockEntityBehaviour> T getBehaviour(BehaviourType<T> type) {
+        return (T) this.behaviours.get(type);
+    }
+
+    public void forEachBehaviour(Consumer<BlockEntityBehaviour> action) {
+        this.getAllBehaviours().forEach(action);
+    }
+
+    public Collection<BlockEntityBehaviour> getAllBehaviours() {
+        return this.behaviours.values();
+    }
+
+    public void attachBehaviourLate(BlockEntityBehaviour behaviour) {
+        this.behaviours.put(behaviour.getType(), behaviour);
+        behaviour.blockEntity = this;
+        behaviour.initialize();
+    }
+
+    public void removeBehaviour(BehaviourType<?> type) {
+        BlockEntityBehaviour removed = this.behaviours.remove(type);
+        if (removed != null) {
+            removed.unload();
+        }
+    }
+
+    public void setLazyTickRate(int rate) {
+        this.lazyTickRate = rate;
+        this.lazyTickCounter = rate;
+    }
+
+    public boolean isChunkUnloaded() {
+        return this.chunkUnloaded;
+    }
+
+    public void refreshBlockState() {
+        // 1.12.2 block entities do not cache their state, so there is nothing to refresh. Present
+        // so ported call sites read unchanged.
+    }
+}

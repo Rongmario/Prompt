@@ -32,7 +32,11 @@ public final class BlockEntityRenderers {
 
     private BlockEntityRenderers() {}
 
-    public static <T extends TileEntity> void register(Class<T> type, BlockEntityRenderer<T> renderer) {
+    /**
+     * The renderer may be typed to a supertype, so one renderer can serve several block entity
+     * classes, which is how a shared base is drawn.
+     */
+    public static <T extends TileEntity> void register(Class<T> type, BlockEntityRenderer<? super T> renderer) {
         ClientRegistry.bindTileEntitySpecialRenderer(type, new Adapter<>(renderer));
     }
 
@@ -64,9 +68,9 @@ public final class BlockEntityRenderers {
      */
     private static final class Adapter<T extends TileEntity> extends TileEntitySpecialRenderer<T> {
 
-        private final BlockEntityRenderer<T> renderer;
+        private final BlockEntityRenderer<? super T> renderer;
 
-        private Adapter(BlockEntityRenderer<T> renderer) {
+        private Adapter(BlockEntityRenderer<? super T> renderer) {
             this.renderer = renderer;
         }
 

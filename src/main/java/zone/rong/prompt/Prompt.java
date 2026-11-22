@@ -11,6 +11,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -18,6 +19,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import zone.rong.prompt.asset.PromptAssets;
 import zone.rong.prompt.backport.registrate.Registrate;
+import zone.rong.prompt.content.kinetics.TorquePropagator;
 
 /**
  * Prompt registers its content under the {@code create} namespace while its mod id stays
@@ -50,12 +52,23 @@ public final class Prompt {
         // AssetMover wants its listener no later than construction, and the registry events want
         // the content classes already initialised, so both happen here.
         MinecraftForge.EVENT_BUS.register(PromptAssets.class);
+        MinecraftForge.EVENT_BUS.register(this);
         REGISTRATE.load(AllBlocks.class, AllBlockEntityTypes.class);
     }
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         REGISTRATE.registerBlockEntities();
+    }
+
+    @SubscribeEvent
+    public void onWorldLoad(WorldEvent.Load event) {
+        TorquePropagator.onLoadWorld(event.getWorld());
+    }
+
+    @SubscribeEvent
+    public void onWorldUnload(WorldEvent.Unload event) {
+        TorquePropagator.onUnloadWorld(event.getWorld());
     }
 
     @Mod.EventBusSubscriber(modid = ID)
