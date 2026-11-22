@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.backport.block;
 
+import java.lang.reflect.Field;
 import java.util.function.ToIntFunction;
 
 import net.minecraft.block.Block;
@@ -12,6 +13,8 @@ import net.minecraft.block.SoundType;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.BlockRenderLayer;
+import zone.rong.prompt.backport.util.Fields;
 
 /**
  * What a block is made of and how it behaves, as modern Minecraft's {@code BlockBehaviour.Properties}
@@ -39,6 +42,11 @@ public final class BlockProperties {
     private float friction = 0.6F;
     private String harvestTool;
     private int harvestLevel = -1;
+    private BlockRenderLayer renderLayer = BlockRenderLayer.SOLID;
+
+    private static final Field HARDNESS = Fields.find(Block.class, "blockHardness", "field_149782_v");
+    private static final Field RESISTANCE = Fields.find(Block.class, "blockResistance", "field_149781_w");
+    private static final Field MAP_COLOR = Fields.find(Block.class, "blockMapColor", "field_181083_K");
 
     private BlockProperties(Material material, MapColor mapColor) {
         this.material = material;
@@ -57,17 +65,18 @@ public final class BlockProperties {
      * Starts from another block's material, map colour, sound, strength and opacity, which is what
      * {@code initialProperties} does.
      *
-     * <p>Strength is read through the world-aware getters with no world, because 1.12.2 keeps the
-     * fields protected and its own access transformers are SRG-named. A block that varies its
-     * strength by position reports its default here, which is the value worth copying anyway.
+     * <p>Strength and map colour are read straight off the fields. The getters for both take a
+     * world and a position, and calling them with nulls would break on any block that reads either.
      */
     public static BlockProperties copyOf(Block block) {
         IBlockState state = block.getDefaultState();
-        Material material = block.getMaterial(state);
-        BlockProperties properties = new BlockProperties(material, material.getMaterialMapColor());
+        BlockProperties properties = new BlockProperties(block.getMaterial(state),
+            (MapColor) Fields.get(block, MAP_COLOR));
         properties.sound = block.getSoundType();
-        properties.destroyTime = block.getBlockHardness(state, null, null);
-        properties.explosionResistance = block.getExplosionResistance(null);
+        properties.destroyTime = Fields.getFloat(block, HARDNESS);
+        // The stored value is five times what getExplosionResistance reports, which is the scale
+        // modern Minecraft uses. Vanilla stone stores 30 and reports 6, and modern stone is 6.
+        properties.explosionResistance = Fields.getFloat(block, RESISTANCE) / 5.0F;
         properties.lightOpacity = block.getLightOpacity(state);
         properties.occludes = block.isOpaqueCube(state);
         return properties;
@@ -186,6 +195,19 @@ public final class BlockProperties {
 
     public SoundType soundValue() {
         return this.sound;
+    }
+
+    /**
+     * Which layer the block renders on. 1.12.2 asks the block rather than taking a registration,
+     * so {@link BaseBlock} answers with this.
+     */
+    public BlockProperties renderLayer(BlockRenderLayer renderLayer) {
+        this.renderLayer = renderLayer;
+        return this;
+    }
+
+    public BlockRenderLayer renderLayerValue() {
+        return this.renderLayer;
     }
 
     /**

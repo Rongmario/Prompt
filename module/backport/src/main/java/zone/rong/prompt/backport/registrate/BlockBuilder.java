@@ -25,7 +25,6 @@ public final class BlockBuilder<T extends Block> extends Builder<T, BlockBuilder
     private final Function<BlockProperties, T> factory;
     private Supplier<BlockProperties> initialProperties = () -> BlockProperties.of(Material.ROCK);
     private UnaryOperator<BlockProperties> propertyOperator = UnaryOperator.identity();
-    private BlockRenderLayer renderLayer;
 
     BlockBuilder(Registrate registrate, String name, Function<BlockProperties, T> factory) {
         super(registrate, name);
@@ -63,8 +62,7 @@ public final class BlockBuilder<T extends Block> extends Builder<T, BlockBuilder
      * rather than taking a render type supplier.
      */
     public BlockBuilder<T> addLayer(Supplier<BlockRenderLayer> layer) {
-        this.renderLayer = layer.get();
-        return this;
+        return this.properties(properties -> properties.renderLayer(layer.get()));
     }
 
     /**
@@ -107,7 +105,7 @@ public final class BlockBuilder<T extends Block> extends Builder<T, BlockBuilder
     }
 
     public BlockEntry<T> register() {
-        return this.registrate.acceptBlock(this, this.buildBlock(), this.renderLayer);
+        return this.registrate.acceptBlock(this, this.buildBlock());
     }
 
     @Override

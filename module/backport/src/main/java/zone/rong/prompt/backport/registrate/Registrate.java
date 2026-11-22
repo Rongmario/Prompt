@@ -17,7 +17,6 @@ import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.registries.IForgeRegistry;
@@ -45,7 +44,6 @@ public final class Registrate {
     private final Map<String, Block> blocks = new LinkedHashMap<>();
     private final Map<String, Item> items = new LinkedHashMap<>();
     private final Map<String, BlockEntityType<?>> blockEntities = new LinkedHashMap<>();
-    private final Map<String, BlockRenderLayer> renderLayers = new LinkedHashMap<>();
     private final Map<String, String> englishNames = new LinkedHashMap<>();
     private final Map<BlockBuilder<?>, Block> builtBlocks = new LinkedHashMap<>();
     private final List<Runnable> pendingCallbacks = new ArrayList<>();
@@ -79,8 +77,9 @@ public final class Registrate {
         return new ItemBuilder<>(this, name, factory, this);
     }
 
-    public <T extends TileEntity> BlockEntityBuilder<T> blockEntity(String name, Supplier<T> factory) {
-        return new BlockEntityBuilder<>(this, name, factory);
+    public <T extends TileEntity> BlockEntityBuilder<T> blockEntity(String name, Class<T> type,
+                                                                     Supplier<T> factory) {
+        return new BlockEntityBuilder<>(this, name, type, factory);
     }
 
     /**
@@ -112,15 +111,6 @@ public final class Registrate {
     }
 
     /**
-     * Which render layer each block declared, for the mod to answer
-     * {@code Block#getRenderLayer} with. 1.12.2 asks the block rather than taking a registration.
-     */
-    public BlockRenderLayer renderLayer(Block block) {
-        ResourceLocation id = block.getRegistryName();
-        return id == null ? null : this.renderLayers.get(id.getPath());
-    }
-
-    /**
      * Every {@code lang} name declared, keyed by translation key. 1.12.2 reads a lang file rather
      * than generating one, so this is the source for emitting one.
      */
@@ -132,15 +122,12 @@ public final class Registrate {
         return Collections.unmodifiableMap(this.blockEntities);
     }
 
-    <T extends Block> BlockEntry<T> acceptBlock(BlockBuilder<T> builder, T block, BlockRenderLayer layer) {
+    <T extends Block> BlockEntry<T> acceptBlock(BlockBuilder<T> builder, T block) {
         ResourceLocation id = builder.id();
         block.setRegistryName(id);
         block.setTranslationKey(this.namespace + "." + builder.id().getPath());
         if (this.blocks.putIfAbsent(id.getPath(), block) != null) {
             throw new IllegalStateException("Duplicate block " + id);
-        }
-        if (layer != null) {
-            this.renderLayers.put(id.getPath(), layer);
         }
         this.recordLang(builder, "tile." + this.namespace + "." + id.getPath() + ".name");
         BlockEntry<T> entry = new BlockEntry<>(id, block);

@@ -7,6 +7,7 @@ package zone.rong.prompt.backport.block;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -62,6 +63,11 @@ public class BaseBlock extends Block {
     @Override
     public SoundType getSoundType() {
         return this.properties == null ? super.getSoundType() : this.properties.soundValue();
+    }
+
+    @Override
+    public BlockRenderLayer getRenderLayer() {
+        return this.properties == null ? BlockRenderLayer.SOLID : this.properties.renderLayerValue();
     }
 
     @Override

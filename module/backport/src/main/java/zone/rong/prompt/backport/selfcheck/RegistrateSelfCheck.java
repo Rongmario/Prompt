@@ -95,6 +95,12 @@ public final class RegistrateSelfCheck {
         assert Math.abs(block.getBlockHardness(block.getDefaultState(), null, null) - expected) < 1.0E-5F
             : "strength has to carry over";
 
+        // Resistance survives a copy. 1.12.2 scales it on the way in and on the way out, so this
+        // is the assertion that catches either constant drifting.
+        assert Math.abs(block.getExplosionResistance(null) - Blocks.IRON_BLOCK.getExplosionResistance(null)) < 1.0E-3F
+            : "copied resistance was " + block.getExplosionResistance(null)
+                + ", source reports " + Blocks.IRON_BLOCK.getExplosionResistance(null);
+
         // A later properties call layers on top rather than replacing.
         BlockProperties overridden = BlockProperties.copyOf(Blocks.IRON_BLOCK).strength(1.0F);
         Block softer = new TestBlock(overridden);
@@ -116,7 +122,7 @@ public final class RegistrateSelfCheck {
         assert entry.isPresent() && entry.get() != null;
         assert entry.get().getSoundType() == SoundType.METAL;
         assert entry.has(entry.getDefaultState());
-        assert registrate.renderLayer(entry.get()) == BlockRenderLayer.CUTOUT_MIPPED;
+        assert entry.get().getRenderLayer() == BlockRenderLayer.CUTOUT_MIPPED;
         // Registered under the namespace rather than the mod id, which is the project's decision.
         assert "selfcheck".equals(entry.get().getRegistryName().getNamespace());
     }
@@ -217,12 +223,11 @@ public final class RegistrateSelfCheck {
             .initialProperties(Material.ROCK)
             .register();
 
-        BlockEntityEntry<TestBlockEntity> entry = registrate.blockEntity("test_be", TestBlockEntity::new)
+        BlockEntityEntry<TestBlockEntity> entry = registrate.blockEntity("test_be", TestBlockEntity.class, TestBlockEntity::new)
             .validBlocks(block)
             .register();
 
         BlockEntityType<TestBlockEntity> type = entry.get();
-        // The class is read off a probe instance, since a Supplier does not report what it builds.
         assert type.type() == TestBlockEntity.class : type.type().getName();
         assert type.create() instanceof TestBlockEntity;
         assert type.isValid(block.get());
@@ -233,7 +238,7 @@ public final class RegistrateSelfCheck {
 
         // No valid blocks declared means no restriction, which is how Create's shared types read.
         BlockEntityEntry<OtherBlockEntity> unrestricted =
-            registrate.blockEntity("other_be", OtherBlockEntity::new).register();
+            registrate.blockEntity("other_be", OtherBlockEntity.class, OtherBlockEntity::new).register();
         assert unrestricted.get().isValid(Blocks.STONE);
     }
 

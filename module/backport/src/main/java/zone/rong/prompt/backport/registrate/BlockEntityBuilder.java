@@ -16,6 +16,10 @@ import zone.rong.prompt.backport.blockentity.BlockEntityType;
 /**
  * Builds a block entity type.
  *
+ * <p>The class is a parameter rather than something read off a probe instance. 1.12.2 registers a
+ * tile entity by class and a {@code Supplier} does not report what it builds, and constructing a
+ * Create block entity during class initialisation runs its behaviours with no world.
+ *
  * <p>There is no {@code renderer} or {@code visual} here on purpose. Binding a renderer loads
  * client-only classes, and on 1.12.2 a call site in a class the server also initialises would
  * resolve them and fail. Renderers are bound from a client-only class instead, through
@@ -24,11 +28,13 @@ import zone.rong.prompt.backport.blockentity.BlockEntityType;
 public final class BlockEntityBuilder<T extends TileEntity>
     extends Builder<BlockEntityType<T>, BlockEntityBuilder<T>> {
 
+    private final Class<T> type;
     private final Supplier<T> factory;
     private final Set<Block> validBlocks = new LinkedHashSet<>();
 
-    BlockEntityBuilder(Registrate registrate, String name, Supplier<T> factory) {
+    BlockEntityBuilder(Registrate registrate, String name, Class<T> type, Supplier<T> factory) {
         super(registrate, name);
+        this.type = type;
         this.factory = factory;
     }
 
@@ -50,15 +56,9 @@ public final class BlockEntityBuilder<T extends TileEntity>
         return this;
     }
 
-    @SuppressWarnings("unchecked")
     public BlockEntityEntry<T> register() {
-        // 1.12.2 registers a tile entity by class, and a Supplier does not report what it builds,
-        // so one instance is made here purely to read its class. Constructing a block entity
-        // outside a world is harmless, which is also why NBT loading needs a no-argument one.
-        T probe = this.factory.get();
-        BlockEntityType<T> type = new BlockEntityType<>(this.id(),
-            (Class<T>) probe.getClass(), this.factory, this.validBlocks);
-        return this.registrate.acceptBlockEntity(this, type);
+        return this.registrate.acceptBlockEntity(this,
+            new BlockEntityType<>(this.id(), this.type, this.factory, this.validBlocks));
     }
 
     @Override

@@ -5,22 +5,72 @@
 
 package zone.rong.prompt;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
+import net.minecraft.block.Block;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import zone.rong.prompt.asset.PromptAssets;
+import zone.rong.prompt.backport.registrate.Registrate;
 
-@Mod(modid = Prompt.ID, name = "@{MOD_NAME}", version = "@{MOD_VERSION}")
+/**
+ * Prompt registers its content under the {@code create} namespace while its mod id stays
+ * {@code prompt}, so Create's own blockstate and model files are usable unchanged. Forge logs a
+ * "Potentially Dangerous alternative prefix" warning for that and then honours it. See
+ * {@code docs/research/09-assets.md}.
+ */
+@Mod(modid = Prompt.ID, name = "@{MOD_NAME}", version = "@{MOD_VERSION}", dependencies = Prompt.DEPENDENCIES)
 public final class Prompt {
 
     public static final String ID = "@{MOD_ID}";
 
+    public static final String NAMESPACE = "create";
+
+    public static final String DEPENDENCIES = "required-after:assetmover;after:crankshaft";
+
     public static final Logger LOGGER = LogManager.getLogger("@{MOD_NAME}");
+
+    public static final Registrate REGISTRATE = Registrate.create(NAMESPACE);
+
+    public static final CreativeTabs TAB = new CreativeTabs(NAMESPACE) {
+
+        @Override
+        public ItemStack createIcon() {
+            return AllBlocks.SHAFT.asStack();
+        }
+    };
+
+    public Prompt() {
+        // AssetMover wants its listener no later than construction, and the registry events want
+        // the content classes already initialised, so both happen here.
+        MinecraftForge.EVENT_BUS.register(PromptAssets.class);
+        REGISTRATE.load(AllBlocks.class, AllBlockEntityTypes.class);
+    }
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
-        LOGGER.info("Prompt loading");
+        REGISTRATE.registerBlockEntities();
     }
 
+    @Mod.EventBusSubscriber(modid = ID)
+    public static final class Registration {
+
+        private Registration() {}
+
+        @SubscribeEvent
+        public static void onRegisterBlocks(RegistryEvent.Register<Block> event) {
+            REGISTRATE.registerBlocks(event.getRegistry());
+        }
+
+        @SubscribeEvent
+        public static void onRegisterItems(RegistryEvent.Register<Item> event) {
+            REGISTRATE.registerItems(event.getRegistry());
+        }
+    }
 }
