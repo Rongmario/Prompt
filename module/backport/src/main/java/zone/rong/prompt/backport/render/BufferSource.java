@@ -29,6 +29,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class BufferSource implements MultiBufferSource {
 
+    /**
+     * Vertices this source has uploaded since launch. Only read by the in-world self-check, which
+     * has no other way to tell a drawn batch from a batch that was silently empty.
+     */
+    public static long verticesDrawn;
+
     private static final Comparator<Batch> DRAW_ORDER =
         Comparator.<Batch>comparingInt(batch -> batch.type.order()).thenComparing(batch -> batch.type.name());
 
@@ -124,6 +130,7 @@ public final class BufferSource implements MultiBufferSource {
                 this.builder.sortVertexData((float) BufferSource.this.sortX,
                     (float) BufferSource.this.sortY, (float) BufferSource.this.sortZ);
             }
+            verticesDrawn += this.builder.getVertexCount();
             this.builder.finishDrawing();
             this.type.setupState();
             BufferSource.this.uploader.draw(this.builder);

@@ -1,0 +1,324 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.selfcheck;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ScreenShotHelper;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.GameType;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.backport.render.BufferSource;
+import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
+import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
+
+/**
+ * Drives a client through a flat world, builds one kinetic chain and reads the speeds back.
+ *
+ * <p>{@code RotationPropagator} and {@code KineticNetwork} only run against a real world, so they
+ * cannot be covered by the headless checks. This runs the whole thing for real instead, and also
+ * puts the renderers in front of a camera, which is the only way the batched draw path gets
+ * watched. Enable it with {@code -Dprompt.worldcheck=true}.
+ *
+ * <p>Speeds are asserted against the motor's own, not against literals, because the sign the motor
+ * produces depends on which way it faces.
+ */
+@SideOnly(Side.CLIENT)
+public final class WorldSelfCheck {
+
+    public static final String PROPERTY = "prompt.worldcheck";
+
+    private static final Logger LOGGER = LogManager.getLogger("PromptWorldCheck");
+
+    private static final String WORLD = "prompt-worldcheck";
+
+    private static final BlockPos MOTOR = new BlockPos(0, 5, 0);
+
+    private static final double CAMERA_X = 3.5D;
+
+    private static final double CAMERA_Y = 7.0D;
+
+    private static final double CAMERA_Z = 10.0D;
+
+    private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, READING, FRAMING, SHOOTING, DONE }
+
+    private static Phase phase = Phase.MENU;
+
+    private static int ticksInPhase;
+
+    private static long verticesAtFraming;
+
+    private static final List<String> FAILURES = new ArrayList<>();
+
+    private WorldSelfCheck() {}
+
+    public static boolean enabled() {
+        return Boolean.getBoolean(PROPERTY);
+    }
+
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        ticksInPhase++;
+        Minecraft mc = Minecraft.getMinecraft();
+        switch (phase) {
+            case MENU -> menu(mc);
+            case LOADING -> loading(mc);
+            case MOVING -> moving(mc);
+            case BUILDING -> building(mc);
+            case SETTLING -> settling();
+            case READING -> reading(mc);
+            case FRAMING -> framing(mc);
+            case SHOOTING -> shooting(mc);
+            case DONE -> { }
+        }
+    }
+
+    private static void advance(Phase next) {
+        phase = next;
+        ticksInPhase = 0;
+    }
+
+    private static void menu(Minecraft mc) {
+        if (!(mc.currentScreen instanceof GuiMainMenu) || ticksInPhase < 20) {
+            return;
+        }
+        LOGGER.info("creating a fresh flat world");
+        mc.getSaveLoader().deleteWorldDirectory(WORLD);
+        WorldSettings settings =
+            new WorldSettings(0L, GameType.CREATIVE, false, false, WorldType.FLAT).enableCommands();
+        mc.launchIntegratedServer(WORLD, WORLD, settings);
+        advance(Phase.LOADING);
+    }
+
+    private static void loading(Minecraft mc) {
+        if (server(mc) == null || mc.world == null || mc.player == null) {
+            abortIfStuck("world never loaded");
+            return;
+        }
+        advance(Phase.MOVING);
+    }
+
+    /**
+     * A flat world's spawn is nowhere near the origin, and a client is only sent the chunks it is
+     * standing near, so the player has to be moved before anything is built.
+     */
+    private static void moving(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        if (ticksInPhase == 1) {
+            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                player.capabilities.isFlying = true;
+                player.setPositionAndUpdate(CAMERA_X, CAMERA_Y, CAMERA_Z);
+            }
+            return;
+        }
+        if (ticksInPhase >= 60) {
+            advance(Phase.BUILDING);
+        }
+    }
+
+    /**
+     * Everything that touches the world runs on the server thread, because the integrated server
+     * is a thread of its own and a block placed from the client thread races its tick.
+     */
+    private static void building(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        advance(Phase.SETTLING);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            world.setWorldTime(6000L);
+
+            place(world, MOTOR, AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
+            place(world, MOTOR.east(1), shaft(EnumFacing.Axis.X));
+            place(world, MOTOR.east(2), axis(AllBlocks.ANDESITE_ENCASED_SHAFT.getDefaultState(),
+                EnumFacing.Axis.X));
+            place(world, MOTOR.east(3), shaft(EnumFacing.Axis.X));
+            place(world, MOTOR.east(4), axis(AllBlocks.GEARBOX.getDefaultState(), EnumFacing.Axis.Y));
+            place(world, MOTOR.east(5), shaft(EnumFacing.Axis.X));
+            place(world, MOTOR.east(4).south(), shaft(EnumFacing.Axis.Z));
+            place(world, MOTOR.east(6), axis(AllBlocks.COGWHEEL.getDefaultState(), EnumFacing.Axis.X));
+            place(world, MOTOR.east(6).up(), axis(AllBlocks.COGWHEEL.getDefaultState(), EnumFacing.Axis.X));
+            place(world, MOTOR.east(6).up(2), encasedCog(EnumFacing.Axis.X));
+
+            LOGGER.info("built the chain in dim {}, server sees {} at the motor",
+                world.provider.getDimension(), world.getBlockState(MOTOR));
+        });
+    }
+
+    private static void settling() {
+        if (ticksInPhase >= 60) {
+            advance(Phase.READING);
+        }
+    }
+
+    private static void reading(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        advance(Phase.FRAMING);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            float motor = speed(world, MOTOR);
+            LOGGER.info("motor speed {}", motor);
+            if (motor == 0) {
+                FAILURES.add("the motor produced no speed at all");
+            }
+
+            expect(world, MOTOR.east(1), motor, "shaft next to the motor");
+            expect(world, MOTOR.east(2), motor, "andesite encased shaft");
+            expect(world, MOTOR.east(3), motor, "shaft past the encased shaft");
+            // A gearbox reverses a through connection and keeps the sign across a turn, so the two
+            // shafts leaving it must disagree.
+            expect(world, MOTOR.east(5), -motor, "shaft straight through the gearbox");
+            expect(world, MOTOR.east(4).south(), motor, "shaft turned by the gearbox");
+            expect(world, MOTOR.east(6), -motor, "cogwheel on the end of the shaft");
+            expect(world, MOTOR.east(6).up(), motor, "cogwheel meshed with the first");
+            expect(world, MOTOR.east(6).up(2), -motor, "andesite encased cogwheel meshed above");
+        });
+    }
+
+    /**
+     * Puts the camera on the chain so the renderers actually draw it, and hides the HUD so the
+     * screenshot is only the world.
+     */
+    private static void framing(Minecraft mc) {
+        if (ticksInPhase < 10) {
+            return;
+        }
+        MinecraftServer server = server(mc);
+        if (server != null) {
+            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                player.capabilities.isFlying = true;
+                player.setPositionAndUpdate(CAMERA_X, CAMERA_Y, CAMERA_Z);
+            }
+        }
+        mc.player.capabilities.isFlying = true;
+        mc.gameSettings.hideGUI = true;
+        aim(mc);
+        verticesAtFraming = BufferSource.verticesDrawn;
+        LOGGER.info("client sees {} at the motor", mc.world.getBlockState(MOTOR));
+        // The camera jumped hundreds of blocks to get here, so the terrain renderer is rebuilt
+        // rather than left to catch up on its own.
+        mc.renderGlobal.loadRenderers();
+        advance(Phase.SHOOTING);
+    }
+
+    private static void shooting(Minecraft mc) {
+        // Something downstream resets the player's rotation, so it is re-aimed every tick until
+        // the frame is taken rather than once.
+        aim(mc);
+        // A tick runs before the frame it belongs to, so the buffer only holds the framed view a
+        // few ticks later.
+        if (ticksInPhase < 60) {
+            return;
+        }
+        long vertices = BufferSource.verticesDrawn - verticesAtFraming;
+        LOGGER.info("the batched buffer source uploaded {} vertices while the chain was on screen",
+            vertices);
+        if (vertices == 0) {
+            FAILURES.add("the block entity renderers drew nothing");
+        }
+        ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck.png", mc.displayWidth,
+            mc.displayHeight, mc.getFramebuffer());
+        LOGGER.info("saved screenshots/prompt-worldcheck.png");
+        advance(Phase.DONE);
+        if (FAILURES.isEmpty()) {
+            LOGGER.info("world self-check passed");
+        } else {
+            FAILURES.forEach(failure -> LOGGER.error("world self-check FAILED: {}", failure));
+        }
+        mc.shutdown();
+    }
+
+    /**
+     * Yaw 180 looks north, which is where the chain is.
+     */
+    private static void aim(Minecraft mc) {
+        mc.player.setPositionAndRotation(CAMERA_X, CAMERA_Y, CAMERA_Z, 180.0F, 15.0F);
+        mc.player.prevPosX = mc.player.lastTickPosX = mc.player.posX;
+        mc.player.prevPosY = mc.player.lastTickPosY = mc.player.posY;
+        mc.player.prevPosZ = mc.player.lastTickPosZ = mc.player.posZ;
+        mc.player.prevRotationYaw = mc.player.rotationYaw;
+        mc.player.prevRotationPitch = mc.player.rotationPitch;
+        mc.player.rotationYawHead = mc.player.prevRotationYawHead = mc.player.rotationYaw;
+    }
+
+    private static void expect(WorldServer world, BlockPos pos, float expected, String what) {
+        float actual = speed(world, pos);
+        LOGGER.info("{} at {} turns at {}, expected {}", what, pos, actual, expected);
+        if (actual != expected) {
+            FAILURES.add(what + " turns at " + actual + ", expected " + expected);
+        }
+    }
+
+    private static float speed(WorldServer world, BlockPos pos) {
+        TileEntity blockEntity = world.getTileEntity(pos);
+        if (!(blockEntity instanceof KineticBlockEntity kinetic)) {
+            FAILURES.add("no kinetic block entity at " + pos);
+            return Float.NaN;
+        }
+        return kinetic.getSpeed();
+    }
+
+    private static void place(WorldServer world, BlockPos pos, IBlockState state) {
+        world.setBlockState(pos, state, 3);
+    }
+
+    private static IBlockState shaft(EnumFacing.Axis axis) {
+        return axis(AllBlocks.SHAFT.getDefaultState(), axis);
+    }
+
+    private static IBlockState encasedCog(EnumFacing.Axis axis) {
+        return axis(AllBlocks.ANDESITE_ENCASED_COGWHEEL.getDefaultState(), axis)
+            .withProperty(EncasedCogwheelBlock.TOP_SHAFT, false)
+            .withProperty(EncasedCogwheelBlock.BOTTOM_SHAFT, false);
+    }
+
+    private static IBlockState axis(IBlockState state, EnumFacing.Axis axis) {
+        return state.withProperty(RotatedPillarKineticBlock.AXIS, axis);
+    }
+
+    private static MinecraftServer server(Minecraft mc) {
+        MinecraftServer server = mc.getIntegratedServer();
+        return server != null && server.getWorld(0) != null ? server : null;
+    }
+
+    private static void abortIfStuck(String why) {
+        if (ticksInPhase < 1200) {
+            return;
+        }
+        LOGGER.error("world self-check FAILED: {}", why);
+        advance(Phase.DONE);
+        Minecraft.getMinecraft().shutdown();
+    }
+}

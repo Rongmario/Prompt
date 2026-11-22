@@ -18,6 +18,16 @@ public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
 
     private int generatedSpeed = DEFAULT_SPEED;
 
+    @Override
+    public void initialize() {
+        super.initialize();
+        // Nothing else would ever start a generator turning, since the propagator only reads a
+        // component's speed and never asks what it generates.
+        if (!this.hasSource() || this.getGeneratedSpeed() > this.getTheoreticalSpeed()) {
+            this.updateGeneratedRotation();
+        }
+    }
+
     /**
      * Signed by which way the motor faces, so two motors pointing at each other fight rather than
      * agree.

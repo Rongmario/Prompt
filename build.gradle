@@ -134,6 +134,11 @@ cleanroom {
             configure {
                 username = minecraft_username
                 jvmArgs extra_jvm_args.tokenize()
+                // ./gradlew runClient -Pworldcheck drives the client through the in-world checks
+                // and quits, see zone.rong.prompt.selfcheck.WorldSelfCheck.
+                if (project.hasProperty('worldcheck')) {
+                    jvmArgs '-Dprompt.worldcheck=true'
+                }
             }
         }
         server {

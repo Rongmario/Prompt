@@ -13,6 +13,7 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
@@ -23,6 +24,7 @@ import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
+import zone.rong.prompt.selfcheck.WorldSelfCheck;
 
 /**
  * Client wiring. Renderers are bound here rather than from the registry declarations, because
@@ -71,6 +73,16 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onRenderWorldLast(RenderWorldLastEvent event) {
         BlockEntityRenderers.flush(0.0D, 0.0D, 0.0D);
+    }
+
+    /**
+     * Only wired when the world self-check is asked for, so a normal launch pays nothing.
+     */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (WorldSelfCheck.enabled()) {
+            WorldSelfCheck.onClientTick(event);
+        }
     }
 
     private static void itemModel(Block block) {
