@@ -7,6 +7,8 @@ package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.BlockEntityEntry;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
@@ -45,6 +47,18 @@ public final class AllBlockEntityTypes {
         .blockEntity("gearshift", GearshiftBlockEntity.class, GearshiftBlockEntity::new)
         .validBlocks(AllBlocks.GEARSHIFT)
         .register();
+
+    public static final BlockEntityEntry<ChainDriveBlockEntity> ENCASED_CHAIN_DRIVE = Prompt.REGISTRATE
+        .blockEntity("encased_chain_drive", ChainDriveBlockEntity.class, ChainDriveBlockEntity::new)
+        .validBlocks(AllBlocks.ENCASED_CHAIN_DRIVE)
+        .register();
+
+    public static final BlockEntityEntry<ChainGearshiftBlockEntity> ADJUSTABLE_CHAIN_GEARSHIFT =
+        Prompt.REGISTRATE
+            .blockEntity("adjustable_chain_gearshift", ChainGearshiftBlockEntity.class,
+                ChainGearshiftBlockEntity::new)
+            .validBlocks(AllBlocks.ADJUSTABLE_CHAIN_GEARSHIFT)
+            .register();
 
     private AllBlockEntityTypes() {}
 }

@@ -44,6 +44,7 @@ public final class PromptAssets {
         relays();
         transmission();
         encasing();
+        chainDrive();
     }
 
     private PromptAssets() {}
@@ -222,5 +223,32 @@ public final class PromptAssets {
         blockTexture("brass_encased_cogwheel_side_connected");
 
         vanillaTexture("1.21.1", "block/stripped_dark_oak_log_top");
+    }
+
+    private static void chainDrive() {
+        blockState("encased_chain_drive");
+        blockState("adjustable_chain_gearshift");
+
+        blockModel("encased_chain_drive/single");
+        blockModel("encased_chain_drive/end_horizontal");
+        blockModel("encased_chain_drive/middle_horizontal");
+        blockModel("encased_chain_drive/end_vertical");
+        blockModel("encased_chain_drive/middle_vertical");
+        blockModel("encased_chain_drive/item");
+
+        for (String section : new String[] { "single", "end_horizontal", "middle_horizontal",
+            "end_vertical", "middle_vertical" }) {
+            blockModel("adjustable_chain_gearshift_" + section);
+            blockModel("adjustable_chain_gearshift_" + section + "_powered");
+        }
+
+        itemModel("encased_chain_drive");
+        itemModel("adjustable_chain_gearshift");
+
+        blockTexture("encased_chain_drive");
+        blockTexture("encased_chain_drive_end");
+        blockTexture("encased_chain_drive_middle");
+        blockTexture("adjustable_chain_gearshift");
+        blockTexture("adjustable_chain_gearshift_powered");
     }
 }

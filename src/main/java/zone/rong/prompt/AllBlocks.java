@@ -15,6 +15,8 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.registrate.BlockBuilder;
 import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.decoration.encasing.CasingBlock;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlock;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlock;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
@@ -126,6 +128,18 @@ public final class AllBlocks {
     public static final BlockEntry<EncasedCogwheelBlock> BRASS_ENCASED_LARGE_COGWHEEL = Prompt.REGISTRATE
         .block("brass_encased_large_cogwheel", p -> new EncasedCogwheelBlock(p, true, BRASS_CASING::get))
         .transform(encasedCogwheel())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ChainDriveBlock> ENCASED_CHAIN_DRIVE = Prompt.REGISTRATE
+        .block("encased_chain_drive", ChainDriveBlock::new)
+        .transform(encased())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ChainGearshiftBlock> ADJUSTABLE_CHAIN_GEARSHIFT = Prompt.REGISTRATE
+        .block("adjustable_chain_gearshift", ChainGearshiftBlock::new)
+        .transform(encased())
         .simpleItem()
         .register();
 

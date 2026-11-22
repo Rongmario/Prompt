@@ -11,6 +11,7 @@ import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.init.Blocks;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
@@ -31,6 +32,8 @@ import zone.rong.prompt.backport.render.BufferSource;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlock.Part;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
 
 /**
@@ -54,6 +57,8 @@ public final class WorldSelfCheck {
     private static final String WORLD = "prompt-worldcheck";
 
     private static final BlockPos MOTOR = new BlockPos(0, 5, 0);
+
+    private static final BlockPos CHAIN = new BlockPos(4, 5, 2);
 
     private static final double CAMERA_X = 3.5D;
 
@@ -169,6 +174,17 @@ public final class WorldSelfCheck {
             place(world, MOTOR.east(6).up(), axis(AllBlocks.COGWHEEL.getDefaultState(), EnumFacing.Axis.X));
             place(world, MOTOR.east(6).up(2), encasedCog(EnumFacing.Axis.X));
 
+            // A chain row climbing off the gearbox's side shaft, with a gearshift on top and a
+            // redstone block feeding it full signal.
+            place(world, CHAIN, axis(AllBlocks.ENCASED_CHAIN_DRIVE.getDefaultState(), EnumFacing.Axis.Z));
+            place(world, CHAIN.up(1), axis(AllBlocks.ENCASED_CHAIN_DRIVE.getDefaultState(),
+                EnumFacing.Axis.Z));
+            place(world, CHAIN.up(2), axis(AllBlocks.ENCASED_CHAIN_DRIVE.getDefaultState(),
+                EnumFacing.Axis.Z));
+            place(world, CHAIN.up(3), axis(AllBlocks.ADJUSTABLE_CHAIN_GEARSHIFT.getDefaultState(),
+                EnumFacing.Axis.Z));
+            place(world, CHAIN.up(3).east(), Blocks.REDSTONE_BLOCK.getDefaultState());
+
             LOGGER.info("built the chain in dim {}, server sees {} at the motor",
                 world.provider.getDimension(), world.getBlockState(MOTOR));
         });
@@ -204,6 +220,17 @@ public final class WorldSelfCheck {
             expect(world, MOTOR.east(6), -motor, "cogwheel on the end of the shaft");
             expect(world, MOTOR.east(6).up(), motor, "cogwheel meshed with the first");
             expect(world, MOTOR.east(6).up(2), -motor, "andesite encased cogwheel meshed above");
+
+            expect(world, CHAIN, motor, "chain drive on the end of the side shaft");
+            expect(world, CHAIN.up(1), motor, "chain drive one above in the row");
+            expect(world, CHAIN.up(2), motor, "chain drive two above in the row");
+            // Signal 15 stretches the chain to a ratio of two, so the gearshift turns half as fast
+            // as the row driving it.
+            expect(world, CHAIN.up(3), motor / 2, "chain gearshift at full signal");
+            expectRow(world, CHAIN, Part.START, "bottom of the chain row");
+            expectRow(world, CHAIN.up(1), Part.MIDDLE, "middle of the chain row");
+            expectRow(world, CHAIN.up(2), Part.MIDDLE, "second middle of the chain row");
+            expectRow(world, CHAIN.up(3), Part.END, "top of the chain row");
         });
     }
 
@@ -278,6 +305,25 @@ public final class WorldSelfCheck {
         LOGGER.info("{} at {} turns at {}, expected {}", what, pos, actual, expected);
         if (actual != expected) {
             FAILURES.add(what + " turns at " + actual + ", expected " + expected);
+        }
+    }
+
+    /**
+     * A chain row is resolved into block entity fields rather than a block state, so the parts are
+     * worth asserting on their own.
+     */
+    private static void expectRow(WorldServer world, BlockPos pos, Part expected, String what) {
+        TileEntity blockEntity = world.getTileEntity(pos);
+        if (!(blockEntity instanceof ChainDriveBlockEntity drive)) {
+            FAILURES.add("no chain drive block entity at " + pos);
+            return;
+        }
+        LOGGER.info("{} at {} is {}, expected {}", what, pos, drive.getPart(), expected);
+        if (drive.getPart() != expected) {
+            FAILURES.add(what + " is " + drive.getPart() + ", expected " + expected);
+        }
+        if (drive.isConnectedAlongFirst()) {
+            FAILURES.add(what + " runs along the first coordinate, expected the second");
         }
     }
 

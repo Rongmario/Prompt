@@ -17,6 +17,8 @@ import net.minecraft.world.World;
 import zone.rong.prompt.content.kinetics.base.DirectionalShaftHalvesBlockEntity;
 import zone.rong.prompt.content.kinetics.base.IRotate;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlock;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
@@ -36,9 +38,8 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * opposite directions, and a speed above the configured maximum. Both destroy the offending block,
  * which is how Create tells the player the contraption cannot work.
  *
- * <p>Chain drives and the rotation speed controller are not ported, so the branches Create has for
- * them are absent. The three extension points on {@code KineticBlockEntity} are where each adds
- * its own rule.
+ * <p>The rotation speed controller is not ported, so the branch Create has for it is absent. The
+ * three extension points on {@code KineticBlockEntity} are where it adds its own rule.
  */
 public final class RotationPropagator {
 
@@ -134,6 +135,16 @@ public final class RotationPropagator {
                 axisModifier = 1 / axisModifier;
             }
             return getAxisModifier(from, direction) * axisModifier;
+        }
+
+        // A row of chain drives all turn together, and a chain gearshift in the row scales it.
+        if (fromBlock instanceof ChainDriveBlock && toBlock instanceof ChainDriveBlock) {
+            if (!(from instanceof ChainDriveBlockEntity driveFrom)
+                || !(to instanceof ChainDriveBlockEntity driveTo)) {
+                return 0;
+            }
+            return ChainDriveBlock.areBlocksConnected(driveFrom, driveTo, direction)
+                ? ChainDriveBlock.getRotationSpeedModifier(from, to) : 0;
         }
 
         if (isLargeToLargeGear(stateFrom, stateTo, diff)) {

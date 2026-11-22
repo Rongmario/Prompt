@@ -54,6 +54,8 @@ public final class PromptClient {
         itemModel(AllBlocks.BRASS_ENCASED_COGWHEEL.get());
         itemModel(AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL.get());
         itemModel(AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL.get());
+        itemModel(AllBlocks.ENCASED_CHAIN_DRIVE.get());
+        itemModel(AllBlocks.ADJUSTABLE_CHAIN_GEARSHIFT.get());
 
         KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
         BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);
