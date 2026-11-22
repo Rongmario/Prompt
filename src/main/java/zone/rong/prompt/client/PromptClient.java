@@ -19,7 +19,10 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
+import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
+import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
+import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 
 /**
  * Client wiring. Renderers are bound here rather than from the registry declarations, because
@@ -38,10 +41,16 @@ public final class PromptClient {
         itemModel(AllBlocks.COGWHEEL.get());
         itemModel(AllBlocks.LARGE_COGWHEEL.get());
         itemModel(AllBlocks.CREATIVE_MOTOR.get());
+        itemModel(AllBlocks.GEARBOX.get());
+        itemModel(AllBlocks.CLUTCH.get());
+        itemModel(AllBlocks.GEARSHIFT.get());
 
         KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
         BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);
         BlockEntityRenderers.register(CreativeMotorBlockEntity.class, renderer);
+        BlockEntityRenderers.register(GearboxBlockEntity.class, renderer);
+        BlockEntityRenderers.register(ClutchBlockEntity.class, renderer);
+        BlockEntityRenderers.register(GearshiftBlockEntity.class, renderer);
     }
 
     /**

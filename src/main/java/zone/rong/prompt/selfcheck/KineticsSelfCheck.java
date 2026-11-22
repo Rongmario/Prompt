@@ -10,6 +10,7 @@ import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
 import zone.rong.prompt.content.kinetics.base.IRotate.StressImpact;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.foundation.utility.AxisHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
@@ -32,6 +33,7 @@ public final class KineticsSelfCheck {
         directionConversion();
         speedLevels();
         stressImpact();
+        gearbox();
         System.out.println("  ok Kinetics");
         System.out.println("content self-checks passed");
     }
@@ -91,6 +93,44 @@ public final class KineticsSelfCheck {
         assert StressImpact.of(1.0D) == StressImpact.HIGH : "at capacity is not yet overstressed";
         assert StressImpact.of(1.01D) == StressImpact.OVERSTRESSED;
         assert StressImpact.isEnabled() != KineticsConfig.DISABLE_STRESS;
+    }
+
+    /**
+     * A gearbox takes rotation in on one face and hands it out on the other three. Getting a sign
+     * wrong here reverses one output and leaves the other two right, which is the kind of thing
+     * nobody notices until a machine runs backwards.
+     */
+    private static void gearbox() {
+        // Driven from the north, upright gearbox.
+        assert GearboxBlockEntity.modifierFor(EnumFacing.NORTH, EnumFacing.NORTH) == 1;
+        assert GearboxBlockEntity.modifierFor(EnumFacing.NORTH, EnumFacing.SOUTH) == -1;
+        assert GearboxBlockEntity.modifierFor(EnumFacing.NORTH, EnumFacing.EAST) == 1;
+        assert GearboxBlockEntity.modifierFor(EnumFacing.NORTH, EnumFacing.WEST) == -1;
+
+        // Opposite faces always disagree, since they sit on opposite sides of the central gear.
+        for (EnumFacing source : AxisHelper.DIRECTIONS) {
+            for (EnumFacing out : AxisHelper.DIRECTIONS) {
+                if (out.getAxis() == source.getAxis()) {
+                    continue;
+                }
+                assert GearboxBlockEntity.modifierFor(source, out)
+                    == -GearboxBlockEntity.modifierFor(source, out.getOpposite())
+                    : "perpendicular outputs on opposite sides have to disagree, " + source + " to " + out;
+            }
+            // Reading the source's own face back gives the rotation unchanged.
+            assert GearboxBlockEntity.modifierFor(source, source) == 1 : source.toString();
+            assert GearboxBlockEntity.modifierFor(source, source.getOpposite()) == -1 : source.toString();
+        }
+
+        // Swapping which side drives has to give the same ratio, or a network would change speed
+        // depending on which end the propagator reached first.
+        for (EnumFacing source : AxisHelper.DIRECTIONS) {
+            for (EnumFacing out : AxisHelper.DIRECTIONS) {
+                assert GearboxBlockEntity.modifierFor(source, out)
+                    == GearboxBlockEntity.modifierFor(out, source)
+                    : "not symmetrical, " + source + " to " + out;
+            }
+        }
     }
 
     @SuppressWarnings("AssertWithSideEffects")

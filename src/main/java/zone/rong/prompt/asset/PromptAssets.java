@@ -41,7 +41,8 @@ public final class PromptAssets {
     private static final Map<String, List<String>> VANILLA = new LinkedHashMap<>();
 
     static {
-        kinetics();
+        relays();
+        transmission();
     }
 
     private PromptAssets() {}
@@ -101,7 +102,7 @@ public final class PromptAssets {
      * Resolved from the jar with {@code tools/asset-manifest.sh} plus the models' own parent and
      * texture references, so nothing here is guessed.
      */
-    private static void kinetics() {
+    private static void relays() {
         blockState("shaft");
         blockState("cogwheel");
         blockState("large_cogwheel");
@@ -133,5 +134,32 @@ public final class PromptAssets {
         // so they come from the modern client jar at the path the models ask for.
         vanillaTexture("1.21.1", "block/stripped_spruce_log");
         vanillaTexture("1.21.1", "block/stripped_spruce_log_top");
+    }
+
+    private static void transmission() {
+        blockState("gearbox");
+        blockState("clutch");
+        blockState("gearshift");
+
+        blockModel("gearbox/block");
+        blockModel("gearbox/item");
+        blockModel("clutch/block");
+        blockModel("clutch/block_powered");
+        blockModel("clutch/item");
+        blockModel("gearshift/block");
+        blockModel("gearshift/block_powered");
+        blockModel("gearshift/item");
+
+        itemModel("gearbox");
+        itemModel("clutch");
+        itemModel("gearshift");
+
+        blockTexture("andesite_casing");
+        blockTexture("gearbox");
+        blockTexture("clutch_off");
+        blockTexture("clutch_on");
+        blockTexture("gearshift_off");
+        blockTexture("gearshift_on");
+        blockTexture("funnel/andesite_funnel_frame");
     }
 }

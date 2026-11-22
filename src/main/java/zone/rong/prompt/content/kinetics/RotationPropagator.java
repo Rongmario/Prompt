@@ -14,10 +14,13 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.kinetics.base.DirectionalShaftHalvesBlockEntity;
 import zone.rong.prompt.content.kinetics.base.IRotate;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
+import zone.rong.prompt.content.kinetics.transmission.SplitShaftBlockEntity;
 import zone.rong.prompt.foundation.utility.AxisHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
@@ -32,6 +35,10 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * <p>Two situations break the build rather than resolve. Two sources driving the same tree in
  * opposite directions, and a speed above the configured maximum. Both destroy the offending block,
  * which is how Create tells the player the contraption cannot work.
+ *
+ * <p>Chain drives and the rotation speed controller are not ported, so the branches Create has for
+ * them are absent. The three extension points on {@code KineticBlockEntity} are where each adds
+ * its own rule.
  */
 public final class RotationPropagator {
 
@@ -120,9 +127,13 @@ public final class RotationPropagator {
         }
 
         if (connectedByAxis) {
-            // Gearboxes and split shafts would redirect here. Neither is ported, so a shaft
-            // connection passes rotation straight through.
-            return 1;
+            // Each end gets a say in what the connection does to the rotation. The target's say is
+            // inverted, because its modifier describes rotation leaving it rather than entering.
+            float axisModifier = getAxisModifier(to, direction.getOpposite());
+            if (axisModifier != 0) {
+                axisModifier = 1 / axisModifier;
+            }
+            return getAxisModifier(from, direction) * axisModifier;
         }
 
         if (isLargeToLargeGear(stateFrom, stateTo, diff)) {
@@ -160,6 +171,28 @@ public final class RotationPropagator {
         }
 
         return 0;
+    }
+
+    /**
+     * What a component does to rotation passing out of the given face. A plain shaft does nothing,
+     * a gearbox redirects and may reverse, a clutch or gearshift cuts or reverses.
+     */
+    private static float getAxisModifier(KineticBlockEntity be, EnumFacing direction) {
+        // Without a source there is no "in" side, so there is nothing to redirect relative to.
+        if (!be.hasSource() || !(be instanceof DirectionalShaftHalvesBlockEntity halves)) {
+            return 1;
+        }
+        EnumFacing source = halves.getSourceFacing();
+
+        if (be instanceof GearboxBlockEntity) {
+            return GearboxBlockEntity.modifierFor(source, direction);
+        }
+
+        if (be instanceof SplitShaftBlockEntity split) {
+            return split.getRotationSpeedModifier(direction);
+        }
+
+        return 1;
     }
 
     private static float getConveyedSpeed(KineticBlockEntity from, KineticBlockEntity to) {

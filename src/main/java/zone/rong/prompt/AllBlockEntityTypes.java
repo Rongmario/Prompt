@@ -7,7 +7,10 @@ package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.BlockEntityEntry;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
+import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
+import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
+import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 
 public final class AllBlockEntityTypes {
 
@@ -23,6 +26,21 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<CreativeMotorBlockEntity> CREATIVE_MOTOR = Prompt.REGISTRATE
         .blockEntity("creative_motor", CreativeMotorBlockEntity.class, CreativeMotorBlockEntity::new)
         .validBlocks(AllBlocks.CREATIVE_MOTOR)
+        .register();
+
+    public static final BlockEntityEntry<GearboxBlockEntity> GEARBOX = Prompt.REGISTRATE
+        .blockEntity("gearbox", GearboxBlockEntity.class, GearboxBlockEntity::new)
+        .validBlocks(AllBlocks.GEARBOX)
+        .register();
+
+    public static final BlockEntityEntry<ClutchBlockEntity> CLUTCH = Prompt.REGISTRATE
+        .blockEntity("clutch", ClutchBlockEntity.class, ClutchBlockEntity::new)
+        .validBlocks(AllBlocks.CLUTCH)
+        .register();
+
+    public static final BlockEntityEntry<GearshiftBlockEntity> GEARSHIFT = Prompt.REGISTRATE
+        .blockEntity("gearshift", GearshiftBlockEntity.class, GearshiftBlockEntity::new)
+        .validBlocks(AllBlocks.GEARSHIFT)
         .register();
 
     private AllBlockEntityTypes() {}
