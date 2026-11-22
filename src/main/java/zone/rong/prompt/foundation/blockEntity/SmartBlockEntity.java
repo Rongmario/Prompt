@@ -16,6 +16,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
@@ -155,6 +156,16 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
      */
     public void destroy() {
         this.forEachBehaviour(BlockEntityBehaviour::destroy);
+    }
+
+    /**
+     * Forge throws a modded block entity away on any state change unless it says otherwise, which
+     * would lose a component's speed, source and network every time a clutch or a gearshift flips
+     * its powered state. Only a different block warrants a new block entity.
+     */
+    @Override
+    public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState, IBlockState newState) {
+        return oldState.getBlock() != newState.getBlock();
     }
 
     public void onBlockChanged(IBlockState oldState) {
