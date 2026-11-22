@@ -12,6 +12,8 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
@@ -31,7 +33,13 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.render.BufferSource;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
+import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
+import zone.rong.prompt.content.kinetics.belt.item.BeltConnectorItem;
+import zone.rong.prompt.content.kinetics.belt.transport.BeltInventory;
+import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlock.Part;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
@@ -60,13 +68,19 @@ public final class WorldSelfCheck {
 
     private static final BlockPos CHAIN = new BlockPos(4, 5, 2);
 
+    /** The start of the belt run, which is also where its driving shaft was. */
+    private static final BlockPos BELT = new BlockPos(0, 5, -3);
+
+    private static final int BELT_LENGTH = 5;
+
     private static final double CAMERA_X = 3.5D;
 
     private static final double CAMERA_Y = 7.0D;
 
     private static final double CAMERA_Z = 10.0D;
 
-    private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, READING, FRAMING, SHOOTING, DONE }
+    private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
+        FRAMING, SHOOTING, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -94,6 +108,8 @@ public final class WorldSelfCheck {
             case MOVING -> moving(mc);
             case BUILDING -> building(mc);
             case SETTLING -> settling();
+            case LOADING_BELT -> loadingBelt(mc);
+            case RIDING -> riding();
             case READING -> reading(mc);
             case FRAMING -> framing(mc);
             case SHOOTING -> shooting(mc);
@@ -185,6 +201,16 @@ public final class WorldSelfCheck {
                 EnumFacing.Axis.Z));
             place(world, CHAIN.up(3).east(), Blocks.REDSTONE_BLOCK.getDefaultState());
 
+            // A belt run between two shafts, walled in at both ends so a carried item has to stop
+            // rather than fall off, whichever way the run turns out to travel.
+            place(world, BELT.north(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .withProperty(DirectionalKineticBlock.FACING, EnumFacing.SOUTH));
+            place(world, BELT, shaft(EnumFacing.Axis.Z));
+            place(world, BELT.east(BELT_LENGTH - 1), shaft(EnumFacing.Axis.Z));
+            BeltConnectorItem.createBelts(world, BELT, BELT.east(BELT_LENGTH - 1));
+            place(world, BELT.east(-1), Blocks.STONE.getDefaultState());
+            place(world, BELT.east(BELT_LENGTH), Blocks.STONE.getDefaultState());
+
             LOGGER.info("built the chain in dim {}, server sees {} at the motor",
                 world.provider.getDimension(), world.getBlockState(MOTOR));
         });
@@ -192,6 +218,45 @@ public final class WorldSelfCheck {
 
     private static void settling() {
         if (ticksInPhase >= 60) {
+            advance(Phase.LOADING_BELT);
+        }
+    }
+
+    /**
+     * Puts one item on the middle of the belt through the segment's own item handler, which is the
+     * same path a hopper would take.
+     */
+    private static void loadingBelt(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        advance(Phase.RIDING);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            BlockPos middle = BELT.east(BELT_LENGTH / 2);
+            TileEntity blockEntity = world.getTileEntity(middle);
+            if (!(blockEntity instanceof BeltBlockEntity belt)) {
+                FAILURES.add("no belt block entity at " + middle);
+                return;
+            }
+            IItemHandler handler =
+                belt.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
+            if (handler == null) {
+                FAILURES.add("the belt segment at " + middle + " exposed no item handler");
+                return;
+            }
+            ItemStack remainder = handler.insertItem(0, new ItemStack(Items.IRON_INGOT), false);
+            if (!remainder.isEmpty()) {
+                FAILURES.add("the belt refused an item inserted into segment " + belt.index);
+                return;
+            }
+            LOGGER.info("put an iron ingot onto belt segment {}", belt.index);
+        });
+    }
+
+    private static void riding() {
+        if (ticksInPhase >= 80) {
             advance(Phase.READING);
         }
     }
@@ -227,6 +292,8 @@ public final class WorldSelfCheck {
             // Signal 15 stretches the chain to a ratio of two, so the gearshift turns half as fast
             // as the row driving it.
             expect(world, CHAIN.up(3), motor / 2, "chain gearshift at full signal");
+
+            readBelt(world);
             expectRow(world, CHAIN, Part.START, "bottom of the chain row");
             expectRow(world, CHAIN.up(1), Part.MIDDLE, "middle of the chain row");
             expectRow(world, CHAIN.up(2), Part.MIDDLE, "second middle of the chain row");
@@ -306,6 +373,71 @@ public final class WorldSelfCheck {
         if (actual != expected) {
             FAILURES.add(what + " turns at " + actual + ", expected " + expected);
         }
+    }
+
+    /**
+     * The belt is read apart from the rest, because what matters is the run rather than one block.
+     * Every segment shares one speed, the run numbers itself from its controller, and the item put
+     * on it in the middle has travelled.
+     */
+    private static void readBelt(WorldServer world) {
+        BeltBlockEntity start = beltAt(world, BELT);
+        if (start == null) {
+            return;
+        }
+
+        float beltSpeed = start.getSpeed();
+        LOGGER.info("belt speed {}", beltSpeed);
+        if (beltSpeed == 0) {
+            FAILURES.add("the belt run never started turning");
+        }
+        if (start.beltLength != BELT_LENGTH) {
+            FAILURES.add("the belt run is " + start.beltLength + " long, expected " + BELT_LENGTH);
+        }
+        if (!start.isController()) {
+            FAILURES.add("the first belt segment is not the run's controller");
+        }
+
+        for (int i = 0; i < BELT_LENGTH; i++) {
+            BeltBlockEntity segment = beltAt(world, BELT.east(i));
+            if (segment == null) {
+                return;
+            }
+            LOGGER.info("belt segment {} turns at {}, index {}, controller {}", i, segment.getSpeed(),
+                segment.index, segment.getController());
+            if (segment.getSpeed() != beltSpeed) {
+                FAILURES.add("belt segment " + i + " turns at " + segment.getSpeed()
+                    + ", expected the whole run at " + beltSpeed);
+            }
+            if (segment.index != i) {
+                FAILURES.add("belt segment " + i + " calls itself index " + segment.index);
+            }
+            if (!segment.getController().equals(BELT)) {
+                FAILURES.add("belt segment " + i + " points at " + segment.getController()
+                    + " as its controller, expected " + BELT);
+            }
+        }
+
+        BeltInventory inventory = start.getInventory();
+        if (inventory == null || inventory.getTransportedItems().size() != 1) {
+            FAILURES.add("the belt is not carrying exactly one item");
+            return;
+        }
+        TransportedItemStack carried = inventory.getTransportedItems().get(0);
+        float travelled = Math.abs(carried.beltPosition - (BELT_LENGTH / 2 + 0.5F));
+        LOGGER.info("the carried item sits at {}, having travelled {}", carried.beltPosition, travelled);
+        if (travelled < 1.5F) {
+            FAILURES.add("the carried item only travelled " + travelled + " blocks");
+        }
+    }
+
+    private static BeltBlockEntity beltAt(WorldServer world, BlockPos pos) {
+        TileEntity blockEntity = world.getTileEntity(pos);
+        if (blockEntity instanceof BeltBlockEntity belt) {
+            return belt;
+        }
+        FAILURES.add("no belt block entity at " + pos);
+        return null;
     }
 
     /**

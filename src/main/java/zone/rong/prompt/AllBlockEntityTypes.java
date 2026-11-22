@@ -7,6 +7,7 @@ package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.BlockEntityEntry;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
+import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
@@ -59,6 +60,12 @@ public final class AllBlockEntityTypes {
                 ChainGearshiftBlockEntity::new)
             .validBlocks(AllBlocks.ADJUSTABLE_CHAIN_GEARSHIFT)
             .register();
+
+    public static final BlockEntityEntry<BeltBlockEntity> BELT = Prompt.REGISTRATE
+        .blockEntity("belt", BeltBlockEntity.class, BeltBlockEntity::new)
+        .validBlocks(AllBlocks.BELT, AllBlocks.BELT_UPWARD, AllBlocks.BELT_DOWNWARD,
+            AllBlocks.BELT_VERTICAL, AllBlocks.BELT_SIDEWAYS)
+        .register();
 
     private AllBlockEntityTypes() {}
 }

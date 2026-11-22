@@ -45,6 +45,7 @@ public final class PromptAssets {
         transmission();
         encasing();
         chainDrive();
+        belts();
     }
 
     private PromptAssets() {}
@@ -250,5 +251,34 @@ public final class PromptAssets {
         blockTexture("encased_chain_drive_middle");
         blockTexture("adjustable_chain_gearshift");
         blockTexture("adjustable_chain_gearshift_powered");
+    }
+
+    /**
+     * The belt blockstates are Prompt's own files. Create keys its on a slope property that
+     * 1.12.2 has no room for, and maps every uncased variant to the same empty model anyway, so
+     * there is nothing in its file worth fetching.
+     */
+    private static void belts() {
+        blockModel("belt/particle");
+        blockModel("belt/start");
+        blockModel("belt/middle");
+        blockModel("belt/end");
+        blockModel("belt/start_bottom");
+        blockModel("belt/middle_bottom");
+        blockModel("belt/end_bottom");
+        blockModel("belt/diagonal_start");
+        blockModel("belt/diagonal_middle");
+        blockModel("belt/diagonal_end");
+        blockModel("belt_pulley");
+
+        itemModel("belt_connector");
+
+        blockTexture("belt");
+        blockTexture("belt_offset");
+        blockTexture("belt_diagonal");
+        VERBATIM.add("assets/create/textures/item/belt_connector.png");
+
+        vanillaTexture("1.21.1", "block/dark_oak_log");
+        vanillaTexture("1.21.1", "block/dark_oak_log_top");
     }
 }

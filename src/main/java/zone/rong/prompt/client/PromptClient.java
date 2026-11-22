@@ -17,9 +17,12 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
+import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
@@ -56,6 +59,7 @@ public final class PromptClient {
         itemModel(AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL.get());
         itemModel(AllBlocks.ENCASED_CHAIN_DRIVE.get());
         itemModel(AllBlocks.ADJUSTABLE_CHAIN_GEARSHIFT.get());
+        itemModel(AllItems.BELT_CONNECTOR.get());
 
         KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
         BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);
@@ -63,6 +67,8 @@ public final class PromptClient {
         BlockEntityRenderers.register(GearboxBlockEntity.class, renderer);
         BlockEntityRenderers.register(ClutchBlockEntity.class, renderer);
         BlockEntityRenderers.register(GearshiftBlockEntity.class, renderer);
+        BlockEntityRenderers.register(ChainDriveBlockEntity.class, renderer);
+        BlockEntityRenderers.register(ChainGearshiftBlockEntity.class, renderer);
     }
 
     /**
@@ -85,6 +91,11 @@ public final class PromptClient {
         if (WorldSelfCheck.enabled()) {
             WorldSelfCheck.onClientTick(event);
         }
+    }
+
+    private static void itemModel(Item item) {
+        ModelLoader.setCustomModelResourceLocation(item, 0,
+            new ModelResourceLocation(item.getRegistryName(), "inventory"));
     }
 
     private static void itemModel(Block block) {

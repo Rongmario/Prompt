@@ -15,6 +15,8 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.registrate.BlockBuilder;
 import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.decoration.encasing.CasingBlock;
+import zone.rong.prompt.content.kinetics.belt.BeltBlock;
+import zone.rong.prompt.content.kinetics.belt.BeltSlope;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlock;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlock;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
@@ -143,7 +145,45 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    /**
+     * One belt block per slope. Create keeps the slope in the block state, which with the facing
+     * and the part is eighty states, and 1.12.2 stores four bits per block. Splitting on the slope
+     * leaves facing and part filling those four bits exactly, and nothing user facing changes,
+     * because a belt has no item of its own and is always made by the connector.
+     */
+    public static final BlockEntry<BeltBlock> BELT = belt("belt", BeltSlope.HORIZONTAL);
+
+    public static final BlockEntry<BeltBlock> BELT_UPWARD = belt("belt_upward", BeltSlope.UPWARD);
+
+    public static final BlockEntry<BeltBlock> BELT_DOWNWARD = belt("belt_downward", BeltSlope.DOWNWARD);
+
+    public static final BlockEntry<BeltBlock> BELT_VERTICAL = belt("belt_vertical", BeltSlope.VERTICAL);
+
+    public static final BlockEntry<BeltBlock> BELT_SIDEWAYS = belt("belt_sideways", BeltSlope.SIDEWAYS);
+
     private AllBlocks() {}
+
+    public static BlockEntry<BeltBlock> beltEntry(BeltSlope slope) {
+        return switch (slope) {
+            case HORIZONTAL -> BELT;
+            case UPWARD -> BELT_UPWARD;
+            case DOWNWARD -> BELT_DOWNWARD;
+            case VERTICAL -> BELT_VERTICAL;
+            case SIDEWAYS -> BELT_SIDEWAYS;
+        };
+    }
+
+    public static BeltBlock belt(BeltSlope slope) {
+        return beltEntry(slope).get();
+    }
+
+    private static BlockEntry<BeltBlock> belt(String name, BeltSlope slope) {
+        return Prompt.REGISTRATE
+            .block(name, properties -> new BeltBlock(properties, slope))
+            .transform(kinetic(SoundType.CLOTH, 0.8F))
+            .properties(BlockProperties::noOcclusion)
+            .register();
+    }
 
     /**
      * What every kinetic block shares. Named rather than repeated, which is the whole point of

@@ -53,7 +53,8 @@ public final class Prompt {
         // the content classes already initialised, so both happen here.
         MinecraftForge.EVENT_BUS.register(PromptAssets.class);
         MinecraftForge.EVENT_BUS.register(this);
-        REGISTRATE.load(AllBlocks.class, AllBlockEntityTypes.class);
+        AllDataComponents.init();
+        REGISTRATE.load(AllBlocks.class, AllItems.class, AllBlockEntityTypes.class);
     }
 
     @Mod.EventHandler
