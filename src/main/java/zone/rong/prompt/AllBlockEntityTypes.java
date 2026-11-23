@@ -14,6 +14,7 @@ import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
+import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 
 public final class AllBlockEntityTypes {
 
@@ -65,6 +66,11 @@ public final class AllBlockEntityTypes {
         .blockEntity("belt", BeltBlockEntity.class, BeltBlockEntity::new)
         .validBlocks(AllBlocks.BELT, AllBlocks.BELT_UPWARD, AllBlocks.BELT_DOWNWARD,
             AllBlocks.BELT_VERTICAL, AllBlocks.BELT_SIDEWAYS)
+        .register();
+
+    public static final BlockEntityEntry<WaterWheelBlockEntity> WATER_WHEEL = Prompt.REGISTRATE
+        .blockEntity("water_wheel", WaterWheelBlockEntity.class, WaterWheelBlockEntity::new)
+        .validBlocks(AllBlocks.WATER_WHEEL)
         .register();
 
     private AllBlockEntityTypes() {}

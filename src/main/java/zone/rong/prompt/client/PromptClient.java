@@ -14,6 +14,7 @@ import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.client.model.obj.OBJLoader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -25,6 +26,7 @@ import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
+import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
@@ -64,7 +66,15 @@ public final class PromptClient {
         itemModel(AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL.get());
         itemModel(AllBlocks.ENCASED_CHAIN_DRIVE.get());
         itemModel(AllBlocks.ADJUSTABLE_CHAIN_GEARSHIFT.get());
+        // The water wheel's own item model is an OBJ Create generates at build time. Pointing the
+        // item at a blockstate variant draws the housing instead and needs no new JSON.
+        ModelLoader.setCustomModelResourceLocation(
+            Item.getItemFromBlock(AllBlocks.WATER_WHEEL.get()), 0,
+            new ModelResourceLocation(AllBlocks.WATER_WHEEL.get().getRegistryName(), "facing=up"));
         itemModel(AllItems.BELT_CONNECTOR.get());
+
+        // The water wheel is an OBJ, which only loads once its domain is opted in.
+        OBJLoader.INSTANCE.addDomain(Prompt.NAMESPACE);
 
         KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
         BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);
@@ -75,6 +85,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(ChainDriveBlockEntity.class, renderer);
         BlockEntityRenderers.register(ChainGearshiftBlockEntity.class, renderer);
         BlockEntityRenderers.register(BeltBlockEntity.class, new BeltRenderer());
+        BlockEntityRenderers.register(WaterWheelBlockEntity.class, new WaterWheelRenderer());
     }
 
     /**

@@ -1,0 +1,157 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.kinetics.waterwheel;
+
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
+import zone.rong.prompt.content.kinetics.base.IRotate;
+import zone.rong.prompt.foundation.utility.VecHelper;
+
+/**
+ * Reads the water around the wheel's rim and turns it into a speed.
+ *
+ * <p>Each block next to the rim contributes the sign of how well its flow lines up with the way
+ * that point of the rim would travel. A wheel in a straight river scores on all of them and turns;
+ * a wheel in still water or in flows that cancel does not.
+ */
+public class WaterWheelBlockEntity extends GeneratingKineticBlockEntity {
+
+    /** The four blocks around a small wheel's rim, per axis. */
+    public static final Map<EnumFacing.Axis, Set<BlockPos>> SMALL_OFFSETS =
+        new EnumMap<>(EnumFacing.Axis.class);
+
+    static {
+        for (EnumFacing.Axis axis : EnumFacing.Axis.values()) {
+            Set<BlockPos> offsets = new HashSet<>();
+            for (EnumFacing direction : EnumFacing.values()) {
+                if (direction.getAxis() != axis) {
+                    offsets.add(BlockPos.ORIGIN.offset(direction));
+                }
+            }
+            SMALL_OFFSETS.put(axis, offsets);
+        }
+    }
+
+    public int flowScore;
+
+    public WaterWheelBlockEntity() {
+        // Water can change flow direction without telling its neighbours, so the score is also
+        // re-read on a slow timer rather than only on a block update.
+        this.setLazyTickRate(60);
+    }
+
+    protected int getSize() {
+        return 1;
+    }
+
+    protected Set<BlockPos> getOffsetsToCheck() {
+        return SMALL_OFFSETS.get(this.getAxis());
+    }
+
+    protected EnumFacing.Axis getAxis() {
+        IBlockState state = this.getBlockState();
+        return state.getBlock() instanceof IRotate rotate
+            ? rotate.getRotationAxis(state) : EnumFacing.Axis.X;
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        this.determineAndApplyFlowScore();
+    }
+
+    public void determineAndApplyFlowScore() {
+        EnumFacing.Axis axis = this.getAxis();
+        // Flow along the wheel's own axis cannot turn it, so it is projected out.
+        Vec3d wheelPlane = new Vec3d(
+            axis == EnumFacing.Axis.X ? 0 : 1,
+            axis == EnumFacing.Axis.Y ? 0 : 1,
+            axis == EnumFacing.Axis.Z ? 0 : 1);
+
+        int score = 0;
+        for (BlockPos offset : this.getOffsetsToCheck()) {
+            BlockPos target = offset.add(this.pos);
+            Vec3d flow = multiply(this.getFlowVectorAtPosition(target), wheelPlane);
+            if (flow.lengthSquared() == 0) {
+                continue;
+            }
+
+            flow = flow.normalize();
+            Vec3d normal = new Vec3d(offset.getX(), offset.getY(), offset.getZ()).normalize();
+            Vec3d positiveMotion = VecHelper.rotate(normal, 90, axis);
+            double dot = flow.dotProduct(positiveMotion);
+            if (Math.abs(dot) > 0.5) {
+                score += (int) Math.signum(dot);
+            }
+        }
+
+        this.setFlowScoreAndUpdate(score);
+    }
+
+    /**
+     * {@code modifyAcceleration} is what a fluid block uses to push an entity along, which is the
+     * flow vector. Going through it rather than {@code BlockLiquid#getFlow} keeps Forge fluids
+     * working and needs no access transformer. The entity argument is unused by both.
+     */
+    public Vec3d getFlowVectorAtPosition(BlockPos pos) {
+        IBlockState state = this.world.getBlockState(pos);
+        return state.getBlock().modifyAcceleration(this.world, pos, null, Vec3d.ZERO);
+    }
+
+    public void setFlowScoreAndUpdate(int score) {
+        if (this.flowScore == score) {
+            return;
+        }
+        this.flowScore = score;
+        this.updateGeneratedRotation();
+        this.markDirty();
+    }
+
+    @Override
+    public float getGeneratedSpeed() {
+        return MathHelper.clamp(this.flowScore, -1, 1) * 8.0F / this.getSize();
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.flowScore = tag.getInteger("FlowScore");
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag = super.write(tag, clientPacket);
+        tag.setInteger("FlowScore", this.flowScore);
+        return tag;
+    }
+
+    /**
+     * The wheel is drawn well outside its own block, so the renderer has to stay alive when only
+     * the rim is on screen.
+     */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        return new AxisAlignedBB(this.pos).grow(this.getSize());
+    }
+
+    private static Vec3d multiply(Vec3d vector, Vec3d by) {
+        return new Vec3d(vector.x * by.x, vector.y * by.y, vector.z * by.z);
+    }
+}

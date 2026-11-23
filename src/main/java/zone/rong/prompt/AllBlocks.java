@@ -27,6 +27,7 @@ import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlo
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedShaftBlock;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlock;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlock;
+import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlock;
 
 /**
  * Every block Prompt registers. Mirrors Create's own {@code AllBlocks}, which is where the
@@ -160,6 +161,14 @@ public final class AllBlocks {
     public static final BlockEntry<BeltBlock> BELT_VERTICAL = belt("belt_vertical", BeltSlope.VERTICAL);
 
     public static final BlockEntry<BeltBlock> BELT_SIDEWAYS = belt("belt_sideways", BeltSlope.SIDEWAYS);
+
+    public static final BlockEntry<WaterWheelBlock> WATER_WHEEL = Prompt.REGISTRATE
+        .block("water_wheel", WaterWheelBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
 
     private AllBlocks() {}
 

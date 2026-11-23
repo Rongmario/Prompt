@@ -7,6 +7,7 @@ package zone.rong.prompt.backport.render;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -30,15 +31,25 @@ public final class PartialModel {
     private static final List<PartialModel> ALL = new ArrayList<>();
 
     private final ResourceLocation location;
+    private final UnaryOperator<IModel> customizer;
 
     private IBakedModel baked;
 
-    private PartialModel(ResourceLocation location) {
+    private PartialModel(ResourceLocation location, UnaryOperator<IModel> customizer) {
         this.location = location;
+        this.customizer = customizer;
     }
 
     public static PartialModel of(String namespace, String path) {
-        PartialModel model = new PartialModel(new ResourceLocation(namespace, path));
+        return of(namespace, path, UnaryOperator.identity());
+    }
+
+    /**
+     * @param customizer runs before the bake, for the {@code process} and {@code retexture} calls
+     *                   a format like OBJ needs
+     */
+    public static PartialModel of(String namespace, String path, UnaryOperator<IModel> customizer) {
+        PartialModel model = new PartialModel(new ResourceLocation(namespace, path), customizer);
         ALL.add(model);
         return model;
     }
@@ -50,6 +61,7 @@ public final class PartialModel {
         for (PartialModel partial : ALL) {
             IModel model = ModelLoaderRegistry.getModelOrLogError(partial.location,
                 "Prompt could not load the partial model " + partial.location);
+            model = partial.customizer.apply(model);
             partial.baked = model.bake(model.getDefaultState(), DefaultVertexFormats.ITEM,
                 net.minecraftforge.client.model.ModelLoader.defaultTextureGetter());
         }

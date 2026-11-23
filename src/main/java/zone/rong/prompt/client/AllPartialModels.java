@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import com.google.common.collect.ImmutableMap;
+
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -31,12 +33,32 @@ public final class AllPartialModels {
     public static final PartialModel BELT_DIAGONAL_END = block("belt/diagonal_end");
     public static final PartialModel BELT_PULLEY = block("belt_pulley");
 
+    /**
+     * An OBJ, so it is loaded by file path and its materials are wired to textures here rather
+     * than through a model JSON. {@code flip-v} matches the exporter's texture origin, and the
+     * keys carry the material file's own {@code #} prefix, which is what the loader matches on.
+     */
+    public static final PartialModel WATER_WHEEL = PartialModel.of(Prompt.NAMESPACE,
+        "block/water_wheel/water_wheel.obj",
+        model -> model
+            .process(ImmutableMap.of("flip-v", "true"))
+            .retexture(ImmutableMap.<String, String>builder()
+                .put("#axis", "create:block/axis")
+                .put("#axis_top", "create:block/axis_top")
+                .put("#metal", "create:block/waterwheel_metal")
+                .put("#log", "minecraft:block/oak_log")
+                .put("#planks", "minecraft:block/oak_planks")
+                .build()));
+
     private static final ResourceLocation[] TEXTURES = {
         texture("belt"),
         texture("belt_offset"),
         texture("belt_diagonal"),
         texture("axis"),
         texture("axis_top"),
+        texture("waterwheel_metal"),
+        new ResourceLocation("block/oak_log"),
+        new ResourceLocation("block/oak_planks"),
         new ResourceLocation("block/dark_oak_log"),
         new ResourceLocation("block/dark_oak_log_top"),
     };

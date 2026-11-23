@@ -46,6 +46,7 @@ public final class PromptAssets {
         encasing();
         chainDrive();
         belts();
+        waterWheel();
     }
 
     private PromptAssets() {}
@@ -94,6 +95,25 @@ public final class PromptAssets {
 
     private static void blockTexture(String name) {
         VERBATIM.add("assets/create/textures/block/" + name + ".png");
+    }
+
+    private static void waterWheel() {
+        blockModel("water_wheel/block");
+        blockModel("water_wheel/wheel");
+        blockModel("water_wheel/textures");
+        blockModel("large_wheels");
+
+        // The wheel itself is an OBJ, loaded by path rather than through the model registry, so it
+        // and its material file go in verbatim.
+        VERBATIM.add("assets/create/models/block/water_wheel/water_wheel.obj");
+        VERBATIM.add("assets/create/models/block/water_wheel/water_wheel.mtl");
+
+        blockTexture("gearbox");
+        blockTexture("waterwheel_metal");
+        VERBATIM.add("assets/create/textures/block/funnel/andesite_funnel_frame.png");
+
+        vanillaTexture("1.21.1", "block/oak_log");
+        vanillaTexture("1.21.1", "block/oak_planks");
     }
 
     private static void vanillaTexture(String version, String path) {

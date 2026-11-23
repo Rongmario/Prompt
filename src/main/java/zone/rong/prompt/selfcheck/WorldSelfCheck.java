@@ -42,6 +42,7 @@ import zone.rong.prompt.content.kinetics.belt.transport.BeltInventory;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlock.Part;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
+import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
 
 /**
@@ -73,6 +74,8 @@ public final class WorldSelfCheck {
 
     private static final int BELT_LENGTH = 5;
 
+    private static final BlockPos WHEEL = new BlockPos(0, 5, 8);
+
     private static final double CAMERA_X = 3.5D;
 
     private static final double CAMERA_Y = 7.0D;
@@ -86,8 +89,16 @@ public final class WorldSelfCheck {
 
     private static final double BELT_CAMERA_Z = -8.0D;
 
+    // The wheel spins around X, so its face only reads from along that axis, and from the bank
+    // the stream does not spill over, since water in front of it writes depth.
+    private static final double WHEEL_CAMERA_X = -4.0D;
+
+    private static final double WHEEL_CAMERA_Y = 6.2D;
+
+    private static final double WHEEL_CAMERA_Z = 8.5D;
+
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
-        FRAMING, SHOOTING, SHOOTING_BELT, DONE }
+        FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -109,6 +120,9 @@ public final class WorldSelfCheck {
         }
         ticksInPhase++;
         Minecraft mc = Minecraft.getMinecraft();
+        // An unattended window can lose focus, and a paused single player world stops ticking,
+        // which would read every component as stopped.
+        mc.gameSettings.pauseOnLostFocus = false;
         switch (phase) {
             case MENU -> menu(mc);
             case LOADING -> loading(mc);
@@ -121,6 +135,7 @@ public final class WorldSelfCheck {
             case FRAMING -> framing(mc);
             case SHOOTING -> shooting(mc);
             case SHOOTING_BELT -> shootingBelt(mc);
+            case SHOOTING_WHEEL -> shootingWheel(mc);
             case DONE -> { }
         }
     }
@@ -184,6 +199,11 @@ public final class WorldSelfCheck {
         server.addScheduledTask(() -> {
             WorldServer world = server.getWorld(0);
             world.setWorldTime(6000L);
+            // A wandering animal is nothing to do with this check, and Vanillin's horse visual
+            // throws when one comes into range.
+            world.getGameRules().setOrCreateGameRule("doMobSpawning", "false");
+            world.getEntities(net.minecraft.entity.passive.EntityAnimal.class, animal -> true)
+                .forEach(net.minecraft.entity.Entity::setDead);
 
             place(world, MOTOR, AllBlocks.CREATIVE_MOTOR.getDefaultState()
                 .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
@@ -218,6 +238,30 @@ public final class WorldSelfCheck {
             BeltConnectorItem.createBelts(world, BELT, BELT.east(BELT_LENGTH - 1));
             place(world, BELT.east(-1), Blocks.STONE.getDefaultState());
             place(world, BELT.east(BELT_LENGTH), Blocks.STONE.getDefaultState());
+
+            // A water wheel sunk into a stream bed, which is the build Create's own wheel wants.
+            // Only flow over the top rim is tangential to the wheel, so the bed is walled in to
+            // keep the stream in one line and the other three rims dry.
+            place(world, WHEEL, AllBlocks.WATER_WHEEL.getDefaultState()
+                .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
+            for (int z = -3; z <= 2; z++) {
+                BlockPos bed = WHEEL.south(z);
+                if (z != 0) {
+                    place(world, bed, Blocks.STONE.getDefaultState());
+                }
+                // Flow along the wheel's own axis cannot turn it, so the bank over the wheel is
+                // only closed on one side. The stream spills off the other, which leaves the
+                // wheel's face clear to look at.
+                place(world, bed.up().east(), Blocks.STONE.getDefaultState());
+                if (z < 0) {
+                    place(world, bed.up().west(), Blocks.STONE.getDefaultState());
+                }
+            }
+            // Walls the stream in at its head so it can only run south, over the wheel.
+            place(world, WHEEL.up().north(3), Blocks.STONE.getDefaultState());
+            // Flowing water rather than still, because a static source only spreads once something
+            // schedules it a tick and nothing here would.
+            place(world, WHEEL.up().north(2), Blocks.FLOWING_WATER.getDefaultState());
 
             LOGGER.info("built the chain in dim {}, server sees {} at the motor",
                 world.provider.getDimension(), world.getBlockState(MOTOR));
@@ -306,6 +350,7 @@ public final class WorldSelfCheck {
             expectRow(world, CHAIN.up(1), Part.MIDDLE, "middle of the chain row");
             expectRow(world, CHAIN.up(2), Part.MIDDLE, "second middle of the chain row");
             expectRow(world, CHAIN.up(3), Part.END, "top of the chain row");
+            readWaterWheel(world);
         });
     }
 
@@ -377,6 +422,29 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-belt.png", mc.displayWidth,
             mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck-belt.png");
+        advance(Phase.SHOOTING_WHEEL);
+    }
+
+    /**
+     * A third shot of the water wheel, seen along its axis.
+     */
+    private static void shootingWheel(Minecraft mc) {
+        aimAt(mc, WHEEL_CAMERA_X, WHEEL_CAMERA_Y, WHEEL_CAMERA_Z, 270.0F, 5.0F);
+        if (ticksInPhase == 1) {
+            MinecraftServer server = server(mc);
+            if (server != null) {
+                for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                    player.setPositionAndUpdate(WHEEL_CAMERA_X, WHEEL_CAMERA_Y, WHEEL_CAMERA_Z);
+                }
+            }
+            mc.renderGlobal.loadRenderers();
+        }
+        if (ticksInPhase < 60) {
+            return;
+        }
+        ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-wheel.png", mc.displayWidth,
+            mc.displayHeight, mc.getFramebuffer());
+        LOGGER.info("saved screenshots/prompt-worldcheck-wheel.png");
         advance(Phase.DONE);
         if (FAILURES.isEmpty()) {
             LOGGER.info("world self-check passed");
@@ -384,6 +452,24 @@ public final class WorldSelfCheck {
             FAILURES.forEach(failure -> LOGGER.error("world self-check FAILED: {}", failure));
         }
         mc.shutdown();
+    }
+
+    /**
+     * The wheel should be driven by the channel over its rim, at the eight the flow score caps at.
+     */
+    private static void readWaterWheel(WorldServer world) {
+        TileEntity blockEntity = world.getTileEntity(WHEEL);
+        if (!(blockEntity instanceof WaterWheelBlockEntity wheel)) {
+            FAILURES.add("no water wheel block entity at " + WHEEL);
+            return;
+        }
+        LOGGER.info("the water wheel scores {} and turns at {}", wheel.flowScore, wheel.getSpeed());
+        if (wheel.flowScore <= 0) {
+            FAILURES.add("the water wheel scores " + wheel.flowScore + ", expected a positive flow");
+        }
+        if (wheel.getSpeed() != 8.0F) {
+            FAILURES.add("the water wheel turns at " + wheel.getSpeed() + ", expected 8.0");
+        }
     }
 
     /**
@@ -403,7 +489,11 @@ public final class WorldSelfCheck {
      * Yaw 0 looks south, which is where the belt is from this side.
      */
     private static void aimBelt(Minecraft mc) {
-        mc.player.setPositionAndRotation(BELT_CAMERA_X, BELT_CAMERA_Y, BELT_CAMERA_Z, 0.0F, 20.0F);
+        aimAt(mc, BELT_CAMERA_X, BELT_CAMERA_Y, BELT_CAMERA_Z, 0.0F, 20.0F);
+    }
+
+    private static void aimAt(Minecraft mc, double x, double y, double z, float yaw, float pitch) {
+        mc.player.setPositionAndRotation(x, y, z, yaw, pitch);
         mc.player.prevPosX = mc.player.lastTickPosX = mc.player.posX;
         mc.player.prevPosY = mc.player.lastTickPosY = mc.player.posY;
         mc.player.prevPosZ = mc.player.lastTickPosZ = mc.player.posZ;
