@@ -14,6 +14,7 @@ import zone.rong.prompt.content.kinetics.crank.HandCrankBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
+import zone.rong.prompt.content.kinetics.press.MechanicalPressBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockEntity;
@@ -91,6 +92,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<ValveHandleBlockEntity> VALVE_HANDLE = Prompt.REGISTRATE
         .blockEntity("valve_handle", ValveHandleBlockEntity.class, ValveHandleBlockEntity::new)
         .validBlocks(AllBlocks.valveHandles())
+        .register();
+
+    public static final BlockEntityEntry<MechanicalPressBlockEntity> MECHANICAL_PRESS = Prompt.REGISTRATE
+        .blockEntity("mechanical_press", MechanicalPressBlockEntity.class, MechanicalPressBlockEntity::new)
+        .validBlocks(AllBlocks.MECHANICAL_PRESS)
         .register();
 
     private AllBlockEntityTypes() {}

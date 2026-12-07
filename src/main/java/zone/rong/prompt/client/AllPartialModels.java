@@ -54,6 +54,13 @@ public final class AllPartialModels {
     public static final PartialModel LARGE_WATER_WHEEL_EXTENSION =
         wheel("block/large_water_wheel/waterwheel_large_extension.obj");
 
+    /**
+     * The press housing model leaves the shaft out, so the renderer draws it from here.
+     */
+    public static final PartialModel SHAFT = block("shaft");
+
+    public static final PartialModel MECHANICAL_PRESS_HEAD = block("mechanical_press/head");
+
     public static final PartialModel HAND_CRANK_BASE = block("hand_crank/block");
     public static final PartialModel HAND_CRANK_HANDLE = block("hand_crank/handle");
 
@@ -71,6 +78,8 @@ public final class AllPartialModels {
         texture("waterwheel_metal"),
         texture("andesite_casing_short"),
         texture("smooth_dark_log_top"),
+        texture("mechanical_press_head"),
+        texture("mechanical_press_pole"),
         new ResourceLocation("block/oak_log"),
         new ResourceLocation("block/oak_log_top"),
         new ResourceLocation("block/oak_planks"),

@@ -51,6 +51,7 @@ public final class PromptAssets {
         waterWheel();
         sails();
         cranks();
+        press();
     }
 
     private PromptAssets() {}
@@ -143,6 +144,22 @@ public final class PromptAssets {
         for (EnumDyeColor color : EnumDyeColor.values()) {
             blockTexture("valve_handle/valve_handle_" + DyeNames.of(color));
         }
+    }
+
+    /**
+     * The blockstate is Prompt's own: Create generates it at build time, so the jar has none.
+     */
+    private static void press() {
+        blockModel("mechanical_press/block");
+        blockModel("mechanical_press/head");
+        blockModel("mechanical_press/item");
+        itemModel("mechanical_press");
+        blockTexture("mechanical_press_side");
+        blockTexture("mechanical_press_top");
+        blockTexture("mechanical_press_bottom");
+        blockTexture("mechanical_press_head");
+        blockTexture("mechanical_press_pole");
+        blockTexture("gearbox_top");
     }
 
     private static void sails() {

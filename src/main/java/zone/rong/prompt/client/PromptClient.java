@@ -35,6 +35,7 @@ import zone.rong.prompt.content.kinetics.crank.HandCrankBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
+import zone.rong.prompt.content.kinetics.press.MechanicalPressBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.selfcheck.WorldSelfCheck;
@@ -85,6 +86,7 @@ public final class PromptClient {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(handle), 0,
                 new ModelResourceLocation(handle.getRegistryName(), "facing=up"));
         }
+        itemModel(AllBlocks.MECHANICAL_PRESS.get());
         itemModel(AllItems.BELT_CONNECTOR.get());
 
         // The water wheel is an OBJ, which only loads once its domain is opted in.
@@ -105,6 +107,7 @@ public final class PromptClient {
         HandCrankRenderer crank = new HandCrankRenderer();
         BlockEntityRenderers.register(HandCrankBlockEntity.class, crank);
         BlockEntityRenderers.register(ValveHandleBlockEntity.class, crank);
+        BlockEntityRenderers.register(MechanicalPressBlockEntity.class, new MechanicalPressRenderer());
     }
 
     /**

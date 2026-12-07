@@ -27,6 +27,7 @@ import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlock;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlock;
+import zone.rong.prompt.content.kinetics.press.MechanicalPressBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
@@ -205,6 +206,14 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<MechanicalPressBlock> MECHANICAL_PRESS = Prompt.REGISTRATE
+        .block("mechanical_press", MechanicalPressBlock::new)
+        .transform(kinetic(SoundType.STONE, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(8.0D))
+        .simpleItem()
+        .register();
+
     public static final BlockEntry<ValveHandleBlock> COPPER_VALVE_HANDLE = Prompt.REGISTRATE
         .block("copper_valve_handle", ValveHandleBlock::copper)
         .transform(kinetic(SoundType.METAL, 0.8F))
@@ -340,6 +349,11 @@ public final class AllBlocks {
     /**
      * How much stress a generator's network can carry, per unit of the speed it generates.
      */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> stressImpact(
+        double impact) {
+        return builder -> builder.onRegister(block -> BlockStressValues.setImpact(block, impact));
+    }
+
     private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> generatorCapacity(
         double capacity) {
         return builder -> builder.onRegister(block -> BlockStressValues.setCapacity(block, capacity));
@@ -358,7 +372,7 @@ public final class AllBlocks {
      * A relay costs nothing to turn, so it provides no capacity and applies no stress.
      */
     private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> noStressImpact() {
-        return builder -> builder.onRegister(block -> BlockStressValues.setImpact(block, 0.0D));
+        return stressImpact(0.0D);
     }
 
     /**
