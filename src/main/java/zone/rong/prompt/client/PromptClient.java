@@ -31,6 +31,8 @@ import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
+import zone.rong.prompt.content.kinetics.crank.HandCrankBlockEntity;
+import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
@@ -76,6 +78,13 @@ public final class PromptClient {
             Item.getItemFromBlock(AllBlocks.LARGE_WATER_WHEEL.get()), 0,
             new ModelResourceLocation(AllBlocks.LARGE_WATER_WHEEL.get().getRegistryName(),
                 "axis=y,extension=false"));
+        itemModel(AllBlocks.HAND_CRANK.get());
+        // Every valve handle's item model is the same OBJ wrapper Create's loader reads and
+        // 1.12.2's does not, so the item takes the blockstate's upright variant instead.
+        for (net.minecraft.block.Block handle : AllBlocks.valveHandles()) {
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(handle), 0,
+                new ModelResourceLocation(handle.getRegistryName(), "facing=up"));
+        }
         itemModel(AllItems.BELT_CONNECTOR.get());
 
         // The water wheel is an OBJ, which only loads once its domain is opted in.
@@ -93,6 +102,9 @@ public final class PromptClient {
         WaterWheelRenderer waterWheel = new WaterWheelRenderer();
         BlockEntityRenderers.register(WaterWheelBlockEntity.class, waterWheel);
         BlockEntityRenderers.register(LargeWaterWheelBlockEntity.class, waterWheel);
+        HandCrankRenderer crank = new HandCrankRenderer();
+        BlockEntityRenderers.register(HandCrankBlockEntity.class, crank);
+        BlockEntityRenderers.register(ValveHandleBlockEntity.class, crank);
     }
 
     /**

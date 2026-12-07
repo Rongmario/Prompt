@@ -7,7 +7,9 @@ package zone.rong.prompt.backport.shape;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -49,6 +51,52 @@ public final class Shapes {
 
     public static VoxelShape create(AxisAlignedBB box) {
         return isDegenerate(box) ? empty() : new VoxelShape(Collections.singletonList(normalize(box)));
+    }
+
+    /**
+     * The same shape aimed at each of the six directions, as Catnip's {@code VoxelShaper} gives
+     * Create. The argument is the shape as it looks facing up, which is how Create authors them.
+     */
+    public static Map<EnumFacing, VoxelShape> forDirectional(VoxelShape up) {
+        Map<EnumFacing, VoxelShape> shapes = new EnumMap<>(EnumFacing.class);
+        shapes.put(EnumFacing.UP, up);
+        shapes.put(EnumFacing.DOWN, rotate(up, EnumFacing.Axis.X, 2));
+        shapes.put(EnumFacing.SOUTH, rotate(up, EnumFacing.Axis.X, 1));
+        shapes.put(EnumFacing.NORTH, rotate(up, EnumFacing.Axis.X, 3));
+        shapes.put(EnumFacing.EAST, rotate(up, EnumFacing.Axis.Z, 3));
+        shapes.put(EnumFacing.WEST, rotate(up, EnumFacing.Axis.Z, 1));
+        return shapes;
+    }
+
+    /**
+     * Turns a shape a quarter at a time about the block's centre.
+     */
+    public static VoxelShape rotate(VoxelShape shape, EnumFacing.Axis axis, int quarterTurns) {
+        VoxelShape result = shape;
+        for (int turn = 0; turn < ((quarterTurns % 4) + 4) % 4; turn++) {
+            List<AxisAlignedBB> turned = new ArrayList<>();
+            for (AxisAlignedBB box : result.toAabbs()) {
+                turned.add(quarterTurn(box, axis));
+            }
+            result = new VoxelShape(turned);
+        }
+        return result;
+    }
+
+    /**
+     * One quarter turn of a box. Each corner maps to a corner, so taking the min and max of the
+     * two afterwards is what keeps the box well formed.
+     */
+    private static AxisAlignedBB quarterTurn(AxisAlignedBB box, EnumFacing.Axis axis) {
+        return switch (axis) {
+            // (y, z) -> (-z, y) about the centre, so y runs into z.
+            case X -> normalize(new AxisAlignedBB(box.minX, 1.0D - box.minZ, box.minY,
+                box.maxX, 1.0D - box.maxZ, box.maxY));
+            case Y -> normalize(new AxisAlignedBB(1.0D - box.minZ, box.minY, box.minX,
+                1.0D - box.maxZ, box.maxY, box.maxX));
+            case Z -> normalize(new AxisAlignedBB(1.0D - box.minY, box.minX, box.minZ,
+                1.0D - box.maxY, box.maxX, box.maxZ));
+        };
     }
 
     public static VoxelShape or(VoxelShape first, VoxelShape... others) {

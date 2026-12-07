@@ -50,6 +50,7 @@ public final class PromptAssets {
         belts();
         waterWheel();
         sails();
+        cranks();
     }
 
     private PromptAssets() {}
@@ -125,6 +126,23 @@ public final class PromptAssets {
         vanillaTexture("1.21.1", "block/oak_log");
         vanillaTexture("1.21.1", "block/oak_log_top");
         vanillaTexture("1.21.1", "block/oak_planks");
+    }
+
+    private static void cranks() {
+        blockModel("hand_crank/block");
+        blockModel("hand_crank/handle");
+        blockModel("hand_crank/item");
+        itemModel("hand_crank");
+        blockTexture("andesite_casing_short");
+        blockTexture("smooth_dark_log_top");
+
+        // The valve handle is one OBJ for every colour, so only its texture changes.
+        VERBATIM.add("assets/create/models/block/valve_handle/valve_handle.obj");
+        VERBATIM.add("assets/create/models/block/valve_handle/valve_handle.mtl");
+        blockTexture("valve_handle/valve_handle_copper");
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            blockTexture("valve_handle/valve_handle_" + DyeNames.of(color));
+        }
     }
 
     private static void sails() {

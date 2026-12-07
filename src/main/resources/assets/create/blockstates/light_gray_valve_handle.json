@@ -1,0 +1,35 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "create:block/valve_handle/valve_handle.obj",
+    "custom": {
+      "flip-v": true
+    },
+    "textures": {
+      "#3": "create:block/valve_handle/valve_handle_light_gray"
+    }
+  },
+  "variants": {
+    "facing": {
+      "down": {
+        "x": 180
+      },
+      "up": {},
+      "north": {
+        "x": 90
+      },
+      "south": {
+        "x": 90,
+        "y": 180
+      },
+      "east": {
+        "x": 90,
+        "y": 90
+      },
+      "west": {
+        "x": 90,
+        "y": 270
+      }
+    }
+  }
+}

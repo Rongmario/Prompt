@@ -23,6 +23,8 @@ import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlock;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlock;
+import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
+import zone.rong.prompt.content.kinetics.crank.ValveHandleBlock;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
@@ -172,6 +174,7 @@ public final class AllBlocks {
     public static final BlockEntry<WaterWheelBlock> WATER_WHEEL = Prompt.REGISTRATE
         .block("water_wheel", WaterWheelBlock::new)
         .transform(kinetic(SoundType.WOOD, 2.0F))
+        .transform(generatorCapacity(32.0D))
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
@@ -180,6 +183,7 @@ public final class AllBlocks {
     public static final BlockEntry<LargeWaterWheelBlock> LARGE_WATER_WHEEL = Prompt.REGISTRATE
         .block("large_water_wheel", LargeWaterWheelBlock::new)
         .transform(kinetic(SoundType.WOOD, 2.0F))
+        .transform(generatorCapacity(128.0D))
         .properties(BlockProperties::noOcclusion)
         .simpleItem()
         .register();
@@ -192,6 +196,29 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.WOOD, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .register();
+
+    public static final BlockEntry<HandCrankBlock> HAND_CRANK = Prompt.REGISTRATE
+        .block("hand_crank", HandCrankBlock::new)
+        .transform(kinetic(SoundType.WOOD, 0.8F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(generatorCapacity(8.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ValveHandleBlock> COPPER_VALVE_HANDLE = Prompt.REGISTRATE
+        .block("copper_valve_handle", ValveHandleBlock::copper)
+        .transform(kinetic(SoundType.METAL, 0.8F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(generatorCapacity(8.0D))
+        .simpleItem()
+        .register();
+
+    /**
+     * Every colour is its own item here, unlike the sails, because Create crafts a dyed handle
+     * from copper and a dye rather than painting one already placed.
+     */
+    private static final Map<EnumDyeColor, BlockEntry<ValveHandleBlock>> DYED_VALVE_HANDLES =
+        dyedValveHandles();
 
     public static final BlockEntry<SailBlock> SAIL_FRAME = Prompt.REGISTRATE
         .block("sail_frame", SailBlock::frame)
@@ -213,8 +240,39 @@ public final class AllBlocks {
 
     private AllBlocks() {}
 
+    public static BlockEntry<ValveHandleBlock> dyedValveHandle(EnumDyeColor color) {
+        return DYED_VALVE_HANDLES.get(color);
+    }
+
+    /**
+     * Every valve handle, copper and dyed, for the one block entity type they share.
+     */
+    public static net.minecraft.block.Block[] valveHandles() {
+        net.minecraft.block.Block[] blocks = new net.minecraft.block.Block[DYED_VALVE_HANDLES.size() + 1];
+        int index = 0;
+        blocks[index++] = COPPER_VALVE_HANDLE.get();
+        for (BlockEntry<ValveHandleBlock> handle : DYED_VALVE_HANDLES.values()) {
+            blocks[index++] = handle.get();
+        }
+        return blocks;
+    }
+
     public static BlockEntry<SailBlock> dyedSail(EnumDyeColor color) {
         return color == EnumDyeColor.WHITE ? SAIL : DYED_SAILS.get(color);
+    }
+
+    private static Map<EnumDyeColor, BlockEntry<ValveHandleBlock>> dyedValveHandles() {
+        Map<EnumDyeColor, BlockEntry<ValveHandleBlock>> handles = new EnumMap<>(EnumDyeColor.class);
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            handles.put(color, Prompt.REGISTRATE
+                .block(DyeNames.of(color) + "_valve_handle", p -> ValveHandleBlock.dyed(p, color))
+                .transform(kinetic(SoundType.METAL, 0.8F))
+                .properties(BlockProperties::noOcclusion)
+                .transform(generatorCapacity(8.0D))
+                .simpleItem()
+                .register());
+        }
+        return handles;
     }
 
     private static Map<EnumDyeColor, BlockEntry<SailBlock>> dyedSails() {
@@ -277,6 +335,14 @@ public final class AllBlocks {
                 .strength(strength)
                 .harvestTool("pickaxe", 0))
             .onRegister(block -> block.setCreativeTab(Prompt.TAB));
+    }
+
+    /**
+     * How much stress a generator's network can carry, per unit of the speed it generates.
+     */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> generatorCapacity(
+        double capacity) {
+        return builder -> builder.onRegister(block -> BlockStressValues.setCapacity(block, capacity));
     }
 
     /**

@@ -10,6 +10,8 @@ import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
+import zone.rong.prompt.content.kinetics.crank.HandCrankBlockEntity;
+import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
@@ -80,6 +82,16 @@ public final class AllBlockEntityTypes {
                 LargeWaterWheelBlockEntity::new)
             .validBlocks(AllBlocks.LARGE_WATER_WHEEL)
             .register();
+
+    public static final BlockEntityEntry<HandCrankBlockEntity> HAND_CRANK = Prompt.REGISTRATE
+        .blockEntity("hand_crank", HandCrankBlockEntity.class, HandCrankBlockEntity::new)
+        .validBlocks(AllBlocks.HAND_CRANK)
+        .register();
+
+    public static final BlockEntityEntry<ValveHandleBlockEntity> VALVE_HANDLE = Prompt.REGISTRATE
+        .blockEntity("valve_handle", ValveHandleBlockEntity.class, ValveHandleBlockEntity::new)
+        .validBlocks(AllBlocks.valveHandles())
+        .register();
 
     private AllBlockEntityTypes() {}
 }

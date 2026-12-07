@@ -5,13 +5,20 @@
 
 package zone.rong.prompt.client;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import javax.annotation.Nullable;
+
 import com.google.common.collect.ImmutableMap;
 
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.PartialModel;
+import zone.rong.prompt.foundation.utility.DyeNames;
 
 /**
  * Models a renderer draws itself. Mirrors Create's own {@code AllPartialModels}.
@@ -47,6 +54,14 @@ public final class AllPartialModels {
     public static final PartialModel LARGE_WATER_WHEEL_EXTENSION =
         wheel("block/large_water_wheel/waterwheel_large_extension.obj");
 
+    public static final PartialModel HAND_CRANK_BASE = block("hand_crank/block");
+    public static final PartialModel HAND_CRANK_HANDLE = block("hand_crank/handle");
+
+    /**
+     * One OBJ per colour, differing only in the single texture its material names.
+     */
+    private static final Map<EnumDyeColor, PartialModel> VALVE_HANDLES = valveHandles();
+
     private static final ResourceLocation[] TEXTURES = {
         texture("belt"),
         texture("belt_offset"),
@@ -54,6 +69,8 @@ public final class AllPartialModels {
         texture("axis"),
         texture("axis_top"),
         texture("waterwheel_metal"),
+        texture("andesite_casing_short"),
+        texture("smooth_dark_log_top"),
         new ResourceLocation("block/oak_log"),
         new ResourceLocation("block/oak_log_top"),
         new ResourceLocation("block/oak_planks"),
@@ -63,8 +80,34 @@ public final class AllPartialModels {
 
     private AllPartialModels() {}
 
+    public static PartialModel valveHandle(@Nullable EnumDyeColor color) {
+        return VALVE_HANDLES.get(color);
+    }
+
+    private static Map<EnumDyeColor, PartialModel> valveHandles() {
+        Map<EnumDyeColor, PartialModel> handles = new HashMap<>();
+        handles.put(null, valveHandle("copper"));
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            handles.put(color, valveHandle(DyeNames.of(color)));
+        }
+        return handles;
+    }
+
+    private static PartialModel valveHandle(String colorName) {
+        return PartialModel.of(Prompt.NAMESPACE, "block/valve_handle/valve_handle.obj", model -> model
+            .process(ImmutableMap.of("flip-v", "true"))
+            .retexture(ImmutableMap.of("#3", "create:block/valve_handle/valve_handle_" + colorName)));
+    }
+
     public static ResourceLocation[] textures() {
-        return TEXTURES.clone();
+        ResourceLocation[] all = new ResourceLocation[TEXTURES.length + VALVE_HANDLES.size()];
+        System.arraycopy(TEXTURES, 0, all, 0, TEXTURES.length);
+        int index = TEXTURES.length;
+        all[index++] = texture("valve_handle/valve_handle_copper");
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            all[index++] = texture("valve_handle/valve_handle_" + DyeNames.of(color));
+        }
+        return all;
     }
 
     /**
