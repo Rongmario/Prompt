@@ -14,14 +14,18 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.registries.IForgeRegistry;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.blockentity.BlockEntityType;
+import zone.rong.prompt.backport.entity.EntityTypeInfo;
 import zone.rong.prompt.backport.item.ItemProperties;
 
 /**
@@ -44,6 +48,7 @@ public final class Registrate {
     private final Map<String, Block> blocks = new LinkedHashMap<>();
     private final Map<String, Item> items = new LinkedHashMap<>();
     private final Map<String, BlockEntityType<?>> blockEntities = new LinkedHashMap<>();
+    private final Map<String, EntityTypeInfo<?>> entities = new LinkedHashMap<>();
     private final Map<String, String> englishNames = new LinkedHashMap<>();
     private final Map<BlockBuilder<?>, Block> builtBlocks = new LinkedHashMap<>();
     private final List<Runnable> pendingCallbacks = new ArrayList<>();
@@ -82,6 +87,11 @@ public final class Registrate {
         return new BlockEntityBuilder<>(this, name, type, factory);
     }
 
+    public <T extends Entity> EntityBuilder<T> entity(String name, Class<T> type,
+                                                      Function<World, T> factory) {
+        return new EntityBuilder<>(this, name, type, factory);
+    }
+
     /**
      * Forces the given holder classes to initialise, which is what runs their declarations. Call
      * this before the registry events fire, so from the mod constructor.
@@ -104,6 +114,29 @@ public final class Registrate {
     public void registerItems(IForgeRegistry<Item> registry) {
         this.items.forEach((name, item) -> registry.register(item));
         this.runCallbacks();
+    }
+
+    /**
+     * The network id is the declaration order, which is stable as long as the holder classes are.
+     * 1.12.2 needs one per mod and uses it on the wire.
+     */
+    public void registerEntities(IForgeRegistry<net.minecraftforge.fml.common.registry.EntityEntry> registry) {
+        int networkId = 0;
+        for (EntityTypeInfo<?> type : this.entities.values()) {
+            registry.register(entityEntry(type, networkId++));
+        }
+        this.runCallbacks();
+    }
+
+    private static <T extends Entity> net.minecraftforge.fml.common.registry.EntityEntry entityEntry(
+        EntityTypeInfo<T> type, int networkId) {
+        return EntityEntryBuilder.<T>create()
+            .entity(type.type())
+            .factory(type.factory())
+            .id(type.id(), networkId)
+            .name(type.id().getNamespace() + "." + type.id().getPath())
+            .tracker(type.trackingRange(), type.updateFrequency(), type.velocityUpdates())
+            .build();
     }
 
     public void registerBlockEntities() {
@@ -158,6 +191,18 @@ public final class Registrate {
             throw new IllegalStateException("Duplicate block entity " + id);
         }
         BlockEntityEntry<T> entry = new BlockEntityEntry<>(id, type);
+        this.pendingCallbacks.add(() -> builder.fireOnRegister(type));
+        return entry;
+    }
+
+    <T extends Entity> EntityEntry<T> acceptEntity(EntityBuilder<T> builder,
+                                                   EntityTypeInfo<T> type) {
+        ResourceLocation id = builder.id();
+        if (this.entities.putIfAbsent(id.getPath(), type) != null) {
+            throw new IllegalStateException("Duplicate entity " + id);
+        }
+        this.recordLang(builder, "entity." + this.namespace + "." + id.getPath() + ".name");
+        EntityEntry<T> entry = new EntityEntry<>(id, type);
         this.pendingCallbacks.add(() -> builder.fireOnRegister(type));
         return entry;
     }

@@ -66,6 +66,7 @@ public final class PromptAssets {
         sequencedGearshift();
         chassis();
         sticker();
+        superGlue();
     }
 
     private PromptAssets() {}
@@ -370,6 +371,11 @@ public final class PromptAssets {
         blockTexture("radial_chassis_end");
         blockTexture("radial_chassis_side");
         blockTexture("radial_chassis_side_sticky");
+    }
+
+    private static void superGlue() {
+        itemModel("super_glue");
+        VERBATIM.add("assets/create/textures/item/super_glue.png");
     }
 
     private static void sticker() {

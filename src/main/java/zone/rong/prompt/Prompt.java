@@ -22,6 +22,8 @@ import org.apache.logging.log4j.Logger;
 import zone.rong.prompt.asset.PromptAssets;
 import zone.rong.prompt.backport.registrate.Registrate;
 import zone.rong.prompt.content.kinetics.TorquePropagator;
+import net.minecraftforge.fml.common.registry.EntityEntry;
+import zone.rong.prompt.content.contraptions.glue.SuperGlueHandler;
 
 /**
  * Prompt registers its content under the {@code create} namespace while its mod id stays
@@ -55,8 +57,10 @@ public final class Prompt {
         // the content classes already initialised, so both happen here.
         MinecraftForge.EVENT_BUS.register(PromptAssets.class);
         MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(SuperGlueHandler.class);
         AllDataComponents.init();
-        REGISTRATE.load(AllBlocks.class, AllItems.class, AllBlockEntityTypes.class);
+        REGISTRATE.load(AllBlocks.class, AllItems.class, AllBlockEntityTypes.class,
+            AllEntityTypes.class);
     }
 
     @Mod.EventHandler
@@ -96,6 +100,11 @@ public final class Prompt {
         @SubscribeEvent
         public static void onRegisterItems(RegistryEvent.Register<Item> event) {
             REGISTRATE.registerItems(event.getRegistry());
+        }
+
+        @SubscribeEvent
+        public static void onRegisterEntities(RegistryEvent.Register<EntityEntry> event) {
+            REGISTRATE.registerEntities(event.getRegistry());
         }
     }
 }

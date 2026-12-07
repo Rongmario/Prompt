@@ -6,6 +6,7 @@
 package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.ItemEntry;
+import zone.rong.prompt.content.contraptions.glue.SuperGlueItem;
 import zone.rong.prompt.content.kinetics.belt.item.BeltConnectorItem;
 
 /**
@@ -15,6 +16,11 @@ public final class AllItems {
 
     public static final ItemEntry<BeltConnectorItem> BELT_CONNECTOR = Prompt.REGISTRATE
         .item("belt_connector", BeltConnectorItem::new)
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<SuperGlueItem> SUPER_GLUE = Prompt.REGISTRATE
+        .item("super_glue", SuperGlueItem::new)
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
