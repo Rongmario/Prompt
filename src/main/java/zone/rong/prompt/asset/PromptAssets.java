@@ -54,6 +54,7 @@ public final class PromptAssets {
         press();
         millstone();
         basin();
+        mixer();
         crushingWheel();
     }
 
@@ -170,6 +171,18 @@ public final class PromptAssets {
         itemModel("basin");
         blockTexture("basin");
         blockTexture("industrial_iron_block");
+    }
+
+    private static void mixer() {
+        blockModel("mechanical_mixer/block");
+        blockModel("mechanical_mixer/head");
+        blockModel("mechanical_mixer/pole");
+        blockModel("mechanical_mixer/item");
+        blockModel("cogwheel_shaftless");
+        itemModel("mechanical_mixer");
+        blockTexture("mixer_base_side");
+        blockTexture("mixer_head");
+        vanillaTexture("1.21.1", "block/stripped_spruce_log_top");
     }
 
     private static void millstone() {

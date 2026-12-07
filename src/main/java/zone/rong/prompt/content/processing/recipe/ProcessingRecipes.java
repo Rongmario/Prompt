@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.processing.recipe;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -15,8 +16,13 @@ import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.item.crafting.ShapelessRecipes;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.oredict.ShapelessOreRecipe;
 
 /**
  * Every processing recipe Prompt knows, grouped by the machine that runs it.
@@ -65,6 +71,61 @@ public final class ProcessingRecipes {
      * The press working on a basin. Create's own set is mostly its alloys and its cakes, so what
      * is left is the handful whose ingredients all exist in 1.12.2.
      */
+    /**
+     * Create turns every shapeless crafting recipe into a mixing recipe when its config allows it,
+     * and that is the only way a 1.12.2 world has mixing recipes at all: Create's own are for its
+     * alloys and its fluids. Each ingredient is reduced to the first stack it matches, so an ore
+     * dictionary ingredient narrows to one item here. See {@code docs/divergences.md}.
+     */
+    public static void loadShapelessMixing() {
+        if (!MIXING.recipes.isEmpty()) {
+            return;
+        }
+
+        for (IRecipe recipe : ForgeRegistries.RECIPES) {
+            if (!(recipe instanceof ShapelessRecipes) && !(recipe instanceof ShapelessOreRecipe)) {
+                continue;
+            }
+            ItemStack output = recipe.getRecipeOutput();
+            if (output.isEmpty()) {
+                continue;
+            }
+
+            List<ItemStack> inputs = representativeStacks(recipe.getIngredients());
+            if (inputs == null || inputs.size() < 2 || inputs.size() > 9 || allTheSameItem(inputs)) {
+                continue;
+            }
+
+            MIXING.add(new ProcessingRecipe(inputs, Collections.emptyList(),
+                Collections.singletonList(new ProcessingOutput(output.copy())), Collections.emptyList(),
+                100, false));
+        }
+    }
+
+    private static @Nullable List<ItemStack> representativeStacks(List<Ingredient> ingredients) {
+        List<ItemStack> stacks = new ArrayList<>(ingredients.size());
+        for (Ingredient ingredient : ingredients) {
+            ItemStack[] matching = ingredient.getMatchingStacks();
+            if (matching.length == 0) {
+                return null;
+            }
+            stacks.add(matching[0].copy());
+        }
+        return stacks;
+    }
+
+    /**
+     * A recipe of nothing but one repeated item is the press's work, not the mixer's.
+     */
+    private static boolean allTheSameItem(List<ItemStack> stacks) {
+        for (ItemStack stack : stacks) {
+            if (stack.getItem() != stacks.get(0).getItem()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void compacting() {
         COMPACTING.add(ProcessingRecipe.builder()
             .require(new ItemStack(Blocks.SNOW, 9))

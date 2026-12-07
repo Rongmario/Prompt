@@ -17,6 +17,7 @@ import zone.rong.prompt.content.kinetics.crusher.CrushingWheelControllerBlockEnt
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
+import zone.rong.prompt.content.kinetics.mixer.MechanicalMixerBlockEntity;
 import zone.rong.prompt.content.kinetics.press.MechanicalPressBlockEntity;
 import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
@@ -119,6 +120,11 @@ public final class AllBlockEntityTypes {
                 CrushingWheelControllerBlockEntity::new)
             .validBlocks(AllBlocks.CRUSHING_WHEEL_CONTROLLER)
             .register();
+
+    public static final BlockEntityEntry<MechanicalMixerBlockEntity> MECHANICAL_MIXER = Prompt.REGISTRATE
+        .blockEntity("mechanical_mixer", MechanicalMixerBlockEntity.class, MechanicalMixerBlockEntity::new)
+        .validBlocks(AllBlocks.MECHANICAL_MIXER)
+        .register();
 
     public static final BlockEntityEntry<BasinBlockEntity> BASIN = Prompt.REGISTRATE
         .blockEntity("basin", BasinBlockEntity.class, BasinBlockEntity::new)

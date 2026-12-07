@@ -63,6 +63,10 @@ public final class AllPartialModels {
 
     public static final PartialModel MILLSTONE_COG = block("millstone/inner");
 
+    public static final PartialModel SHAFTLESS_COGWHEEL = block("cogwheel_shaftless");
+    public static final PartialModel MECHANICAL_MIXER_POLE = block("mechanical_mixer/pole");
+    public static final PartialModel MECHANICAL_MIXER_HEAD = block("mechanical_mixer/head");
+
     /**
      * The whole wheel, because the block itself draws no chunk geometry.
      */
@@ -97,6 +101,10 @@ public final class AllPartialModels {
         texture("mechanical_press_head"),
         texture("mechanical_press_pole"),
         texture("millstone"),
+        texture("mixer_base_side"),
+        texture("mixer_head"),
+        texture("cogwheel"),
+        new ResourceLocation("block/stripped_spruce_log_top"),
         texture("crushing_wheel_plates"),
         texture("crushing_wheel_insert"),
         new ResourceLocation("block/spruce_log_top"),

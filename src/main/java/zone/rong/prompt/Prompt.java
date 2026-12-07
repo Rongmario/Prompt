@@ -13,8 +13,10 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import zone.rong.prompt.asset.PromptAssets;
@@ -60,6 +62,15 @@ public final class Prompt {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         REGISTRATE.registerBlockEntities();
+    }
+
+    /**
+     * The mixer's recipes are derived from the vanilla shapeless ones, so they can only be read
+     * once every mod has registered its own.
+     */
+    @Mod.EventHandler
+    public void postInit(FMLPostInitializationEvent event) {
+        ProcessingRecipes.loadShapelessMixing();
     }
 
     @SubscribeEvent
