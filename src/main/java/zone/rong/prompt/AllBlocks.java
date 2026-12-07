@@ -30,6 +30,7 @@ import zone.rong.prompt.content.kinetics.crank.ValveHandleBlock;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
+import zone.rong.prompt.content.kinetics.fan.EncasedFanBlock;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
 import zone.rong.prompt.content.kinetics.mixer.MechanicalMixerBlock;
@@ -264,6 +265,14 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<EncasedFanBlock> ENCASED_FAN = Prompt.REGISTRATE
+        .block("encased_fan", EncasedFanBlock::new)
+        .transform(kinetic(SoundType.METAL, 2.0F))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .transform(stressImpact(2.0D))
         .simpleItem()
         .register();
 

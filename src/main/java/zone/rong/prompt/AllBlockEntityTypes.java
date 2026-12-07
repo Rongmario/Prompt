@@ -16,6 +16,7 @@ import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity;
 import zone.rong.prompt.content.kinetics.drill.DrillBlockEntity;
+import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
@@ -137,6 +138,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<DeployerBlockEntity> DEPLOYER = Prompt.REGISTRATE
         .blockEntity("deployer", DeployerBlockEntity.class, DeployerBlockEntity::new)
         .validBlocks(AllBlocks.DEPLOYER)
+        .register();
+
+    public static final BlockEntityEntry<EncasedFanBlockEntity> ENCASED_FAN = Prompt.REGISTRATE
+        .blockEntity("encased_fan", EncasedFanBlockEntity.class, EncasedFanBlockEntity::new)
+        .validBlocks(AllBlocks.ENCASED_FAN)
         .register();
 
     public static final BlockEntityEntry<SawBlockEntity> MECHANICAL_SAW = Prompt.REGISTRATE

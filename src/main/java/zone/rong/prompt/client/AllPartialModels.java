@@ -83,6 +83,9 @@ public final class AllPartialModels {
     public static final PartialModel DEPLOYER_HAND_PUNCHING = block("deployer/hand_punching");
     public static final PartialModel DEPLOYER_HAND_HOLDING = block("deployer/hand_holding");
 
+    public static final PartialModel SHAFT_HALF = block("shaft_half");
+    public static final PartialModel ENCASED_FAN_INNER = block("encased_fan/propeller");
+
     public static final PartialModel SHAFTLESS_COGWHEEL = block("cogwheel_shaftless");
     public static final PartialModel MECHANICAL_MIXER_POLE = block("mechanical_mixer/pole");
     public static final PartialModel MECHANICAL_MIXER_HEAD = block("mechanical_mixer/head");
@@ -126,6 +129,7 @@ public final class AllPartialModels {
         new ResourceLocation("block/stonecutter_saw"),
         new ResourceLocation("block/anvil"),
         texture("deployer"),
+        texture("fan_blades"),
         texture("andesite_casing_very_short"),
         texture("cogwheel"),
         new ResourceLocation("block/stripped_spruce_log_top"),

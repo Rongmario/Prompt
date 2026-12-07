@@ -22,6 +22,7 @@ import net.minecraft.item.crafting.ShapelessRecipes;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.ShapelessOreRecipe;
 
 /**
@@ -39,6 +40,7 @@ public final class ProcessingRecipes {
     public static final ProcessingRecipes MIXING = new ProcessingRecipes();
     public static final ProcessingRecipes COMPACTING = new ProcessingRecipes();
     public static final ProcessingRecipes CUTTING = new ProcessingRecipes();
+    public static final ProcessingRecipes SPLASHING = new ProcessingRecipes();
 
     static {
         pressing();
@@ -46,6 +48,7 @@ public final class ProcessingRecipes {
         crushing();
         compacting();
         cutting();
+        splashing();
     }
 
     private final List<ProcessingRecipe> recipes = new ArrayList<>();
@@ -147,6 +150,43 @@ public final class ProcessingRecipes {
      * vanilla stonecutter's recipes, which 1.12.2 has no equivalent of. These mirror what the
      * stonecutter does in later versions, plus the saw's better yield on logs.
      */
+    private static void splashing() {
+        SPLASHING.add(ProcessingRecipe.builder()
+            .require(new ItemStack(Blocks.GRAVEL))
+            .output(new ItemStack(Items.FLINT), 0.25F)
+            .output(new ItemStack(Items.IRON_NUGGET), 0.1F)
+            .build());
+        SPLASHING.add(new ProcessingRecipe(new ItemStack(Blocks.ICE), 0,
+            new ProcessingOutput(new ItemStack(Blocks.PACKED_ICE))));
+        SPLASHING.add(ProcessingRecipe.builder()
+            .require(new ItemStack(Blocks.SAND, 1, 0))
+            .output(new ItemStack(Items.CLAY_BALL), 0.25F)
+            .build());
+        SPLASHING.add(ProcessingRecipe.builder()
+            .require(new ItemStack(Blocks.SAND, 1, 1))
+            .output(new ItemStack(Items.GOLD_NUGGET), 0.1F)
+            .output(new ItemStack(Blocks.DEADBUSH), 0.05F)
+            .build());
+        SPLASHING.add(ProcessingRecipe.builder()
+            .require(new ItemStack(Blocks.SOUL_SAND))
+            .output(new ItemStack(Items.QUARTZ), 0.25F)
+            .output(new ItemStack(Items.GOLD_NUGGET), 0.05F)
+            .build());
+        SPLASHING.add(new ProcessingRecipe(new ItemStack(Blocks.MAGMA), 0,
+            new ProcessingOutput(new ItemStack(Blocks.OBSIDIAN))));
+
+        // Wildcard metadata, so every colour of these washes back to the plain block.
+        SPLASHING.add(new ProcessingRecipe(
+            new ItemStack(Blocks.STAINED_GLASS, 1, OreDictionary.WILDCARD_VALUE), 0,
+            new ProcessingOutput(new ItemStack(Blocks.GLASS))));
+        SPLASHING.add(new ProcessingRecipe(
+            new ItemStack(Blocks.STAINED_GLASS_PANE, 1, OreDictionary.WILDCARD_VALUE), 0,
+            new ProcessingOutput(new ItemStack(Blocks.GLASS_PANE))));
+        SPLASHING.add(new ProcessingRecipe(
+            new ItemStack(Blocks.WOOL, 1, OreDictionary.WILDCARD_VALUE), 0,
+            new ProcessingOutput(new ItemStack(Blocks.WOOL, 1, 0))));
+    }
+
     private static void cutting() {
         for (int meta = 0; meta < 4; meta++) {
             CUTTING.add(new ProcessingRecipe(new ItemStack(Blocks.LOG, 1, meta), 50,

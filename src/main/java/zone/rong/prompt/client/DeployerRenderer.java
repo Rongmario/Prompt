@@ -40,11 +40,14 @@ public final class DeployerRenderer extends BlockEntityRenderer<DeployerBlockEnt
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
 
     /**
-     * Turns a model authored pointing up so it points the given way. Shared with the drill, whose
-     * head is aimed the same way.
+     * Turns a model authored pointing south so it points the given way. Shared with the drill and
+     * the fan, whose parts are aimed the same way.
      */
     public static Quaternionf aim(EnumFacing facing) {
-        float yaw = facing.getAxis().isVertical() ? 0.0F : facing.getHorizontalAngle();
+        // Create negates the yaw on the X axis, so east and west are not swapped.
+        float yaw = facing.getAxis().isVertical() ? 0.0F
+            : facing.getAxis() == EnumFacing.Axis.X ? -facing.getHorizontalAngle()
+            : facing.getHorizontalAngle();
         float pitch = facing == EnumFacing.UP ? 270.0F : facing == EnumFacing.DOWN ? 90.0F : 0.0F;
         return new Quaternionf()
             .rotateY((float) Math.toRadians(yaw))

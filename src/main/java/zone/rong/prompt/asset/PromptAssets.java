@@ -58,6 +58,7 @@ public final class PromptAssets {
         saw();
         drill();
         deployer();
+        fan();
         crushingWheel();
     }
 
@@ -227,6 +228,18 @@ public final class PromptAssets {
         blockTexture("andesite_casing_piston");
         blockTexture("piston_bottom");
         blockTexture("piston_inner");
+    }
+
+    private static void fan() {
+        blockModel("encased_fan/block");
+        blockModel("encased_fan/propeller");
+        blockModel("encased_fan/item");
+        blockModel("shaft_half");
+        itemModel("encased_fan");
+        blockTexture("fan_casing");
+        blockTexture("fan_side");
+        blockTexture("fan_blades");
+        blockTexture("funnel/andesite_funnel_frame");
     }
 
     private static void millstone() {
