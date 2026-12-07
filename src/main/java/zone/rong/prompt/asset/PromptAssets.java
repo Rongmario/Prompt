@@ -14,7 +14,9 @@ import com.cleanroommc.assetmover.api.AssetMoverAPI;
 import com.cleanroommc.assetmover.api.AssetRequest;
 import com.cleanroommc.assetmover.api.MoveAssetEvent;
 
+import net.minecraft.item.EnumDyeColor;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import zone.rong.prompt.foundation.utility.DyeNames;
 
 /**
  * Pulls Create's assets from Create's own published jar on first launch.
@@ -47,6 +49,7 @@ public final class PromptAssets {
         chainDrive();
         belts();
         waterWheel();
+        sails();
     }
 
     private PromptAssets() {}
@@ -112,8 +115,37 @@ public final class PromptAssets {
         blockTexture("waterwheel_metal");
         VERBATIM.add("assets/create/textures/block/funnel/andesite_funnel_frame.png");
 
+        blockModel("large_water_wheel/block");
+        blockModel("large_water_wheel/block_extension");
+        blockModel("large_water_wheel/textures");
+        VERBATIM.add("assets/create/models/block/large_water_wheel/waterwheel_large.obj");
+        VERBATIM.add("assets/create/models/block/large_water_wheel/waterwheel_large_extension.obj");
+        VERBATIM.add("assets/create/models/block/large_water_wheel/waterwheel_large.mtl");
+
         vanillaTexture("1.21.1", "block/oak_log");
+        vanillaTexture("1.21.1", "block/oak_log_top");
         vanillaTexture("1.21.1", "block/oak_planks");
+    }
+
+    private static void sails() {
+        blockModel("white_sail");
+        blockModel("sail_frame");
+        blockState("white_sail");
+        blockState("sail_frame");
+        itemModel("white_sail");
+        itemModel("sail_frame");
+        blockTexture("sail/frame");
+        blockTexture("sail/canvas_white");
+
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            if (color == EnumDyeColor.WHITE) {
+                continue;
+            }
+            String name = DyeNames.of(color);
+            blockModel(name + "_sail");
+            blockState(name + "_sail");
+            blockTexture("sail/canvas_" + name);
+        }
     }
 
     private static void vanillaTexture(String version, String path) {

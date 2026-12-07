@@ -26,6 +26,7 @@ import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
+import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
@@ -71,6 +72,10 @@ public final class PromptClient {
         ModelLoader.setCustomModelResourceLocation(
             Item.getItemFromBlock(AllBlocks.WATER_WHEEL.get()), 0,
             new ModelResourceLocation(AllBlocks.WATER_WHEEL.get().getRegistryName(), "facing=up"));
+        ModelLoader.setCustomModelResourceLocation(
+            Item.getItemFromBlock(AllBlocks.LARGE_WATER_WHEEL.get()), 0,
+            new ModelResourceLocation(AllBlocks.LARGE_WATER_WHEEL.get().getRegistryName(),
+                "axis=y,extension=false"));
         itemModel(AllItems.BELT_CONNECTOR.get());
 
         // The water wheel is an OBJ, which only loads once its domain is opted in.
@@ -85,7 +90,9 @@ public final class PromptClient {
         BlockEntityRenderers.register(ChainDriveBlockEntity.class, renderer);
         BlockEntityRenderers.register(ChainGearshiftBlockEntity.class, renderer);
         BlockEntityRenderers.register(BeltBlockEntity.class, new BeltRenderer());
-        BlockEntityRenderers.register(WaterWheelBlockEntity.class, new WaterWheelRenderer());
+        WaterWheelRenderer waterWheel = new WaterWheelRenderer();
+        BlockEntityRenderers.register(WaterWheelBlockEntity.class, waterWheel);
+        BlockEntityRenderers.register(LargeWaterWheelBlockEntity.class, waterWheel);
     }
 
     /**

@@ -5,15 +5,19 @@
 
 package zone.rong.prompt;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.function.Function;
 
 import net.minecraft.block.SoundType;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.BlockRenderLayer;
 import zone.rong.prompt.api.stress.BlockStressValues;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.registrate.BlockBuilder;
 import zone.rong.prompt.backport.registrate.BlockEntry;
+import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.decoration.encasing.CasingBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
@@ -27,7 +31,10 @@ import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlo
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedShaftBlock;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlock;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlock;
+import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlock;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlock;
+import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelStructuralBlock;
+import zone.rong.prompt.foundation.utility.DyeNames;
 
 /**
  * Every block Prompt registers. Mirrors Create's own {@code AllBlocks}, which is where the
@@ -170,7 +177,70 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<LargeWaterWheelBlock> LARGE_WATER_WHEEL = Prompt.REGISTRATE
+        .block("large_water_wheel", LargeWaterWheelBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
+        .register();
+
+    /**
+     * Has no item. It is only ever placed by the wheel filling the ring around itself.
+     */
+    public static final BlockEntry<WaterWheelStructuralBlock> WATER_WHEEL_STRUCTURAL = Prompt.REGISTRATE
+        .block("water_wheel_structural", WaterWheelStructuralBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .register();
+
+    public static final BlockEntry<SailBlock> SAIL_FRAME = Prompt.REGISTRATE
+        .block("sail_frame", SailBlock::frame)
+        .transform(sail())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<SailBlock> SAIL = Prompt.REGISTRATE
+        .block("white_sail", p -> SailBlock.withCanvas(p, EnumDyeColor.WHITE))
+        .transform(sail())
+        .simpleItem()
+        .register();
+
+    /**
+     * The other fifteen colours have no item. A sail is always placed white and dyed in place, so
+     * the dyed blocks only ever exist in the world.
+     */
+    private static final Map<EnumDyeColor, BlockEntry<SailBlock>> DYED_SAILS = dyedSails();
+
     private AllBlocks() {}
+
+    public static BlockEntry<SailBlock> dyedSail(EnumDyeColor color) {
+        return color == EnumDyeColor.WHITE ? SAIL : DYED_SAILS.get(color);
+    }
+
+    private static Map<EnumDyeColor, BlockEntry<SailBlock>> dyedSails() {
+        Map<EnumDyeColor, BlockEntry<SailBlock>> sails = new EnumMap<>(EnumDyeColor.class);
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            if (color == EnumDyeColor.WHITE) {
+                continue;
+            }
+            sails.put(color, Prompt.REGISTRATE
+                .block(DyeNames.of(color) + "_sail", p -> SailBlock.withCanvas(p, color))
+                .transform(sail())
+                .register());
+        }
+        return sails;
+    }
+
+    private static Function<BlockBuilder<SailBlock>, BlockBuilder<SailBlock>> sail() {
+        return builder -> builder
+            .initialProperties(() -> Blocks.WOOL)
+            .properties(p -> p.sound(SoundType.CLOTH)
+                .strength(0.8F)
+                .harvestTool("axe", 0))
+            .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
+    }
 
     public static BlockEntry<BeltBlock> beltEntry(BeltSlope slope) {
         return switch (slope) {

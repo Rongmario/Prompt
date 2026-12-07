@@ -36,15 +36,35 @@ public class WaterWheelBlockEntity extends GeneratingKineticBlockEntity {
     public static final Map<EnumFacing.Axis, Set<BlockPos>> SMALL_OFFSETS =
         new EnumMap<>(EnumFacing.Axis.class);
 
+    /** The twelve blocks around a large wheel's rim, per axis. */
+    public static final Map<EnumFacing.Axis, Set<BlockPos>> LARGE_OFFSETS =
+        new EnumMap<>(EnumFacing.Axis.class);
+
     static {
         for (EnumFacing.Axis axis : EnumFacing.Axis.values()) {
-            Set<BlockPos> offsets = new HashSet<>();
+            Set<BlockPos> small = new HashSet<>();
             for (EnumFacing direction : EnumFacing.values()) {
                 if (direction.getAxis() != axis) {
-                    offsets.add(BlockPos.ORIGIN.offset(direction));
+                    small.add(BlockPos.ORIGIN.offset(direction));
                 }
             }
-            SMALL_OFFSETS.put(axis, offsets);
+            SMALL_OFFSETS.put(axis, small);
+
+            Set<BlockPos> large = new HashSet<>();
+            for (EnumFacing direction : EnumFacing.values()) {
+                if (direction.getAxis() == axis) {
+                    continue;
+                }
+                BlockPos central = BlockPos.ORIGIN.offset(direction, 2);
+                large.add(central);
+                for (EnumFacing sideways : EnumFacing.values()) {
+                    if (sideways.getAxis() == axis || sideways.getAxis() == direction.getAxis()) {
+                        continue;
+                    }
+                    large.add(central.offset(sideways));
+                }
+            }
+            LARGE_OFFSETS.put(axis, large);
         }
     }
 
@@ -61,7 +81,7 @@ public class WaterWheelBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     protected Set<BlockPos> getOffsetsToCheck() {
-        return SMALL_OFFSETS.get(this.getAxis());
+        return (this.getSize() == 1 ? SMALL_OFFSETS : LARGE_OFFSETS).get(this.getAxis());
     }
 
     protected EnumFacing.Axis getAxis() {

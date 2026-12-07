@@ -1,0 +1,293 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.contraptions.bearing;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.properties.PropertyDirection;
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemShears;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.backport.block.BaseBlock;
+import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.foundation.utility.AxisHelper;
+
+/**
+ * A windmill sail, or the bare frame it is built on.
+ *
+ * <p>Dye applied to one sail spreads across the whole connected face, which is what makes a
+ * pattern practical to paint on a windmill. Shears take the canvas back off and leave the frame.
+ */
+public class SailBlock extends BaseBlock {
+
+    public static final PropertyDirection FACING = PropertyDirection.create("facing");
+
+    /** How far dye walks across a face before giving up, as in Create. */
+    private static final int DYE_SPREAD_LIMIT = 100;
+
+    private static final Map<EnumFacing.Axis, VoxelShape> SAIL_SHAPES = shapes(10);
+    private static final Map<EnumFacing.Axis, VoxelShape> FRAME_SHAPES = shapes(9);
+
+    private final boolean frame;
+    private final EnumDyeColor color;
+
+    protected SailBlock(BlockProperties properties, boolean frame, EnumDyeColor color) {
+        super(properties);
+        this.frame = frame;
+        this.color = color;
+        this.setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.UP));
+    }
+
+    public static SailBlock frame(BlockProperties properties) {
+        return new SailBlock(properties, true, null);
+    }
+
+    public static SailBlock withCanvas(BlockProperties properties, EnumDyeColor color) {
+        return new SailBlock(properties, false, color);
+    }
+
+    public boolean isFrame() {
+        return this.frame;
+    }
+
+    public EnumDyeColor getColor() {
+        return this.color;
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        ItemStack held = player.getHeldItem(hand);
+
+        if (held.getItem() instanceof ItemShears) {
+            if (!world.isRemote) {
+                world.playSound(null, pos, SoundEvents.ENTITY_SHEEP_SHEAR, SoundCategory.BLOCKS, 1.0F, 1.0F);
+                this.applyDye(state, world, pos, facing, null);
+            }
+            return true;
+        }
+
+        if (this.frame) {
+            return false;
+        }
+
+        EnumDyeColor dye = dyeOf(held);
+        if (dye == null) {
+            return false;
+        }
+        if (!world.isRemote) {
+            world.playSound(null, pos, SoundEvents.ENTITY_SHEEP_SHEAR, SoundCategory.BLOCKS, 1.0F,
+                1.1F - world.rand.nextFloat() * 0.2F);
+            this.applyDye(state, world, pos, facing, dye);
+        }
+        return true;
+    }
+
+    /**
+     * Dyes this sail, or, if it already has that colour, walks outwards and dyes the rest of the
+     * face it belongs to.
+     *
+     * @param color null to strip the canvas back to a frame
+     */
+    public void applyDye(IBlockState state, World world, BlockPos pos, EnumFacing hitFace,
+                         @Nullable EnumDyeColor color) {
+        EnumFacing facing = state.getValue(FACING);
+        IBlockState target = (color == null ? AllBlocks.SAIL_FRAME.getDefaultState()
+            : AllBlocks.dyedSail(color).getDefaultState()).withProperty(FACING, facing);
+
+        if (state != target) {
+            world.setBlockState(pos, target, 3);
+            return;
+        }
+
+        // Already that colour, so the whole connected face is painted instead. A single adjacent
+        // sail of another colour takes it first, which is what lets a pattern be drawn by hand.
+        for (EnumFacing side : AxisHelper.DIRECTIONS) {
+            if (side.getAxis() == facing.getAxis()) {
+                continue;
+            }
+            BlockPos offset = pos.offset(side);
+            IBlockState adjacent = world.getBlockState(offset);
+            if (!(adjacent.getBlock() instanceof SailBlock sail) || sail.frame) {
+                continue;
+            }
+            if (adjacent.getValue(FACING) != facing || adjacent == target) {
+                continue;
+            }
+            world.setBlockState(offset, target, 3);
+            return;
+        }
+
+        List<BlockPos> frontier = new ArrayList<>();
+        Set<BlockPos> visited = new HashSet<>();
+        frontier.add(pos);
+        int budget = DYE_SPREAD_LIMIT;
+
+        while (!frontier.isEmpty() && budget-- > 0) {
+            BlockPos current = frontier.remove(0);
+            visited.add(current);
+
+            for (EnumFacing side : AxisHelper.DIRECTIONS) {
+                if (side.getAxis() == facing.getAxis()) {
+                    continue;
+                }
+                BlockPos offset = current.offset(side);
+                if (!visited.add(offset)) {
+                    continue;
+                }
+                IBlockState adjacent = world.getBlockState(offset);
+                if (!(adjacent.getBlock() instanceof SailBlock sail)) {
+                    continue;
+                }
+                // Shears strip a frame too, so only dyeing skips one.
+                if (sail.frame && color != null) {
+                    continue;
+                }
+                if (adjacent.getValue(FACING) != facing) {
+                    continue;
+                }
+                if (adjacent != target) {
+                    world.setBlockState(offset, target, 3);
+                }
+                frontier.add(offset);
+            }
+        }
+    }
+
+    /**
+     * A dyed sail has no item of its own, so it is picked and dropped as a plain one.
+     */
+    @Override
+    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos,
+                                  EntityPlayer player) {
+        return new ItemStack(Item.getItemFromBlock(
+            this.frame ? AllBlocks.SAIL_FRAME.get() : AllBlocks.SAIL.get()));
+    }
+
+    @Override
+    public Item getItemDropped(IBlockState state, java.util.Random random, int fortune) {
+        return Item.getItemFromBlock(this.frame ? AllBlocks.SAIL_FRAME.get() : AllBlocks.SAIL.get());
+    }
+
+    @Override
+    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
+                                            float hitY, float hitZ, int meta, EntityLivingBase placer,
+                                            EnumHand hand) {
+        return this.getDefaultState().withProperty(FACING, facing.getOpposite());
+    }
+
+    /**
+     * Canvas bounces what lands on it; a bare frame does not.
+     */
+    @Override
+    public void onFallenUpon(World world, BlockPos pos, Entity entity, float fallDistance) {
+        if (this.frame) {
+            super.onFallenUpon(world, pos, entity, fallDistance);
+            return;
+        }
+        super.onFallenUpon(world, pos, entity, 0.0F);
+    }
+
+    @Override
+    public void onLanded(World world, Entity entity) {
+        if (this.frame || entity.isSneaking()) {
+            super.onLanded(world, entity);
+            return;
+        }
+        Vec3d motion = entity.motionX == 0 && entity.motionY == 0 && entity.motionZ == 0
+            ? Vec3d.ZERO : new Vec3d(entity.motionX, entity.motionY, entity.motionZ);
+        if (motion.y < 0.0D) {
+            double damping = entity instanceof EntityLivingBase ? 1.0D : 0.8D;
+            entity.motionY = -motion.y * 0.26F * damping;
+        }
+    }
+
+    private VoxelShape shapeOf(IBlockState state) {
+        EnumFacing.Axis axis = state.getValue(FACING).getAxis();
+        return this.frame ? FRAME_SHAPES.get(axis) : SAIL_SHAPES.get(axis);
+    }
+
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area,
+                                      List<AxisAlignedBB> boxes, Entity entity, boolean isActualState) {
+        this.shapeOf(state).addBoxesTo(pos, area, boxes);
+    }
+
+    @Override
+    public RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos, Vec3d start,
+                                            Vec3d end) {
+        return this.shapeOf(state).clip(start, end, pos);
+    }
+
+    @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return this.shapeOf(state).bounds();
+    }
+
+    /**
+     * The sail is a slab across the middle of the block, on whichever axis it faces.
+     */
+    private static Map<EnumFacing.Axis, VoxelShape> shapes(int thickTo) {
+        Map<EnumFacing.Axis, VoxelShape> shapes = new EnumMap<>(EnumFacing.Axis.class);
+        shapes.put(EnumFacing.Axis.X, Shapes.boxPixels(5, 0, 0, thickTo, 16, 16));
+        shapes.put(EnumFacing.Axis.Y, Shapes.boxPixels(0, 5, 0, 16, thickTo, 16));
+        shapes.put(EnumFacing.Axis.Z, Shapes.boxPixels(0, 0, 5, 16, 16, thickTo));
+        return shapes;
+    }
+
+    /**
+     * 1.12.2 keeps every dye on one item, told apart by its damage value.
+     */
+    private static @Nullable EnumDyeColor dyeOf(ItemStack stack) {
+        if (stack.isEmpty() || stack.getItem() != Items.DYE) {
+            return null;
+        }
+        return EnumDyeColor.byDyeDamage(stack.getMetadata());
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, FACING);
+    }
+
+    @Override
+    public IBlockState getStateFromMeta(int meta) {
+        return this.getDefaultState().withProperty(FACING, EnumFacing.byIndex(meta));
+    }
+
+    @Override
+    public int getMetaFromState(IBlockState state) {
+        return state.getValue(FACING).getIndex();
+    }
+}

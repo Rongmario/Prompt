@@ -38,17 +38,14 @@ public final class AllPartialModels {
      * than through a model JSON. {@code flip-v} matches the exporter's texture origin, and the
      * keys carry the material file's own {@code #} prefix, which is what the loader matches on.
      */
-    public static final PartialModel WATER_WHEEL = PartialModel.of(Prompt.NAMESPACE,
-        "block/water_wheel/water_wheel.obj",
-        model -> model
-            .process(ImmutableMap.of("flip-v", "true"))
-            .retexture(ImmutableMap.<String, String>builder()
-                .put("#axis", "create:block/axis")
-                .put("#axis_top", "create:block/axis_top")
-                .put("#metal", "create:block/waterwheel_metal")
-                .put("#log", "minecraft:block/oak_log")
-                .put("#planks", "minecraft:block/oak_planks")
-                .build()));
+    public static final PartialModel WATER_WHEEL =
+        wheel("block/water_wheel/water_wheel.obj");
+
+    public static final PartialModel LARGE_WATER_WHEEL =
+        wheel("block/large_water_wheel/waterwheel_large.obj");
+
+    public static final PartialModel LARGE_WATER_WHEEL_EXTENSION =
+        wheel("block/large_water_wheel/waterwheel_large_extension.obj");
 
     private static final ResourceLocation[] TEXTURES = {
         texture("belt"),
@@ -58,6 +55,7 @@ public final class AllPartialModels {
         texture("axis_top"),
         texture("waterwheel_metal"),
         new ResourceLocation("block/oak_log"),
+        new ResourceLocation("block/oak_log_top"),
         new ResourceLocation("block/oak_planks"),
         new ResourceLocation("block/dark_oak_log"),
         new ResourceLocation("block/dark_oak_log_top"),
@@ -67,6 +65,22 @@ public final class AllPartialModels {
 
     public static ResourceLocation[] textures() {
         return TEXTURES.clone();
+    }
+
+    /**
+     * Both wheels share one material file, so they share one texture wiring.
+     */
+    private static PartialModel wheel(String path) {
+        return PartialModel.of(Prompt.NAMESPACE, path, model -> model
+            .process(ImmutableMap.of("flip-v", "true"))
+            .retexture(ImmutableMap.<String, String>builder()
+                .put("#axis", "create:block/axis")
+                .put("#axis_top", "create:block/axis_top")
+                .put("#metal", "create:block/waterwheel_metal")
+                .put("#log", "minecraft:block/oak_log")
+                .put("#log_top", "minecraft:block/oak_log_top")
+                .put("#planks", "minecraft:block/oak_planks")
+                .build()));
     }
 
     private static PartialModel block(String path) {
