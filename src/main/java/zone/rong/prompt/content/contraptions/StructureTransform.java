@@ -8,10 +8,6 @@ package zone.rong.prompt.content.contraptions;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockSlab;
-import net.minecraft.block.BlockStairs;
-import net.minecraft.block.properties.PropertyDirection;
-import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -19,16 +15,16 @@ import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import zone.rong.prompt.foundation.utility.PropertyLookup;
+import zone.rong.level.block.BlockStateTransform;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
  * How a captured structure is placed back into the world: an offset, one rotation about one axis,
  * and an optional mirror.
  *
- * <p>Vanilla only rotates a block state about Y. Everything here beyond that is the work of
- * turning a state about X or Z, which is what a bearing on its side or a piston pointing up needs.
- * A block with a direction vanilla cannot handle implements {@link TransformableBlock} instead.
+ * <p>Turning the block states themselves is {@link BlockStateTransform}'s job. What is here is
+ * Create's own part: the anchor offset, and the hook that lets a block whose state vanilla cannot
+ * describe generically transform itself through {@link TransformableBlock}.
  */
 public class StructureTransform {
 
@@ -40,6 +36,8 @@ public class StructureTransform {
     public Rotation rotation;
     public @Nullable Mirror mirror;
 
+    private final BlockStateTransform blockTransform;
+
     public StructureTransform(BlockPos offset, int angle, @Nullable EnumFacing.Axis axis,
                               Rotation rotation, @Nullable Mirror mirror) {
         this.offset = offset;
@@ -47,6 +45,7 @@ public class StructureTransform {
         this.rotationAxis = axis;
         this.rotation = rotation;
         this.mirror = mirror;
+        this.blockTransform = new BlockStateTransform(axis, rotation, mirror);
     }
 
     public StructureTransform(BlockPos offset, @Nullable EnumFacing.Axis axis, Rotation rotation,
@@ -87,6 +86,7 @@ public class StructureTransform {
             default -> Rotation.NONE;
         };
         this.mirror = Mirror.NONE;
+        this.blockTransform = new BlockStateTransform(this.rotationAxis, this.rotation, this.mirror);
     }
 
     public Vec3d applyWithoutOffsetUncentered(Vec3d local) {
@@ -154,103 +154,19 @@ public class StructureTransform {
         if (block instanceof TransformableBlock transformable) {
             return transformable.transform(state, this);
         }
-
-        if (this.mirror != null) {
-            state = state.withMirror(this.mirror);
-        }
-
-        if (this.rotationAxis == null || this.rotationAxis == EnumFacing.Axis.Y) {
-            return state.withRotation(this.rotation);
-        }
-
-        boolean halfTurn = this.rotation == Rotation.CLOCKWISE_180;
-
-        if (block instanceof BlockStairs) {
-            return this.transformStairs(state, halfTurn);
-        }
-
-        PropertyDirection facing = PropertyLookup.direction(state, "facing");
-        if (facing != null && facing.getAllowedValues().size() == 6) {
-            return state.withProperty(facing, this.rotateFacing(state.getValue(facing)));
-        }
-
-        PropertyEnum<EnumFacing.Axis> axis = PropertyLookup.axis(state, "axis");
-        if (axis != null) {
-            return state.withProperty(axis, this.rotateAxis(state.getValue(axis)));
-        }
-
-        if (!halfTurn) {
-            return state;
-        }
-
-        // A horizontal facing lying along the rotation axis is unchanged by a half turn about it.
-        if (facing != null && state.getValue(facing).getAxis() == this.rotationAxis) {
-            return state;
-        }
-
-        state = state.withRotation(this.rotation);
-
-        PropertyEnum<BlockSlab.EnumBlockHalf> half = slabHalf(state);
-        if (half != null) {
-            state = state.withProperty(half,
-                state.getValue(half) == BlockSlab.EnumBlockHalf.BOTTOM
-                    ? BlockSlab.EnumBlockHalf.TOP : BlockSlab.EnumBlockHalf.BOTTOM);
-        }
-        return state;
-    }
-
-    /**
-     * A stair turned about a horizontal axis alternates between flipping its half and reversing
-     * its facing, a quarter at a time.
-     */
-    protected IBlockState transformStairs(IBlockState state, boolean halfTurn) {
-        if (state.getValue(BlockStairs.FACING).getAxis() == this.rotationAxis) {
-            return halfTurn ? state.cycleProperty(BlockStairs.HALF) : state;
-        }
-
-        for (int turn = 0; turn < this.rotation.ordinal(); turn++) {
-            EnumFacing direction = state.getValue(BlockStairs.FACING);
-            BlockStairs.EnumHalf half = state.getValue(BlockStairs.HALF);
-            boolean flip = direction.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE
-                ^ half == BlockStairs.EnumHalf.BOTTOM
-                ^ direction.getAxis() == EnumFacing.Axis.Z;
-            state = flip ? state.cycleProperty(BlockStairs.HALF)
-                : state.withProperty(BlockStairs.FACING, direction.getOpposite());
-        }
-        return state;
+        return this.blockTransform.apply(state);
     }
 
     public EnumFacing mirrorFacing(EnumFacing facing) {
-        return this.mirror == null ? facing : this.mirror.mirror(facing);
+        return this.blockTransform.mirrorFacing(facing);
     }
 
     public EnumFacing.Axis rotateAxis(EnumFacing.Axis axis) {
-        return this.rotateFacing(
-            EnumFacing.getFacingFromAxis(EnumFacing.AxisDirection.POSITIVE, axis)).getAxis();
+        return this.blockTransform.rotateAxis(axis);
     }
 
-    /**
-     * Turns a face a quarter at a time about the structure's axis. 1.12.2 spells the single
-     * quarter turn {@code rotateAround}.
-     */
     public EnumFacing rotateFacing(EnumFacing facing) {
-        if (this.rotationAxis == null) {
-            return facing;
-        }
-        for (int turn = 0; turn < this.rotation.ordinal(); turn++) {
-            facing = facing.rotateAround(this.rotationAxis);
-        }
-        return facing;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static @Nullable PropertyEnum<BlockSlab.EnumBlockHalf> slabHalf(IBlockState state) {
-        net.minecraft.block.properties.IProperty<?> property = PropertyLookup.find(state, "half");
-        if (!(property instanceof PropertyEnum<?> enumProperty)
-            || enumProperty.getValueClass() != BlockSlab.EnumBlockHalf.class) {
-            return null;
-        }
-        return (PropertyEnum<BlockSlab.EnumBlockHalf>) enumProperty;
+        return this.blockTransform.rotateFacing(facing);
     }
 
     private static BlockPos toBlockPos(Vec3d vec) {

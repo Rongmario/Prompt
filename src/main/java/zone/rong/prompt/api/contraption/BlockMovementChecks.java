@@ -35,7 +35,7 @@ import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
-import zone.rong.prompt.foundation.utility.PropertyLookup;
+import zone.rong.level.block.PropertyLookup;
 
 /**
  * The five questions a contraption asks about every block it might take with it.

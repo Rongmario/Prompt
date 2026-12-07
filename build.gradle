@@ -91,7 +91,7 @@ repositories {
 
 // Modules mirror Cleanroom's own module/ layout, so upstreaming one is a directory move.
 sourceSets.main {
-    java.srcDirs += ['module/backport/src/main/java']
+    java.srcDirs += ['module/backport/src/main/java', 'module/level/src/main/java']
     resources.srcDirs += ['module/backport/src/main/resources']
 }
 

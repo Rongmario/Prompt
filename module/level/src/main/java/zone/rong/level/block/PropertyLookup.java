@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-3.0-only
  */
 
-package zone.rong.prompt.foundation.utility;
+package zone.rong.level.block;
 
 import javax.annotation.Nullable;
 

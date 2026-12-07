@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-3.0-only
  */
 
-package zone.rong.prompt.backport.level;
+package zone.rong.level;
 
 import javax.annotation.Nullable;
 
@@ -27,11 +27,11 @@ import net.minecraft.world.chunk.IChunkProvider;
  * borrows the wrapped world's own and stubs the chunk provider, which nothing on a wrapped world
  * should be asking for.
  */
-public class WrappedWorld extends World {
+public class DelegatingWorld extends World {
 
     protected final World world;
 
-    public WrappedWorld(World world) {
+    public DelegatingWorld(World world) {
         super(world.getSaveHandler(), world.getWorldInfo(), world.provider, world.profiler,
             world.isRemote);
         this.world = world;
