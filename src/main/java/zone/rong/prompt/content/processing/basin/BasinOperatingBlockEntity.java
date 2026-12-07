@@ -1,0 +1,162 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.processing.basin;
+
+import java.util.List;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.simple.DeferralBehaviour;
+
+/**
+ * A kinetic machine that works on the basin two blocks below it.
+ *
+ * <p>The search for a recipe is deferred rather than run every tick. Anything that could change
+ * the answer, a speed change, a new ingredient, a freed output slot, schedules a check instead.
+ */
+public abstract class BasinOperatingBlockEntity extends KineticBlockEntity {
+
+    protected DeferralBehaviour basinChecker;
+    protected boolean basinRemoved;
+
+    protected @Nullable ProcessingRecipe currentRecipe;
+
+    protected BasinOperatingBlockEntity() {
+        this.setLazyTickRate(20);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.basinChecker = new DeferralBehaviour(this, this::updateBasin);
+        behaviours.add(this.basinChecker);
+    }
+
+    public void scheduleBasinCheck() {
+        if (this.basinChecker != null) {
+            this.basinChecker.scheduleUpdate();
+        }
+    }
+
+    public abstract boolean isRunning();
+
+    protected abstract void onBasinRemoved();
+
+    /**
+     * Picks a recipe and starts it. Returning false leaves the check scheduled, which is how the
+     * machine waits out its own cycle instead of polling.
+     */
+    protected boolean updateBasin() {
+        if (this.getSpeed() == 0) {
+            return true;
+        }
+        if (this.isRunning()) {
+            return false;
+        }
+        if (this.world == null || this.world.isRemote) {
+            return true;
+        }
+
+        BasinBlockEntity basin = this.getBasin();
+        if (basin == null) {
+            return true;
+        }
+        if (!basin.canContinueProcessing()) {
+            return true;
+        }
+
+        for (ProcessingRecipe recipe : this.getMatchingRecipes()) {
+            if (!BasinRecipe.match(basin, recipe)) {
+                continue;
+            }
+            this.currentRecipe = recipe;
+            basin.clearContentsChanged();
+            this.startProcessingBasin();
+            this.sendData();
+            return true;
+        }
+
+        basin.clearContentsChanged();
+        return true;
+    }
+
+    protected abstract List<ProcessingRecipe> getMatchingRecipes();
+
+    protected void startProcessingBasin() {}
+
+    protected void applyBasinRecipe() {
+        if (this.currentRecipe == null) {
+            return;
+        }
+        BasinBlockEntity basin = this.getBasin();
+        if (basin == null) {
+            return;
+        }
+        if (BasinRecipe.apply(basin, this.currentRecipe)) {
+            basin.notifyChangeOfContents();
+        }
+    }
+
+    public @Nullable BasinBlockEntity getBasin() {
+        if (this.world == null) {
+            return null;
+        }
+        TileEntity below = this.world.getTileEntity(this.pos.down(2));
+        return below instanceof BasinBlockEntity basin ? basin : null;
+    }
+
+    @Override
+    public void onSpeedChanged(float previousSpeed) {
+        super.onSpeedChanged(previousSpeed);
+        this.scheduleBasinCheck();
+    }
+
+    @Override
+    public void onNeighborChanged(BlockPos neighborPos) {
+        super.onNeighborChanged(neighborPos);
+        this.checkBasinPresence();
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        this.checkBasinPresence();
+    }
+
+    private void checkBasinPresence() {
+        boolean present = this.getBasin() != null;
+        if (present) {
+            if (this.basinRemoved) {
+                this.basinRemoved = false;
+                this.scheduleBasinCheck();
+            }
+            return;
+        }
+        if (!this.basinRemoved) {
+            this.basinRemoved = true;
+            this.onBasinRemoved();
+        }
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        NBTTagCompound result = super.write(tag, clientPacket);
+        result.setBoolean("BasinRemoved", this.basinRemoved);
+        return result;
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.basinRemoved = tag.getBoolean("BasinRemoved");
+    }
+}

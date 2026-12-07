@@ -15,6 +15,8 @@ import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
 
 /**
  * Every processing recipe Prompt knows, grouped by the machine that runs it.
@@ -28,11 +30,14 @@ public final class ProcessingRecipes {
     public static final ProcessingRecipes PRESSING = new ProcessingRecipes();
     public static final ProcessingRecipes MILLING = new ProcessingRecipes();
     public static final ProcessingRecipes CRUSHING = new ProcessingRecipes();
+    public static final ProcessingRecipes MIXING = new ProcessingRecipes();
+    public static final ProcessingRecipes COMPACTING = new ProcessingRecipes();
 
     static {
         pressing();
         milling();
         crushing();
+        compacting();
     }
 
     private final List<ProcessingRecipe> recipes = new ArrayList<>();
@@ -43,6 +48,10 @@ public final class ProcessingRecipes {
         this.recipes.add(recipe);
     }
 
+    public List<ProcessingRecipe> all() {
+        return this.recipes;
+    }
+
     public @Nullable ProcessingRecipe find(ItemStack input) {
         for (ProcessingRecipe recipe : this.recipes) {
             if (recipe.matches(input)) {
@@ -50,6 +59,30 @@ public final class ProcessingRecipes {
             }
         }
         return null;
+    }
+
+    /**
+     * The press working on a basin. Create's own set is mostly its alloys and its cakes, so what
+     * is left is the handful whose ingredients all exist in 1.12.2.
+     */
+    private static void compacting() {
+        COMPACTING.add(ProcessingRecipe.builder()
+            .require(new ItemStack(Blocks.SNOW, 9))
+            .output(new ItemStack(Blocks.ICE))
+            .duration(100)
+            .build());
+        COMPACTING.add(stoneFromFlint(new ItemStack(Blocks.GRAVEL), new ItemStack(Blocks.STONE, 1, 5)));
+        COMPACTING.add(stoneFromFlint(new ItemStack(Blocks.SAND, 1, 1), new ItemStack(Blocks.STONE, 1, 1)));
+    }
+
+    private static ProcessingRecipe stoneFromFlint(ItemStack filler, ItemStack result) {
+        return ProcessingRecipe.builder()
+            .require(new ItemStack(Items.FLINT, 2))
+            .require(filler)
+            .require(new FluidStack(FluidRegistry.LAVA, 100))
+            .output(result)
+            .duration(100)
+            .build();
     }
 
     private static void pressing() {

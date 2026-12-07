@@ -35,6 +35,7 @@ import zone.rong.prompt.content.kinetics.crank.HandCrankBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
+import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.press.MechanicalPressBlockEntity;
@@ -90,6 +91,7 @@ public final class PromptClient {
         }
         itemModel(AllBlocks.MECHANICAL_PRESS.get());
         itemModel(AllBlocks.MILLSTONE.get());
+        itemModel(AllBlocks.BASIN.get());
         // The wheel's own item model is another OBJ wrapper, so the item takes the blockstate's
         // upright variant.
         ModelLoader.setCustomModelResourceLocation(
@@ -117,6 +119,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(ValveHandleBlockEntity.class, crank);
         BlockEntityRenderers.register(MechanicalPressBlockEntity.class, new MechanicalPressRenderer());
         BlockEntityRenderers.register(MillstoneBlockEntity.class, new MillstoneRenderer());
+        BlockEntityRenderers.register(BasinBlockEntity.class, new BasinRenderer());
         BlockEntityRenderers.register(CrushingWheelBlockEntity.class, new CrushingWheelRenderer());
     }
 

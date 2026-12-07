@@ -62,6 +62,8 @@ public class PressingBehaviour extends BlockEntityBehaviour {
 
         boolean tryProcessInWorld(EntityItem itemEntity, boolean simulate);
 
+        boolean tryProcessInBasin(boolean simulate);
+
         boolean canProcessInBulk();
 
         void onPressingCompleted();
@@ -138,6 +140,10 @@ public class PressingBehaviour extends BlockEntityBehaviour {
         return this.mode == Mode.WORLD;
     }
 
+    public boolean onBasin() {
+        return this.mode == Mode.BASIN;
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -161,6 +167,8 @@ public class PressingBehaviour extends BlockEntityBehaviour {
         if (this.runningTicks == CYCLE / 2 && this.specifics.getKineticSpeed() != 0) {
             if (this.inWorld()) {
                 this.applyInWorld(world, pos);
+            } else if (this.onBasin()) {
+                this.specifics.tryProcessInBasin(false);
             }
             if (!world.isRemote) {
                 this.blockEntity.sendData();
@@ -248,8 +256,9 @@ public class PressingBehaviour extends BlockEntityBehaviour {
             return;
         }
         BlockPos pos = this.getPos();
-        if (this.mode == Mode.WORLD) {
-            Vec3d at = new Vec3d(pos.getX() + 0.5D, pos.getY() - 0.75D, pos.getZ() + 0.5D);
+        if (this.mode == Mode.WORLD || this.mode == Mode.BASIN) {
+            double height = this.mode == Mode.BASIN ? -1.0D : -0.75D;
+            Vec3d at = new Vec3d(pos.getX() + 0.5D, pos.getY() + height, pos.getZ() + 0.5D);
             this.particleItems.forEach(stack -> this.makePressingParticleEffect(at, stack));
         }
         this.particleItems.clear();

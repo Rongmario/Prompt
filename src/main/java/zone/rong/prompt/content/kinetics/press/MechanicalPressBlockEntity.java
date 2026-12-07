@@ -7,17 +7,18 @@ package zone.rong.prompt.content.kinetics.press;
 
 import java.util.List;
 
-
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.AxisAlignedBB;
-import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.press.PressingBehaviour.PressingBehaviourSpecifics;
+import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
+import zone.rong.prompt.content.processing.basin.BasinOperatingBlockEntity;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
-public class MechanicalPressBlockEntity extends KineticBlockEntity implements PressingBehaviourSpecifics {
+public class MechanicalPressBlockEntity extends BasinOperatingBlockEntity
+    implements PressingBehaviourSpecifics {
 
     public PressingBehaviour pressingBehaviour;
 
@@ -85,7 +86,56 @@ public class MechanicalPressBlockEntity extends KineticBlockEntity implements Pr
     }
 
     @Override
-    public void onPressingCompleted() {}
+    public boolean tryProcessInBasin(boolean simulate) {
+        BasinBlockEntity basin = this.getBasin();
+        if (basin == null || this.currentRecipe == null) {
+            return false;
+        }
+        if (simulate) {
+            return true;
+        }
+
+        for (ItemStack ingredient : this.currentRecipe.getItemIngredients()) {
+            this.pressingBehaviour.particleItems.add(ingredient.copy());
+        }
+        this.applyBasinRecipe();
+        return true;
+    }
+
+    @Override
+    protected List<ProcessingRecipe> getMatchingRecipes() {
+        return ProcessingRecipes.COMPACTING.all();
+    }
+
+    @Override
+    protected void startProcessingBasin() {
+        // Create's guard: a cycle already past its halfway mark has spent its chance to apply.
+        if (this.pressingBehaviour.running && this.pressingBehaviour.runningTicks > PressingBehaviour.CYCLE / 2) {
+            return;
+        }
+        this.pressingBehaviour.start(PressingBehaviour.Mode.BASIN);
+    }
+
+    @Override
+    protected void onBasinRemoved() {
+        this.pressingBehaviour.particleItems.clear();
+        this.pressingBehaviour.running = false;
+        this.pressingBehaviour.runningTicks = 0;
+        this.currentRecipe = null;
+        this.sendData();
+    }
+
+    @Override
+    public boolean isRunning() {
+        return this.pressingBehaviour.running;
+    }
+
+    @Override
+    public void onPressingCompleted() {
+        if (!this.pressingBehaviour.inWorld()) {
+            this.scheduleBasinCheck();
+        }
+    }
 
     @Override
     public boolean canProcessInBulk() {

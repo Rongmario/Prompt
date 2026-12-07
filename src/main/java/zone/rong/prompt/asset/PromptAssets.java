@@ -53,6 +53,7 @@ public final class PromptAssets {
         cranks();
         press();
         millstone();
+        basin();
         crushingWheel();
     }
 
@@ -162,6 +163,13 @@ public final class PromptAssets {
         blockTexture("mechanical_press_head");
         blockTexture("mechanical_press_pole");
         blockTexture("gearbox_top");
+    }
+
+    private static void basin() {
+        blockModel("basin/block");
+        itemModel("basin");
+        blockTexture("basin");
+        blockTexture("industrial_iron_block");
     }
 
     private static void millstone() {

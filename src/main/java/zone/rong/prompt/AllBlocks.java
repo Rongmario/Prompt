@@ -29,6 +29,7 @@ import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlock;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlock;
+import zone.rong.prompt.content.processing.basin.BasinBlock;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlock;
 import zone.rong.prompt.content.kinetics.press.MechanicalPressBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
@@ -236,6 +237,14 @@ public final class AllBlocks {
             .properties(p -> p.strength(-1.0F))
             .properties(BlockProperties::noOcclusion)
             .register();
+
+    public static final BlockEntry<BasinBlock> BASIN = Prompt.REGISTRATE
+        .block("basin", BasinBlock::new)
+        .initialProperties(() -> Blocks.STONE)
+        .properties(p -> p.strength(1.0F).sound(SoundType.STONE))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
+        .register();
 
     public static final BlockEntry<MechanicalPressBlock> MECHANICAL_PRESS = Prompt.REGISTRATE
         .block("mechanical_press", MechanicalPressBlock::new)
