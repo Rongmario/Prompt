@@ -38,6 +38,11 @@ public class AssemblyException extends Exception {
         return new AssemblyException("Structure exceeds " + limit + " blocks");
     }
 
+    public static AssemblyException unloadedChunk(BlockPos pos) {
+        return new AssemblyException("Structure reaches into an unloaded chunk at " + pos)
+            .withPosition(pos);
+    }
+
     public static AssemblyException noPistonPoles() {
         return new AssemblyException("Piston has no poles to extend along");
     }

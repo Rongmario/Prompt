@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.contraptions.chassis;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -124,7 +125,7 @@ public class ChassisBlockEntity extends SmartBlockEntity implements Transformabl
      * @return whether the whole neighbourhood was loaded, so a caller can refuse to act on a
      *     partial answer
      */
-    public boolean addAttachedChasses(Queue<BlockPos> frontier, Set<BlockPos> visited) {
+    public boolean addAttachedChasses(Collection<BlockPos> frontier, Set<BlockPos> visited) {
         IBlockState state = this.getBlockState();
         if (!(state.getBlock() instanceof AbstractChassisBlock)) {
             return false;
