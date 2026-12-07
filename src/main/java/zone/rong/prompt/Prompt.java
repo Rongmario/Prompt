@@ -66,6 +66,8 @@ public final class Prompt {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         REGISTRATE.registerBlockEntities();
+        AllMovementBehaviours.register();
+        AllInteractionBehaviours.register();
     }
 
     /**

@@ -41,6 +41,14 @@ public final class VecHelper {
         return mirror(vec.subtract(CENTER_OF_ORIGIN), mirror).add(CENTER_OF_ORIGIN);
     }
 
+    /**
+     * Whether the vector points more towards that face than any other, which is how an actor asks
+     * whether it is being dragged backwards.
+     */
+    public static boolean isVecPointingTowards(Vec3d vec, EnumFacing facing) {
+        return EnumFacing.getFacingFromVector((float) vec.x, (float) vec.y, (float) vec.z) == facing;
+    }
+
     public static Vec3d rotate(Vec3d vec, double degrees, EnumFacing.Axis axis) {
         if (degrees == 0 || vec == Vec3d.ZERO) {
             return vec;

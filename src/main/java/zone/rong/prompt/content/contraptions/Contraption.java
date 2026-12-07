@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 import javax.annotation.Nullable;
 
@@ -34,8 +35,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
 import zone.rong.prompt.api.contraption.BlockMovementChecks;
 import zone.rong.prompt.api.contraption.ContraptionType;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.contraptions.chassis.AbstractChassisBlock;
 import zone.rong.prompt.content.contraptions.chassis.ChassisBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
@@ -62,6 +66,7 @@ public abstract class Contraption {
     private static final String ANCHOR_KEY = "Anchor";
     private static final String STALLED_KEY = "Stalled";
     private static final String TYPE_KEY = "Type";
+    private static final String ACTORS_KEY = "Actors";
 
     /** Clients told, neighbours not. A block leaving the world must not run its break logic. */
     private static final int REMOVE_FLAGS = 2;
@@ -83,6 +88,11 @@ public abstract class Contraption {
     protected final Map<BlockPos, NBTTagCompound> updateTags = new HashMap<>();
 
     protected final List<AxisAlignedBB> superglue = new ArrayList<>();
+
+    /** The blocks that do something while the structure moves, in capture order. */
+    protected final List<Actor> actors = new ArrayList<>();
+
+    protected final Map<BlockPos, MovingInteractionBehaviour> interactors = new HashMap<>();
 
     /** Glue entities the search walked through, so assembly can take them out of the world. */
     private final Set<SuperGlueEntity> glueToRemove = new HashSet<>();
@@ -397,6 +407,66 @@ public abstract class Contraption {
         if (captured.nbt() != null) {
             this.updateTags.put(localPos, captured.nbt().copy());
         }
+
+        if (MovementBehaviour.get(local.state()) != null) {
+            this.actors.add(new Actor(local));
+        }
+        MovingInteractionBehaviour interaction = MovingInteractionBehaviour.get(local.state());
+        if (interaction != null) {
+            this.interactors.put(localPos, interaction);
+        }
+    }
+
+    public List<Actor> getActors() {
+        return this.actors;
+    }
+
+    public Map<BlockPos, MovingInteractionBehaviour> getInteractors() {
+        return this.interactors;
+    }
+
+    /**
+     * Swaps a block inside the structure, which is how an interaction opens a door that is already
+     * in the air. The actor at that position, if any, is pointed at the new state too.
+     */
+    public void setBlock(BlockPos localPos, StructureBlockInfo info) {
+        if (!this.blocks.containsKey(localPos)) {
+            return;
+        }
+        this.blocks.put(localPos, info);
+        for (Actor actor : this.actors) {
+            if (!actor.info.pos().equals(localPos)) {
+                continue;
+            }
+            actor.info = info;
+            if (actor.context != null) {
+                actor.context.state = info.state();
+            }
+        }
+        this.revision++;
+    }
+
+    /**
+     * Gives every actor a fresh context. Called by a mover once its search has settled, which is
+     * the last moment the blocks are still where they were captured from.
+     */
+    public void startMoving(World world) {
+        for (Actor actor : this.actors) {
+            actor.context = new MovementContext(world, actor.info, this);
+            MovementBehaviour behaviour = MovementBehaviour.get(actor.info.state());
+            if (behaviour != null) {
+                behaviour.startMoving(actor.context);
+            }
+        }
+    }
+
+    public void forEachActor(BiConsumer<MovementBehaviour, MovementContext> action) {
+        for (Actor actor : this.actors) {
+            MovementBehaviour behaviour = MovementBehaviour.get(actor.info.state());
+            if (behaviour != null && actor.context != null) {
+                action.accept(behaviour, actor.context);
+            }
+        }
     }
 
     /** The position is dropped, because the block entity is about to live somewhere else. */
@@ -452,6 +522,20 @@ public abstract class Contraption {
             tag.setTag(GLUE_KEY, glueList);
         }
 
+        NBTTagList actorList = new NBTTagList();
+        for (Actor actor : this.actors) {
+            MovementBehaviour behaviour = MovementBehaviour.get(actor.info.state());
+            if (behaviour == null || actor.context == null) {
+                continue;
+            }
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setLong("Pos", actor.info.pos().toLong());
+            behaviour.writeExtraData(actor.context);
+            actor.context.writeToNBT(entry);
+            actorList.appendTag(entry);
+        }
+        tag.setTag(ACTORS_KEY, actorList);
+
         if (this.anchor != null) {
             tag.setLong(ANCHOR_KEY, this.anchor.toLong());
         }
@@ -463,6 +547,8 @@ public abstract class Contraption {
         this.blocks.clear();
         this.updateTags.clear();
         this.superglue.clear();
+        this.actors.clear();
+        this.interactors.clear();
         this.bounds = new AxisAlignedBB(BlockPos.ORIGIN);
 
         NBTTagList blockList = tag.getTagList(BLOCKS_KEY, 10);
@@ -488,6 +574,32 @@ public abstract class Contraption {
         NBTTagList glueList = tag.getTagList(GLUE_KEY, 10);
         for (int index = 0; index < glueList.tagCount(); index++) {
             this.superglue.add(SuperGlueEntity.readBox(glueList.getCompoundTagAt(index)));
+        }
+
+        // Rebuilt from the blocks rather than saved, since the registry is the only thing that
+        // decides which block is an actor.
+        for (StructureBlockInfo info : this.blocks.values()) {
+            if (MovementBehaviour.get(info.state()) != null) {
+                this.actors.add(new Actor(info));
+            }
+            MovingInteractionBehaviour interaction = MovingInteractionBehaviour.get(info.state());
+            if (interaction != null) {
+                this.interactors.put(info.pos(), interaction);
+            }
+        }
+
+        NBTTagList actorList = tag.getTagList(ACTORS_KEY, 10);
+        for (int index = 0; index < actorList.tagCount(); index++) {
+            NBTTagCompound entry = actorList.getCompoundTagAt(index);
+            StructureBlockInfo info = this.blocks.get(BlockPos.fromLong(entry.getLong("Pos")));
+            if (info == null) {
+                continue;
+            }
+            for (Actor actor : this.actors) {
+                if (actor.info.pos().equals(info.pos())) {
+                    actor.context = MovementContext.readNBT(world, info, entry, this);
+                }
+            }
         }
 
         this.anchor = tag.hasKey(ANCHOR_KEY) ? BlockPos.fromLong(tag.getLong(ANCHOR_KEY)) : null;
@@ -679,8 +791,33 @@ public abstract class Contraption {
         return Math.sqrt(maxDistanceSquared);
     }
 
-    /** Called when the entity holding this contraption goes away for any reason. */
-    public void stop(World world) {}
+    /**
+     * Called when the entity holding this contraption goes away for any reason. Every actor gets a
+     * chance to tidy up after itself.
+     */
+    public void stop(World world) {
+        this.forEachActor((behaviour, context) -> {
+            behaviour.stopMoving(context);
+            context.position = null;
+            context.motion = Vec3d.ZERO;
+            context.relativeMotion = Vec3d.ZERO;
+            context.rotation = vec -> vec;
+        });
+    }
+
+    /**
+     * One actor: the block as captured, and its live state while the structure moves. The context
+     * is null until a mover calls {@link #startMoving}.
+     */
+    public static final class Actor {
+
+        public StructureBlockInfo info;
+        public @Nullable MovementContext context;
+
+        private Actor(StructureBlockInfo info) {
+            this.info = info;
+        }
+    }
 
     private static @Nullable BlockPos poll(Set<BlockPos> frontier) {
         var iterator = frontier.iterator();

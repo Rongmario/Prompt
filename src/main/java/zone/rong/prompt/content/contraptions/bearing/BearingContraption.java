@@ -59,6 +59,7 @@ public class BearingContraption extends Contraption {
         if (!this.searchMovedStructure(world, pos.offset(this.facing), null)) {
             return false;
         }
+        this.startMoving(world);
         this.expandBoundsAroundAxis(this.facing.getAxis());
         if (this.windmill && this.sailBlocks < KineticsConfig.MINIMUM_WINDMILL_SAILS) {
             throw AssemblyException.notEnoughSails(this.sailBlocks);

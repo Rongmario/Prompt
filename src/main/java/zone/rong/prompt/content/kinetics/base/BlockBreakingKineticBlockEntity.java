@@ -31,10 +31,15 @@ public abstract class BlockBreakingKineticBlockEntity extends KineticBlockEntity
     protected int destroyProgress;
     protected @Nullable BlockPos breakingPos;
 
-    private final int breakerId = -NEXT_BREAKER_ID.incrementAndGet();
+    private final int breakerId = nextBreakerId();
 
     protected BlockBreakingKineticBlockEntity() {
         this.setLazyTickRate(20);
+    }
+
+    /** Negative and unique, for anything that shows break progress without being a block entity. */
+    public static int nextBreakerId() {
+        return -NEXT_BREAKER_ID.incrementAndGet();
     }
 
     protected abstract BlockPos getBreakingPos();

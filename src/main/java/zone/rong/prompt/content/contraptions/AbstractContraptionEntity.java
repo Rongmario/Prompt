@@ -13,16 +13,21 @@ import io.netty.buffer.ByteBuf;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.MoverType;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
+import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -166,9 +171,120 @@ public abstract class AbstractContraptionEntity extends Entity
 
     /**
      * Ticks the blocks inside the structure that do something as it moves: drills, saws, deployers.
-     * Filled in with the actors themselves.
+     *
+     * <p>An actor that stalls stops the whole structure, so the mover has to see the flag the same
+     * tick it is set. The server decides and the data watcher carries the answer to the client,
+     * which is why the client only reads it back.
      */
-    protected void tickActors() {}
+    protected void tickActors() {
+        if (this.contraption == null) {
+            return;
+        }
+        boolean stalledPreviously = this.contraption.stalled;
+        if (!this.world.isRemote) {
+            this.contraption.stalled = false;
+        }
+
+        // An actor that kills the entity must not also have its stop logic run by setDead, since
+        // the loop below already bails out and runs it once.
+        this.skipActorStop = true;
+
+        for (Contraption.Actor actor : this.contraption.getActors()) {
+            MovementContext context = actor.context;
+            MovementBehaviour behaviour = MovementBehaviour.get(actor.info.state());
+            if (context == null || behaviour == null) {
+                continue;
+            }
+
+            Vec3d oldMotion = context.motion;
+            Vec3d actorPosition = this.toGlobalVector(VecHelper.getCenterOf(actor.info.pos())
+                .add(behaviour.getActiveAreaOffset(context)), 1.0F);
+            BlockPos gridPosition = new BlockPos(actorPosition);
+            boolean newPosVisited =
+                !context.stall && this.shouldActorTrigger(context, behaviour, actorPosition, gridPosition);
+
+            context.rotation = vec -> this.applyRotation(vec, 1.0F);
+            context.position = actorPosition;
+
+            if (!behaviour.isActive(context) && !behaviour.mustTickWhileDisabled()) {
+                continue;
+            }
+            if (newPosVisited) {
+                behaviour.visitNewPosition(context, gridPosition);
+                if (this.isDead) {
+                    break;
+                }
+                context.firstMovement = false;
+            }
+            if (!oldMotion.equals(context.motion)) {
+                behaviour.onSpeedChanged(context, oldMotion, context.motion);
+                if (this.isDead) {
+                    break;
+                }
+            }
+            behaviour.tick(context);
+            if (this.isDead) {
+                break;
+            }
+            this.contraption.stalled |= context.stall;
+        }
+
+        if (this.isDead) {
+            this.contraption.stop(this.world);
+            return;
+        }
+        this.skipActorStop = false;
+
+        if (this.world.isRemote) {
+            this.contraption.stalled = this.isStalled();
+            return;
+        }
+        if (!stalledPreviously && this.contraption.stalled) {
+            this.onContraptionStalled();
+        }
+        this.setStalled(this.contraption.stalled);
+    }
+
+    /**
+     * Whether the actor has reached somewhere new. Crossing a block boundary counts, and so does
+     * the structure's very first movement, so an actor acts on the block it started over.
+     */
+    protected boolean shouldActorTrigger(MovementContext context, MovementBehaviour behaviour,
+                                         Vec3d actorPosition, BlockPos gridPosition) {
+        Vec3d previousPosition = context.position;
+        if (previousPosition == null) {
+            return false;
+        }
+
+        context.motion = actorPosition.subtract(previousPosition);
+        context.relativeMotion = this.reverseRotation(context.motion, 1.0F);
+
+        return !new BlockPos(previousPosition).equals(gridPosition)
+            || context.relativeMotion.length() > 0 && context.firstMovement;
+    }
+
+    /**
+     * A player has clicked a block inside the structure. Nothing calls this yet, because picking
+     * the block out of a click takes the ray trace that arrives with collision in stage 7e.
+     */
+    public boolean handlePlayerInteraction(EntityPlayer player, EnumHand hand, BlockPos localPos) {
+        if (this.contraption == null) {
+            return false;
+        }
+        MovingInteractionBehaviour behaviour = this.contraption.getInteractors().get(localPos);
+        return behaviour != null && behaviour.handlePlayerInteraction(player, hand, localPos, this);
+    }
+
+    /**
+     * Create sends the change to every client tracking the entity. Prompt sends the structure once,
+     * at spawn, so a block swapped mid-flight is only swapped on the server. See
+     * {@code docs/divergences.md}.
+     */
+    public void setBlock(BlockPos localPos, StructureBlockInfo info) {
+        if (this.contraption != null) {
+            this.contraption.setBlock(localPos, info);
+        }
+    }
 
     /**
      * The structure has stopped against something it cannot move. Create tells the client over its
@@ -358,6 +474,14 @@ public abstract class AbstractContraptionEntity extends Entity
             return super.getRenderBoundingBox();
         }
         return this.contraption.bounds.offset(this.getAnchorVec());
+    }
+
+    public static float yawFromVector(Vec3d vec) {
+        return (float) ((3 * Math.PI / 2 + Math.atan2(vec.z, vec.x)) / Math.PI * 180);
+    }
+
+    public static float pitchFromVector(Vec3d vec) {
+        return (float) (Math.acos(vec.y) / Math.PI * 180);
     }
 
     /** The anchor block, for a mover that needs to find the block it is attached to. */

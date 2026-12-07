@@ -94,6 +94,7 @@ public class PistonContraption extends TranslatingContraption {
         // Nothing came along, so the extension's own box is the whole structure.
         this.bounds = poleCount == this.blocks.size() ? this.pistonExtensionCollisionBox
             : this.bounds.union(this.pistonExtensionCollisionBox);
+        this.startMoving(world);
         return true;
     }
 

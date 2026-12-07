@@ -8,6 +8,7 @@ package zone.rong.level.block;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.IBlockState;
@@ -55,6 +56,11 @@ public final class PropertyLookup {
             return null;
         }
         return (PropertyEnum<EnumFacing.Axis>) enumProperty;
+    }
+
+    public static @Nullable PropertyBool bool(IBlockState state, String name) {
+        IProperty<?> property = find(state, name);
+        return property instanceof PropertyBool flag ? flag : null;
     }
 
     public static boolean has(IBlockState state, String name) {

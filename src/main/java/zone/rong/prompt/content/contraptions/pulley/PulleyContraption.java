@@ -41,7 +41,11 @@ public class PulleyContraption extends TranslatingContraption {
 
     @Override
     public boolean assemble(World world, BlockPos pos) throws AssemblyException {
-        return this.searchMovedStructure(world, pos, null);
+        if (!this.searchMovedStructure(world, pos, null)) {
+            return false;
+        }
+        this.startMoving(world);
+        return true;
     }
 
     @Override
