@@ -6,12 +6,40 @@
 package zone.rong.prompt.foundation.utility;
 
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.Mirror;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public final class VecHelper {
 
+    public static final Vec3d CENTER_OF_ORIGIN = new Vec3d(0.5D, 0.5D, 0.5D);
+
     private VecHelper() {}
+
+    public static Vec3d getCenterOf(BlockPos pos) {
+        return new Vec3d(pos).add(CENTER_OF_ORIGIN);
+    }
+
+    /**
+     * Rotates about the block's centre rather than its corner, which is what a structure needs so
+     * a block ends up on a block boundary.
+     */
+    public static Vec3d rotateCentered(Vec3d vec, double degrees, EnumFacing.Axis axis) {
+        return rotate(vec.subtract(CENTER_OF_ORIGIN), degrees, axis).add(CENTER_OF_ORIGIN);
+    }
+
+    public static Vec3d mirror(Vec3d vec, Mirror mirror) {
+        return switch (mirror) {
+            case LEFT_RIGHT -> new Vec3d(vec.x, vec.y, -vec.z);
+            case FRONT_BACK -> new Vec3d(-vec.x, vec.y, vec.z);
+            case NONE -> vec;
+        };
+    }
+
+    public static Vec3d mirrorCentered(Vec3d vec, Mirror mirror) {
+        return mirror(vec.subtract(CENTER_OF_ORIGIN), mirror).add(CENTER_OF_ORIGIN);
+    }
 
     public static Vec3d rotate(Vec3d vec, double degrees, EnumFacing.Axis axis) {
         if (degrees == 0 || vec == Vec3d.ZERO) {
