@@ -104,6 +104,16 @@ public final class AllPartialModels {
                 .put("#spruce_log_top", "minecraft:block/spruce_log_top")
                 .build()));
 
+    public static final PartialModel HARVESTER_BLADE = block("mechanical_harvester/blade");
+
+    public static final PartialModel ROLLER_FRAME = block("mechanical_roller/frame");
+
+    /** An OBJ, with its one material pointing at the wheel texture. */
+    public static final PartialModel ROLLER_WHEEL =
+        PartialModel.of(Prompt.NAMESPACE, "block/mechanical_roller/wheel.obj", model -> model
+            .process(ImmutableMap.of("flip-v", "true"))
+            .retexture(ImmutableMap.of("#wheel", "create:block/roller_wheel")));
+
     public static final PartialModel HAND_CRANK_BASE = block("hand_crank/block");
     public static final PartialModel HAND_CRANK_HANDLE = block("hand_crank/handle");
 
@@ -130,6 +140,10 @@ public final class AllPartialModels {
         new ResourceLocation("block/anvil"),
         texture("deployer"),
         texture("fan_blades"),
+        texture("harvester"),
+        texture("roller_metal"),
+        texture("roller_wheel"),
+        texture("roller_casing"),
         texture("andesite_casing_very_short"),
         texture("cogwheel"),
         new ResourceLocation("block/stripped_spruce_log_top"),

@@ -36,6 +36,8 @@ import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity;
 import zone.rong.prompt.content.kinetics.drill.DrillBlockEntity;
+import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterBlockEntity;
+import zone.rong.prompt.content.contraptions.actors.roller.RollerBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 import zone.rong.prompt.content.kinetics.saw.SawBlockEntity;
@@ -102,6 +104,8 @@ public final class PromptClient {
         itemModel(AllBlocks.MECHANICAL_DRILL.get());
         itemModel(AllBlocks.DEPLOYER.get());
         itemModel(AllBlocks.ENCASED_FAN.get());
+        itemModel(AllBlocks.MECHANICAL_HARVESTER.get());
+        itemModel(AllBlocks.MECHANICAL_ROLLER.get());
         // The wheel's own item model is another OBJ wrapper, so the item takes the blockstate's
         // upright variant.
         ModelLoader.setCustomModelResourceLocation(
@@ -135,6 +139,8 @@ public final class PromptClient {
         BlockEntityRenderers.register(DrillBlockEntity.class, new DrillRenderer());
         BlockEntityRenderers.register(DeployerBlockEntity.class, new DeployerRenderer());
         BlockEntityRenderers.register(EncasedFanBlockEntity.class, new EncasedFanRenderer());
+        BlockEntityRenderers.register(HarvesterBlockEntity.class, new HarvesterRenderer());
+        BlockEntityRenderers.register(RollerBlockEntity.class, new RollerRenderer());
         BlockEntityRenderers.register(CrushingWheelBlockEntity.class, new CrushingWheelRenderer());
     }
 

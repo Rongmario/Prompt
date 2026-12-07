@@ -69,6 +69,18 @@ public final class Shapes {
     }
 
     /**
+     * The same for a shape that only turns about Y. The shape is authored facing south.
+     */
+    public static Map<EnumFacing, VoxelShape> forHorizontal(VoxelShape south) {
+        Map<EnumFacing, VoxelShape> shapes = new EnumMap<>(EnumFacing.class);
+        shapes.put(EnumFacing.SOUTH, south);
+        shapes.put(EnumFacing.WEST, rotate(south, EnumFacing.Axis.Y, 1));
+        shapes.put(EnumFacing.NORTH, rotate(south, EnumFacing.Axis.Y, 2));
+        shapes.put(EnumFacing.EAST, rotate(south, EnumFacing.Axis.Y, 3));
+        return shapes;
+    }
+
+    /**
      * Turns a shape a quarter at a time about the block's centre.
      */
     public static VoxelShape rotate(VoxelShape shape, EnumFacing.Axis axis, int quarterTurns) {

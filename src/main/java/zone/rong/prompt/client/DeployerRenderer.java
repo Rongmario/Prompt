@@ -26,6 +26,7 @@ import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.foundation.utility.AngleHelper;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity;
@@ -44,14 +45,9 @@ public final class DeployerRenderer extends BlockEntityRenderer<DeployerBlockEnt
      * the fan, whose parts are aimed the same way.
      */
     public static Quaternionf aim(EnumFacing facing) {
-        // Create negates the yaw on the X axis, so east and west are not swapped.
-        float yaw = facing.getAxis().isVertical() ? 0.0F
-            : facing.getAxis() == EnumFacing.Axis.X ? -facing.getHorizontalAngle()
-            : facing.getHorizontalAngle();
-        float pitch = facing == EnumFacing.UP ? 270.0F : facing == EnumFacing.DOWN ? 90.0F : 0.0F;
         return new Quaternionf()
-            .rotateY((float) Math.toRadians(yaw))
-            .rotateX((float) Math.toRadians(pitch));
+            .rotateY(AngleHelper.rad(AngleHelper.horizontalAngle(facing)))
+            .rotateX(AngleHelper.rad(AngleHelper.verticalAngle(facing)));
     }
 
     @Override

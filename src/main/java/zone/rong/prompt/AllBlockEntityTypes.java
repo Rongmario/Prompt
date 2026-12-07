@@ -16,6 +16,8 @@ import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity;
 import zone.rong.prompt.content.kinetics.drill.DrillBlockEntity;
+import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterBlockEntity;
+import zone.rong.prompt.content.contraptions.actors.roller.RollerBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
@@ -143,6 +145,16 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<EncasedFanBlockEntity> ENCASED_FAN = Prompt.REGISTRATE
         .blockEntity("encased_fan", EncasedFanBlockEntity.class, EncasedFanBlockEntity::new)
         .validBlocks(AllBlocks.ENCASED_FAN)
+        .register();
+
+    public static final BlockEntityEntry<HarvesterBlockEntity> MECHANICAL_HARVESTER = Prompt.REGISTRATE
+        .blockEntity("mechanical_harvester", HarvesterBlockEntity.class, HarvesterBlockEntity::new)
+        .validBlocks(AllBlocks.MECHANICAL_HARVESTER)
+        .register();
+
+    public static final BlockEntityEntry<RollerBlockEntity> MECHANICAL_ROLLER = Prompt.REGISTRATE
+        .blockEntity("mechanical_roller", RollerBlockEntity.class, RollerBlockEntity::new)
+        .validBlocks(AllBlocks.MECHANICAL_ROLLER)
         .register();
 
     public static final BlockEntityEntry<SawBlockEntity> MECHANICAL_SAW = Prompt.REGISTRATE

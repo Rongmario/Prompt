@@ -30,6 +30,8 @@ import zone.rong.prompt.content.kinetics.crank.ValveHandleBlock;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
+import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterBlock;
+import zone.rong.prompt.content.contraptions.actors.roller.RollerBlock;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlock;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
@@ -273,6 +275,21 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 2.0F))
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .transform(stressImpact(2.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<HarvesterBlock> MECHANICAL_HARVESTER = Prompt.REGISTRATE
+        .block("mechanical_harvester", HarvesterBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<RollerBlock> MECHANICAL_ROLLER = Prompt.REGISTRATE
+        .block("mechanical_roller", RollerBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 

@@ -60,6 +60,8 @@ public final class PromptAssets {
         deployer();
         fan();
         crushingWheel();
+        harvester();
+        roller();
     }
 
     private PromptAssets() {}
@@ -262,6 +264,30 @@ public final class PromptAssets {
         blockTexture("crushing_wheel_insert");
         blockTexture("palettes/stone_types/cut/andesite_cut");
         vanillaTexture("1.21.1", "block/spruce_log_top");
+    }
+
+    private static void harvester() {
+        blockModel("mechanical_harvester/block");
+        blockModel("mechanical_harvester/blade");
+        blockModel("mechanical_harvester/item");
+        itemModel("mechanical_harvester");
+        blockTexture("harvester");
+    }
+
+    private static void roller() {
+        blockModel("mechanical_roller/block");
+        blockModel("mechanical_roller/frame");
+        blockModel("mechanical_roller/item");
+        itemModel("mechanical_roller");
+
+        // The wheel is an OBJ, loaded by path, so it and its material file go in verbatim.
+        VERBATIM.add("assets/create/models/block/mechanical_roller/wheel.obj");
+        VERBATIM.add("assets/create/models/block/mechanical_roller/wheel.mtl");
+
+        blockTexture("roller_casing");
+        blockTexture("roller_metal");
+        blockTexture("roller_wheel");
+        blockTexture("andesite_casing");
     }
 
     private static void sails() {
