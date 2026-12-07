@@ -91,7 +91,8 @@ repositories {
 
 // Modules mirror Cleanroom's own module/ layout, so upstreaming one is a directory move.
 sourceSets.main {
-    java.srcDirs += ['module/backport/src/main/java', 'module/level/src/main/java']
+    java.srcDirs += ['module/backport/src/main/java', 'module/collision/src/main/java',
+                     'module/level/src/main/java']
     resources.srcDirs += ['module/backport/src/main/resources']
 }
 
@@ -178,6 +179,14 @@ tasks.register('selfCheck', JavaExec) {
     jvmArgs '-ea'
 }
 
+tasks.register('selfCheckCollision', JavaExec) {
+    group 'verification'
+    description 'Runs the collision module self-checks'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'zone.rong.collision.selfcheck.CollisionSelfCheck'
+    jvmArgs '-ea'
+}
+
 tasks.register('selfCheckContent', JavaExec) {
     group 'verification'
     description 'Runs the content self-checks'
@@ -187,7 +196,7 @@ tasks.register('selfCheckContent', JavaExec) {
 }
 
 tasks.named('check') {
-    dependsOn 'selfCheck', 'selfCheckContent'
+    dependsOn 'selfCheck', 'selfCheckCollision', 'selfCheckContent'
 }
 
 tasks.withType(Checkstyle).configureEach {

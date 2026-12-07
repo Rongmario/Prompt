@@ -15,6 +15,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
+import zone.rong.collision.BoxConsumer;
 
 /**
  * An immutable region made of axis-aligned boxes, as modern Minecraft's {@code VoxelShape} is.
@@ -51,6 +52,16 @@ public final class VoxelShape {
 
     public void forAllBoxes(Consumer<AxisAlignedBB> action) {
         this.boxes.forEach(action);
+    }
+
+    /**
+     * The boxes as raw corners, which is what the collision module's sweep wants. The callback
+     * type is declared there rather than here, so that module depends on nothing but Minecraft.
+     */
+    public void forAllBoxes(BoxConsumer action) {
+        for (AxisAlignedBB box : this.boxes) {
+            action.accept(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        }
     }
 
     /**
