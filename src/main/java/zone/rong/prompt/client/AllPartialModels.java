@@ -104,6 +104,9 @@ public final class AllPartialModels {
                 .put("#spruce_log_top", "minecraft:block/spruce_log_top")
                 .build()));
 
+    public static final PartialModel SPEED_CONTROLLER_BRACKET =
+        block("rotation_speed_controller/bracket");
+
     public static final PartialModel HARVESTER_BLADE = block("mechanical_harvester/blade");
 
     public static final PartialModel ROLLER_FRAME = block("mechanical_roller/frame");
@@ -141,6 +144,10 @@ public final class AllPartialModels {
         texture("deployer"),
         texture("fan_blades"),
         texture("harvester"),
+        texture("brass_casing"),
+        texture("brass_block"),
+        texture("rotation_speed_controller_bracket"),
+        texture("funnel/brass_funnel_neutral"),
         texture("roller_metal"),
         texture("roller_wheel"),
         texture("roller_casing"),

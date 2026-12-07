@@ -19,6 +19,7 @@ import zone.rong.prompt.content.kinetics.drill.DrillBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.roller.RollerBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
+import zone.rong.prompt.content.kinetics.speedController.SpeedControllerBlockEntity;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
@@ -146,6 +147,13 @@ public final class AllBlockEntityTypes {
         .blockEntity("encased_fan", EncasedFanBlockEntity.class, EncasedFanBlockEntity::new)
         .validBlocks(AllBlocks.ENCASED_FAN)
         .register();
+
+    public static final BlockEntityEntry<SpeedControllerBlockEntity> ROTATION_SPEED_CONTROLLER =
+        Prompt.REGISTRATE
+            .blockEntity("rotation_speed_controller", SpeedControllerBlockEntity.class,
+                SpeedControllerBlockEntity::new)
+            .validBlocks(AllBlocks.ROTATION_SPEED_CONTROLLER)
+            .register();
 
     public static final BlockEntityEntry<HarvesterBlockEntity> MECHANICAL_HARVESTER = Prompt.REGISTRATE
         .blockEntity("mechanical_harvester", HarvesterBlockEntity.class, HarvesterBlockEntity::new)

@@ -33,6 +33,7 @@ import zone.rong.prompt.content.kinetics.drill.DrillBlock;
 import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterBlock;
 import zone.rong.prompt.content.contraptions.actors.roller.RollerBlock;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlock;
+import zone.rong.prompt.content.kinetics.speedController.SpeedControllerBlock;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
 import zone.rong.prompt.content.kinetics.mixer.MechanicalMixerBlock;
@@ -275,6 +276,13 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 2.0F))
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .transform(stressImpact(2.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<SpeedControllerBlock> ROTATION_SPEED_CONTROLLER = Prompt.REGISTRATE
+        .block("rotation_speed_controller", SpeedControllerBlock::new)
+        .transform(kinetic(SoundType.METAL, 2.0F))
+        .properties(BlockProperties::noOcclusion)
         .simpleItem()
         .register();
 

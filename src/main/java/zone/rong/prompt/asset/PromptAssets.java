@@ -62,6 +62,7 @@ public final class PromptAssets {
         crushingWheel();
         harvester();
         roller();
+        speedController();
     }
 
     private PromptAssets() {}
@@ -288,6 +289,20 @@ public final class PromptAssets {
         blockTexture("roller_metal");
         blockTexture("roller_wheel");
         blockTexture("andesite_casing");
+    }
+
+    private static void speedController() {
+        blockModel("rotation_speed_controller/block");
+        blockModel("rotation_speed_controller/bracket");
+        blockModel("rotation_speed_controller/item");
+        itemModel("rotation_speed_controller");
+        blockTexture("rotation_speed_controller");
+        blockTexture("rotation_speed_controller_top");
+        blockTexture("rotation_speed_controller_bracket");
+        blockTexture("brass_block");
+        blockTexture("brass_casing");
+        blockTexture("brass_gearbox");
+        blockTexture("funnel/brass_funnel_neutral");
     }
 
     private static void sails() {

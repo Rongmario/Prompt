@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "axis=z": { "model": "create:block/rotation_speed_controller/block" },
+    "axis=x": { "model": "create:block/rotation_speed_controller/block", "y": 90 }
+  }
+}

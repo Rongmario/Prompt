@@ -22,6 +22,8 @@ import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
+import zone.rong.prompt.content.kinetics.speedController.SpeedControllerBlock;
+import zone.rong.prompt.content.kinetics.speedController.SpeedControllerBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.SplitShaftBlockEntity;
 import zone.rong.prompt.foundation.utility.AxisHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
@@ -38,8 +40,8 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * opposite directions, and a speed above the configured maximum. Both destroy the offending block,
  * which is how Create tells the player the contraption cannot work.
  *
- * <p>The rotation speed controller is not ported, so the branch Create has for it is absent. The
- * three extension points on {@code KineticBlockEntity} are where it adds its own rule.
+ * <p>A large cogwheel on a speed controller is the one pair whose speed is not a ratio of the
+ * source's. Each side asks the controller what it should be turning at instead.
  */
 public final class RotationPropagator {
 
@@ -87,7 +89,9 @@ public final class RotationPropagator {
     public static boolean isConnected(KineticBlockEntity from, KineticBlockEntity to) {
         IBlockState stateFrom = from.getBlockState();
         IBlockState stateTo = to.getBlockState();
-        return getRotationSpeedModifier(from, to) != 0 || from.isCustomConnection(to, stateFrom, stateTo);
+        return isLargeCogToSpeedController(stateFrom, stateTo, to.getPos().subtract(from.getPos()))
+            || getRotationSpeedModifier(from, to) != 0
+            || from.isCustomConnection(to, stateFrom, stateTo);
     }
 
     /**
@@ -207,7 +211,32 @@ public final class RotationPropagator {
     }
 
     private static float getConveyedSpeed(KineticBlockEntity from, KineticBlockEntity to) {
+        IBlockState stateFrom = from.getBlockState();
+        IBlockState stateTo = to.getBlockState();
+
+        if (isLargeCogToSpeedController(stateFrom, stateTo, to.getPos().subtract(from.getPos()))) {
+            return SpeedControllerBlockEntity.getConveyedSpeed(from, to, true);
+        }
+        if (isLargeCogToSpeedController(stateTo, stateFrom, from.getPos().subtract(to.getPos()))) {
+            return SpeedControllerBlockEntity.getConveyedSpeed(to, from, false);
+        }
+
         return from.getTheoreticalSpeed() * getRotationSpeedModifier(from, to);
+    }
+
+    /**
+     * A large cogwheel resting directly on a controller whose axis crosses the cogwheel's. The
+     * two mesh there, which is the only way into or out of a controller.
+     */
+    private static boolean isLargeCogToSpeedController(IBlockState from, IBlockState to, BlockPos diff) {
+        if (!ICogWheel.isLargeCog(from) || !(to.getBlock() instanceof SpeedControllerBlock)) {
+            return false;
+        }
+        if (!diff.equals(BlockPos.ORIGIN.down())) {
+            return false;
+        }
+        EnumFacing.Axis axis = from.getValue(CogWheelBlock.AXIS);
+        return !axis.isVertical() && to.getValue(SpeedControllerBlock.HORIZONTAL_AXIS) != axis;
     }
 
     /**
