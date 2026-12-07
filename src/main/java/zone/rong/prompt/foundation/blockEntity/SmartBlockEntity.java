@@ -79,6 +79,10 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
 
     public void lazyTick() {}
 
+    public IBlockState getBlockState() {
+        return this.world.getBlockState(this.pos);
+    }
+
     @Override
     public final void update() {
         this.tick();

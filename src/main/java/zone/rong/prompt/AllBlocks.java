@@ -21,11 +21,14 @@ import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.decoration.encasing.CasingBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
+import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlock;
+import zone.rong.prompt.content.kinetics.crusher.CrushingWheelControllerBlock;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlock;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlock;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlock;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
+import zone.rong.prompt.content.kinetics.millstone.MillstoneBlock;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlock;
 import zone.rong.prompt.content.kinetics.press.MechanicalPressBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
@@ -205,6 +208,34 @@ public final class AllBlocks {
         .transform(generatorCapacity(8.0D))
         .simpleItem()
         .register();
+
+    public static final BlockEntry<MillstoneBlock> MILLSTONE = Prompt.REGISTRATE
+        .block("millstone", MillstoneBlock::new)
+        .transform(kinetic(SoundType.STONE, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CrushingWheelBlock> CRUSHING_WHEEL = Prompt.REGISTRATE
+        .block("crushing_wheel", CrushingWheelBlock::new)
+        .transform(kinetic(SoundType.STONE, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .transform(stressImpact(8.0D))
+        .simpleItem()
+        .register();
+
+    /**
+     * Placed by the wheels, never by a player, so it has no item and no creative tab entry.
+     */
+    public static final BlockEntry<CrushingWheelControllerBlock> CRUSHING_WHEEL_CONTROLLER =
+        Prompt.REGISTRATE
+            .block("crushing_wheel_controller", CrushingWheelControllerBlock::new)
+            .initialProperties(() -> Blocks.STONE)
+            .properties(p -> p.strength(-1.0F))
+            .properties(BlockProperties::noOcclusion)
+            .register();
 
     public static final BlockEntry<MechanicalPressBlock> MECHANICAL_PRESS = Prompt.REGISTRATE
         .block("mechanical_press", MechanicalPressBlock::new)

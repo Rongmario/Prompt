@@ -1,0 +1,166 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.processing.recipe;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+
+/**
+ * Every processing recipe Prompt knows, grouped by the machine that runs it.
+ *
+ * <p>Create reads these from datapacks. Prompt holds the subset whose inputs and outputs all exist
+ * in 1.12.2 vanilla, so the machines work without Create's own items being registered first. See
+ * {@code docs/divergences.md}.
+ */
+public final class ProcessingRecipes {
+
+    public static final ProcessingRecipes PRESSING = new ProcessingRecipes();
+    public static final ProcessingRecipes MILLING = new ProcessingRecipes();
+    public static final ProcessingRecipes CRUSHING = new ProcessingRecipes();
+
+    static {
+        pressing();
+        milling();
+        crushing();
+    }
+
+    private final List<ProcessingRecipe> recipes = new ArrayList<>();
+
+    private ProcessingRecipes() {}
+
+    public void add(ProcessingRecipe recipe) {
+        this.recipes.add(recipe);
+    }
+
+    public @Nullable ProcessingRecipe find(ItemStack input) {
+        for (ProcessingRecipe recipe : this.recipes) {
+            if (recipe.matches(input)) {
+                return recipe;
+            }
+        }
+        return null;
+    }
+
+    private static void pressing() {
+        PRESSING.add(new ProcessingRecipe(new ItemStack(Items.REEDS), 0,
+            new ProcessingOutput(new ItemStack(Items.PAPER))));
+        for (int meta : new int[] { 0, 1, 2 }) {
+            PRESSING.add(new ProcessingRecipe(new ItemStack(Blocks.DIRT, 1, meta), 0,
+                new ProcessingOutput(new ItemStack(Blocks.GRASS_PATH))));
+        }
+        PRESSING.add(new ProcessingRecipe(new ItemStack(Blocks.MYCELIUM), 0,
+            new ProcessingOutput(new ItemStack(Blocks.GRASS_PATH))));
+    }
+
+    private static void milling() {
+        MILLING.add(new ProcessingRecipe(new ItemStack(Blocks.COBBLESTONE), 250,
+            new ProcessingOutput(new ItemStack(Blocks.GRAVEL))));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Blocks.GRAVEL), 250,
+            new ProcessingOutput(new ItemStack(Items.FLINT))));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Blocks.SANDSTONE, 1, 0), 150,
+            new ProcessingOutput(new ItemStack(Blocks.SAND, 1, 0))));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Blocks.CLAY), 50,
+            new ProcessingOutput(new ItemStack(Items.CLAY_BALL, 4))));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Blocks.HARDENED_CLAY), 200,
+            new ProcessingOutput(new ItemStack(Blocks.SAND, 1, 1))));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Items.SADDLE), 200,
+            new ProcessingOutput(new ItemStack(Items.LEATHER, 2)),
+            new ProcessingOutput(new ItemStack(Items.LEATHER, 2), 0.5F)));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Items.REEDS), 50,
+            new ProcessingOutput(new ItemStack(Items.SUGAR, 2)),
+            new ProcessingOutput(new ItemStack(Items.SUGAR), 0.1F)));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Items.BONE), 100,
+            new ProcessingOutput(dye(EnumDyeColor.WHITE, 3)),
+            new ProcessingOutput(dye(EnumDyeColor.WHITE, 3), 0.25F)));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Blocks.CACTUS), 50,
+            new ProcessingOutput(dye(EnumDyeColor.GREEN, 2)),
+            new ProcessingOutput(dye(EnumDyeColor.GREEN, 1), 0.1F)));
+
+        // The stone variants: andesite back to cobble, granite and diorite to sand and quartz.
+        MILLING.add(new ProcessingRecipe(new ItemStack(Blocks.STONE, 1, 5), 200,
+            new ProcessingOutput(new ItemStack(Blocks.COBBLESTONE))));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Blocks.STONE, 1, 1), 200,
+            new ProcessingOutput(new ItemStack(Blocks.SAND, 1, 1))));
+
+        // Coal and charcoal share an item, told apart by metadata, so each gets its own recipe.
+        MILLING.add(new ProcessingRecipe(new ItemStack(Items.COAL, 1, 0), 100,
+            new ProcessingOutput(dye(EnumDyeColor.BLACK, 2)),
+            new ProcessingOutput(dye(EnumDyeColor.GRAY, 1), 0.1F)));
+        MILLING.add(new ProcessingRecipe(new ItemStack(Items.COAL, 1, 1), 100,
+            new ProcessingOutput(dye(EnumDyeColor.BLACK, 1)),
+            new ProcessingOutput(dye(EnumDyeColor.GRAY, 2), 0.1F)));
+
+        flowerMilling();
+    }
+
+    /**
+     * 1.12.2 keeps the flowers on two blocks told apart by metadata, and every dye on one item.
+     */
+    private static void flowerMilling() {
+        flower(Blocks.YELLOW_FLOWER, 0, EnumDyeColor.YELLOW, EnumDyeColor.YELLOW, 0.05F);
+        flower(Blocks.RED_FLOWER, 0, EnumDyeColor.RED, EnumDyeColor.GREEN, 0.05F);
+        flower(Blocks.RED_FLOWER, 1, EnumDyeColor.LIGHT_BLUE, EnumDyeColor.SILVER, 0.05F);
+        flower(Blocks.RED_FLOWER, 2, EnumDyeColor.MAGENTA, EnumDyeColor.PURPLE, 0.1F);
+        flower(Blocks.RED_FLOWER, 3, EnumDyeColor.SILVER, EnumDyeColor.WHITE, 0.1F);
+        flower(Blocks.RED_FLOWER, 4, EnumDyeColor.RED, EnumDyeColor.LIME, 0.1F);
+        flower(Blocks.RED_FLOWER, 5, EnumDyeColor.ORANGE, EnumDyeColor.LIME, 0.1F);
+        flower(Blocks.RED_FLOWER, 6, EnumDyeColor.WHITE, EnumDyeColor.LIME, 0.1F);
+        flower(Blocks.RED_FLOWER, 7, EnumDyeColor.PINK, EnumDyeColor.LIME, 0.1F);
+        flower(Blocks.RED_FLOWER, 8, EnumDyeColor.SILVER, EnumDyeColor.WHITE, 0.2F);
+    }
+
+    private static void flower(net.minecraft.block.Block flower, int meta, EnumDyeColor main,
+                               EnumDyeColor bonus, float bonusChance) {
+        MILLING.add(new ProcessingRecipe(new ItemStack(flower, 1, meta), 50,
+            new ProcessingOutput(dye(main, 2)),
+            new ProcessingOutput(dye(bonus, 1), bonusChance)));
+    }
+
+    private static void crushing() {
+        CRUSHING.add(new ProcessingRecipe(new ItemStack(Blocks.GRAVEL), 250,
+            new ProcessingOutput(new ItemStack(Blocks.SAND, 1, 0)),
+            new ProcessingOutput(new ItemStack(Items.FLINT), 0.1F),
+            new ProcessingOutput(new ItemStack(Items.CLAY_BALL), 0.05F)));
+        CRUSHING.add(new ProcessingRecipe(new ItemStack(Items.BLAZE_ROD), 100,
+            new ProcessingOutput(new ItemStack(Items.BLAZE_POWDER, 3)),
+            new ProcessingOutput(new ItemStack(Items.BLAZE_POWDER, 3), 0.25F)));
+        CRUSHING.add(new ProcessingRecipe(new ItemStack(Blocks.GLOWSTONE), 150,
+            new ProcessingOutput(new ItemStack(Items.GLOWSTONE_DUST, 3)),
+            new ProcessingOutput(new ItemStack(Items.GLOWSTONE_DUST), 0.5F)));
+        CRUSHING.add(new ProcessingRecipe(new ItemStack(Blocks.STONE, 1, 3), 350,
+            new ProcessingOutput(new ItemStack(Items.QUARTZ), 0.25F)));
+        CRUSHING.add(new ProcessingRecipe(new ItemStack(Items.PRISMARINE_CRYSTALS), 150,
+            new ProcessingOutput(new ItemStack(Items.QUARTZ)),
+            new ProcessingOutput(new ItemStack(Items.QUARTZ, 2), 0.5F),
+            new ProcessingOutput(new ItemStack(Items.GLOWSTONE_DUST, 2), 0.1F)));
+        CRUSHING.add(new ProcessingRecipe(new ItemStack(Blocks.NETHER_WART_BLOCK), 150,
+            new ProcessingOutput(new ItemStack(Items.NETHER_WART), 0.25F)));
+
+        horseArmour(Items.IRON_HORSE_ARMOR, new ItemStack(Items.IRON_INGOT, 2));
+        horseArmour(Items.GOLDEN_HORSE_ARMOR, new ItemStack(Items.GOLD_INGOT, 2));
+        horseArmour(Items.DIAMOND_HORSE_ARMOR, new ItemStack(Items.DIAMOND));
+    }
+
+    private static void horseArmour(Item armour, ItemStack main) {
+        CRUSHING.add(new ProcessingRecipe(new ItemStack(armour), 200,
+            new ProcessingOutput(main),
+            new ProcessingOutput(new ItemStack(Items.LEATHER), 0.5F),
+            new ProcessingOutput(main.copy(), 0.5F),
+            new ProcessingOutput(new ItemStack(Items.STRING, 2), 0.25F)));
+    }
+
+    private static ItemStack dye(EnumDyeColor color, int count) {
+        return new ItemStack(Items.DYE, count, color.getDyeDamage());
+    }
+}

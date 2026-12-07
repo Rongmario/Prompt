@@ -52,6 +52,8 @@ public final class PromptAssets {
         sails();
         cranks();
         press();
+        millstone();
+        crushingWheel();
     }
 
     private PromptAssets() {}
@@ -160,6 +162,28 @@ public final class PromptAssets {
         blockTexture("mechanical_press_head");
         blockTexture("mechanical_press_pole");
         blockTexture("gearbox_top");
+    }
+
+    private static void millstone() {
+        blockModel("millstone/block");
+        blockModel("millstone/inner");
+        blockModel("millstone/item");
+        itemModel("millstone");
+        blockTexture("millstone");
+        blockTexture("palettes/stone_types/cap/andesite_cut_cap");
+    }
+
+    /**
+     * The wheel is an OBJ Create wraps for NeoForge's loader, so only the OBJ and its materials
+     * are fetched and the blockstate Prompt ships names the OBJ directly.
+     */
+    private static void crushingWheel() {
+        VERBATIM.add("assets/create/models/block/crushing_wheel/crushing_wheel.obj");
+        VERBATIM.add("assets/create/models/block/crushing_wheel/crushing_wheel.mtl");
+        blockTexture("crushing_wheel_plates");
+        blockTexture("crushing_wheel_insert");
+        blockTexture("palettes/stone_types/cut/andesite_cut");
+        vanillaTexture("1.21.1", "block/spruce_log_top");
     }
 
     private static void sails() {

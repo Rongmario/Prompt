@@ -12,6 +12,9 @@ import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
+import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlockEntity;
+import zone.rong.prompt.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
+import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.press.MechanicalPressBlockEntity;
@@ -98,6 +101,23 @@ public final class AllBlockEntityTypes {
         .blockEntity("mechanical_press", MechanicalPressBlockEntity.class, MechanicalPressBlockEntity::new)
         .validBlocks(AllBlocks.MECHANICAL_PRESS)
         .register();
+
+    public static final BlockEntityEntry<MillstoneBlockEntity> MILLSTONE = Prompt.REGISTRATE
+        .blockEntity("millstone", MillstoneBlockEntity.class, MillstoneBlockEntity::new)
+        .validBlocks(AllBlocks.MILLSTONE)
+        .register();
+
+    public static final BlockEntityEntry<CrushingWheelBlockEntity> CRUSHING_WHEEL = Prompt.REGISTRATE
+        .blockEntity("crushing_wheel", CrushingWheelBlockEntity.class, CrushingWheelBlockEntity::new)
+        .validBlocks(AllBlocks.CRUSHING_WHEEL)
+        .register();
+
+    public static final BlockEntityEntry<CrushingWheelControllerBlockEntity> CRUSHING_WHEEL_CONTROLLER =
+        Prompt.REGISTRATE
+            .blockEntity("crushing_wheel_controller", CrushingWheelControllerBlockEntity.class,
+                CrushingWheelControllerBlockEntity::new)
+            .validBlocks(AllBlocks.CRUSHING_WHEEL_CONTROLLER)
+            .register();
 
     private AllBlockEntityTypes() {}
 }

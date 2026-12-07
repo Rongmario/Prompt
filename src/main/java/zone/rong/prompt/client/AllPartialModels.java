@@ -61,6 +61,22 @@ public final class AllPartialModels {
 
     public static final PartialModel MECHANICAL_PRESS_HEAD = block("mechanical_press/head");
 
+    public static final PartialModel MILLSTONE_COG = block("millstone/inner");
+
+    /**
+     * The whole wheel, because the block itself draws no chunk geometry.
+     */
+    public static final PartialModel CRUSHING_WHEEL =
+        PartialModel.of(Prompt.NAMESPACE, "block/crushing_wheel/crushing_wheel.obj", model -> model
+            .process(ImmutableMap.of("flip-v", "true"))
+            .retexture(ImmutableMap.<String, String>builder()
+                .put("#plates", "create:block/crushing_wheel_plates")
+                .put("#insert", "create:block/crushing_wheel_insert")
+                .put("#axis", "create:block/axis")
+                .put("#axis_top", "create:block/axis_top")
+                .put("#spruce_log_top", "minecraft:block/spruce_log_top")
+                .build()));
+
     public static final PartialModel HAND_CRANK_BASE = block("hand_crank/block");
     public static final PartialModel HAND_CRANK_HANDLE = block("hand_crank/handle");
 
@@ -80,6 +96,10 @@ public final class AllPartialModels {
         texture("smooth_dark_log_top"),
         texture("mechanical_press_head"),
         texture("mechanical_press_pole"),
+        texture("millstone"),
+        texture("crushing_wheel_plates"),
+        texture("crushing_wheel_insert"),
+        new ResourceLocation("block/spruce_log_top"),
         new ResourceLocation("block/oak_log"),
         new ResourceLocation("block/oak_log_top"),
         new ResourceLocation("block/oak_planks"),

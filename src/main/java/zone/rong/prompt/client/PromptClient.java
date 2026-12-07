@@ -33,6 +33,8 @@ import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
+import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlockEntity;
+import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.press.MechanicalPressBlockEntity;
@@ -87,6 +89,12 @@ public final class PromptClient {
                 new ModelResourceLocation(handle.getRegistryName(), "facing=up"));
         }
         itemModel(AllBlocks.MECHANICAL_PRESS.get());
+        itemModel(AllBlocks.MILLSTONE.get());
+        // The wheel's own item model is another OBJ wrapper, so the item takes the blockstate's
+        // upright variant.
+        ModelLoader.setCustomModelResourceLocation(
+            Item.getItemFromBlock(AllBlocks.CRUSHING_WHEEL.get()), 0,
+            new ModelResourceLocation(AllBlocks.CRUSHING_WHEEL.get().getRegistryName(), "axis=y"));
         itemModel(AllItems.BELT_CONNECTOR.get());
 
         // The water wheel is an OBJ, which only loads once its domain is opted in.
@@ -108,6 +116,8 @@ public final class PromptClient {
         BlockEntityRenderers.register(HandCrankBlockEntity.class, crank);
         BlockEntityRenderers.register(ValveHandleBlockEntity.class, crank);
         BlockEntityRenderers.register(MechanicalPressBlockEntity.class, new MechanicalPressRenderer());
+        BlockEntityRenderers.register(MillstoneBlockEntity.class, new MillstoneRenderer());
+        BlockEntityRenderers.register(CrushingWheelBlockEntity.class, new CrushingWheelRenderer());
     }
 
     /**

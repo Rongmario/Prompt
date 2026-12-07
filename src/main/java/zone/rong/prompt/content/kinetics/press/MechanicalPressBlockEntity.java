@@ -13,6 +13,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.AxisAlignedBB;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.press.PressingBehaviour.PressingBehaviourSpecifics;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 public class MechanicalPressBlockEntity extends KineticBlockEntity implements PressingBehaviourSpecifics {
@@ -41,8 +43,8 @@ public class MechanicalPressBlockEntity extends KineticBlockEntity implements Pr
     @Override
     public boolean tryProcessInWorld(EntityItem itemEntity, boolean simulate) {
         ItemStack item = itemEntity.getItem();
-        ItemStack result = PressingRecipes.find(item);
-        if (result == null) {
+        ProcessingRecipe recipe = ProcessingRecipes.PRESSING.find(item);
+        if (recipe == null) {
             return false;
         }
         if (simulate) {
@@ -50,21 +52,36 @@ public class MechanicalPressBlockEntity extends KineticBlockEntity implements Pr
         }
 
         this.pressingBehaviour.particleItems.add(item.copy());
+        List<ItemStack> results = recipe.rollResults(this.world.rand);
+        if (results.isEmpty()) {
+            return true;
+        }
 
         if (this.canProcessInBulk() || item.getCount() == 1) {
-            result.setCount(result.getCount() * item.getCount());
-            itemEntity.setItem(result);
+            int inputs = item.getCount();
+            ItemStack first = results.get(0);
+            first.setCount(first.getCount() * inputs);
+            itemEntity.setItem(first);
+            for (int index = 1; index < results.size(); index++) {
+                ItemStack extra = results.get(index);
+                extra.setCount(extra.getCount() * inputs);
+                this.eject(itemEntity, extra);
+            }
             return true;
         }
 
         item.shrink(1);
-        EntityItem created = new EntityItem(this.world, itemEntity.posX, itemEntity.posY, itemEntity.posZ, result);
+        results.forEach(result -> this.eject(itemEntity, result));
+        return true;
+    }
+
+    private void eject(EntityItem at, ItemStack stack) {
+        EntityItem created = new EntityItem(this.world, at.posX, at.posY, at.posZ, stack);
         created.setDefaultPickupDelay();
         created.motionX = (this.world.rand.nextDouble() - 0.5D) * 0.1D;
         created.motionY = this.world.rand.nextDouble() * 0.1D;
         created.motionZ = (this.world.rand.nextDouble() - 0.5D) * 0.1D;
         this.world.spawnEntity(created);
-        return true;
     }
 
     @Override

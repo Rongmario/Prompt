@@ -454,10 +454,6 @@ public class KineticBlockEntity extends SmartBlockEntity {
         return this.networkSize;
     }
 
-    public IBlockState getBlockState() {
-        return this.world.getBlockState(this.pos);
-    }
-
     /**
      * A chance to define a connection the standard shaft and cogwheel rules do not cover.
      *
