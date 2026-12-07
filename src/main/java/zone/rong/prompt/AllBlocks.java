@@ -18,6 +18,9 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.registrate.BlockBuilder;
 import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
+import zone.rong.prompt.content.contraptions.chassis.LinearChassisBlock;
+import zone.rong.prompt.content.contraptions.chassis.RadialChassisBlock;
+import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
 import zone.rong.prompt.content.decoration.encasing.CasingBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
@@ -304,6 +307,32 @@ public final class AllBlocks {
     public static final BlockEntry<RollerBlock> MECHANICAL_ROLLER = Prompt.REGISTRATE
         .block("mechanical_roller", RollerBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<LinearChassisBlock> LINEAR_CHASSIS = Prompt.REGISTRATE
+        .block("linear_chassis", LinearChassisBlock::new)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<LinearChassisBlock> SECONDARY_LINEAR_CHASSIS = Prompt.REGISTRATE
+        .block("secondary_linear_chassis", LinearChassisBlock::new)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<RadialChassisBlock> RADIAL_CHASSIS = Prompt.REGISTRATE
+        .block("radial_chassis", RadialChassisBlock::new)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<StickerBlock> STICKER = Prompt.REGISTRATE
+        .block("sticker", StickerBlock::new)
+        .properties(properties -> properties.sound(SoundType.STONE).strength(0.5F))
+        .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();

@@ -64,6 +64,8 @@ public final class PromptAssets {
         roller();
         speedController();
         sequencedGearshift();
+        chassis();
+        sticker();
     }
 
     private PromptAssets() {}
@@ -337,6 +339,51 @@ public final class PromptAssets {
             blockState(name + "_sail");
             blockTexture("sail/canvas_" + name);
         }
+    }
+
+    /**
+     * The radial chassis draws its four sides as separate multipart models, so each side model and
+     * each of their sticky twins is fetched.
+     */
+    private static void chassis() {
+        for (String kind : new String[] { "linear_chassis", "secondary_linear_chassis" }) {
+            blockState(kind);
+            blockModel(kind);
+            blockModel(kind + "_top");
+            blockModel(kind + "_bottom");
+            blockModel(kind + "_top_bottom");
+            itemModel(kind);
+        }
+        blockModel("radial_chassis/base");
+        for (String axis : new String[] { "x", "y", "z" }) {
+            blockModel("radial_chassis/side_" + axis);
+            blockModel("radial_chassis_side_" + axis);
+            blockModel("radial_chassis_side_" + axis + "_sticky");
+        }
+        blockState("radial_chassis");
+        itemModel("radial_chassis");
+
+        blockTexture("linear_chassis_end");
+        blockTexture("linear_chassis_end_sticky");
+        blockTexture("linear_chassis_side");
+        blockTexture("secondary_linear_chassis_side");
+        blockTexture("radial_chassis_end");
+        blockTexture("radial_chassis_side");
+        blockTexture("radial_chassis_side_sticky");
+    }
+
+    private static void sticker() {
+        blockState("sticker");
+        blockModel("sticker/block");
+        blockModel("sticker/block_powered");
+        blockModel("sticker/head");
+        blockModel("sticker/item");
+        itemModel("sticker");
+        blockTexture("sticker");
+        blockTexture("sticker_side");
+        blockTexture("sticker_side_powered");
+        blockTexture("piston_bottom");
+        vanillaTexture("1.21.1", "block/piston_side");
     }
 
     private static void vanillaTexture(String version, String path) {

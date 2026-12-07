@@ -32,6 +32,8 @@ import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
+import zone.rong.prompt.content.contraptions.chassis.ChassisBlockEntity;
+import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
 
 public final class AllBlockEntityTypes {
 
@@ -181,6 +183,17 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<BasinBlockEntity> BASIN = Prompt.REGISTRATE
         .blockEntity("basin", BasinBlockEntity.class, BasinBlockEntity::new)
         .validBlocks(AllBlocks.BASIN)
+        .register();
+
+    public static final BlockEntityEntry<ChassisBlockEntity> CHASSIS = Prompt.REGISTRATE
+        .blockEntity("chassis", ChassisBlockEntity.class, ChassisBlockEntity::new)
+        .validBlocks(AllBlocks.LINEAR_CHASSIS, AllBlocks.SECONDARY_LINEAR_CHASSIS,
+            AllBlocks.RADIAL_CHASSIS)
+        .register();
+
+    public static final BlockEntityEntry<StickerBlockEntity> STICKER = Prompt.REGISTRATE
+        .blockEntity("sticker", StickerBlockEntity.class, StickerBlockEntity::new)
+        .validBlocks(AllBlocks.STICKER)
         .register();
 
     private AllBlockEntityTypes() {}

@@ -50,6 +50,7 @@ import zone.rong.prompt.content.kinetics.press.MechanicalPressBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.selfcheck.WorldSelfCheck;
+import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
 
 /**
  * Client wiring. Renderers are bound here rather than from the registry declarations, because
@@ -142,6 +143,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(DrillBlockEntity.class, new DrillRenderer());
         BlockEntityRenderers.register(DeployerBlockEntity.class, new DeployerRenderer());
         BlockEntityRenderers.register(EncasedFanBlockEntity.class, new EncasedFanRenderer());
+        BlockEntityRenderers.register(StickerBlockEntity.class, new StickerRenderer());
         BlockEntityRenderers.register(SpeedControllerBlockEntity.class, new SpeedControllerRenderer());
         BlockEntityRenderers.register(HarvesterBlockEntity.class, new HarvesterRenderer());
         BlockEntityRenderers.register(RollerBlockEntity.class, new RollerRenderer());

@@ -117,6 +117,8 @@ public final class AllPartialModels {
             .process(ImmutableMap.of("flip-v", "true"))
             .retexture(ImmutableMap.of("#wheel", "create:block/roller_wheel")));
 
+    public static final PartialModel STICKER_HEAD = block("sticker/head");
+
     public static final PartialModel HAND_CRANK_BASE = block("hand_crank/block");
     public static final PartialModel HAND_CRANK_HANDLE = block("hand_crank/handle");
 
@@ -152,6 +154,8 @@ public final class AllPartialModels {
         texture("roller_wheel"),
         texture("roller_casing"),
         texture("andesite_casing_very_short"),
+        texture("sticker"),
+        new ResourceLocation("block/piston_side"),
         texture("cogwheel"),
         new ResourceLocation("block/stripped_spruce_log_top"),
         texture("crushing_wheel_plates"),
