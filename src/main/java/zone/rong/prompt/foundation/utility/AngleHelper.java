@@ -31,6 +31,18 @@ public final class AngleHelper {
         return facing == EnumFacing.UP ? -90.0F : facing == EnumFacing.DOWN ? 90.0F : 0.0F;
     }
 
+    /**
+     * Interpolates the short way round, so a wheel passing 360 does not spin backwards.
+     */
+    public static float angleLerp(double progress, float current, float target) {
+        return current + shortestAngleDiff(current, target) * (float) progress;
+    }
+
+    /** The signed turn from one angle to another, in (-180, 180]. */
+    public static float shortestAngleDiff(double current, double target) {
+        return (float) ((((target % 360.0D - current % 360.0D) % 360.0D) + 540.0D) % 360.0D - 180.0D);
+    }
+
     public static float rad(double degrees) {
         return (float) Math.toRadians(degrees);
     }

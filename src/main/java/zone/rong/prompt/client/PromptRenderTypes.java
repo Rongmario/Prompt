@@ -47,6 +47,22 @@ public final class PromptRenderTypes {
         .build();
 
     /**
+     * Translucent geometry from the block atlas, for a structure carrying glass or water.
+     *
+     * <p>Not depth sorted. The batch is drawn in one go at the end of the frame, so two translucent
+     * faces of the same structure can draw in the wrong order. See {@code docs/divergences.md}.
+     */
+    public static final RenderType BLOCK_TRANSLUCENT_LIT = RenderType.builder("prompt:block_translucent_lit")
+        .format(DefaultVertexFormats.BLOCK)
+        .mode(GL11.GL_QUADS)
+        .bufferSize(0x20000)
+        .texture(TextureMap.LOCATION_BLOCKS_TEXTURE, false, true)
+        .blend(RenderType.Blend.TRANSLUCENT)
+        .lightmap()
+        .order(1)
+        .build();
+
+    /**
      * A scroll sheet bound on its own, outside the block atlas. One per sheet, so belts sharing a
      * sheet still batch into one draw.
      */

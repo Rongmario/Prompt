@@ -6,6 +6,7 @@
 package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.EntityEntry;
+import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
 
 /**
@@ -21,6 +22,17 @@ public final class AllEntityTypes {
         .entity("super_glue", SuperGlueEntity.class, SuperGlueEntity::new)
         .tracker(256, 20, false)
         .register();
+
+    /**
+     * Its position and angle come from the controller block, so motion is never synced. Tracked
+     * every tick, because the structure is what the player is standing on.
+     */
+    public static final EntityEntry<ControlledContraptionEntity> CONTROLLED_CONTRAPTION =
+        Prompt.REGISTRATE
+            .entity("contraption", ControlledContraptionEntity.class,
+                ControlledContraptionEntity::new)
+            .tracker(128, 1, false)
+            .register();
 
     private AllEntityTypes() {}
 }

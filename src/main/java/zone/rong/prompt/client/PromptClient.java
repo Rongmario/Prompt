@@ -24,6 +24,7 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
+import zone.rong.prompt.backport.render.EntityRenderers;
 import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockEntity;
@@ -50,6 +51,7 @@ import zone.rong.prompt.content.kinetics.press.MechanicalPressBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.selfcheck.WorldSelfCheck;
+import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
 
 /**
@@ -148,6 +150,9 @@ public final class PromptClient {
         BlockEntityRenderers.register(HarvesterBlockEntity.class, new HarvesterRenderer());
         BlockEntityRenderers.register(RollerBlockEntity.class, new RollerRenderer());
         BlockEntityRenderers.register(CrushingWheelBlockEntity.class, new CrushingWheelRenderer());
+
+        EntityRenderers.register(ControlledContraptionEntity.class,
+            new ControlledContraptionEntityRenderer());
     }
 
     /**

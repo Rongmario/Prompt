@@ -18,21 +18,28 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockButton;
 import net.minecraft.block.BlockChest;
+import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockSlime;
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.api.contraption.BlockMovementChecks;
+import zone.rong.prompt.api.contraption.ContraptionType;
 import zone.rong.prompt.content.contraptions.chassis.AbstractChassisBlock;
 import zone.rong.prompt.content.contraptions.chassis.ChassisBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
+import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
  * A structure lifted out of the world: every block's state and block entity data, keyed by its
@@ -53,6 +60,16 @@ public abstract class Contraption {
     private static final String GLUE_KEY = "Superglue";
     private static final String ANCHOR_KEY = "Anchor";
     private static final String STALLED_KEY = "Stalled";
+    private static final String TYPE_KEY = "Type";
+
+    /** Clients told, neighbours not. A block leaving the world must not run its break logic. */
+    private static final int REMOVE_FLAGS = 2;
+
+    /** Neighbours told and clients told, which is what a block arriving in the world needs. */
+    private static final int PLACE_FLAGS = 3;
+
+    /** The entity carrying this contraption, set when the two are joined. */
+    public @Nullable AbstractContraptionEntity entity;
 
     public @Nullable BlockPos anchor;
     public AxisAlignedBB bounds = new AxisAlignedBB(BlockPos.ORIGIN);
@@ -78,6 +95,26 @@ public abstract class Contraption {
      * refuse if what it found is not valid for this mover.
      */
     public abstract boolean assemble(World world, BlockPos pos) throws AssemblyException;
+
+    /** Which subclass this is, so {@link #fromNBT} can rebuild it. */
+    public abstract ContraptionType getType();
+
+    /**
+     * Rebuilds a saved contraption, picking the subclass out of the tag.
+     *
+     * @param spawnPacket true when the tag came off the wire, where a block entity's data is its
+     *                    update tag rather than its full save data
+     */
+    public static @Nullable Contraption fromNBT(World world, NBTTagCompound tag,
+                                                boolean spawnPacket) {
+        ContraptionType type = ContraptionType.get(tag.getString(TYPE_KEY));
+        if (type == null) {
+            return null;
+        }
+        Contraption contraption = type.create();
+        contraption.readNBT(world, tag, spawnPacket);
+        return contraption;
+    }
 
     /**
      * The contraption's own blocks as a world, for anything that wants to ask a block a question at
@@ -374,30 +411,45 @@ public abstract class Contraption {
         return tag;
     }
 
-    public NBTTagCompound writeNBT(NBTTagCompound tag) {
+    /**
+     * @param spawnPacket true when the tag is headed for a client, which only needs each block
+     *                    entity's update tag rather than its whole save data, and needs no glue
+     */
+    public NBTTagCompound writeNBT(NBTTagCompound tag, boolean spawnPacket) {
+        tag.setString(TYPE_KEY, this.getType().id().toString());
+
         NBTTagList blockList = new NBTTagList();
         for (StructureBlockInfo info : this.blocks.values()) {
             NBTTagCompound entry = new NBTTagCompound();
             entry.setLong("Pos", info.pos().toLong());
             entry.setInteger("State", Block.getStateId(info.state()));
-            if (info.nbt() != null) {
-                entry.setTag("Data", info.nbt());
-            }
+
             NBTTagCompound updateTag = this.updateTags.get(info.pos());
-            if (updateTag != null) {
-                entry.setTag("Update", updateTag);
+            if (spawnPacket) {
+                if (updateTag != null) {
+                    entry.setTag("Data", updateTag);
+                }
+            } else {
+                if (info.nbt() != null) {
+                    entry.setTag("Data", info.nbt());
+                }
+                if (updateTag != null) {
+                    entry.setTag("Update", updateTag);
+                }
             }
             blockList.appendTag(entry);
         }
         tag.setTag(BLOCKS_KEY, blockList);
 
-        NBTTagList glueList = new NBTTagList();
-        for (AxisAlignedBB box : this.superglue) {
-            NBTTagCompound entry = new NBTTagCompound();
-            SuperGlueEntity.writeBox(entry, box);
-            glueList.appendTag(entry);
+        if (!spawnPacket) {
+            NBTTagList glueList = new NBTTagList();
+            for (AxisAlignedBB box : this.superglue) {
+                NBTTagCompound entry = new NBTTagCompound();
+                SuperGlueEntity.writeBox(entry, box);
+                glueList.appendTag(entry);
+            }
+            tag.setTag(GLUE_KEY, glueList);
         }
-        tag.setTag(GLUE_KEY, glueList);
 
         if (this.anchor != null) {
             tag.setLong(ANCHOR_KEY, this.anchor.toLong());
@@ -406,7 +458,7 @@ public abstract class Contraption {
         return tag;
     }
 
-    public void readNBT(NBTTagCompound tag) {
+    public void readNBT(World world, NBTTagCompound tag, boolean spawnPacket) {
         this.blocks.clear();
         this.updateTags.clear();
         this.superglue.clear();
@@ -420,7 +472,13 @@ public abstract class Contraption {
             NBTTagCompound data = entry.hasKey("Data") ? entry.getCompoundTag("Data") : null;
 
             this.blocks.put(pos, new StructureBlockInfo(pos, state, data));
-            if (entry.hasKey("Update")) {
+            if (spawnPacket) {
+                // The client was sent the update tag as the data, and that is also all it renders
+                // from, so both maps point at it.
+                if (data != null) {
+                    this.updateTags.put(pos, data);
+                }
+            } else if (entry.hasKey("Update")) {
                 this.updateTags.put(pos, entry.getCompoundTag("Update"));
             }
             this.bounds = this.bounds.union(new AxisAlignedBB(pos));
@@ -433,8 +491,152 @@ public abstract class Contraption {
 
         this.anchor = tag.hasKey(ANCHOR_KEY) ? BlockPos.fromLong(tag.getLong(ANCHOR_KEY)) : null;
         this.stalled = tag.getBoolean(STALLED_KEY);
+        this.collisionWorld = new ContraptionWorld(world, this);
         this.revision++;
     }
+
+    /**
+     * Takes every captured block out of the world, which is what turns a structure into an entity.
+     *
+     * <p>Brittle blocks go first, so nothing they hang off is gone before they are. Glue entities
+     * the search walked through are collected and shrunk to the blocks that actually came along,
+     * since a span reaching outside the structure says nothing about what moves together.
+     *
+     * @param offset where the structure is leaving from, relative to the anchor. Zero for an
+     *               assembly standing still; a mover that starts mid-step passes its own offset.
+     */
+    public void removeBlocksFromWorld(World world, BlockPos offset) {
+        BlockPos origin = offset.add(this.anchor == null ? BlockPos.ORIGIN : this.anchor);
+
+        for (SuperGlueEntity glue : this.glueToRemove) {
+            this.superglue.add(glue.getEntityBoundingBox()
+                .offset(-origin.getX(), -origin.getY(), -origin.getZ()));
+            glue.setDead();
+        }
+        this.glueToRemove.clear();
+
+        List<AxisAlignedBB> cropped = new ArrayList<>(this.superglue.size());
+        for (int index = 0; index < this.superglue.size(); index++) {
+            cropped.add(null);
+        }
+
+        for (boolean brittles : new boolean[] { true, false }) {
+            for (var iterator = this.blocks.values().iterator(); iterator.hasNext(); ) {
+                StructureBlockInfo block = iterator.next();
+                if (brittles != BlockMovementChecks.isBrittle(block.state())) {
+                    continue;
+                }
+
+                for (int index = 0; index < this.superglue.size(); index++) {
+                    AxisAlignedBB box = this.superglue.get(index);
+                    if (box == null || !box.contains(VecHelper.getCenterOf(block.pos()))) {
+                        continue;
+                    }
+                    AxisAlignedBB grown = new AxisAlignedBB(block.pos());
+                    AxisAlignedBB existing = cropped.get(index);
+                    cropped.set(index, existing == null ? grown : existing.union(grown));
+                }
+
+                BlockPos target = block.pos().add(origin);
+                if (this.customBlockRemoval(world, target, block.state())) {
+                    continue;
+                }
+                if (world.getBlockState(target).getBlock() != block.state().getBlock()) {
+                    // Something replaced the block between the search and now, so it is no longer
+                    // ours to take.
+                    iterator.remove();
+                    continue;
+                }
+                world.removeTileEntity(target);
+                world.setBlockState(target, Blocks.AIR.getDefaultState(), REMOVE_FLAGS);
+            }
+        }
+
+        this.superglue.clear();
+        for (AxisAlignedBB box : cropped) {
+            if (box == null) {
+                continue;
+            }
+            // A span that shrank to one block holds nothing together, so it is dropped.
+            if ((box.maxX - box.minX) * (box.maxY - box.minY) * (box.maxZ - box.minZ) > 1.01D) {
+                this.superglue.add(box);
+            }
+        }
+
+        for (StructureBlockInfo block : this.blocks.values()) {
+            world.notifyNeighborsRespectDebug(block.pos().add(origin), Blocks.AIR, false);
+        }
+    }
+
+    /**
+     * Puts the structure back, transformed to wherever the entity ended up.
+     *
+     * <p>Non-brittle blocks go first, so what hangs off them has something to hang off by the time
+     * it lands. A block whose target is occupied by something unbreakable is dropped on the floor
+     * instead, because the alternative is losing it.
+     */
+    public void addBlocksToWorld(World world, StructureTransform transform) {
+        if (this.disassembled) {
+            return;
+        }
+        this.disassembled = true;
+
+        for (boolean nonBrittles : new boolean[] { true, false }) {
+            for (StructureBlockInfo block : this.blocks.values()) {
+                if (nonBrittles == BlockMovementChecks.isBrittle(block.state())) {
+                    continue;
+                }
+
+                BlockPos target = transform.apply(block.pos());
+                IBlockState state = transform.apply(block.state());
+
+                if (this.customBlockPlacement(world, target, state)) {
+                    continue;
+                }
+
+                if (world.getBlockState(target).getBlockHardness(world, target) == -1.0F) {
+                    Block.spawnAsEntity(world, target, new ItemStack(state.getBlock(), 1,
+                        state.getBlock().getMetaFromState(state)));
+                    continue;
+                }
+
+                world.destroyBlock(target, true);
+                world.setBlockState(target, state, PLACE_FLAGS);
+
+                // A vertical turn leaves a door or a rope pointing somewhere it cannot exist, so
+                // it drops rather than surviving in a broken state.
+                boolean verticalRotation = transform.rotation != Rotation.NONE
+                    && (transform.rotationAxis == null || transform.rotationAxis.isHorizontal());
+                if (verticalRotation && state.getBlock() instanceof BlockDoor) {
+                    world.destroyBlock(target, true);
+                    continue;
+                }
+
+                TileEntity blockEntity = world.getTileEntity(target);
+                NBTTagCompound data = block.nbt();
+                if (blockEntity != null && data != null) {
+                    data = data.copy();
+                    data.setInteger("x", target.getX());
+                    data.setInteger("y", target.getY());
+                    data.setInteger("z", target.getZ());
+                    blockEntity.readFromNBT(data);
+                    transform.apply(blockEntity);
+                }
+            }
+        }
+
+        for (AxisAlignedBB box : this.superglue) {
+            if (world.isRemote) {
+                continue;
+            }
+            Vec3d min = transform.apply(new Vec3d(box.minX, box.minY, box.minZ));
+            Vec3d max = transform.apply(new Vec3d(box.maxX, box.maxY, box.maxZ));
+            world.spawnEntity(new SuperGlueEntity(world, new AxisAlignedBB(min, max)));
+        }
+    }
+
+    /** Called when the entity holding this contraption goes away for any reason. */
+    public void stop(World world) {}
 
     private static @Nullable BlockPos poll(Set<BlockPos> frontier) {
         var iterator = frontier.iterator();
