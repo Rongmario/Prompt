@@ -60,7 +60,7 @@ public final class Prompt {
         MinecraftForge.EVENT_BUS.register(SuperGlueHandler.class);
         AllDataComponents.init();
         REGISTRATE.load(AllBlocks.class, AllItems.class, AllBlockEntityTypes.class,
-            AllEntityTypes.class);
+            AllEntityTypes.class, AllContraptionTypes.class);
     }
 
     @Mod.EventHandler

@@ -21,8 +21,6 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class EntityRenderers {
 
-    private static final PoseStack POSE = new PoseStack();
-
     private EntityRenderers() {}
 
     public static <T extends Entity> void register(Class<T> type, EntityRenderer<? super T> renderer) {
@@ -34,6 +32,9 @@ public final class EntityRenderers {
      * 1.12.2 hands the renderer the entity's position relative to the camera and expects a draw
      * under the current matrix. The geometry is written camera-relative instead, which is the space
      * {@link BlockEntityRenderers#flush} draws in.
+     *
+     * <p>The pose is {@link BlockEntityRenderers}' own, so an entity renderer that nests a block
+     * entity renderer composes with it rather than against a second stack.
      */
     private static final class Adapter<T extends Entity> extends Render<T> {
 
@@ -49,11 +50,12 @@ public final class EntityRenderers {
             if (!this.renderer.shouldRender(entity)) {
                 return;
             }
-            POSE.pushPose();
-            POSE.translate(x, y, z);
-            this.renderer.render(entity, yaw, partialTicks, POSE, BlockEntityRenderers.buffers(),
+            PoseStack pose = BlockEntityRenderers.pose();
+            pose.pushPose();
+            pose.translate(x, y, z);
+            this.renderer.render(entity, yaw, partialTicks, pose, BlockEntityRenderers.buffers(),
                 this.packedLight(entity));
-            POSE.popPose();
+            pose.popPose();
         }
 
         /** Sky and block light where the entity is, in the {@code sky << 20 | block << 4} packing. */

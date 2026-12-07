@@ -5,12 +5,15 @@
 
 package zone.rong.prompt.client;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -18,9 +21,12 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.level.LightSource;
+import zone.rong.prompt.backport.render.BlockEntityRenderer;
+import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.EntityRenderer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.OverlayTexture;
 import zone.rong.prompt.backport.render.StructureBuffer;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.Contraption;
@@ -34,6 +40,9 @@ import zone.rong.prompt.content.contraptions.ContraptionWorld;
  * piston extending or a bearing spinning costs one matrix and one buffer walk. The structure is
  * baked at full brightness and lit per frame instead, because light belongs to where the structure
  * is now rather than where it was captured.
+ *
+ * <p>The block entities inside the structure are built alongside the bake and drawn under the same
+ * transform, so a drill inside a moving contraption still spins.
  *
  * <p>Create splits the local transform out into {@code ContraptionMatrices}, which exists to feed
  * Flywheel's separate projection stacks. Nothing here has those, so the transform is applied inline
@@ -73,6 +82,7 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
         LightProbeFor probe = new LightProbeFor(entity, partialTick);
         baked.opaque.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), probe);
         baked.translucent.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_TRANSLUCENT_LIT), probe);
+        renderBlockEntities(baked, partialTick, pose, buffer, probe);
 
         pose.popPose();
     }
@@ -82,6 +92,54 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
      * contraption does not turn, so this does nothing.
      */
     protected void applyLocalTransforms(T entity, PoseStack pose, float partialTick) {}
+
+    /**
+     * Draws the block entities inside the structure, each under the structure's own transform.
+     *
+     * <p>They are built once out of the stored update tags and hosted in the structure's own world,
+     * so a renderer that asks its block entity where it is gets the position it has inside the
+     * structure. They never tick, which is enough for a renderer that animates off world time and
+     * the component's own speed, and wrong for one that animates off a counter the block entity
+     * advances itself. See {@code docs/divergences.md}.
+     */
+    private static void renderBlockEntities(Baked baked, float partialTick, PoseStack pose,
+                                            MultiBufferSource buffer, LightProbeFor probe) {
+        for (Map.Entry<BlockPos, TileEntity> entry : baked.blockEntities.entrySet()) {
+            TileEntity blockEntity = entry.getValue();
+            BlockEntityRenderer<TileEntity> renderer = BlockEntityRenderers.rendererFor(blockEntity);
+            if (renderer == null) {
+                continue;
+            }
+
+            BlockPos local = entry.getKey();
+            int light = probe.light(local.getX(), local.getY(), local.getZ(), 0);
+
+            pose.pushPose();
+            pose.translate(local.getX(), local.getY(), local.getZ());
+            renderer.render(blockEntity, partialTick, pose, buffer, light,
+                OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+    }
+
+    private static Map<BlockPos, TileEntity> buildBlockEntities(ContraptionWorld structure,
+                                                                Contraption contraption) {
+        Map<BlockPos, TileEntity> blockEntities = new HashMap<>();
+        for (Map.Entry<BlockPos, NBTTagCompound> entry : contraption.getUpdateTags().entrySet()) {
+            BlockPos local = entry.getKey();
+            NBTTagCompound tag = entry.getValue().copy();
+            tag.setInteger("x", local.getX());
+            tag.setInteger("y", local.getY());
+            tag.setInteger("z", local.getZ());
+
+            TileEntity blockEntity = TileEntity.create(structure, tag);
+            if (blockEntity != null) {
+                blockEntity.setWorld(structure);
+                blockEntities.put(local, blockEntity);
+            }
+        }
+        return blockEntities;
+    }
 
     private static Baked bake(World world, Contraption contraption) {
         ContraptionWorld structure = new ContraptionWorld(world, contraption);
@@ -93,18 +151,22 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
             BlockRenderLayer.SOLID, BlockRenderLayer.CUTOUT_MIPPED, BlockRenderLayer.CUTOUT);
         StructureBuffer translucent = StructureBuffer.bake(structure,
             contraption.getBlocks().keySet(), BlockRenderLayer.TRANSLUCENT);
-        return new Baked(opaque, translucent, contraption.getRevision());
+        return new Baked(opaque, translucent, buildBlockEntities(structure, contraption),
+            contraption.getRevision());
     }
 
     private static final class Baked {
 
         private final StructureBuffer opaque;
         private final StructureBuffer translucent;
+        private final Map<BlockPos, TileEntity> blockEntities;
         private final int revision;
 
-        private Baked(StructureBuffer opaque, StructureBuffer translucent, int revision) {
+        private Baked(StructureBuffer opaque, StructureBuffer translucent,
+                      Map<BlockPos, TileEntity> blockEntities, int revision) {
             this.opaque = opaque;
             this.translucent = translucent;
+            this.blockEntities = blockEntities;
             this.revision = revision;
         }
     }

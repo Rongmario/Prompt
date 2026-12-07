@@ -47,6 +47,10 @@ public class AssemblyException extends Exception {
         return new AssemblyException("Piston has no poles to extend along");
     }
 
+    public static AssemblyException tooManyPistonPoles() {
+        return new AssemblyException("Piston has more poles than it can push");
+    }
+
     public static AssemblyException notEnoughSails(int found) {
         return new AssemblyException("Not enough sail blocks: " + found);
     }

@@ -25,5 +25,17 @@ public final class KineticsConfig {
 
     public static final boolean DISABLE_STRESS = false;
 
+    /** How many poles a mechanical piston may push, and so how far it can travel. */
+    public static final int MAX_PISTON_POLES = 64;
+
+    /** How far a rope pulley may lower its platform. */
+    public static final int MAX_ROPE_LENGTH = 256;
+
+    /** A windmill below this many sails refuses to assemble. */
+    public static final int MINIMUM_WINDMILL_SAILS = 8;
+
+    /** Sails per RPM of generated speed, before the windmill's own cap. */
+    public static final int WINDMILL_SAILS_PER_RPM = 8;
+
     private KineticsConfig() {}
 }

@@ -52,7 +52,11 @@ import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.selfcheck.WorldSelfCheck;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
+import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
+import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
+import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 
 /**
  * Client wiring. Renderers are bound here rather than from the registry declarations, because
@@ -150,6 +154,14 @@ public final class PromptClient {
         BlockEntityRenderers.register(HarvesterBlockEntity.class, new HarvesterRenderer());
         BlockEntityRenderers.register(RollerBlockEntity.class, new RollerRenderer());
         BlockEntityRenderers.register(CrushingWheelBlockEntity.class, new CrushingWheelRenderer());
+        BlockEntityRenderers.register(MechanicalPistonBlockEntity.class,
+            new MechanicalPistonRenderer());
+        BlockEntityRenderers.register(PulleyBlockEntity.class, new PulleyRenderer());
+        // One renderer serves both bearings, since the only difference is which top plate it
+        // draws. Registered twice, because 1.12.2's dispatcher keys on the exact class.
+        BearingRenderer<MechanicalBearingBlockEntity> bearings = new BearingRenderer<>();
+        BlockEntityRenderers.register(MechanicalBearingBlockEntity.class, bearings);
+        BlockEntityRenderers.register(WindmillBearingBlockEntity.class, bearings);
 
         EntityRenderers.register(ControlledContraptionEntity.class,
             new ControlledContraptionEntityRenderer());

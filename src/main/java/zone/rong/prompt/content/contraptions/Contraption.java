@@ -31,6 +31,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3i;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.api.contraption.BlockMovementChecks;
@@ -633,6 +634,49 @@ public abstract class Contraption {
             Vec3d max = transform.apply(new Vec3d(box.maxX, box.maxY, box.maxZ));
             world.spawnEntity(new SuperGlueEntity(world, new AxisAlignedBB(min, max)));
         }
+    }
+
+    /**
+     * Grows the bounds to a cylinder around {@code axis}, so a structure that turns is never culled
+     * at the angle it happens to be baked at.
+     */
+    public void expandBoundsAroundAxis(EnumFacing.Axis axis) {
+        int radius = (int) Math.ceil(radius(this.blocks.keySet(), axis));
+
+        int maxX = radius + 2;
+        int maxY = radius + 2;
+        int maxZ = radius + 2;
+        int minX = -radius - 1;
+        int minY = -radius - 1;
+        int minZ = -radius - 1;
+
+        switch (axis) {
+            case X -> {
+                maxX = (int) this.bounds.maxX;
+                minX = (int) this.bounds.minX;
+            }
+            case Y -> {
+                maxY = (int) this.bounds.maxY;
+                minY = (int) this.bounds.minY;
+            }
+            case Z -> {
+                maxZ = (int) this.bounds.maxZ;
+                minZ = (int) this.bounds.minZ;
+            }
+        }
+
+        this.bounds = new AxisAlignedBB(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    /** How far the furthest block sits from the axis, measured in the plane across it. */
+    public static double radius(Iterable<? extends Vec3i> blocks, EnumFacing.Axis axis) {
+        int maxDistanceSquared = 0;
+        for (Vec3i vec : blocks) {
+            int a = axis == EnumFacing.Axis.X ? vec.getY() : vec.getX();
+            int b = axis == EnumFacing.Axis.Z ? vec.getY() : vec.getZ();
+            maxDistanceSquared = Math.max(maxDistanceSquared, a * a + b * b);
+        }
+        return Math.sqrt(maxDistanceSquared);
     }
 
     /** Called when the entity holding this contraption goes away for any reason. */

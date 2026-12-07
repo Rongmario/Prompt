@@ -18,12 +18,15 @@ import zone.rong.prompt.backport.render.SpriteShift;
 @SideOnly(Side.CLIENT)
 public final class AllSpriteShifts {
 
-    /** Both scroll sheets stack two copies of their still texture. */
-    private static final int BELT_FRAMES = 2;
+    /** Every scroll sheet here stacks two copies of its still texture. */
+    private static final int FRAMES = 2;
 
     public static final SpriteShift BELT = shift("belt", "belt_scroll");
     public static final SpriteShift BELT_OFFSET = shift("belt_offset", "belt_scroll");
     public static final SpriteShift BELT_DIAGONAL = shift("belt_diagonal", "belt_diagonal_scroll");
+
+    public static final SpriteShift ROPE_PULLEY_COIL =
+        shift("rope_pulley_coil", "rope_pulley_coil_scroll");
 
     private AllSpriteShifts() {}
 
@@ -31,10 +34,11 @@ public final class AllSpriteShifts {
         BELT.invalidate();
         BELT_OFFSET.invalidate();
         BELT_DIAGONAL.invalidate();
+        ROPE_PULLEY_COIL.invalidate();
     }
 
     private static SpriteShift shift(String original, String target) {
-        return SpriteShift.of(block(original), block(target), BELT_FRAMES);
+        return SpriteShift.of(block(original), block(target), FRAMES);
     }
 
     private static ResourceLocation block(String name) {

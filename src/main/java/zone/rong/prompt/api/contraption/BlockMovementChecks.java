@@ -32,6 +32,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
+import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
@@ -174,7 +175,8 @@ public final class BlockMovementChecks {
             || block instanceof BlockRailBase
             || block instanceof BlockRedstoneDiode
             || block instanceof BlockRedstoneWire
-            || block instanceof BlockCarpet;
+            || block instanceof BlockCarpet
+            || PulleyBlock.isRope(block);
     }
 
     private static boolean isBlockAttachedTowardsFallback(IBlockState state, World world, BlockPos pos,

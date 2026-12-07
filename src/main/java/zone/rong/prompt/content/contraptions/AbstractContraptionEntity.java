@@ -232,6 +232,20 @@ public abstract class AbstractContraptionEntity extends Entity
         this.setEntityBoundingBox(this.contraption.bounds.offset(x, y, z));
     }
 
+    /**
+     * The motion a rider inherits and a renderer interpolates from. A mover sets this itself, since
+     * it already knows where the structure is going.
+     */
+    public void setContraptionMotion(Vec3d motion) {
+        this.motionX = motion.x;
+        this.motionY = motion.y;
+        this.motionZ = motion.z;
+    }
+
+    public Vec3d getContraptionMotion() {
+        return new Vec3d(this.motionX, this.motionY, this.motionZ);
+    }
+
     public void move(double x, double y, double z) {
         this.setPosition(this.posX + x, this.posY + y, this.posZ + z);
     }

@@ -20,7 +20,13 @@ import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.contraptions.chassis.LinearChassisBlock;
 import zone.rong.prompt.content.contraptions.chassis.RadialChassisBlock;
+import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
+import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonHeadBlock;
+import zone.rong.prompt.content.contraptions.piston.PistonExtensionPoleBlock;
+import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
 import zone.rong.prompt.content.decoration.encasing.CasingBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
@@ -376,6 +382,81 @@ public final class AllBlocks {
      */
     private static final Map<EnumDyeColor, BlockEntry<ValveHandleBlock>> DYED_VALVE_HANDLES =
         dyedValveHandles();
+
+    public static final BlockEntry<MechanicalPistonBlock> MECHANICAL_PISTON = Prompt.REGISTRATE
+        .block("mechanical_piston", MechanicalPistonBlock::normal)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<MechanicalPistonBlock> STICKY_MECHANICAL_PISTON =
+        Prompt.REGISTRATE
+            .block("sticky_mechanical_piston", MechanicalPistonBlock::sticky)
+            .transform(kinetic(SoundType.WOOD, 2.0F))
+            .properties(BlockProperties::noOcclusion)
+            .transform(stressImpact(4.0D))
+            .simpleItem()
+            .register();
+
+    public static final BlockEntry<PistonExtensionPoleBlock> PISTON_EXTENSION_POLE =
+        Prompt.REGISTRATE
+            .block("piston_extension_pole", PistonExtensionPoleBlock::new)
+            .properties(properties -> properties.sound(SoundType.WOOD).strength(0.5F)
+                .harvestTool("axe", 0))
+            .transform(seeThrough())
+            .simpleItem()
+            .register();
+
+    /**
+     * Has no item. It only exists on the end of a piston's poles, and breaking it drops a pole.
+     */
+    public static final BlockEntry<MechanicalPistonHeadBlock> MECHANICAL_PISTON_HEAD =
+        Prompt.REGISTRATE
+            .block("mechanical_piston_head", MechanicalPistonHeadBlock::new)
+            .properties(properties -> properties.sound(SoundType.WOOD).strength(0.5F)
+                .harvestTool("axe", 0))
+            .transform(seeThrough())
+            .register();
+
+    public static final BlockEntry<PulleyBlock> ROPE_PULLEY = Prompt.REGISTRATE
+        .block("rope_pulley", PulleyBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    /** Has no item, like the magnet. Both are written by the pulley as it pays rope out. */
+    public static final BlockEntry<PulleyBlock.RopeBlock> ROPE = Prompt.REGISTRATE
+        .block("rope", PulleyBlock.RopeBlock::new)
+        .properties(properties -> properties.sound(SoundType.CLOTH).strength(0.5F))
+        .transform(seeThrough())
+        .register();
+
+    public static final BlockEntry<PulleyBlock.MagnetBlock> PULLEY_MAGNET = Prompt.REGISTRATE
+        .block("pulley_magnet", PulleyBlock.MagnetBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(0.5F))
+        .transform(seeThrough())
+        .register();
+
+    public static final BlockEntry<MechanicalBearingBlock> MECHANICAL_BEARING = Prompt.REGISTRATE
+        .block("mechanical_bearing", MechanicalBearingBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<WindmillBearingBlock> WINDMILL_BEARING = Prompt.REGISTRATE
+        .block("windmill_bearing", WindmillBearingBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(generatorCapacity(512.0D))
+        .simpleItem()
+        .register();
 
     public static final BlockEntry<SailBlock> SAIL_FRAME = Prompt.REGISTRATE
         .block("sail_frame", SailBlock::frame)

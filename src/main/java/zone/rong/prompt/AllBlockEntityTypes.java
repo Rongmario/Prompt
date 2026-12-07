@@ -33,7 +33,11 @@ import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.ChassisBlockEntity;
+import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
+import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
+import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 
 public final class AllBlockEntityTypes {
 
@@ -190,6 +194,32 @@ public final class AllBlockEntityTypes {
         .validBlocks(AllBlocks.LINEAR_CHASSIS, AllBlocks.SECONDARY_LINEAR_CHASSIS,
             AllBlocks.RADIAL_CHASSIS)
         .register();
+
+    public static final BlockEntityEntry<MechanicalPistonBlockEntity> MECHANICAL_PISTON =
+        Prompt.REGISTRATE
+            .blockEntity("mechanical_piston", MechanicalPistonBlockEntity.class,
+                MechanicalPistonBlockEntity::new)
+            .validBlocks(AllBlocks.MECHANICAL_PISTON, AllBlocks.STICKY_MECHANICAL_PISTON)
+            .register();
+
+    public static final BlockEntityEntry<PulleyBlockEntity> ROPE_PULLEY = Prompt.REGISTRATE
+        .blockEntity("rope_pulley", PulleyBlockEntity.class, PulleyBlockEntity::new)
+        .validBlocks(AllBlocks.ROPE_PULLEY)
+        .register();
+
+    public static final BlockEntityEntry<MechanicalBearingBlockEntity> MECHANICAL_BEARING =
+        Prompt.REGISTRATE
+            .blockEntity("mechanical_bearing", MechanicalBearingBlockEntity.class,
+                MechanicalBearingBlockEntity::new)
+            .validBlocks(AllBlocks.MECHANICAL_BEARING)
+            .register();
+
+    public static final BlockEntityEntry<WindmillBearingBlockEntity> WINDMILL_BEARING =
+        Prompt.REGISTRATE
+            .blockEntity("windmill_bearing", WindmillBearingBlockEntity.class,
+                WindmillBearingBlockEntity::new)
+            .validBlocks(AllBlocks.WINDMILL_BEARING)
+            .register();
 
     public static final BlockEntityEntry<StickerBlockEntity> STICKER = Prompt.REGISTRATE
         .blockEntity("sticker", StickerBlockEntity.class, StickerBlockEntity::new)

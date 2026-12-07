@@ -1,0 +1,328 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.contraptions.bearing;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.init.SoundEvents;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
+import zone.rong.prompt.content.contraptions.AssemblyException;
+import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
+import zone.rong.prompt.content.contraptions.RotationMode;
+import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
+import zone.rong.prompt.foundation.utility.AngleHelper;
+
+/**
+ * The bearing's own half of the mover: an angle it advances every tick from the network's speed,
+ * and the structure it hands that angle to.
+ *
+ * <p>The angle is the single source of truth and the entity is told it rather than integrating its
+ * own. A client that falls behind closes the gap through {@link #clientAngleDiff} over the next few
+ * ticks instead of snapping.
+ */
+public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
+    implements IBearingBlockEntity {
+
+    /** How far off the start a structure may be and still count as returned, in degrees. */
+    private static final float RETURN_TOLERANCE = 22.5F;
+
+    public boolean assembleNextTick;
+
+    protected @Nullable ControlledContraptionEntity movedContraption;
+    protected float angle;
+    protected boolean running;
+    protected float clientAngleDiff;
+    protected RotationMode rotationMode = RotationMode.ROTATE_PLACE;
+    protected @Nullable AssemblyException lastException;
+
+    public MechanicalBearingBlockEntity() {
+        this.setLazyTickRate(3);
+    }
+
+    @Override
+    public boolean isWoodenTop() {
+        return false;
+    }
+
+    protected boolean isWindmill() {
+        return false;
+    }
+
+    public boolean isRunning() {
+        return this.running;
+    }
+
+    public @Nullable ControlledContraptionEntity getMovedContraption() {
+        return this.movedContraption;
+    }
+
+    public @Nullable AssemblyException getLastAssemblyException() {
+        return this.lastException;
+    }
+
+    public RotationMode cycleRotationMode() {
+        this.rotationMode = this.rotationMode.next();
+        this.notifyUpdate();
+        return this.rotationMode;
+    }
+
+    @Override
+    public void setAngle(float forcedAngle) {
+        this.angle = forcedAngle;
+    }
+
+    @Override
+    public float getInterpolatedAngle(float partialTicks) {
+        if (this.movedContraption == null || this.movedContraption.isStalled() || !this.running) {
+            partialTicks = 0;
+        }
+        return this.angle + this.getAngularSpeed() * partialTicks;
+    }
+
+    public float getAngularSpeed() {
+        if (this.getSpeed() == 0) {
+            return 0;
+        }
+        float speed = convertToAngular(this.isWindmill() ? this.getGeneratedSpeed()
+            : this.getSpeed());
+        return this.world.isRemote ? speed + this.clientAngleDiff / 3.0F : speed;
+    }
+
+    @Override
+    public BlockPos getBlockPosition() {
+        return this.pos;
+    }
+
+    public void assemble() {
+        if (!(this.getBlockState().getBlock() instanceof BearingBlock)) {
+            return;
+        }
+
+        EnumFacing direction = this.getBlockState().getValue(BearingBlock.FACING);
+        BearingContraption contraption = new BearingContraption(this.isWindmill(), direction);
+        try {
+            if (!contraption.assemble(this.world, this.pos)) {
+                return;
+            }
+            this.lastException = null;
+        } catch (AssemblyException e) {
+            this.lastException = e;
+            this.sendData();
+            return;
+        }
+
+        contraption.removeBlocksFromWorld(this.world, BlockPos.ORIGIN);
+        this.movedContraption = ControlledContraptionEntity.create(this.world, this, contraption);
+        BlockPos anchor = this.pos.offset(direction);
+        this.movedContraption.setPosition(anchor.getX(), anchor.getY(), anchor.getZ());
+        this.movedContraption.setRotationAxis(direction.getAxis());
+        this.world.spawnEntity(this.movedContraption);
+        this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.BLOCKS,
+            0.5F, 1.0F);
+
+        this.running = true;
+        this.angle = 0;
+        this.sendData();
+        this.updateGeneratedRotation();
+    }
+
+    public void disassemble() {
+        if (!this.running && this.movedContraption == null) {
+            return;
+        }
+        this.angle = 0;
+        if (this.isWindmill()) {
+            this.applyRotation();
+        }
+        if (this.movedContraption != null) {
+            this.movedContraption.disassemble();
+            this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_CONTRACT,
+                SoundCategory.BLOCKS, 0.5F, 1.0F);
+        }
+
+        this.movedContraption = null;
+        this.running = false;
+        this.updateGeneratedRotation();
+        this.assembleNextTick = false;
+        this.sendData();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        if (this.world.isRemote) {
+            this.clientAngleDiff /= 2;
+        }
+
+        if (!this.world.isRemote && this.assembleNextTick) {
+            this.assembleNextTick = false;
+            if (this.runAssemblyTick()) {
+                return;
+            }
+        }
+
+        if (!this.running) {
+            return;
+        }
+
+        if (this.movedContraption == null || !this.movedContraption.isStalled()) {
+            this.angle = (this.angle + this.getAngularSpeed()) % 360;
+        }
+        this.applyRotation();
+    }
+
+    /** @return true when the bearing stopped and the rest of the tick has nothing to do */
+    private boolean runAssemblyTick() {
+        if (!this.running) {
+            if (this.getSpeed() == 0 && !this.isWindmill()) {
+                return true;
+            }
+            this.assemble();
+            return false;
+        }
+
+        boolean canPlace = this.rotationMode == RotationMode.ROTATE_PLACE
+            || this.isNearInitialAngle() && this.rotationMode == RotationMode.ROTATE_PLACE_RETURNED;
+        boolean empty = this.movedContraption == null
+            || this.movedContraption.getContraption() == null
+            || this.movedContraption.getContraption().getBlocks().isEmpty();
+        if (this.getSpeed() != 0 || !(canPlace || empty)) {
+            return false;
+        }
+
+        if (this.movedContraption != null && this.movedContraption.getContraption() != null) {
+            this.movedContraption.getContraption().stop(this.world);
+        }
+        this.disassemble();
+        return true;
+    }
+
+    public boolean isNearInitialAngle() {
+        return Math.abs(this.angle) < RETURN_TOLERANCE
+            || Math.abs(this.angle) > 360 - RETURN_TOLERANCE;
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (this.movedContraption != null && !this.world.isRemote) {
+            this.sendData();
+        }
+    }
+
+    protected void applyRotation() {
+        if (this.movedContraption == null) {
+            return;
+        }
+        this.movedContraption.setAngle(this.angle);
+        this.movedContraption.setRotationAxis(
+            this.getBlockState().getValue(BearingBlock.FACING).getAxis());
+    }
+
+    @Override
+    public void onSpeedChanged(float previousSpeed) {
+        super.onSpeedChanged(previousSpeed);
+        this.assembleNextTick = true;
+
+        if (this.movedContraption == null || previousSpeed == 0
+            || Math.signum(previousSpeed) == Math.signum(this.getSpeed())) {
+            return;
+        }
+        // Reversing snaps to the nearest whole degree, so the structure is not left between
+        // positions when it is eventually put back.
+        if (!this.movedContraption.isStalled()) {
+            this.angle = Math.round(this.angle);
+            this.applyRotation();
+        }
+        if (this.movedContraption.getContraption() != null) {
+            this.movedContraption.getContraption().stop(this.world);
+        }
+    }
+
+    @Override
+    public void remove() {
+        if (!this.world.isRemote) {
+            this.disassemble();
+        }
+        super.remove();
+    }
+
+    @Override
+    public void attach(ControlledContraptionEntity contraption) {
+        if (!(contraption.getContraption() instanceof BearingContraption)) {
+            return;
+        }
+        this.movedContraption = contraption;
+        this.markDirty();
+        BlockPos anchor = this.pos.offset(this.getBlockState().getValue(BearingBlock.FACING));
+        contraption.setPosition(anchor.getX(), anchor.getY(), anchor.getZ());
+        if (!this.world.isRemote) {
+            this.running = true;
+            this.sendData();
+        }
+    }
+
+    @Override
+    public void onStall() {
+        if (!this.world.isRemote) {
+            this.sendData();
+        }
+    }
+
+    @Override
+    public boolean isValid() {
+        return !this.isInvalid();
+    }
+
+    @Override
+    public boolean isAttachedTo(AbstractContraptionEntity contraption) {
+        return this.movedContraption == contraption;
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setBoolean("Running", this.running);
+        tag.setFloat("Angle", this.angle);
+        tag.setInteger("RotationMode", this.rotationMode.ordinal());
+        if (this.lastException != null) {
+            tag.setTag("LastException", this.lastException.serialize());
+        }
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        if (this.wasMoved) {
+            super.read(tag, clientPacket);
+            return;
+        }
+
+        float angleBefore = this.angle;
+        this.running = tag.getBoolean("Running");
+        this.angle = tag.getFloat("Angle");
+        this.rotationMode = RotationMode.values()[tag.getInteger("RotationMode")];
+        this.lastException = tag.hasKey("LastException")
+            ? AssemblyException.deserialize(tag.getCompoundTag("LastException")) : null;
+        super.read(tag, clientPacket);
+
+        if (!clientPacket) {
+            return;
+        }
+        if (!this.running) {
+            this.movedContraption = null;
+            return;
+        }
+        if (this.movedContraption == null || !this.movedContraption.isStalled()) {
+            this.clientAngleDiff = AngleHelper.shortestAngleDiff(angleBefore, this.angle);
+            this.angle = angleBefore;
+        }
+    }
+}

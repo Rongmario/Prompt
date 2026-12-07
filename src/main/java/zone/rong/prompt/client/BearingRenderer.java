@@ -1,0 +1,67 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.client;
+
+import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.joml.Quaternionf;
+import zone.rong.prompt.backport.render.BlockEntityRenderer;
+import zone.rong.prompt.backport.render.ModelBuffer;
+import zone.rong.prompt.backport.render.MultiBufferSource;
+import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.content.contraptions.bearing.BearingBlock;
+import zone.rong.prompt.content.contraptions.bearing.IBearingBlockEntity;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.foundation.utility.AngleHelper;
+
+/**
+ * The bearing's top plate, turned to wherever the structure is, and the shaft half behind it.
+ *
+ * <p>The plate follows the structure rather than the network, so a stalled bearing's face stops
+ * with it. The shaft keeps turning at the network's own speed, which is what a stall looks like.
+ */
+@SideOnly(Side.CLIENT)
+public final class BearingRenderer<T extends KineticBlockEntity & IBearingBlockEntity>
+    extends BlockEntityRenderer<T> {
+
+    @Override
+    public void render(T blockEntity, float partialTick, PoseStack pose, MultiBufferSource buffer,
+                       int packedLight, int packedOverlay) {
+        EnumFacing facing = blockEntity.getBlockState().getValue(BearingBlock.FACING);
+
+        float speed = blockEntity.getSpeed();
+        if (speed != 0) {
+            this.emitOriented(AllPartialModels.SHAFT_HALF.get(), facing.getOpposite(),
+                KineticBlockEntityRenderer.angle(blockEntity, partialTick, speed), facing.getAxis(),
+                pose, buffer, packedLight, packedOverlay);
+        }
+
+        // One tick behind, because the angle this plate shows is the one the structure was handed
+        // last tick.
+        float angle = blockEntity.getInterpolatedAngle(partialTick - 1);
+        this.emitOriented(blockEntity.isWoodenTop() ? AllPartialModels.BEARING_TOP_WOODEN.get()
+            : AllPartialModels.BEARING_TOP.get(), facing, angle, facing.getAxis(), pose, buffer,
+            packedLight, packedOverlay);
+    }
+
+    private void emitOriented(IBakedModel model, EnumFacing facing, float angle,
+                              EnumFacing.Axis spinAxis,
+                              PoseStack pose, MultiBufferSource buffer, int packedLight,
+                              int packedOverlay) {
+        pose.pushPose();
+        pose.translate(0.5F, 0.5F, 0.5F);
+        pose.mulPose(KineticBlockEntityRenderer.spin(spinAxis, angle));
+        pose.mulPose(new Quaternionf()
+            .rotateY(AngleHelper.rad(AngleHelper.horizontalAngle(facing)))
+            .rotateX(AngleHelper.rad(AngleHelper.verticalAngle(facing) + 90.0F)));
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        ModelBuffer.emit(model, pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT),
+            packedLight, packedOverlay);
+        pose.popPose();
+    }
+}

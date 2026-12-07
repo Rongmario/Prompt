@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.backport.render;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import javax.annotation.Nullable;
+
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
@@ -30,6 +35,8 @@ public final class BlockEntityRenderers {
     private static final PoseStack POSE = new PoseStack();
     private static final BufferSource BUFFERS = new BufferSource();
 
+    private static final Map<Class<?>, BlockEntityRenderer<?>> RENDERERS = new HashMap<>();
+
     private BlockEntityRenderers() {}
 
     /**
@@ -37,7 +44,34 @@ public final class BlockEntityRenderers {
      * classes, which is how a shared base is drawn.
      */
     public static <T extends TileEntity> void register(Class<T> type, BlockEntityRenderer<? super T> renderer) {
+        RENDERERS.put(type, renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(type, new Adapter<>(renderer));
+    }
+
+    /**
+     * The renderer registered for a block entity, or null when it has none here.
+     *
+     * <p>For drawing a block entity somewhere other than where the world put it, such as inside a
+     * moving structure. Going through the vanilla dispatcher instead would reach renderers that set
+     * their own GL state and draw immediately, which would break the batch.
+     */
+    @SuppressWarnings("unchecked")
+    public static <T extends TileEntity> @Nullable BlockEntityRenderer<T> rendererFor(T blockEntity) {
+        for (Class<?> type = blockEntity.getClass(); type != null; type = type.getSuperclass()) {
+            BlockEntityRenderer<?> renderer = RENDERERS.get(type);
+            if (renderer != null) {
+                return (BlockEntityRenderer<T>) renderer;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The stack every registered renderer draws under. Exposed so render code that nests one of
+     * them, such as a moving structure, can push its own transform first.
+     */
+    public static PoseStack pose() {
+        return POSE;
     }
 
     /**

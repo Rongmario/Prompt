@@ -119,6 +119,13 @@ public final class AllPartialModels {
 
     public static final PartialModel STICKER_HEAD = block("sticker/head");
 
+    public static final PartialModel BEARING_TOP = block("bearing/top");
+    public static final PartialModel BEARING_TOP_WOODEN = block("bearing/top_wooden");
+
+    public static final PartialModel ROPE_COIL = block("rope_pulley/rope_coil");
+    public static final PartialModel ROPE_HALF = block("rope_pulley/rope_half");
+    public static final PartialModel ROPE_HALF_MAGNET = block("rope_pulley/rope_half_magnet");
+
     public static final PartialModel HAND_CRANK_BASE = block("hand_crank/block");
     public static final PartialModel HAND_CRANK_HANDLE = block("hand_crank/handle");
 
@@ -155,6 +162,14 @@ public final class AllPartialModels {
         texture("roller_casing"),
         texture("andesite_casing_very_short"),
         texture("sticker"),
+        texture("bearing_top"),
+        texture("mechanical_bearing_side"),
+        texture("windmill_bearing_side"),
+        texture("rope_pulley_coil"),
+        texture("rope_pulley_coil_scroll"),
+        texture("pulley_rope"),
+        texture("pulley_magnet"),
+        texture("chute_large"),
         new ResourceLocation("block/piston_side"),
         texture("cogwheel"),
         new ResourceLocation("block/stripped_spruce_log_top"),
