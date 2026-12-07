@@ -38,12 +38,14 @@ public final class ProcessingRecipes {
     public static final ProcessingRecipes CRUSHING = new ProcessingRecipes();
     public static final ProcessingRecipes MIXING = new ProcessingRecipes();
     public static final ProcessingRecipes COMPACTING = new ProcessingRecipes();
+    public static final ProcessingRecipes CUTTING = new ProcessingRecipes();
 
     static {
         pressing();
         milling();
         crushing();
         compacting();
+        cutting();
     }
 
     private final List<ProcessingRecipe> recipes = new ArrayList<>();
@@ -56,6 +58,20 @@ public final class ProcessingRecipes {
 
     public List<ProcessingRecipe> all() {
         return this.recipes;
+    }
+
+    /**
+     * Every recipe this one stack satisfies. The saw cycles through them rather than taking the
+     * first, so one log can give planks on one pass and something else on the next.
+     */
+    public List<ProcessingRecipe> findAll(ItemStack input) {
+        List<ProcessingRecipe> found = new ArrayList<>();
+        for (ProcessingRecipe recipe : this.recipes) {
+            if (recipe.matches(input)) {
+                found.add(recipe);
+            }
+        }
+        return found;
     }
 
     public @Nullable ProcessingRecipe find(ItemStack input) {
@@ -124,6 +140,36 @@ public final class ProcessingRecipes {
             }
         }
         return true;
+    }
+
+    /**
+     * The saw. Create's own cutting recipes are for its own woods, and it otherwise runs the
+     * vanilla stonecutter's recipes, which 1.12.2 has no equivalent of. These mirror what the
+     * stonecutter does in later versions, plus the saw's better yield on logs.
+     */
+    private static void cutting() {
+        for (int meta = 0; meta < 4; meta++) {
+            CUTTING.add(new ProcessingRecipe(new ItemStack(Blocks.LOG, 1, meta), 50,
+                new ProcessingOutput(new ItemStack(Blocks.PLANKS, 6, meta))));
+        }
+        for (int meta = 0; meta < 2; meta++) {
+            CUTTING.add(new ProcessingRecipe(new ItemStack(Blocks.LOG2, 1, meta), 50,
+                new ProcessingOutput(new ItemStack(Blocks.PLANKS, 6, meta + 4))));
+        }
+
+        CUTTING.add(new ProcessingRecipe(new ItemStack(Blocks.STONE, 1, 0), 50,
+            new ProcessingOutput(new ItemStack(Blocks.STONEBRICK, 1, 0))));
+        CUTTING.add(slab(new ItemStack(Blocks.STONEBRICK, 1, 0), 5));
+        CUTTING.add(slab(new ItemStack(Blocks.COBBLESTONE), 3));
+        CUTTING.add(slab(new ItemStack(Blocks.SANDSTONE, 1, 0), 1));
+        CUTTING.add(slab(new ItemStack(Blocks.BRICK_BLOCK), 4));
+        CUTTING.add(slab(new ItemStack(Blocks.NETHER_BRICK), 6));
+        CUTTING.add(slab(new ItemStack(Blocks.QUARTZ_BLOCK, 1, 0), 7));
+    }
+
+    private static ProcessingRecipe slab(ItemStack input, int slabMeta) {
+        return new ProcessingRecipe(input, 50,
+            new ProcessingOutput(new ItemStack(Blocks.STONE_SLAB, 2, slabMeta)));
     }
 
     private static void compacting() {

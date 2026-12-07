@@ -55,6 +55,7 @@ public final class PromptAssets {
         millstone();
         basin();
         mixer();
+        saw();
         crushingWheel();
     }
 
@@ -183,6 +184,21 @@ public final class PromptAssets {
         blockTexture("mixer_base_side");
         blockTexture("mixer_head");
         vanillaTexture("1.21.1", "block/stripped_spruce_log_top");
+    }
+
+    private static void saw() {
+        blockModel("mechanical_saw/horizontal");
+        blockModel("mechanical_saw/vertical");
+        blockModel("mechanical_saw/item");
+        for (String blade : new String[] { "horizontal", "vertical" }) {
+            for (String state : new String[] { "active", "inactive", "reversed" }) {
+                blockModel("mechanical_saw/blade_" + blade + "_" + state);
+            }
+        }
+        itemModel("mechanical_saw");
+        blockTexture("mechanical_saw_top");
+        blockTexture("mechanical_saw_top_no_slot");
+        vanillaTexture("1.21.1", "block/stonecutter_saw");
     }
 
     private static void millstone() {

@@ -6,13 +6,31 @@
 package zone.rong.prompt.foundation.item;
 
 import net.minecraft.inventory.InventoryHelper;
+import java.util.List;
+
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.IItemHandlerModifiable;
 
 public final class ItemHelper {
+
+    /**
+     * Merges into an existing stack where one will take it, so a saw's results do not need a slot
+     * each for every roll.
+     */
+    public static void addToList(ItemStack stack, List<ItemStack> list) {
+        for (ItemStack held : list) {
+            if (ItemHandlerHelper.canItemStacksStack(held, stack)
+                && held.getCount() + stack.getCount() <= held.getMaxStackSize()) {
+                held.grow(stack.getCount());
+                return;
+            }
+        }
+        list.add(stack.copy());
+    }
 
     private ItemHelper() {}
 

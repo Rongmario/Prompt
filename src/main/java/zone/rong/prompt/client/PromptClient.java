@@ -35,6 +35,7 @@ import zone.rong.prompt.content.kinetics.crank.HandCrankBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
+import zone.rong.prompt.content.kinetics.saw.SawBlockEntity;
 import zone.rong.prompt.content.kinetics.mixer.MechanicalMixerBlockEntity;
 import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
@@ -94,6 +95,7 @@ public final class PromptClient {
         itemModel(AllBlocks.MILLSTONE.get());
         itemModel(AllBlocks.BASIN.get());
         itemModel(AllBlocks.MECHANICAL_MIXER.get());
+        itemModel(AllBlocks.MECHANICAL_SAW.get());
         // The wheel's own item model is another OBJ wrapper, so the item takes the blockstate's
         // upright variant.
         ModelLoader.setCustomModelResourceLocation(
@@ -123,6 +125,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(MillstoneBlockEntity.class, new MillstoneRenderer());
         BlockEntityRenderers.register(BasinBlockEntity.class, new BasinRenderer());
         BlockEntityRenderers.register(MechanicalMixerBlockEntity.class, new MechanicalMixerRenderer());
+        BlockEntityRenderers.register(SawBlockEntity.class, new SawRenderer());
         BlockEntityRenderers.register(CrushingWheelBlockEntity.class, new CrushingWheelRenderer());
     }
 

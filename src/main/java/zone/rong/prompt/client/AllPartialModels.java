@@ -63,6 +63,19 @@ public final class AllPartialModels {
 
     public static final PartialModel MILLSTONE_COG = block("millstone/inner");
 
+    public static final PartialModel SAW_BLADE_HORIZONTAL_ACTIVE =
+        block("mechanical_saw/blade_horizontal_active");
+    public static final PartialModel SAW_BLADE_HORIZONTAL_INACTIVE =
+        block("mechanical_saw/blade_horizontal_inactive");
+    public static final PartialModel SAW_BLADE_HORIZONTAL_REVERSED =
+        block("mechanical_saw/blade_horizontal_reversed");
+    public static final PartialModel SAW_BLADE_VERTICAL_ACTIVE =
+        block("mechanical_saw/blade_vertical_active");
+    public static final PartialModel SAW_BLADE_VERTICAL_INACTIVE =
+        block("mechanical_saw/blade_vertical_inactive");
+    public static final PartialModel SAW_BLADE_VERTICAL_REVERSED =
+        block("mechanical_saw/blade_vertical_reversed");
+
     public static final PartialModel SHAFTLESS_COGWHEEL = block("cogwheel_shaftless");
     public static final PartialModel MECHANICAL_MIXER_POLE = block("mechanical_mixer/pole");
     public static final PartialModel MECHANICAL_MIXER_HEAD = block("mechanical_mixer/head");
@@ -103,6 +116,7 @@ public final class AllPartialModels {
         texture("millstone"),
         texture("mixer_base_side"),
         texture("mixer_head"),
+        new ResourceLocation("block/stonecutter_saw"),
         texture("cogwheel"),
         new ResourceLocation("block/stripped_spruce_log_top"),
         texture("crushing_wheel_plates"),
