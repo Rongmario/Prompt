@@ -76,6 +76,13 @@ public final class AllPartialModels {
     public static final PartialModel SAW_BLADE_VERTICAL_REVERSED =
         block("mechanical_saw/blade_vertical_reversed");
 
+    public static final PartialModel DRILL_HEAD = block("mechanical_drill/head");
+
+    public static final PartialModel DEPLOYER_POLE = block("deployer/pole");
+    public static final PartialModel DEPLOYER_HAND_POINTING = block("deployer/hand_pointing");
+    public static final PartialModel DEPLOYER_HAND_PUNCHING = block("deployer/hand_punching");
+    public static final PartialModel DEPLOYER_HAND_HOLDING = block("deployer/hand_holding");
+
     public static final PartialModel SHAFTLESS_COGWHEEL = block("cogwheel_shaftless");
     public static final PartialModel MECHANICAL_MIXER_POLE = block("mechanical_mixer/pole");
     public static final PartialModel MECHANICAL_MIXER_HEAD = block("mechanical_mixer/head");
@@ -117,6 +124,9 @@ public final class AllPartialModels {
         texture("mixer_base_side"),
         texture("mixer_head"),
         new ResourceLocation("block/stonecutter_saw"),
+        new ResourceLocation("block/anvil"),
+        texture("deployer"),
+        texture("andesite_casing_very_short"),
         texture("cogwheel"),
         new ResourceLocation("block/stripped_spruce_log_top"),
         texture("crushing_wheel_plates"),

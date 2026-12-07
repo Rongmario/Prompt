@@ -56,6 +56,8 @@ public final class PromptAssets {
         basin();
         mixer();
         saw();
+        drill();
+        deployer();
         crushingWheel();
     }
 
@@ -199,6 +201,32 @@ public final class PromptAssets {
         blockTexture("mechanical_saw_top");
         blockTexture("mechanical_saw_top_no_slot");
         vanillaTexture("1.21.1", "block/stonecutter_saw");
+    }
+
+    private static void drill() {
+        blockModel("mechanical_drill/block");
+        blockModel("mechanical_drill/head");
+        blockModel("mechanical_drill/item");
+        itemModel("mechanical_drill");
+        blockTexture("mechanical_drill_top");
+        blockTexture("andesite_casing_very_short");
+        vanillaTexture("1.21.1", "block/anvil");
+        vanillaTexture("1.21.1", "block/polished_andesite");
+    }
+
+    private static void deployer() {
+        blockModel("deployer/horizontal");
+        blockModel("deployer/vertical");
+        blockModel("deployer/pole");
+        blockModel("deployer/hand_pointing");
+        blockModel("deployer/hand_punching");
+        blockModel("deployer/hand_holding");
+        blockModel("deployer/item");
+        itemModel("deployer");
+        blockTexture("deployer");
+        blockTexture("andesite_casing_piston");
+        blockTexture("piston_bottom");
+        blockTexture("piston_inner");
     }
 
     private static void millstone() {

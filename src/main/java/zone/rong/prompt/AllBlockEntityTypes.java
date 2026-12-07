@@ -14,6 +14,8 @@ import zone.rong.prompt.content.kinetics.crank.HandCrankBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.ValveHandleBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
+import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity;
+import zone.rong.prompt.content.kinetics.drill.DrillBlockEntity;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
@@ -125,6 +127,16 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<MechanicalMixerBlockEntity> MECHANICAL_MIXER = Prompt.REGISTRATE
         .blockEntity("mechanical_mixer", MechanicalMixerBlockEntity.class, MechanicalMixerBlockEntity::new)
         .validBlocks(AllBlocks.MECHANICAL_MIXER)
+        .register();
+
+    public static final BlockEntityEntry<DrillBlockEntity> MECHANICAL_DRILL = Prompt.REGISTRATE
+        .blockEntity("mechanical_drill", DrillBlockEntity.class, DrillBlockEntity::new)
+        .validBlocks(AllBlocks.MECHANICAL_DRILL)
+        .register();
+
+    public static final BlockEntityEntry<DeployerBlockEntity> DEPLOYER = Prompt.REGISTRATE
+        .blockEntity("deployer", DeployerBlockEntity.class, DeployerBlockEntity::new)
+        .validBlocks(AllBlocks.DEPLOYER)
         .register();
 
     public static final BlockEntityEntry<SawBlockEntity> MECHANICAL_SAW = Prompt.REGISTRATE
