@@ -34,6 +34,7 @@ import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterBlock;
 import zone.rong.prompt.content.contraptions.actors.roller.RollerBlock;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlock;
 import zone.rong.prompt.content.kinetics.speedController.SpeedControllerBlock;
+import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencedGearshiftBlock;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
 import zone.rong.prompt.content.kinetics.mixer.MechanicalMixerBlock;
@@ -276,6 +277,12 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 2.0F))
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .transform(stressImpact(2.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<SequencedGearshiftBlock> SEQUENCED_GEARSHIFT = Prompt.REGISTRATE
+        .block("sequenced_gearshift", SequencedGearshiftBlock::new)
+        .transform(kinetic(SoundType.METAL, 2.0F))
         .simpleItem()
         .register();
 

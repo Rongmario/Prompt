@@ -63,6 +63,7 @@ public final class PromptAssets {
         harvester();
         roller();
         speedController();
+        sequencedGearshift();
     }
 
     private PromptAssets() {}
@@ -303,6 +304,18 @@ public final class PromptAssets {
         blockTexture("brass_casing");
         blockTexture("brass_gearbox");
         blockTexture("funnel/brass_funnel_neutral");
+    }
+
+    private static void sequencedGearshift() {
+        blockModel("sequenced_gearshift/idle");
+        blockModel("sequenced_gearshift/item");
+        for (int step = 1; step <= 5; step++) {
+            blockModel("sequenced_gearshift/seq_" + step);
+            blockTexture("sequenced_gearshift_" + step);
+        }
+        itemModel("sequenced_gearshift");
+        blockTexture("sequenced_gearshift");
+        blockTexture("brass_gearbox");
     }
 
     private static void sails() {

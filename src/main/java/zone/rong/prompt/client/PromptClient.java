@@ -105,6 +105,7 @@ public final class PromptClient {
         itemModel(AllBlocks.MECHANICAL_DRILL.get());
         itemModel(AllBlocks.DEPLOYER.get());
         itemModel(AllBlocks.ENCASED_FAN.get());
+        itemModel(AllBlocks.SEQUENCED_GEARSHIFT.get());
         itemModel(AllBlocks.ROTATION_SPEED_CONTROLLER.get());
         itemModel(AllBlocks.MECHANICAL_HARVESTER.get());
         itemModel(AllBlocks.MECHANICAL_ROLLER.get());

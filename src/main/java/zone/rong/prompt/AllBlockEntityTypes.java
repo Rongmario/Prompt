@@ -20,6 +20,7 @@ import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterBlockEnti
 import zone.rong.prompt.content.contraptions.actors.roller.RollerBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
 import zone.rong.prompt.content.kinetics.speedController.SpeedControllerBlockEntity;
+import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencedGearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
@@ -147,6 +148,13 @@ public final class AllBlockEntityTypes {
         .blockEntity("encased_fan", EncasedFanBlockEntity.class, EncasedFanBlockEntity::new)
         .validBlocks(AllBlocks.ENCASED_FAN)
         .register();
+
+    public static final BlockEntityEntry<SequencedGearshiftBlockEntity> SEQUENCED_GEARSHIFT =
+        Prompt.REGISTRATE
+            .blockEntity("sequenced_gearshift", SequencedGearshiftBlockEntity.class,
+                SequencedGearshiftBlockEntity::new)
+            .validBlocks(AllBlocks.SEQUENCED_GEARSHIFT)
+            .register();
 
     public static final BlockEntityEntry<SpeedControllerBlockEntity> ROTATION_SPEED_CONTROLLER =
         Prompt.REGISTRATE
