@@ -22,8 +22,10 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -160,6 +162,12 @@ public class TrackBlock extends BaseBlock implements ITrackBlock {
     @Override
     public List<Vec3d> getTrackAxes(IBlockAccess world, BlockPos pos, IBlockState state) {
         return state.getValue(SHAPE).getAxes();
+    }
+
+    @Override
+    public IBlockState getBogeyAnchor(IBlockAccess world, BlockPos pos, IBlockState state) {
+        return AllBlocks.SMALL_BOGEY.getDefaultState().withProperty(AbstractBogeyBlock.AXIS,
+            state.getValue(SHAPE) == TrackShape.XO ? EnumFacing.Axis.X : EnumFacing.Axis.Z);
     }
 
     @Override

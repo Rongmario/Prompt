@@ -1,0 +1,279 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.trains.entity;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.Consumer;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.content.trains.graph.TrackEdge;
+import zone.rong.prompt.content.trains.graph.TrackGraph;
+import zone.rong.prompt.content.trains.graph.TrackGraphLocation;
+import zone.rong.prompt.content.trains.graph.TrackNode;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
+
+/**
+ * A point that walks the track graph. One of these sits under each end of a carriage, and a
+ * carriage's shape comes from where its points ended up.
+ *
+ * <p>Travel is told a distance and a track selector. The selector picks which way to go wherever
+ * the graph branches, and the point stops when the run ends.
+ */
+public class TravellingPoint {
+
+    private static final Random RANDOM = new Random();
+
+    /** How far a following point looks ahead before it gives up and takes the first branch. */
+    private static final int FOLLOW_SEARCH_DEPTH = 20;
+
+    public @Nullable TrackNode node1;
+    public @Nullable TrackNode node2;
+    public @Nullable TrackEdge edge;
+    public double position;
+    public boolean blocked;
+
+    public TravellingPoint() {}
+
+    public TravellingPoint(@Nullable TrackNode node1, @Nullable TrackNode node2,
+                           @Nullable TrackEdge edge, double position) {
+        this.node1 = node1;
+        this.node2 = node2;
+        this.edge = edge;
+        this.position = position;
+    }
+
+    /** Picks the way on at a branch. */
+    public interface ITrackSelector {
+
+        Map.Entry<TrackNode, TrackEdge> select(TrackGraph graph, boolean forward,
+                                               List<Map.Entry<TrackNode, TrackEdge>> targets);
+    }
+
+    public ITrackSelector random() {
+        return (graph, forward, targets) -> targets.get(RANDOM.nextInt(targets.size()));
+    }
+
+    public ITrackSelector follow(TravellingPoint other) {
+        return this.follow(other, null);
+    }
+
+    /**
+     * Goes whichever way reaches the other point. It takes the branch the other point is already
+     * on when there is one, and otherwise searches outwards from each branch in step until one of
+     * them finds it.
+     */
+    public ITrackSelector follow(TravellingPoint other, @Nullable Consumer<Boolean> success) {
+        return (graph, forward, targets) -> {
+            TrackNode target = forward ? other.node1 : other.node2;
+            TrackNode secondary = forward ? other.node2 : other.node1;
+
+            for (Map.Entry<TrackNode, TrackEdge> entry : targets) {
+                if (entry.getKey() == target || entry.getKey() == secondary) {
+                    if (success != null) {
+                        success.accept(true);
+                    }
+                    return entry;
+                }
+            }
+
+            List<List<Map.Entry<TrackNode, TrackEdge>>> frontiers =
+                new ArrayList<>(targets.size());
+            List<Set<TrackEdge>> visited = new ArrayList<>(targets.size());
+            for (Map.Entry<TrackNode, TrackEdge> entry : targets) {
+                List<Map.Entry<TrackNode, TrackEdge>> frontier = new ArrayList<>();
+                frontier.add(entry);
+                frontiers.add(frontier);
+                Set<TrackEdge> seen = new HashSet<>();
+                seen.add(entry.getValue());
+                visited.add(seen);
+            }
+
+            for (int step = 0; step < FOLLOW_SEARCH_DEPTH; step++) {
+                for (int i = 0; i < targets.size(); i++) {
+                    List<Map.Entry<TrackNode, TrackEdge>> frontier = frontiers.get(i);
+                    if (frontier.isEmpty()) {
+                        continue;
+                    }
+                    Map.Entry<TrackNode, TrackEdge> current = frontier.remove(0);
+                    for (Map.Entry<TrackNode, TrackEdge> next
+                        : graph.getConnectionsFrom(current.getKey()).entrySet()) {
+                        if (!visited.get(i).add(next.getValue())) {
+                            continue;
+                        }
+                        if (!current.getValue().canTravelTo(next.getValue())) {
+                            continue;
+                        }
+                        if (next.getKey() == target) {
+                            if (success != null) {
+                                success.accept(true);
+                            }
+                            return targets.get(i);
+                        }
+                        frontier.add(next);
+                    }
+                }
+            }
+
+            if (success != null) {
+                success.accept(false);
+            }
+            return targets.get(0);
+        };
+    }
+
+    /**
+     * Moves the point along its edge, crossing into the next one as often as the distance needs.
+     * Returns how far it actually got, which is short of the distance asked for when the run ends.
+     */
+    public double travel(TrackGraph graph, double distance, ITrackSelector trackSelector) {
+        this.blocked = false;
+        if (this.edge == null || distance == 0) {
+            return 0;
+        }
+
+        double edgeLength = this.edge.getLength();
+        double traveled = distance;
+        double currentT = edgeLength == 0 ? 0 : this.position / edgeLength;
+        this.position = this.edge.incrementT(currentT, distance) * edgeLength;
+
+        List<Map.Entry<TrackNode, TrackEdge>> validTargets = new ArrayList<>();
+        boolean forward = distance > 0;
+
+        if (forward) {
+            while (this.position > edgeLength) {
+                validTargets.clear();
+                for (Map.Entry<TrackNode, TrackEdge> entry
+                    : graph.getConnectionsFrom(this.node2).entrySet()) {
+                    if (entry.getKey() == this.node1) {
+                        continue;
+                    }
+                    if (!this.edge.canTravelTo(entry.getValue())) {
+                        continue;
+                    }
+                    validTargets.add(entry);
+                }
+
+                if (validTargets.isEmpty()) {
+                    traveled -= this.position - edgeLength;
+                    this.position = edgeLength;
+                    this.blocked = true;
+                    break;
+                }
+
+                Map.Entry<TrackNode, TrackEdge> entry = validTargets.size() == 1
+                    ? validTargets.get(0) : trackSelector.select(graph, true, validTargets);
+
+                this.node1 = this.node2;
+                this.node2 = entry.getKey();
+                this.edge = entry.getValue();
+                this.position -= edgeLength;
+                edgeLength = this.edge.getLength();
+            }
+        } else {
+            while (this.position < 0) {
+                validTargets.clear();
+                for (Map.Entry<TrackNode, TrackEdge> entry
+                    : graph.getConnectionsFrom(this.node1).entrySet()) {
+                    if (entry.getKey() == this.node2) {
+                        continue;
+                    }
+                    TrackEdge incoming = graph.getConnection(entry.getKey(), this.node1);
+                    if (incoming == null || !incoming.canTravelTo(this.edge)) {
+                        continue;
+                    }
+                    validTargets.add(entry);
+                }
+
+                if (validTargets.isEmpty()) {
+                    traveled -= this.position;
+                    this.position = 0;
+                    this.blocked = true;
+                    break;
+                }
+
+                Map.Entry<TrackNode, TrackEdge> entry = validTargets.size() == 1
+                    ? validTargets.get(0) : trackSelector.select(graph, false, validTargets);
+
+                this.node2 = this.node1;
+                this.node1 = entry.getKey();
+                this.edge = graph.getConnection(this.node1, this.node2);
+                edgeLength = this.edge == null ? 0 : this.edge.getLength();
+                this.position += edgeLength;
+            }
+        }
+
+        return traveled;
+    }
+
+    /** Turns the point around, so what was ahead of it is now behind. */
+    public void reverse(TrackGraph graph) {
+        if (this.edge == null) {
+            return;
+        }
+        TrackNode swapped = this.node1;
+        this.node1 = this.node2;
+        this.node2 = swapped;
+        this.position = this.edge.getLength() - this.position;
+        this.edge = graph.getConnection(this.node1, this.node2);
+    }
+
+    public Vec3d getPosition() {
+        return this.getPositionWithOffset(0);
+    }
+
+    /** Where the point is, lifted off the rail by the track's own up direction. */
+    public Vec3d getPositionWithOffset(double offset) {
+        if (this.edge == null) {
+            return Vec3d.ZERO;
+        }
+        double length = this.edge.getLength();
+        double t = length == 0 ? 0 : (this.position + offset) / length;
+        return this.edge.getPosition(t).add(this.edge.getNormal(t));
+    }
+
+    public void migrateTo(List<TrackGraphLocation> locations) {
+        TrackGraphLocation location = locations.remove(0);
+        TrackGraph graph = location.graph;
+        this.node1 = graph.locateNode(location.node1);
+        this.node2 = graph.locateNode(location.node2);
+        this.position = location.position;
+        this.edge = graph.getConnection(this.node1, this.node2);
+    }
+
+    public NBTTagCompound write() {
+        NBTTagCompound tag = new NBTTagCompound();
+        if (this.node1 == null || this.node2 == null) {
+            return tag;
+        }
+        tag.setTag("Node1", this.node1.getLocation().write());
+        tag.setTag("Node2", this.node2.getLocation().write());
+        tag.setDouble("Position", this.position);
+        return tag;
+    }
+
+    public static TravellingPoint read(NBTTagCompound tag, @Nullable TrackGraph graph) {
+        if (graph == null || !tag.hasKey("Node1")) {
+            return new TravellingPoint();
+        }
+        TrackNode node1 =
+            graph.locateNode(TrackNodeLocation.read(tag.getCompoundTag("Node1")));
+        TrackNode node2 =
+            graph.locateNode(TrackNodeLocation.read(tag.getCompoundTag("Node2")));
+        if (node1 == null || node2 == null) {
+            return new TravellingPoint();
+        }
+        return new TravellingPoint(node1, node2, graph.getConnection(node1, node2),
+            tag.getDouble("Position"));
+    }
+}

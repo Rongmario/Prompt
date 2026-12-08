@@ -1,0 +1,9 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "top": "create:block/railway_casing",
+    "bottom": "create:block/railway_casing",
+    "side": "create:block/railway_casing_side",
+    "particle": "create:block/railway_casing_side"
+  }
+}

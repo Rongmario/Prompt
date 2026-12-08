@@ -39,6 +39,9 @@ import zone.rong.prompt.content.contraptions.piston.MechanicalPistonHeadBlock;
 import zone.rong.prompt.content.contraptions.piston.PistonExtensionPoleBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
 import zone.rong.prompt.content.decoration.encasing.CasingBlock;
+import zone.rong.prompt.content.trains.bogey.BogeySizes;
+import zone.rong.prompt.content.trains.bogey.BogeySizes.BogeySize;
+import zone.rong.prompt.content.trains.bogey.StandardBogeyBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlock;
@@ -492,6 +495,21 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<CasingBlock> RAILWAY_CASING = Prompt.REGISTRATE
+        .block("railway_casing", CasingBlock::new)
+        .transform(casing())
+        .simpleItem()
+        .register();
+
+    /**
+     * The bogeys have no item of their own. A railway casing placed on track becomes one, and
+     * either size drops the casing back.
+     */
+    public static final BlockEntry<StandardBogeyBlock> SMALL_BOGEY = bogey("small_bogey",
+        BogeySizes.SMALL);
+    public static final BlockEntry<StandardBogeyBlock> LARGE_BOGEY = bogey("large_bogey",
+        BogeySizes.LARGE);
+
     public static final BlockEntry<RedstoneContactBlock> REDSTONE_CONTACT = Prompt.REGISTRATE
         .block("redstone_contact", RedstoneContactBlock::new)
         .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
@@ -698,6 +716,16 @@ public final class AllBlocks {
     /**
      * Casing blocks take stone's hardness but sound like wood, which is Create's own choice.
      */
+    private static BlockEntry<StandardBogeyBlock> bogey(String name, BogeySize size) {
+        return Prompt.REGISTRATE
+            .block(name, properties -> new StandardBogeyBlock(properties, size))
+            .initialProperties(() -> Blocks.IRON_BLOCK)
+            .properties(properties -> properties.sound(SoundType.METAL).strength(5.0F, 6.0F)
+                .harvestTool("pickaxe", 1))
+            .properties(BlockProperties::noOcclusion)
+            .register();
+    }
+
     private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> casing() {
         return builder -> builder
             .initialProperties(() -> Blocks.STONE)

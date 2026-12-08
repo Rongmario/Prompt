@@ -43,6 +43,7 @@ import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlockEntity;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlockEntity;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
+import zone.rong.prompt.content.trains.bogey.StandardBogeyBlockEntity;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 
@@ -278,6 +279,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<StickerBlockEntity> STICKER = Prompt.REGISTRATE
         .blockEntity("sticker", StickerBlockEntity.class, StickerBlockEntity::new)
         .validBlocks(AllBlocks.STICKER)
+        .register();
+
+    public static final BlockEntityEntry<StandardBogeyBlockEntity> BOGEY = Prompt.REGISTRATE
+        .blockEntity("bogey", StandardBogeyBlockEntity.class, StandardBogeyBlockEntity::new)
+        .validBlocks(AllBlocks.SMALL_BOGEY, AllBlocks.LARGE_BOGEY)
         .register();
 
     private AllBlockEntityTypes() {}

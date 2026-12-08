@@ -23,12 +23,11 @@ import zone.rong.prompt.foundation.utility.AngleHelper;
  * including over a slope. The structure has to make the same correction or it floats off the cart.
  */
 @SideOnly(Side.CLIENT)
-public final class OrientedContraptionEntityRenderer
-    extends ContraptionEntityRenderer<OrientedContraptionEntity> {
+public class OrientedContraptionEntityRenderer<T extends OrientedContraptionEntity>
+    extends ContraptionEntityRenderer<T> {
 
     @Override
-    protected void applyLocalTransforms(OrientedContraptionEntity entity, PoseStack pose,
-                                        float partialTick) {
+    protected void applyLocalTransforms(T entity, PoseStack pose, float partialTick) {
         pose.translate(-0.5F, 0.0F, -0.5F);
 
         Entity vehicle = entity.getRidingEntity();

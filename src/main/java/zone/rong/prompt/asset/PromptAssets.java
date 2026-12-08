@@ -45,6 +45,7 @@ public final class PromptAssets {
     static {
         relays();
         track();
+        bogeys();
         transmission();
         encasing();
         chainDrive();
@@ -561,6 +562,34 @@ public final class PromptAssets {
      */
     private static void track() {
         blockTexture("standard_track");
+    }
+
+    /**
+     * The bogey parts are OBJs, loaded by path, so each one needs its material file too. The
+     * anchor on top is a plain cube model and comes from the jar unchanged.
+     */
+    private static void bogeys() {
+        blockModel("track/bogey/top");
+
+        for (String part : new String[] { "bogey_frame", "bogey_wheel", "bogey_drive",
+            "bogey_drive_belt", "bogey_drive_piston", "bogey_drive_wheel",
+            "bogey_drive_wheel_pin" }) {
+            VERBATIM.add("assets/create/models/block/track/bogey/" + part + ".obj");
+            VERBATIM.add("assets/create/models/block/track/bogey/" + part + ".mtl");
+        }
+
+        blockTexture("bogey/belt");
+        blockTexture("bogey/frame");
+        blockTexture("bogey/frame2");
+        blockTexture("bogey/piston");
+        blockTexture("bogey/wheel");
+        blockTexture("bogey/top");
+        blockTexture("bogey/particle");
+
+        // The casing's own model is Prompt's: Create generates it at build time with a
+        // connected-texture loader the 1.12.2 pipeline has no reader for.
+        blockTexture("railway_casing");
+        blockTexture("railway_casing_side");
     }
 
     private static void belts() {

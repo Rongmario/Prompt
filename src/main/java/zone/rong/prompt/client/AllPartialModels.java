@@ -117,6 +117,17 @@ public final class AllPartialModels {
             .process(ImmutableMap.of("flip-v", "true"))
             .retexture(ImmutableMap.of("#wheel", "create:block/roller_wheel")));
 
+    /**
+     * The bogey parts, all OBJs sharing one material file, so they share one texture wiring.
+     */
+    public static final PartialModel BOGEY_FRAME = bogeyPart("bogey_frame");
+    public static final PartialModel SMALL_BOGEY_WHEELS = bogeyPart("bogey_wheel");
+    public static final PartialModel BOGEY_DRIVE = bogeyPart("bogey_drive");
+    public static final PartialModel BOGEY_DRIVE_BELT = bogeyPart("bogey_drive_belt");
+    public static final PartialModel BOGEY_PISTON = bogeyPart("bogey_drive_piston");
+    public static final PartialModel LARGE_BOGEY_WHEELS = bogeyPart("bogey_drive_wheel");
+    public static final PartialModel BOGEY_PIN = bogeyPart("bogey_drive_wheel_pin");
+
     public static final PartialModel STICKER_HEAD = block("sticker/head");
 
     public static final PartialModel BEARING_TOP = block("bearing/top");
@@ -179,6 +190,11 @@ public final class AllPartialModels {
         new ResourceLocation("block/oak_log"),
         new ResourceLocation("block/oak_log_top"),
         new ResourceLocation("block/oak_planks"),
+        texture("bogey/belt"),
+        texture("bogey/frame"),
+        texture("bogey/frame2"),
+        texture("bogey/piston"),
+        texture("bogey/wheel"),
         new ResourceLocation("block/dark_oak_log"),
         new ResourceLocation("block/dark_oak_log_top"),
     };
@@ -229,6 +245,21 @@ public final class AllPartialModels {
                 .put("#log_top", "minecraft:block/oak_log_top")
                 .put("#planks", "minecraft:block/oak_planks")
                 .build()));
+    }
+
+    private static PartialModel bogeyPart(String name) {
+        return PartialModel.of(Prompt.NAMESPACE, "block/track/bogey/" + name + ".obj",
+            model -> model
+                .process(ImmutableMap.of("flip-v", "true"))
+                .retexture(ImmutableMap.<String, String>builder()
+                    .put("#belt", "create:block/bogey/belt")
+                    .put("#bogey", "create:block/bogey/frame")
+                    .put("#bogey2", "create:block/bogey/frame2")
+                    .put("#piston", "create:block/bogey/piston")
+                    .put("#wheel", "create:block/bogey/wheel")
+                    .put("#axis", "create:block/axis")
+                    .put("#axis_top", "create:block/axis_top")
+                    .build()));
     }
 
     private static PartialModel block(String path) {

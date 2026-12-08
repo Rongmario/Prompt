@@ -17,6 +17,7 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorContraption;
 import zone.rong.prompt.content.contraptions.gantry.GantryContraption;
 import zone.rong.prompt.content.contraptions.mounted.MountedContraption;
 import zone.rong.prompt.content.contraptions.piston.PistonContraption;
+import zone.rong.prompt.content.trains.entity.CarriageContraption;
 import zone.rong.prompt.content.contraptions.pulley.PulleyContraption;
 
 /**
@@ -36,6 +37,8 @@ public final class AllContraptionTypes {
     public static final ContraptionType GANTRY = register("gantry", GantryContraption::new);
     public static final ContraptionType ELEVATOR =
         register("elevator", ElevatorContraption::new);
+    public static final ContraptionType CARRIAGE =
+        register("carriage", CarriageContraption::new);
 
     private AllContraptionTypes() {}
 

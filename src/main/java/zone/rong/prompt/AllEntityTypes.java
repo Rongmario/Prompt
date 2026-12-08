@@ -10,6 +10,7 @@ import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
 import zone.rong.prompt.content.contraptions.gantry.GantryContraptionEntity;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
+import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
 
 /**
  * Every entity Prompt registers. Mirrors Create's {@code AllEntityTypes}.
@@ -52,6 +53,17 @@ public final class AllEntityTypes {
         .entity("gantry_contraption", GantryContraptionEntity.class, GantryContraptionEntity::new)
         .tracker(128, 1, false)
         .register();
+
+    /**
+     * Positioned by its train rather than by anything it rides, so the client is told its place
+     * every tick like the other structures.
+     */
+    public static final EntityEntry<CarriageContraptionEntity> CARRIAGE_CONTRAPTION =
+        Prompt.REGISTRATE
+            .entity("carriage_contraption", CarriageContraptionEntity.class,
+                CarriageContraptionEntity::new)
+            .tracker(256, 1, false)
+            .register();
 
     private AllEntityTypes() {}
 }

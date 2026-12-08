@@ -25,6 +25,9 @@ public interface ITrackBlock {
 
     boolean trackEquals(IBlockState first, IBlockState second);
 
+    /** The bogey a station places on this piece of track, already turned to run along it. */
+    IBlockState getBogeyAnchor(IBlockAccess world, BlockPos pos, IBlockState state);
+
     /** Half a block up on a slope, because that is where its track crosses the block's centre. */
     default double getElevationAtCenter(IBlockAccess world, BlockPos pos, IBlockState state) {
         return state.getValue(TrackBlock.SHAPE).isAscending() ? 0.5D : 0;

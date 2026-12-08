@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "axis=z": { "model": "create:block/track/bogey/top" },
+    "axis=x": { "model": "create:block/track/bogey/top", "y": 90 }
+  }
+}

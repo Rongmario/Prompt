@@ -11,6 +11,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.content.trains.bogey.BogeySizes;
+import zone.rong.prompt.content.trains.entity.TravellingPoint;
 import zone.rong.prompt.content.trains.graph.TrackEdge;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
 import zone.rong.prompt.content.trains.graph.TrackNode;
@@ -34,6 +36,8 @@ public final class TrainsSelfCheck {
         nodeLocations();
         edges();
         graphs();
+        bogeySizes();
+        travelling();
         System.out.println("  ok Trains");
         System.out.println("trains self-checks passed");
     }
@@ -156,6 +160,59 @@ public final class TrainsSelfCheck {
         assert node != null;
         assert read.getConnectionsFrom(node).size() == 1;
         assert node.getNormal().equals(new Vec3d(0, 1, 0));
+    }
+
+    /** The large bogey's wheels are the bigger pair, and cycling wraps back round to the small. */
+    private static void bogeySizes() {
+        assert BogeySizes.SMALL.wheelRadius() < BogeySizes.LARGE.wheelRadius();
+        assert BogeySizes.allSortedIncreasing().get(0) == BogeySizes.SMALL;
+        assert BogeySizes.SMALL.nextBySize() == BogeySizes.LARGE;
+        assert BogeySizes.LARGE.nextBySize() == BogeySizes.SMALL;
+    }
+
+    /**
+     * A point walking a straight run of three nodes. Travel crosses a node without help, stops at
+     * the end of the run, and reversing turns the point around in place.
+     */
+    private static void travelling() {
+        TrackGraph graph = new TrackGraph();
+        DiscoveredLocation first = location(0.5D, 1.0D, 0.5D);
+        DiscoveredLocation second = location(0.5D, 1.0D, 8.5D);
+        DiscoveredLocation third = location(0.5D, 1.0D, 16.5D);
+        graph.createNodeIfAbsent(first);
+        graph.createNodeIfAbsent(second);
+        graph.createNodeIfAbsent(third);
+        graph.connectNodes(first, second);
+        graph.connectNodes(second, third);
+
+        TrackNode node1 = graph.locateNode(first);
+        TrackNode node2 = graph.locateNode(second);
+        TravellingPoint point =
+            new TravellingPoint(node1, node2, graph.getConnection(node1, node2), 0);
+
+        assert Math.abs(point.travel(graph, 4, point.random()) - 4) < 1.0E-6D;
+        assert Math.abs(point.position - 4) < 1.0E-6D;
+        assert !point.blocked;
+
+        // Four more blocks puts the point on the second edge, two blocks along it.
+        point.travel(graph, 10, point.random());
+        assert point.node1 == node2 : "the point did not cross the middle node";
+        assert Math.abs(point.position - 6) < 1.0E-6D;
+
+        double traveled = point.travel(graph, 10, point.random());
+        assert point.blocked : "the point ran off the end without noticing";
+        assert Math.abs(traveled - 2) < 1.0E-6D : "a blocked point reported the wrong distance";
+
+        Vec3d before = point.getPosition();
+        point.reverse(graph);
+        assert point.getPosition().equals(before) : "reversing moved the point";
+        assert point.node1 == graph.locateNode(third);
+
+        // Backwards is now forwards, so the run ends at the other end of the track.
+        point.travel(graph, 20, point.random());
+        assert point.blocked;
+        assert point.node2 == node1 : "the point stopped short of the far node";
+        assert Math.abs(point.position - 8) < 1.0E-6D;
     }
 
     private static DiscoveredLocation location(double x, double y, double z) {

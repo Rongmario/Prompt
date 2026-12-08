@@ -27,6 +27,8 @@ import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.EntityRenderers;
 import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
+import zone.rong.prompt.content.trains.bogey.StandardBogeyBlockEntity;
+import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
@@ -79,6 +81,7 @@ public final class PromptClient {
     public static void onRegisterModels(ModelRegistryEvent event) {
         itemModel(AllBlocks.SHAFT.get());
         itemModel(AllBlocks.TRACK.get());
+        itemModel(AllBlocks.RAILWAY_CASING.get());
         itemModel(AllBlocks.COGWHEEL.get());
         itemModel(AllBlocks.LARGE_COGWHEEL.get());
         itemModel(AllBlocks.CREATIVE_MOTOR.get());
@@ -175,10 +178,17 @@ public final class PromptClient {
         BlockEntityRenderers.register(ClockworkBearingBlockEntity.class,
             new BearingRenderer<ClockworkBearingBlockEntity>());
 
+        BlockEntityRenderers.register(StandardBogeyBlockEntity.class,
+            new BogeyBlockEntityRenderer());
+
         EntityRenderers.register(ControlledContraptionEntity.class,
             new ControlledContraptionEntityRenderer());
         EntityRenderers.register(OrientedContraptionEntity.class,
-            new OrientedContraptionEntityRenderer());
+            new OrientedContraptionEntityRenderer<OrientedContraptionEntity>());
+        // A carriage turns about two axes like any oriented structure; its train, not a vehicle,
+        // is what put it there.
+        EntityRenderers.register(CarriageContraptionEntity.class,
+            new OrientedContraptionEntityRenderer<CarriageContraptionEntity>());
         // Nothing to turn, so the shared renderer draws it where the shaft put it.
         EntityRenderers.register(GantryContraptionEntity.class,
             new ContraptionEntityRenderer<GantryContraptionEntity>());
