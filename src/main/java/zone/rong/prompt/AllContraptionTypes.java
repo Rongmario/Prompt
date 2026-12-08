@@ -13,6 +13,7 @@ import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
 import zone.rong.prompt.content.contraptions.bearing.ClockworkContraption;
 import zone.rong.prompt.content.contraptions.bearing.StabilizedContraption;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorContraption;
 import zone.rong.prompt.content.contraptions.gantry.GantryContraption;
 import zone.rong.prompt.content.contraptions.mounted.MountedContraption;
 import zone.rong.prompt.content.contraptions.piston.PistonContraption;
@@ -33,6 +34,8 @@ public final class AllContraptionTypes {
         register("clockwork", ClockworkContraption::new);
     public static final ContraptionType MOUNTED = register("mounted", MountedContraption::new);
     public static final ContraptionType GANTRY = register("gantry", GantryContraption::new);
+    public static final ContraptionType ELEVATOR =
+        register("elevator", ElevatorContraption::new);
 
     private AllContraptionTypes() {}
 

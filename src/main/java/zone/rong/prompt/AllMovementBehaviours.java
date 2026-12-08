@@ -8,6 +8,7 @@ package zone.rong.prompt;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterMovementBehaviour;
 import zone.rong.prompt.content.kinetics.deployer.DeployerMovementBehaviour;
+import zone.rong.prompt.content.redstone.contact.ContactMovementBehaviour;
 import zone.rong.prompt.content.kinetics.drill.DrillMovementBehaviour;
 import zone.rong.prompt.content.kinetics.saw.SawMovementBehaviour;
 
@@ -27,5 +28,7 @@ public final class AllMovementBehaviours {
         MovementBehaviour.register(AllBlocks.MECHANICAL_HARVESTER.get(),
             new HarvesterMovementBehaviour());
         MovementBehaviour.register(AllBlocks.DEPLOYER.get(), new DeployerMovementBehaviour());
+        MovementBehaviour.register(AllBlocks.REDSTONE_CONTACT.get(),
+            new ContactMovementBehaviour());
     }
 }

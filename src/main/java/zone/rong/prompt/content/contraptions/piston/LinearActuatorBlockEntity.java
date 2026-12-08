@@ -184,6 +184,11 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
         return false;
     }
 
+    /** The elevator is always {@code MOVE_NEVER_PLACE}, so its mode is not the cycled one. */
+    protected MovementMode getMovementMode() {
+        return this.movementMode;
+    }
+
     @Override
     public void lazyTick() {
         super.lazyTick();
@@ -241,12 +246,12 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
             this.disassemble();
             return;
         }
-        if (this.movementMode == MovementMode.MOVE_NEVER_PLACE) {
+        if (this.getMovementMode() == MovementMode.MOVE_NEVER_PLACE) {
             this.waitingForSpeedChange = true;
             return;
         }
         if ((int) (this.offset + 0.5F) != this.getInitialOffset()
-            && this.movementMode == MovementMode.MOVE_PLACE_RETURNED) {
+            && this.getMovementMode() == MovementMode.MOVE_PLACE_RETURNED) {
             this.waitingForSpeedChange = true;
             return;
         }
@@ -254,7 +259,7 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
     }
 
     /** Returns true when the structure ran into the world and cannot take this step. */
-    private boolean moveContraption() {
+    protected boolean moveContraption() {
         if (this.movedContraption.isStalled()) {
             this.movedContraption.setContraptionMotion(Vec3d.ZERO);
             return false;

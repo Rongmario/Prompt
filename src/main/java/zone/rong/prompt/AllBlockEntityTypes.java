@@ -37,6 +37,8 @@ import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlockEntity
 import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlockEntity;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlockEntity;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlockEntity;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
@@ -223,6 +225,20 @@ public final class AllBlockEntityTypes {
             .blockEntity("cart_assembler", CartAssemblerBlockEntity.class,
                 CartAssemblerBlockEntity::new)
             .validBlocks(AllBlocks.CART_ASSEMBLER)
+            .register();
+
+    public static final BlockEntityEntry<ElevatorPulleyBlockEntity> ELEVATOR_PULLEY =
+        Prompt.REGISTRATE
+            .blockEntity("elevator_pulley", ElevatorPulleyBlockEntity.class,
+                ElevatorPulleyBlockEntity::new)
+            .validBlocks(AllBlocks.ELEVATOR_PULLEY)
+            .register();
+
+    public static final BlockEntityEntry<ElevatorContactBlockEntity> ELEVATOR_CONTACT =
+        Prompt.REGISTRATE
+            .blockEntity("elevator_contact", ElevatorContactBlockEntity.class,
+                ElevatorContactBlockEntity::new)
+            .validBlocks(AllBlocks.ELEVATOR_CONTACT)
             .register();
 
     public static final BlockEntityEntry<GantryShaftBlockEntity> GANTRY_SHAFT = Prompt.REGISTRATE

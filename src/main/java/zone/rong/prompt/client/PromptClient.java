@@ -53,6 +53,7 @@ import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.selfcheck.WorldSelfCheck;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlockEntity;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlockEntity;
 import zone.rong.prompt.content.contraptions.gantry.GantryContraptionEntity;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlockEntity;
@@ -164,6 +165,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(MechanicalPistonBlockEntity.class,
             new MechanicalPistonRenderer());
         BlockEntityRenderers.register(PulleyBlockEntity.class, new PulleyRenderer());
+        BlockEntityRenderers.register(ElevatorPulleyBlockEntity.class, new PulleyRenderer());
         // One renderer serves both bearings, since the only difference is which top plate it
         // draws. Registered twice, because 1.12.2's dispatcher keys on the exact class.
         BearingRenderer<MechanicalBearingBlockEntity> bearings = new BearingRenderer<>();

@@ -92,6 +92,11 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
         this.sendData();
     }
 
+    /** The elevator hangs on a cable rather than rope blocks, so it writes none back. */
+    protected boolean shouldCreateRopes() {
+        return true;
+    }
+
     /** How much rope is already hanging, which is where the platform starts from. */
     private int measureRope() {
         int length = 1;
@@ -121,7 +126,7 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
         }
 
         if (!this.world.isRemote) {
-            if (!this.removed) {
+            if (!this.removed && this.shouldCreateRopes()) {
                 this.createRopes();
             }
             if (this.movedContraption != null) {

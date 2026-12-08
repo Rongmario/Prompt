@@ -1,0 +1,144 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.contraptions.elevator;
+
+import java.util.List;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorColumn.ColumnCoords;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+
+/**
+ * One elevator contact's own state, and its membership of a column.
+ *
+ * <p>The column is runtime only, so each contact saves the target floor it last knew about. The
+ * first contact to load restores it, which is how a called floor survives a reload.
+ */
+public class ElevatorContactBlockEntity extends SmartBlockEntity {
+
+    private static final int NO_TARGET = Integer.MIN_VALUE;
+
+    private @Nullable ColumnCoords columnCoords;
+
+    private boolean powered;
+    private boolean calling;
+
+    /** Set by the pulley when the platform reaches this floor, read once by the block's tick. */
+    private boolean activateBlock;
+
+    private int targetFromNBT = NO_TARGET;
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+
+    public boolean isPowered() {
+        return this.powered;
+    }
+
+    public void setPowered(boolean powered) {
+        this.powered = powered;
+        this.notifyUpdate();
+    }
+
+    public boolean isCalling() {
+        return this.calling;
+    }
+
+    public void setCalling(boolean calling) {
+        this.calling = calling;
+        this.notifyUpdate();
+    }
+
+    public void activate() {
+        this.activateBlock = true;
+        this.markDirty();
+    }
+
+    public boolean consumeActivation() {
+        boolean activate = this.activateBlock;
+        this.activateBlock = false;
+        this.markDirty();
+        return activate;
+    }
+
+    @Override
+    public void initialize() {
+        super.initialize();
+        if (this.world.isRemote) {
+            return;
+        }
+
+        this.columnCoords = ElevatorContactBlock.getColumnCoords(this.world, this.pos);
+        if (this.columnCoords == null) {
+            return;
+        }
+        ElevatorColumn column = ElevatorColumn.getOrCreate(this.world, this.columnCoords);
+        column.add(this.pos);
+
+        if (this.targetFromNBT != NO_TARGET) {
+            column.target(this.targetFromNBT);
+            this.targetFromNBT = NO_TARGET;
+        }
+    }
+
+    @Override
+    public void remove() {
+        if (this.columnCoords != null) {
+            ElevatorColumn column = ElevatorColumn.get(this.world, this.columnCoords);
+            if (column != null) {
+                column.remove(this.pos);
+            }
+        }
+        super.remove();
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setBoolean("Powered", this.powered);
+        tag.setBoolean("Calling", this.calling);
+        if (clientPacket) {
+            return super.write(tag, clientPacket);
+        }
+
+        tag.setBoolean("Activate", this.activateBlock);
+        if (this.columnCoords != null) {
+            ElevatorColumn column = ElevatorColumn.get(this.world, this.columnCoords);
+            if (column != null && column.isTargetAvailable()) {
+                tag.setInteger("ColumnTarget", column.getTargetedYLevel());
+                tag.setBoolean("ColumnActive", column.isActive());
+            }
+        }
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        this.powered = tag.getBoolean("Powered");
+        this.calling = tag.getBoolean("Calling");
+        super.read(tag, clientPacket);
+
+        if (clientPacket) {
+            return;
+        }
+        this.activateBlock = tag.getBoolean("Activate");
+        if (!tag.hasKey("ColumnTarget")) {
+            return;
+        }
+
+        int target = tag.getInteger("ColumnTarget");
+        if (this.columnCoords == null) {
+            // Read before initialize, so the column does not exist yet to be told.
+            this.targetFromNBT = target;
+            return;
+        }
+        ElevatorColumn column = ElevatorColumn.getOrCreate(this.world, this.columnCoords);
+        column.target(target);
+        column.setActive(tag.getBoolean("ColumnActive"));
+    }
+}

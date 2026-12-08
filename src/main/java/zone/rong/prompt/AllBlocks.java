@@ -25,6 +25,9 @@ import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
 import zone.rong.prompt.content.contraptions.mounted.MinecartAnchorBlock;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
+import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlock;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
@@ -463,6 +466,31 @@ public final class AllBlocks {
 
     public static final BlockEntry<MechanicalBearingBlock> MECHANICAL_BEARING = Prompt.REGISTRATE
         .block("mechanical_bearing", MechanicalBearingBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<RedstoneContactBlock> REDSTONE_CONTACT = Prompt.REGISTRATE
+        .block("redstone_contact", RedstoneContactBlock::new)
+        .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
+            .harvestTool("pickaxe", 0))
+        .simpleItem()
+        .register();
+
+    /**
+     * Has no item. A redstone contact becomes one of these when an elevator claims its column, and
+     * breaking it drops the plain contact back.
+     */
+    public static final BlockEntry<ElevatorContactBlock> ELEVATOR_CONTACT = Prompt.REGISTRATE
+        .block("elevator_contact", ElevatorContactBlock::new)
+        .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
+            .harvestTool("pickaxe", 0))
+        .register();
+
+    public static final BlockEntry<ElevatorPulleyBlock> ELEVATOR_PULLEY = Prompt.REGISTRATE
+        .block("elevator_pulley", ElevatorPulleyBlock::new)
         .transform(kinetic(SoundType.WOOD, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
