@@ -8,17 +8,21 @@ package zone.rong.prompt.selfcheck;
 import java.util.Set;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.Vec3d;
 import zone.rong.prompt.content.trains.bogey.BogeySizes;
+import zone.rong.prompt.content.trains.entity.TrainMigration;
 import zone.rong.prompt.content.trains.entity.TravellingPoint;
 import zone.rong.prompt.content.trains.graph.TrackEdge;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
+import zone.rong.prompt.content.trains.graph.TrackGraphLocation;
 import zone.rong.prompt.content.trains.graph.TrackNode;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
 import zone.rong.prompt.content.trains.track.TrackShape;
+import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
  * Covers the track graph, which is pure geometry and bookkeeping once the walk has handed it node
@@ -38,6 +42,8 @@ public final class TrainsSelfCheck {
         graphs();
         bogeySizes();
         travelling();
+        migration();
+        lineIntersection();
         System.out.println("  ok Trains");
         System.out.println("trains self-checks passed");
     }
@@ -213,6 +219,72 @@ public final class TrainsSelfCheck {
         assert point.blocked;
         assert point.node2 == node1 : "the point stopped short of the far node";
         assert Math.abs(point.position - 8) < 1.0E-6D;
+    }
+
+    /**
+     * A point lifted off a graph and put back on another. The same two nodes are the easy case;
+     * a graph rebuilt with different nodes along the same line has to be matched by position.
+     */
+    private static void migration() {
+        TrackGraph graph = new TrackGraph();
+        DiscoveredLocation first = location(0.5D, 1.0D, 0.5D);
+        DiscoveredLocation second = location(0.5D, 1.0D, 8.5D);
+        graph.createNodeIfAbsent(first);
+        graph.createNodeIfAbsent(second);
+        graph.connectNodes(first, second);
+
+        TrackNode node1 = graph.locateNode(first);
+        TrackNode node2 = graph.locateNode(second);
+        TravellingPoint point =
+            new TravellingPoint(node1, node2, graph.getConnection(node1, node2), 3);
+        TrainMigration migration = new TrainMigration(point);
+
+        TrackGraphLocation sameGraph = migration.tryMigratingTo(graph);
+        assert sameGraph != null && Math.abs(sameGraph.position - 3) < 1.0E-6D;
+
+        // The run now ends halfway along, so the point lands on the near piece at the same spot.
+        TrackGraph rebuilt = new TrackGraph();
+        DiscoveredLocation middle = location(0.5D, 1.0D, 4.5D);
+        rebuilt.createNodeIfAbsent(first);
+        rebuilt.createNodeIfAbsent(middle);
+        rebuilt.connectNodes(first, middle);
+
+        TrackGraphLocation moved = migration.tryMigratingTo(rebuilt);
+        assert moved != null : "the point did not find the rebuilt run";
+        assert Math.abs(moved.position - 3) < 1.0E-3D : "the point moved along the run";
+
+        // Nothing within reach that runs the same way, so there is nowhere to put it.
+        TrackGraph elsewhere = new TrackGraph();
+        DiscoveredLocation far1 = location(0.5D, 1.0D, 200.5D);
+        DiscoveredLocation far2 = location(0.5D, 1.0D, 208.5D);
+        elsewhere.createNodeIfAbsent(far1);
+        elsewhere.createNodeIfAbsent(far2);
+        elsewhere.connectNodes(far1, far2);
+        assert migration.tryMigratingTo(elsewhere) == null;
+
+        TrainMigration read = TrainMigration.read(migration.write());
+        TrackGraphLocation afterRead = read.tryMigratingTo(graph);
+        assert afterRead != null && Math.abs(afterRead.position - 3) < 1.0E-6D;
+    }
+
+    /** What train collision is built on: where two spans of track cross, flattened onto the ground. */
+    private static void lineIntersection() {
+        Vec3d alongZ = new Vec3d(0, 0, 1);
+        Vec3d alongX = new Vec3d(1, 0, 0);
+
+        double[] crossing = VecHelper.intersect(new Vec3d(0, 0, 0), new Vec3d(-4, 0, 6), alongZ,
+            alongX, EnumFacing.Axis.Y);
+        assert crossing != null;
+        assert Math.abs(crossing[0] - 6) < 1.0E-6D : "wrong distance along the first line";
+        assert Math.abs(crossing[1] - 4) < 1.0E-6D : "wrong distance along the second line";
+
+        assert VecHelper.intersect(new Vec3d(0, 0, 0), new Vec3d(4, 0, 0), alongZ, alongZ,
+            EnumFacing.Axis.Y) == null : "two parallel lines reported a crossing";
+
+        // Behind the start counts as a negative distance, which is what rules a meeting out.
+        double[] behind = VecHelper.intersect(new Vec3d(0, 0, 0), new Vec3d(-4, 0, -6), alongZ,
+            alongX, EnumFacing.Axis.Y);
+        assert behind != null && behind[0] < 0;
     }
 
     private static DiscoveredLocation location(double x, double y, double z) {

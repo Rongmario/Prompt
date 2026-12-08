@@ -20,7 +20,10 @@ import net.minecraft.world.World;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.relauncher.Side;
 import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
 
@@ -37,6 +40,7 @@ public class GlobalRailwayManager {
     private static final GlobalRailwayManager INSTANCE = new GlobalRailwayManager();
 
     private Map<UUID, TrackGraph> trackNetworks = new HashMap<>();
+    private Map<UUID, Train> trains = new HashMap<>();
     private @Nullable RailwaySavedData savedData;
 
     private GlobalRailwayManager() {}
@@ -49,6 +53,48 @@ public class GlobalRailwayManager {
         return this.trackNetworks.values();
     }
 
+    public Collection<Train> getTrains() {
+        return this.trains.values();
+    }
+
+    public @Nullable Train getTrain(UUID id) {
+        return this.trains.get(id);
+    }
+
+    public void addTrain(Train train) {
+        this.trains.put(train.id, train);
+        this.markTracksDirty();
+    }
+
+    public void removeTrain(UUID id) {
+        if (this.trains.remove(id) != null) {
+            this.markTracksDirty();
+        }
+    }
+
+    /**
+     * Every train walks the graph once a tick, on the overworld's tick, because one save holds
+     * every dimension's track.
+     */
+    @SubscribeEvent
+    public static void onWorldTick(TickEvent.WorldTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || event.side != Side.SERVER
+            || event.world.provider.getDimension() != 0) {
+            return;
+        }
+        INSTANCE.tickTrains(event.world);
+    }
+
+    private void tickTrains(World world) {
+        for (Train train : new ArrayList<>(this.trains.values())) {
+            train.earlyTick(world);
+        }
+        for (Train train : new ArrayList<>(this.trains.values())) {
+            train.tick(world);
+        }
+        this.trains.values().removeIf(train -> train.invalid);
+    }
+
     /** The overworld's save file holds every dimension's track, the same way Create does it. */
     @SubscribeEvent
     public static void onWorldLoad(WorldEvent.Load event) {
@@ -59,6 +105,7 @@ public class GlobalRailwayManager {
         INSTANCE.cleanUp();
         INSTANCE.savedData = RailwaySavedData.load(world);
         INSTANCE.trackNetworks = INSTANCE.savedData.getTrackNetworks();
+        INSTANCE.trains = INSTANCE.savedData.readTrains(INSTANCE.trackNetworks);
     }
 
     @SubscribeEvent
@@ -71,6 +118,7 @@ public class GlobalRailwayManager {
 
     public void cleanUp() {
         this.trackNetworks = new HashMap<>();
+        this.trains = new HashMap<>();
         this.savedData = null;
     }
 

@@ -1,0 +1,345 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.trains.entity;
+
+import java.lang.ref.WeakReference;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import zone.rong.prompt.content.trains.entity.TravellingPoint.ITrackSelector;
+import zone.rong.prompt.content.trains.graph.TrackGraph;
+
+/**
+ * One carriage of a train, as the train sees it: its bogeys, where its ends are on the track, and
+ * the entity that draws it.
+ *
+ * <p>The entity is not where the carriage lives. The carriage walks the graph on the server and
+ * then puts the entity where the result says, which is why the entity's own tick does nothing. An
+ * entity in an unloaded chunk is saved back into {@link #serialisedEntity} and rebuilt when the
+ * chunk returns.
+ */
+public class Carriage {
+
+    public static final int FIRST = 0;
+    public static final int MIDDLE = 1;
+    public static final int LAST = 2;
+    public static final int BOTH = 3;
+
+    private static final AtomicInteger NET_ID_GENERATOR = new AtomicInteger();
+
+    public Train train;
+    public final int id;
+
+    public boolean blocked;
+    public boolean stalled;
+
+    public int bogeySpacing;
+
+    /** The trailing bogey is null on a one-bogey carriage, which pivots on the leading one. */
+    public final CarriageBogey leadingBogey;
+    public final @Nullable CarriageBogey trailingBogey;
+
+    /** Where the carriage sits, and the two points its body is drawn between. */
+    public @Nullable Vec3d positionAnchor;
+    public @Nullable Vec3d leadingAnchor;
+    public @Nullable Vec3d trailingAnchor;
+
+    private WeakReference<CarriageContraptionEntity> entity = new WeakReference<>(null);
+
+    private NBTTagCompound serialisedEntity = new NBTTagCompound();
+
+    public Carriage(CarriageBogey leadingBogey, @Nullable CarriageBogey trailingBogey,
+                    int bogeySpacing) {
+        this.leadingBogey = leadingBogey;
+        this.trailingBogey = trailingBogey;
+        this.bogeySpacing = bogeySpacing;
+        this.id = NET_ID_GENERATOR.incrementAndGet();
+
+        leadingBogey.setLeading();
+        leadingBogey.carriage = this;
+        if (trailingBogey != null) {
+            trailingBogey.carriage = this;
+        }
+    }
+
+    public void setTrain(Train train) {
+        this.train = train;
+    }
+
+    public boolean isOnTwoBogeys() {
+        return this.trailingBogey != null;
+    }
+
+    public CarriageBogey leadingBogey() {
+        return this.leadingBogey;
+    }
+
+    public CarriageBogey trailingBogey() {
+        return this.trailingBogey == null ? this.leadingBogey : this.trailingBogey;
+    }
+
+    public TravellingPoint getLeadingPoint() {
+        return this.leadingBogey().leading();
+    }
+
+    public TravellingPoint getTrailingPoint() {
+        return this.trailingBogey().trailing();
+    }
+
+    public @Nullable CarriageContraptionEntity getEntity() {
+        return this.entity.get();
+    }
+
+    /** Hands the freshly assembled structure to the carriage, which then owns the entity. */
+    public void setContraption(World world, CarriageContraption contraption) {
+        CarriageContraptionEntity created = CarriageContraptionEntity.create(world, contraption);
+        created.setCarriage(this);
+        contraption.startMoving(world);
+        contraption.onEntityInitialize(world, created);
+        this.updateContraptionAnchors();
+        this.alignEntity(created);
+        this.removeAndSaveEntity(created);
+    }
+
+    /**
+     * Moves every wheel point of this carriage by {@code distance}, pulling the points back
+     * towards their proper spacing as it goes.
+     *
+     * <p>Each point follows the one in front of it, so only the very first and very last are free
+     * to choose at a junction. Those two ask the train's navigation instead.
+     */
+    public double travel(World world, TrackGraph graph, double distance,
+                         @Nullable TravellingPoint toFollowForward,
+                         @Nullable TravellingPoint toFollowBackward, int type) {
+        Function<TravellingPoint, ITrackSelector> forwardControl = toFollowForward == null
+            ? this.train.navigation::control : point -> point.follow(toFollowForward);
+        Function<TravellingPoint, ITrackSelector> backwardControl = toFollowBackward == null
+            ? this.train.navigation::control : point -> point.follow(toFollowBackward);
+
+        boolean onTwoBogeys = this.isOnTwoBogeys();
+        double stress = this.train.derailed || !onTwoBogeys
+            ? 0 : this.bogeySpacing - this.getAnchorDiff();
+        this.blocked = false;
+
+        double distanceMoved = distance;
+        boolean iterateFromBack = distance < 0;
+
+        for (int bogeyIndex = 0; bogeyIndex < (onTwoBogeys ? 2 : 1); bogeyIndex++) {
+            boolean firstBogey = bogeyIndex == 0;
+            boolean actuallyFirstBogey = !onTwoBogeys || (firstBogey ^ iterateFromBack);
+            CarriageBogey bogey = actuallyFirstBogey ? this.leadingBogey : this.trailingBogey();
+            double bogeyCorrection = stress * (actuallyFirstBogey ? 0.5D : -0.5D);
+            double bogeyStress = bogey.getStress();
+
+            for (int wheelIndex = 0; wheelIndex < 2; wheelIndex++) {
+                boolean actuallyFirstWheel = (wheelIndex == 0) ^ iterateFromBack;
+                TravellingPoint point = bogey.point(actuallyFirstWheel);
+
+                TravellingPoint previousPoint = !actuallyFirstWheel ? bogey.leading()
+                    : !actuallyFirstBogey && onTwoBogeys ? this.leadingBogey.trailing() : null;
+                TravellingPoint nextPoint = actuallyFirstWheel ? bogey.trailing()
+                    : actuallyFirstBogey && onTwoBogeys ? this.trailingBogey().leading() : null;
+
+                double correction = bogeyStress * (actuallyFirstWheel ? 0.5D : -0.5D);
+                double toMove = distanceMoved + correction + bogeyCorrection;
+
+                ITrackSelector selector = toMove > 0
+                    ? previousPoint == null ? forwardControl.apply(point)
+                        : point.follow(previousPoint)
+                    : nextPoint == null ? backwardControl.apply(point) : point.follow(nextPoint);
+
+                distanceMoved = point.travel(graph, toMove, selector);
+                this.blocked |= point.blocked;
+            }
+        }
+
+        this.updateContraptionAnchors();
+        this.manageEntity(world);
+        return distanceMoved;
+    }
+
+    /** How far apart the carriage's two ends actually are, against the spacing they should hold. */
+    public double getAnchorDiff() {
+        if (this.leadingAnchor == null || this.trailingAnchor == null) {
+            return this.bogeySpacing;
+        }
+        return this.leadingAnchor.distanceTo(this.trailingAnchor);
+    }
+
+    /**
+     * Reads the carriage's shape back out of its wheel points: where its body sits, and the two
+     * ends it is drawn between.
+     */
+    public void updateContraptionAnchors() {
+        if (this.leadingBogey.leading().edge == null
+            || this.leadingBogey.trailing().edge == null) {
+            return;
+        }
+        CarriageBogey trailing = this.trailingBogey();
+        if (trailing.leading().edge == null || trailing.trailing().edge == null) {
+            return;
+        }
+
+        this.positionAnchor = this.leadingBogey.getAnchorPosition();
+
+        if (this.isOnTwoBogeys()) {
+            this.leadingAnchor = this.leadingBogey.getAnchorPosition();
+            this.trailingAnchor = trailing.getAnchorPosition();
+        } else {
+            // One bogey, so the carriage lies along that bogey's own two points.
+            this.leadingAnchor = this.leadingBogey.leading().getPosition();
+            this.trailingAnchor = this.leadingBogey.trailing().getPosition();
+        }
+    }
+
+    /**
+     * Keeps the entity and the carriage in step: spawns one when the chunk is loaded, and saves it
+     * away again when the chunk goes or the entity dies.
+     */
+    public void manageEntity(World world) {
+        if (world.isRemote) {
+            return;
+        }
+        CarriageContraptionEntity present = this.entity.get();
+
+        if (present == null) {
+            if (this.positionAnchor != null && isChunkLoaded(world, this.positionAnchor)) {
+                this.createEntity(world);
+            }
+            return;
+        }
+
+        if (present.isDead || !isChunkLoaded(world, present.getPositionVector())) {
+            this.removeAndSaveEntity(present);
+            return;
+        }
+
+        this.alignEntity(present);
+    }
+
+    private static boolean isChunkLoaded(World world, Vec3d position) {
+        BlockPos pos = new BlockPos(position);
+        return world.isBlockLoaded(pos);
+    }
+
+    private void createEntity(World world) {
+        if (this.serialisedEntity.isEmpty()) {
+            return;
+        }
+        CarriageContraptionEntity created = new CarriageContraptionEntity(world);
+        created.readFromNBT(this.serialisedEntity);
+        created.setCarriage(this);
+        if (this.positionAnchor != null) {
+            created.setPosition(this.positionAnchor.x, this.positionAnchor.y,
+                this.positionAnchor.z);
+        }
+        this.entity = new WeakReference<>(created);
+        this.alignEntity(created);
+        world.spawnEntity(created);
+    }
+
+    private void removeAndSaveEntity(CarriageContraptionEntity present) {
+        this.serialisedEntity = new NBTTagCompound();
+        present.writeToNBT(this.serialisedEntity);
+        present.setDead();
+        this.entity.clear();
+    }
+
+    /** Puts the entity where the carriage's two ends say it should be, and turns it to match. */
+    public void alignEntity(CarriageContraptionEntity entity) {
+        if (this.positionAnchor == null || this.leadingAnchor == null
+            || this.trailingAnchor == null) {
+            return;
+        }
+
+        double diffX = this.leadingAnchor.x - this.trailingAnchor.x;
+        double diffY = this.leadingAnchor.y - this.trailingAnchor.y;
+        double diffZ = this.leadingAnchor.z - this.trailingAnchor.z;
+
+        entity.prevYaw = entity.yaw;
+        entity.prevPitch = entity.pitch;
+
+        entity.setPosition(this.positionAnchor.x, this.positionAnchor.y, this.positionAnchor.z);
+        entity.yaw = (float) (MathHelper.atan2(diffZ, diffX) * 180 / Math.PI) + 180;
+        entity.pitch = (float) (Math.atan2(diffY, Math.sqrt(diffX * diffX + diffZ * diffZ))
+            * 180 / Math.PI) * -1;
+
+        if (!entity.firstPositionUpdate) {
+            return;
+        }
+        entity.prevPosX = entity.posX;
+        entity.prevPosY = entity.posY;
+        entity.prevPosZ = entity.posZ;
+        entity.prevYaw = entity.yaw;
+        entity.prevPitch = entity.pitch;
+    }
+
+    public NBTTagCompound write() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setTag("FirstBogey", this.leadingBogey.write());
+        if (this.trailingBogey != null) {
+            tag.setTag("SecondBogey", this.trailingBogey.write());
+        }
+        tag.setInteger("Spacing", this.bogeySpacing);
+        tag.setBoolean("Stalled", this.stalled);
+
+        CarriageContraptionEntity present = this.entity.get();
+        if (present != null) {
+            this.serialisedEntity = new NBTTagCompound();
+            present.writeToNBT(this.serialisedEntity);
+        }
+        tag.setTag("Entity", this.serialisedEntity.copy());
+
+        if (this.positionAnchor != null) {
+            tag.setTag("PositionAnchor", writeVec(this.positionAnchor));
+        }
+        if (this.leadingAnchor != null && this.trailingAnchor != null) {
+            tag.setTag("LeadingAnchor", writeVec(this.leadingAnchor));
+            tag.setTag("TrailingAnchor", writeVec(this.trailingAnchor));
+        }
+        return tag;
+    }
+
+    private static NBTTagCompound writeVec(Vec3d vec) {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setDouble("X", vec.x);
+        tag.setDouble("Y", vec.y);
+        tag.setDouble("Z", vec.z);
+        return tag;
+    }
+
+    private static Vec3d readVec(NBTTagCompound tag) {
+        return new Vec3d(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"));
+    }
+
+    public static @Nullable Carriage read(NBTTagCompound tag, @Nullable TrackGraph graph) {
+        CarriageBogey first = CarriageBogey.read(tag.getCompoundTag("FirstBogey"), graph);
+        if (first == null) {
+            return null;
+        }
+        CarriageBogey second = tag.hasKey("SecondBogey")
+            ? CarriageBogey.read(tag.getCompoundTag("SecondBogey"), graph) : null;
+
+        Carriage carriage = new Carriage(first, second, tag.getInteger("Spacing"));
+        carriage.stalled = tag.getBoolean("Stalled");
+        carriage.serialisedEntity = tag.getCompoundTag("Entity").copy();
+        if (tag.hasKey("PositionAnchor")) {
+            carriage.positionAnchor = readVec(tag.getCompoundTag("PositionAnchor"));
+        }
+        if (tag.hasKey("LeadingAnchor")) {
+            carriage.leadingAnchor = readVec(tag.getCompoundTag("LeadingAnchor"));
+            carriage.trailingAnchor = readVec(tag.getCompoundTag("TrailingAnchor"));
+        }
+        return carriage;
+    }
+}

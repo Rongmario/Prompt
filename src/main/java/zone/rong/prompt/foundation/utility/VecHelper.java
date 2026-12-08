@@ -102,4 +102,38 @@ public final class VecHelper {
             case Z -> new Vec3d(x * cos - y * sin, y * cos + x * sin, z);
         };
     }
+
+    /**
+     * Where two lines cross, as the distance along each from its own start. Null when they run
+     * parallel. Flattened onto the plane the axis names, because track lies on the ground and two
+     * lines in three dimensions almost never meet exactly.
+     */
+    public static @Nullable double[] intersect(Vec3d start1, Vec3d start2, Vec3d direction1,
+                                               Vec3d direction2, EnumFacing.Axis plane) {
+        Vec3d p1 = flatten(start1, plane);
+        Vec3d p2 = flatten(start2, plane);
+        Vec3d r = flatten(direction1, plane);
+        Vec3d s = flatten(direction2, plane);
+
+        double rcs = r.x * s.z - r.z * s.x;
+        if (Math.abs(rcs) < 1.0E-5D) {
+            return null;
+        }
+
+        Vec3d diff = p2.subtract(p1);
+        Vec3d rOverRcs = r.scale(1 / rcs);
+        Vec3d sOverRcs = s.scale(1 / rcs);
+        return new double[] {
+            diff.x * sOverRcs.z - diff.z * sOverRcs.x,
+            diff.x * rOverRcs.z - diff.z * rOverRcs.x,
+        };
+    }
+
+    private static Vec3d flatten(Vec3d vec, EnumFacing.Axis plane) {
+        return switch (plane) {
+            case X -> new Vec3d(vec.y, 0, vec.z);
+            case Y -> vec;
+            case Z -> new Vec3d(vec.x, 0, vec.y);
+        };
+    }
 }

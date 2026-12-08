@@ -14,6 +14,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
+import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
 
 /** Where the track networks live between sessions. */
@@ -22,6 +23,9 @@ public class RailwaySavedData extends WorldSavedData {
     private static final String NAME = "create_tracks";
 
     private Map<UUID, TrackGraph> trackNetworks = new HashMap<>();
+
+    /** Held between load and the manager asking for them, because the graphs have to go first. */
+    private NBTTagList trainList = new NBTTagList();
 
     public RailwaySavedData() {
         super(NAME);
@@ -49,6 +53,22 @@ public class RailwaySavedData extends WorldSavedData {
         return this.trackNetworks;
     }
 
+    /**
+     * Trains are read after the graphs, because a train's wheel points are looked up in the graph
+     * it was saved on. A train whose graph or bogeys no longer exist is dropped.
+     */
+    public Map<UUID, Train> readTrains(Map<UUID, TrackGraph> trackNetworks) {
+        Map<UUID, Train> trains = new HashMap<>();
+        for (int i = 0; i < this.trainList.tagCount(); i++) {
+            Train train = Train.read(this.trainList.getCompoundTagAt(i), trackNetworks);
+            if (train != null) {
+                trains.put(train.id, train);
+            }
+        }
+        this.trainList = new NBTTagList();
+        return trains;
+    }
+
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         this.trackNetworks = new HashMap<>();
@@ -57,6 +77,7 @@ public class RailwaySavedData extends WorldSavedData {
             TrackGraph graph = TrackGraph.read(graphList.getCompoundTagAt(i));
             this.trackNetworks.put(graph.id, graph);
         }
+        this.trainList = tag.getTagList("Trains", 10);
     }
 
     @Override
@@ -66,6 +87,12 @@ public class RailwaySavedData extends WorldSavedData {
             graphList.appendTag(graph.write());
         }
         tag.setTag("RailGraphs", graphList);
+
+        NBTTagList trains = new NBTTagList();
+        for (Train train : GlobalRailwayManager.get().getTrains()) {
+            trains.appendTag(train.write());
+        }
+        tag.setTag("Trains", trains);
         return tag;
     }
 }

@@ -53,6 +53,20 @@ public class TravellingPoint {
         this.position = position;
     }
 
+    /** Which way a driver is steering a train at a junction. */
+    public enum SteerDirection {
+
+        NONE(0),
+        LEFT(-1),
+        RIGHT(1);
+
+        final float targetDot;
+
+        SteerDirection(float targetDot) {
+            this.targetDot = targetDot;
+        }
+    }
+
     /** Picks the way on at a branch. */
     public interface ITrackSelector {
 
@@ -129,6 +143,33 @@ public class TravellingPoint {
                 success.accept(false);
             }
             return targets.get(0);
+        };
+    }
+
+    /**
+     * Goes whichever way the driver is leaning. The branch whose heading sits furthest to that
+     * side of the current one wins, and NONE keeps to the straightest.
+     */
+    public ITrackSelector steer(SteerDirection direction, Vec3d upNormal) {
+        return (graph, forward, targets) -> {
+            if (this.edge == null) {
+                return targets.get(0);
+            }
+            Vec3d trajectory = this.edge.getDirection(false);
+            Vec3d normal = trajectory.crossProduct(upNormal);
+
+            double closest = Double.MAX_VALUE;
+            Map.Entry<TrackNode, TrackEdge> best = null;
+            for (Map.Entry<TrackNode, TrackEdge> entry : targets) {
+                double dot = normal.dotProduct(entry.getValue().getDirection(true));
+                double diff = Math.abs(direction.targetDot - dot);
+                if (diff > closest) {
+                    continue;
+                }
+                closest = diff;
+                best = entry;
+            }
+            return best == null ? targets.get(0) : best;
         };
     }
 
