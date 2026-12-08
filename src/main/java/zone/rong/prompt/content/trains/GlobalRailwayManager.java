@@ -1,0 +1,133 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.trains;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.world.World;
+import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.trains.graph.TrackGraph;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
+
+/**
+ * Owns every track network on the server, and is what the track blocks talk to.
+ *
+ * <p>Create keeps one instance per side on its mod class. There is nothing on the client that reads
+ * the graph until a carriage does, so this one is server side only and the single instance lives
+ * here. See {@code docs/divergences.md}.
+ */
+@Mod.EventBusSubscriber(modid = Prompt.ID)
+public class GlobalRailwayManager {
+
+    private static final GlobalRailwayManager INSTANCE = new GlobalRailwayManager();
+
+    private Map<UUID, TrackGraph> trackNetworks = new HashMap<>();
+    private @Nullable RailwaySavedData savedData;
+
+    private GlobalRailwayManager() {}
+
+    public static GlobalRailwayManager get() {
+        return INSTANCE;
+    }
+
+    public Collection<TrackGraph> getTrackNetworks() {
+        return this.trackNetworks.values();
+    }
+
+    /** The overworld's save file holds every dimension's track, the same way Create does it. */
+    @SubscribeEvent
+    public static void onWorldLoad(WorldEvent.Load event) {
+        World world = event.getWorld();
+        if (world.isRemote || world.provider.getDimension() != 0) {
+            return;
+        }
+        INSTANCE.cleanUp();
+        INSTANCE.savedData = RailwaySavedData.load(world);
+        INSTANCE.trackNetworks = INSTANCE.savedData.getTrackNetworks();
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(WorldEvent.Unload event) {
+        World world = event.getWorld();
+        if (!world.isRemote && world.provider.getDimension() == 0) {
+            INSTANCE.cleanUp();
+        }
+    }
+
+    public void cleanUp() {
+        this.trackNetworks = new HashMap<>();
+        this.savedData = null;
+    }
+
+    public void markTracksDirty() {
+        if (this.savedData != null) {
+            this.savedData.markDirty();
+        }
+    }
+
+    public TrackGraph getOrCreateGraph(UUID id, int netId) {
+        return this.trackNetworks.computeIfAbsent(id, uuid -> {
+            TrackGraph graph = new TrackGraph(uuid);
+            graph.setNetId(netId);
+            return graph;
+        });
+    }
+
+    public void putGraph(TrackGraph graph) {
+        this.trackNetworks.put(graph.id, graph);
+        this.markTracksDirty();
+    }
+
+    public void removeGraph(TrackGraph graph) {
+        this.trackNetworks.remove(graph.id);
+        this.markTracksDirty();
+    }
+
+    public void updateSplitGraph(TrackGraph graph) {
+        Set<TrackGraph> disconnected = graph.findDisconnectedGraphs();
+        for (TrackGraph split : disconnected) {
+            this.putGraph(split);
+        }
+        if (!disconnected.isEmpty()) {
+            this.markTracksDirty();
+        }
+    }
+
+    public @Nullable TrackGraph getGraph(TrackNodeLocation location) {
+        for (TrackGraph graph : this.trackNetworks.values()) {
+            if (graph.locateNode(location) != null) {
+                return graph;
+            }
+        }
+        return null;
+    }
+
+    public List<TrackGraph> getGraphs(TrackNodeLocation location) {
+        List<TrackGraph> found = null;
+        for (TrackGraph graph : this.trackNetworks.values()) {
+            if (graph.locateNode(location) == null) {
+                continue;
+            }
+            if (found == null) {
+                found = new ArrayList<>();
+            }
+            found.add(graph);
+        }
+        return found == null ? Collections.emptyList() : found;
+    }
+}

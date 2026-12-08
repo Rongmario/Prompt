@@ -44,6 +44,7 @@ public final class PromptAssets {
 
     static {
         relays();
+        track();
         transmission();
         encasing();
         chainDrive();
@@ -554,6 +555,14 @@ public final class PromptAssets {
      * 1.12.2 has no room for, and maps every uncased variant to the same empty model anyway, so
      * there is nothing in its file worth fetching.
      */
+    /**
+     * Only the texture. Create's own track models are OBJ based or authored against a 32 pixel
+     * texture, neither of which 1.12.2's model loader reads, so the models are Prompt's own files.
+     */
+    private static void track() {
+        blockTexture("standard_track");
+    }
+
     private static void belts() {
         blockModel("belt/particle");
         blockModel("belt/start");

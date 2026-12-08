@@ -1,0 +1,205 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.trains.track;
+
+import java.util.List;
+
+import net.minecraft.block.material.EnumPushReaction;
+import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.Mirror;
+import net.minecraft.util.Rotation;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
+import zone.rong.prompt.backport.block.BaseBlock;
+import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.foundation.utility.VecHelper;
+
+/**
+ * Train track. The block holds which way its track runs, and the graph is rebuilt around it
+ * whenever one is placed or broken.
+ *
+ * <p>Create also connects two distant track blocks with a bezier curve, which needs a block entity
+ * per curve and a model built at runtime. Curves are not ported, so track is laid one block at a
+ * time on the shapes the state already holds. See {@code docs/divergences.md}.
+ */
+public class TrackBlock extends BaseBlock implements ITrackBlock {
+
+    public static final PropertyEnum<TrackShape> SHAPE =
+        PropertyEnum.create("shape", TrackShape.class);
+
+    private static final AxisAlignedBB FLAT_BOX = new AxisAlignedBB(0, 0, 0, 1, 4 / 16.0D, 1);
+    private static final AxisAlignedBB SLOPE_BOX = new AxisAlignedBB(0, 0, 0, 1, 1, 1);
+    private static final AxisAlignedBB COLLISION_BOX = new AxisAlignedBB(0, 0, 0, 1, 2 / 16.0D, 1);
+
+    public TrackBlock(BlockProperties properties) {
+        super(properties);
+        this.setDefaultState(this.blockState.getBaseState().withProperty(SHAPE, TrackShape.ZO));
+    }
+
+    public static boolean isTrack(IBlockState state) {
+        return state.getBlock() instanceof TrackBlock;
+    }
+
+    /**
+     * Laid along the way the player is looking, and turned into a slope when the block it would run
+     * into is solid and the one above that is not.
+     */
+    @Override
+    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
+                                            float hitX, float hitY, float hitZ, int meta,
+                                            EntityLivingBase placer) {
+        Vec3d look = placer == null ? new Vec3d(0, 0, 1) : placer.getLookVec();
+        look = new Vec3d(look.x, 0, look.z);
+        if (look.lengthSquared() < 1.0E-4D) {
+            look = new Vec3d(0, 0, 1);
+        }
+        look = look.normalize();
+
+        TrackShape best = TrackShape.ZO;
+        double bestDistance = Double.MAX_VALUE;
+        for (TrackShape shape : TrackShape.values()) {
+            if (shape == TrackShape.NONE || shape.isJunction() || shape.isAscending()) {
+                continue;
+            }
+            Vec3d axis = shape.getAxes().get(0).normalize();
+            double distance = Math.min(axis.squareDistanceTo(look),
+                axis.scale(-1).squareDistanceTo(look));
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = shape;
+            }
+        }
+
+        Vec3d bestAxis = best.getAxes().get(0);
+        if (bestAxis.lengthSquared() == 1) {
+            for (int sign : new int[] { 1, -1 }) {
+                BlockPos ahead = pos.add(bestAxis.x * sign, 0, bestAxis.z * sign);
+                if (!world.isSideSolid(ahead, EnumFacing.UP)
+                    || world.isSideSolid(ahead.up(), EnumFacing.DOWN)) {
+                    continue;
+                }
+                if (best == TrackShape.XO) {
+                    best = sign < 0 ? TrackShape.AW : TrackShape.AE;
+                } else if (best == TrackShape.ZO) {
+                    best = sign < 0 ? TrackShape.AN : TrackShape.AS;
+                }
+            }
+        }
+
+        return this.getDefaultState().withProperty(SHAPE, best);
+    }
+
+    /** Track crossing track on the same block becomes one of the crossing shapes. */
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
+                                EntityLivingBase placer, ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        if (!world.isRemote) {
+            TrackPropagator.onRailAdded(world, pos, state);
+        }
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        super.breakBlock(world, pos, state);
+        if (!world.isRemote) {
+            TrackPropagator.onRailRemoved(world, pos, state);
+        }
+    }
+
+    @Override
+    public boolean canPlaceBlockAt(World world, BlockPos pos) {
+        return super.canPlaceBlockAt(world, pos)
+            && !isTrack(world.getBlockState(pos.down()));
+    }
+
+    @Override
+    public EnumPushReaction getPushReaction(IBlockState state) {
+        return EnumPushReaction.BLOCK;
+    }
+
+    @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return state.getValue(SHAPE).isAscending() ? SLOPE_BOX : FLAT_BOX;
+    }
+
+    /** A slope has no collision at all, so a carriage riding up it is not stopped by its own rail. */
+    @Override
+    public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world,
+                                                 BlockPos pos) {
+        return state.getValue(SHAPE).isAscending() ? NULL_AABB : COLLISION_BOX;
+    }
+
+    @Override
+    public boolean isOpaqueCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public boolean isFullCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public Vec3d getUpNormal(IBlockAccess world, BlockPos pos, IBlockState state) {
+        return state.getValue(SHAPE).getNormal();
+    }
+
+    @Override
+    public List<Vec3d> getTrackAxes(IBlockAccess world, BlockPos pos, IBlockState state) {
+        return state.getValue(SHAPE).getAxes();
+    }
+
+    @Override
+    public boolean trackEquals(IBlockState first, IBlockState second) {
+        return first.getBlock() == second.getBlock()
+            && first.getValue(SHAPE) == second.getValue(SHAPE);
+    }
+
+    /** Where the track meets the block's edge along {@code axis}, which is where a curve would start. */
+    public Vec3d getCurveStart(BlockPos pos, IBlockState state, Vec3d axis) {
+        boolean vertical = axis.y != 0;
+        return VecHelper.getCenterOf(pos)
+            .add(0, vertical ? 0 : -0.5D, 0)
+            .add(axis.scale(0.5D));
+    }
+
+    @Override
+    public IBlockState withRotation(IBlockState state, Rotation rotation) {
+        return state.withProperty(SHAPE, state.getValue(SHAPE).rotate(rotation));
+    }
+
+    @Override
+    public IBlockState withMirror(IBlockState state, Mirror mirror) {
+        return state.withProperty(SHAPE, state.getValue(SHAPE).mirror(mirror));
+    }
+
+    @Override
+    public IBlockState getStateFromMeta(int meta) {
+        TrackShape[] shapes = TrackShape.values();
+        return this.getDefaultState()
+            .withProperty(SHAPE, shapes[MathHelper.clamp(meta, 0, shapes.length - 1)]);
+    }
+
+    @Override
+    public int getMetaFromState(IBlockState state) {
+        return state.getValue(SHAPE).ordinal();
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, SHAPE);
+    }
+}

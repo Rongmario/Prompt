@@ -78,6 +78,7 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
         itemModel(AllBlocks.SHAFT.get());
+        itemModel(AllBlocks.TRACK.get());
         itemModel(AllBlocks.COGWHEEL.get());
         itemModel(AllBlocks.LARGE_COGWHEEL.get());
         itemModel(AllBlocks.CREATIVE_MOTOR.get());

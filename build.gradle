@@ -195,8 +195,16 @@ tasks.register('selfCheckContent', JavaExec) {
     jvmArgs '-ea'
 }
 
+tasks.register('selfCheckTrains', JavaExec) {
+    group 'verification'
+    description 'Runs the train graph self-checks'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'zone.rong.prompt.selfcheck.TrainsSelfCheck'
+    jvmArgs '-ea'
+}
+
 tasks.named('check') {
-    dependsOn 'selfCheck', 'selfCheckCollision', 'selfCheckContent'
+    dependsOn 'selfCheck', 'selfCheckCollision', 'selfCheckContent', 'selfCheckTrains'
 }
 
 tasks.withType(Checkstyle).configureEach {

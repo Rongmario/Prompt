@@ -1,0 +1,73 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.trains.track;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.IBlockAccess;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
+
+/** What the graph walk needs from a block carrying track. */
+public interface ITrackBlock {
+
+    Vec3d getUpNormal(IBlockAccess world, BlockPos pos, IBlockState state);
+
+    List<Vec3d> getTrackAxes(IBlockAccess world, BlockPos pos, IBlockState state);
+
+    boolean trackEquals(IBlockState first, IBlockState second);
+
+    /** Half a block up on a slope, because that is where its track crosses the block's centre. */
+    default double getElevationAtCenter(IBlockAccess world, BlockPos pos, IBlockState state) {
+        return state.getValue(TrackBlock.SHAPE).isAscending() ? 0.5D : 0;
+    }
+
+    /**
+     * Both ends of the track on this block, as node locations. A crossing reports the ends of each
+     * of its axes, which is what makes it a junction in the graph.
+     */
+    default Collection<DiscoveredLocation> getConnected(IBlockAccess world, BlockPos pos,
+                                                        IBlockState state, int dimension) {
+        Vec3d center = new Vec3d(pos.getX() + 0.5D,
+            pos.getY() + this.getElevationAtCenter(world, pos, state), pos.getZ() + 0.5D);
+        List<Vec3d> axes = this.getTrackAxes(world, pos, state);
+        Vec3d normal = this.getUpNormal(world, pos, state);
+
+        List<DiscoveredLocation> list = new ArrayList<>();
+        for (Vec3d axis : axes) {
+            for (double scale : new double[] { 0.5D, -0.5D }) {
+                Vec3d end = axis.scale(scale).add(center);
+                DiscoveredLocation location = new DiscoveredLocation(dimension, end)
+                    .withNormal(normal)
+                    .withDirection(axis);
+                // A crossing has no single direction through it, so it always gets a node.
+                if (axes.size() > 1) {
+                    location.forceNode();
+                }
+                list.add(location);
+            }
+        }
+        return list;
+    }
+
+    /** Every track end that meets {@code location}, looked up through the blocks around it. */
+    static Collection<DiscoveredLocation> walkConnectedTracks(IBlockAccess world,
+                                                              TrackNodeLocation location) {
+        List<DiscoveredLocation> list = new ArrayList<>();
+        for (BlockPos pos : location.allAdjacent()) {
+            IBlockState state = world.getBlockState(pos);
+            if (state.getBlock() instanceof ITrackBlock track) {
+                list.addAll(track.getConnected(world, pos, state, location.getDimension()));
+            }
+        }
+        return list;
+    }
+}

@@ -29,6 +29,8 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
+import zone.rong.prompt.content.trains.track.TrackBlock;
+import zone.rong.prompt.content.trains.track.TrackBlockItem;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlock;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
@@ -471,6 +473,15 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
         .simpleItem()
+        .register();
+
+    public static final BlockEntry<TrackBlock> TRACK = Prompt.REGISTRATE
+        .block("track", TrackBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(0.8F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .item((block, properties) -> new TrackBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<ControllerRailBlock> CONTROLLER_RAIL = Prompt.REGISTRATE

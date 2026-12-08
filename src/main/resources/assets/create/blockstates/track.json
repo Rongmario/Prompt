@@ -1,0 +1,125 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "OR": [
+          {
+            "shape": "z_ortho"
+          },
+          {
+            "shape": "cr_o"
+          },
+          {
+            "shape": "cr_pdz"
+          },
+          {
+            "shape": "cr_ndz"
+          }
+        ]
+      },
+      "apply": {
+        "model": "create:block/track/straight"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shape": "x_ortho"
+          },
+          {
+            "shape": "cr_o"
+          },
+          {
+            "shape": "cr_pdx"
+          },
+          {
+            "shape": "cr_ndx"
+          }
+        ]
+      },
+      "apply": {
+        "model": "create:block/track/straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shape": "pd"
+          },
+          {
+            "shape": "cr_d"
+          },
+          {
+            "shape": "cr_pdx"
+          },
+          {
+            "shape": "cr_pdz"
+          }
+        ]
+      },
+      "apply": {
+        "model": "create:block/track/diagonal"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shape": "nd"
+          },
+          {
+            "shape": "cr_d"
+          },
+          {
+            "shape": "cr_ndx"
+          },
+          {
+            "shape": "cr_ndz"
+          }
+        ]
+      },
+      "apply": {
+        "model": "create:block/track/diagonal",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "as"
+      },
+      "apply": {
+        "model": "create:block/track/ascending"
+      }
+    },
+    {
+      "when": {
+        "shape": "an"
+      },
+      "apply": {
+        "model": "create:block/track/ascending",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "ae"
+      },
+      "apply": {
+        "model": "create:block/track/ascending",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "aw"
+      },
+      "apply": {
+        "model": "create:block/track/ascending",
+        "y": 90
+      }
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.selfcheck;
+
+import java.util.Set;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.Mirror;
+import net.minecraft.util.Rotation;
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.content.trains.graph.TrackEdge;
+import zone.rong.prompt.content.trains.graph.TrackGraph;
+import zone.rong.prompt.content.trains.graph.TrackNode;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
+import zone.rong.prompt.content.trains.track.TrackShape;
+
+/**
+ * Covers the track graph, which is pure geometry and bookkeeping once the walk has handed it node
+ * locations. The walk itself reads block states out of a world, so it is verified in game.
+ */
+public final class TrainsSelfCheck {
+
+    private TrainsSelfCheck() {}
+
+    public static void main(String[] args) {
+        if (!TrainsSelfCheck.class.desiredAssertionStatus()) {
+            throw new IllegalStateException("Run with -ea, the checks are assertions");
+        }
+        shapes();
+        nodeLocations();
+        edges();
+        graphs();
+        System.out.println("  ok Trains");
+        System.out.println("trains self-checks passed");
+    }
+
+    /** Fifteen values is what makes the shape fit 1.12.2's four metadata bits. */
+    private static void shapes() {
+        assert TrackShape.values().length == 15;
+
+        for (TrackShape shape : TrackShape.values()) {
+            assert shape.rotate(Rotation.NONE) == shape;
+            assert shape.mirror(Mirror.NONE) == shape;
+            TrackShape turned = shape;
+            for (int i = 0; i < 4; i++) {
+                turned = turned.rotate(Rotation.CLOCKWISE_90);
+            }
+            assert turned == shape : "four quarter turns are not a full turn: " + shape;
+        }
+
+        assert TrackShape.ZO.rotate(Rotation.CLOCKWISE_90) == TrackShape.XO;
+        assert TrackShape.AS.rotate(Rotation.CLOCKWISE_90) == TrackShape.AW;
+        assert TrackShape.PD.mirror(Mirror.FRONT_BACK) == TrackShape.ND;
+
+        assert TrackShape.CR_O.isJunction();
+        assert !TrackShape.ZO.isJunction();
+        assert TrackShape.AN.isAscending();
+        assert !TrackShape.CR_D.isAscending();
+
+        assert TrackShape.combine(TrackShape.ZO, TrackShape.XO) == TrackShape.CR_O;
+        assert TrackShape.combine(TrackShape.XO, TrackShape.ZO) == TrackShape.CR_O;
+        assert TrackShape.combine(TrackShape.PD, TrackShape.ND) == TrackShape.CR_D;
+        assert TrackShape.combine(TrackShape.ZO, TrackShape.PD) == TrackShape.CR_PDZ;
+        assert TrackShape.combine(TrackShape.ZO, TrackShape.ZO) == null;
+        assert TrackShape.combine(TrackShape.AN, TrackShape.XO) == null;
+    }
+
+    /**
+     * Locations are stored doubled, so a node on a block's centre and a node on its edge are both
+     * whole numbers and can be looked up without rounding.
+     */
+    private static void nodeLocations() {
+        TrackNodeLocation center = new TrackNodeLocation(new Vec3d(4.5D, 7.0D, -2.5D)).in(0);
+        assert center.getX() == 9 && center.getY() == 14 && center.getZ() == -5;
+        assert center.getLocation().equals(new Vec3d(4.5D, 7.0D, -2.5D));
+
+        TrackNodeLocation same = new TrackNodeLocation(new Vec3d(4.5D, 7.0D, -2.5D)).in(0);
+        assert center.equals(same) && center.hashCode() == same.hashCode();
+
+        TrackNodeLocation elsewhere = new TrackNodeLocation(new Vec3d(4.5D, 7.0D, -2.5D)).in(1);
+        assert !center.equals(elsewhere) : "two dimensions share a node";
+
+        NBTTagCompound tag = center.write();
+        TrackNodeLocation read = TrackNodeLocation.read(tag);
+        assert read.equals(center) && read.getDimension() == 0;
+
+        // Eight blocks meet at a node on a block corner. A node on a block's own centre reaches
+        // only that block and the one under it, which is where an ascending piece joins on.
+        assert new TrackNodeLocation(new Vec3d(4.0D, 7.0D, 4.0D)).in(0).allAdjacent().size() == 8;
+        assert new TrackNodeLocation(new Vec3d(4.5D, 7.0D, 4.5D)).in(0).allAdjacent().size() == 2;
+    }
+
+    private static void edges() {
+        TrackEdge edge = edgeBetween(new Vec3d(0.5D, 1.0D, 0.5D), new Vec3d(0.5D, 1.0D, 8.5D));
+        assert Math.abs(edge.getLength() - 8.0D) < 1.0E-6D;
+        // Both ends of a straight edge face the way travel goes; the reverse is its own edge.
+        assert edge.getDirection(true).equals(new Vec3d(0, 0, 1));
+        assert edge.getDirection(false).equals(new Vec3d(0, 0, 1));
+        assert edge.getPosition(0.5D).equals(new Vec3d(0.5D, 1.0D, 4.5D));
+
+        // Travelling two blocks along an eight block edge is a quarter of the way.
+        assert Math.abs(edge.incrementT(0, 2) - 0.25D) < 1.0E-6D;
+
+        TrackEdge onwards = edgeBetween(new Vec3d(0.5D, 1.0D, 8.5D), new Vec3d(0.5D, 1.0D, 16.5D));
+        assert edge.canTravelTo(onwards);
+
+        TrackEdge sideways = edgeBetween(new Vec3d(0.5D, 1.0D, 8.5D), new Vec3d(8.5D, 1.0D, 8.5D));
+        assert !edge.canTravelTo(sideways) : "a right angle is not a through route";
+    }
+
+    private static void graphs() {
+        TrackGraph graph = new TrackGraph();
+        DiscoveredLocation first = location(0.5D, 1.0D, 0.5D);
+        DiscoveredLocation second = location(0.5D, 1.0D, 8.5D);
+        DiscoveredLocation third = location(0.5D, 1.0D, 16.5D);
+
+        assert graph.createNodeIfAbsent(first);
+        assert !graph.createNodeIfAbsent(location(0.5D, 1.0D, 0.5D)) : "same place, second node";
+        graph.createNodeIfAbsent(second);
+        graph.createNodeIfAbsent(third);
+        graph.connectNodes(first, second);
+        graph.connectNodes(second, third);
+
+        assert graph.getNodes().size() == 3;
+        TrackNode middle = graph.locateNode(second);
+        assert middle != null;
+        assert graph.getConnectionsFrom(middle).size() == 2 : "an edge is missing one direction";
+        assert graph.findDisconnectedGraphs().isEmpty() : "a connected run split";
+
+        // Breaking the middle leaves two runs that no longer reach each other.
+        graph.removeNode(second);
+        Set<TrackGraph> split = graph.findDisconnectedGraphs();
+        assert split.size() == 1 : "a severed run did not split";
+        TrackGraph other = split.iterator().next();
+        assert graph.getNodes().size() == 1 && other.getNodes().size() == 1;
+
+        roundTrip();
+    }
+
+    private static void roundTrip() {
+        TrackGraph graph = new TrackGraph();
+        DiscoveredLocation first = location(0.5D, 1.0D, 0.5D);
+        DiscoveredLocation second = location(0.5D, 1.0D, 8.5D);
+        graph.createNodeIfAbsent(first);
+        graph.createNodeIfAbsent(second);
+        graph.connectNodes(first, second);
+
+        TrackGraph read = TrackGraph.read(graph.write());
+        assert read.id.equals(graph.id);
+        assert read.getNodes().size() == 2;
+        TrackNode node = read.locateNode(first);
+        assert node != null;
+        assert read.getConnectionsFrom(node).size() == 1;
+        assert node.getNormal().equals(new Vec3d(0, 1, 0));
+    }
+
+    private static DiscoveredLocation location(double x, double y, double z) {
+        return new DiscoveredLocation(0, new Vec3d(x, y, z));
+    }
+
+    private static TrackEdge edgeBetween(Vec3d from, Vec3d to) {
+        TrackNode node1 = new TrackNode(location(from.x, from.y, from.z), 1, new Vec3d(0, 1, 0));
+        TrackNode node2 = new TrackNode(location(to.x, to.y, to.z), 2, new Vec3d(0, 1, 0));
+        return new TrackEdge(node1, node2);
+    }
+}
