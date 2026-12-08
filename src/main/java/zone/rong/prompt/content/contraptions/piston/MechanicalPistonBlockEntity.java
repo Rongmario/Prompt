@@ -13,6 +13,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import zone.rong.prompt.content.contraptions.AssemblyException;
+import zone.rong.prompt.content.contraptions.ContraptionCollider;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock.PistonState;
 
@@ -66,14 +67,20 @@ public class MechanicalPistonBlockEntity extends LinearActuatorBlockEntity {
             return;
         }
 
+        BlockPos start =
+            BlockPos.ORIGIN.offset(direction, contraption.getInitialExtensionProgress());
+        EnumFacing travel = this.getMovementSpeed() < 0 ? direction.getOpposite() : direction;
+        if (ContraptionCollider.isCollidingWithWorld(this.world, contraption,
+            this.pos.add(start).offset(travel), travel)) {
+            return;
+        }
+
         this.running = true;
         this.offset = contraption.getInitialExtensionProgress();
         this.sendData();
         this.clientOffsetDiff = 0;
 
-        BlockPos startPos = BlockPos.ORIGIN.offset(direction,
-            contraption.getInitialExtensionProgress());
-        contraption.removeBlocksFromWorld(this.world, startPos);
+        contraption.removeBlocksFromWorld(this.world, start);
         this.movedContraption = ControlledContraptionEntity.create(this.world, this, contraption);
         this.resetContraptionToOffset();
         this.forceMove = true;

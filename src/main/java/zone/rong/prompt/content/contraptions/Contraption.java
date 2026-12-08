@@ -35,6 +35,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import zone.rong.collision.BoxList;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
 import zone.rong.prompt.api.contraption.BlockMovementChecks;
@@ -98,6 +99,12 @@ public abstract class Contraption {
     private final Set<SuperGlueEntity> glueToRemove = new HashSet<>();
 
     private @Nullable ContraptionWorld collisionWorld;
+
+    /** Every captured block's collision boxes, in the structure's own space. */
+    private final BoxList entityColliders = new BoxList();
+
+    /** The revision the collider list was built from, so a block change rebuilds it once. */
+    private int colliderRevision = -1;
 
     private int revision;
 
@@ -423,6 +430,42 @@ public abstract class Contraption {
 
     public Map<BlockPos, MovingInteractionBehaviour> getInteractors() {
         return this.interactors;
+    }
+
+    /**
+     * Every block's collision boxes as one flat list, which is what an entity is swept against.
+     *
+     * <p>Rebuilt when a block changes and not before. Create falls back to scanning the blocks
+     * around the entity for a structure too big to keep this for; a contraption here is capped at
+     * {@link #MAX_BLOCKS}, so one list always fits.
+     */
+    public BoxList getEntityColliders(World world) {
+        if (this.colliderRevision == this.revision) {
+            return this.entityColliders;
+        }
+
+        ContraptionWorld structure = this.getContraptionWorld(world);
+        AxisAlignedBB everything = new AxisAlignedBB(-1, -1, -1, 1, 1, 1);
+        BoxList.Populate populate = new BoxList.Populate(this.entityColliders);
+        List<AxisAlignedBB> boxes = new ArrayList<>();
+
+        this.entityColliders.size = 0;
+        for (Map.Entry<BlockPos, StructureBlockInfo> entry : this.blocks.entrySet()) {
+            BlockPos localPos = entry.getKey();
+            boxes.clear();
+            // The area argument is a filter, and every box of the block is wanted, so it is the
+            // block's own cube grown by one in each direction.
+            entry.getValue().state().addCollisionBoxToList(structure, localPos,
+                everything.offset(localPos), boxes, null, false);
+
+            // The boxes come back in world space already, so the offset stays at zero.
+            for (AxisAlignedBB box : boxes) {
+                populate.accept(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+            }
+        }
+
+        this.colliderRevision = this.revision;
+        return this.entityColliders;
     }
 
     /**

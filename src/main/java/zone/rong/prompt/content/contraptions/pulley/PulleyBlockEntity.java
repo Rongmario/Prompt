@@ -9,6 +9,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -16,6 +17,7 @@ import net.minecraft.util.math.Vec3d;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.api.contraption.BlockMovementChecks;
 import zone.rong.prompt.content.contraptions.AssemblyException;
+import zone.rong.prompt.content.contraptions.ContraptionCollider;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.piston.LinearActuatorBlockEntity;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
@@ -62,6 +64,13 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
             this.initialOffset = MathHelper.floor(this.offset);
             PulleyContraption contraption = new PulleyContraption(this.initialOffset);
             contraption.assemble(this.world, anchor);
+
+            // Only a rising platform can be stopped by the world. A falling one drags whatever
+            // it meets along, which is what the magnet below it already does.
+            if (this.getSpeed() > 0 && ContraptionCollider.isCollidingWithWorld(this.world,
+                contraption, anchor.up(), EnumFacing.UP)) {
+                return;
+            }
 
             this.removeRopes();
 

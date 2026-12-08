@@ -13,6 +13,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.AssemblyException;
+import zone.rong.prompt.content.contraptions.ContraptionCollider;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.IControlContraption;
 import zone.rong.prompt.content.contraptions.MovementMode;
@@ -25,9 +26,8 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
  * single source of truth. The entity's position is recomputed from it rather than integrated, so a
  * dropped packet shows up as a jump rather than as drift.
  *
- * <p>Create gates assembly and each step of travel on {@code ContraptionCollider}, which arrives in
- * stage 7e. Until then a structure runs to the end of its travel and stops there. See
- * {@code docs/divergences.md}.
+ * <p>Each step of travel is gated on {@link ContraptionCollider}, so running the structure into a
+ * block stops it where it is and disassembles it if the mode allows.
  */
 public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
     implements IControlContraption {
@@ -118,8 +118,9 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
             this.visitNewPosition();
         }
 
-        if (present) {
-            this.moveContraption();
+        if (present && this.moveContraption()) {
+            this.collided();
+            return;
         }
         if (!present || !this.movedContraption.isStalled()) {
             this.offset = newOffset;
@@ -252,14 +253,30 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
         this.disassemble();
     }
 
-    private void moveContraption() {
+    /** Returns true when the structure ran into the world and cannot take this step. */
+    private boolean moveContraption() {
         if (this.movedContraption.isStalled()) {
             this.movedContraption.setContraptionMotion(Vec3d.ZERO);
-            return;
+            return false;
         }
         Vec3d motion = this.getMotionVector();
         this.movedContraption.setContraptionMotion(motion);
         this.movedContraption.move(motion.x, motion.y, motion.z);
+        return ContraptionCollider.collideBlocks(this.movedContraption);
+    }
+
+    /**
+     * The structure hit the world. The client only waits, because the server decides where travel
+     * ended and sends the offset back.
+     */
+    protected void collided() {
+        if (this.world.isRemote) {
+            this.waitingForSpeedChange = true;
+            return;
+        }
+        this.offset = this.getGridOffset(this.offset - this.getMovementSpeed());
+        this.resetContraptionToOffset();
+        this.tryDisassemble();
     }
 
     protected void resetContraptionToOffset() {

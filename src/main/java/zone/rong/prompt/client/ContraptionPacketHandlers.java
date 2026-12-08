@@ -1,0 +1,59 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.client;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
+import zone.rong.prompt.content.contraptions.StructureTransform;
+
+/**
+ * Where the contraption packets land, client side.
+ *
+ * <p>Separate from the packets themselves so nothing that is loaded on a dedicated server names
+ * {@link Minecraft}.
+ */
+@SideOnly(Side.CLIENT)
+public final class ContraptionPacketHandlers {
+
+    private ContraptionPacketHandlers() {}
+
+    public static void stalled(int entityId, double x, double y, double z, float angle) {
+        AbstractContraptionEntity entity = contraption(entityId);
+        if (entity != null) {
+            entity.applyStallInformation(x, y, z, angle);
+        }
+    }
+
+    public static void blockChanged(int entityId, BlockPos localPos, IBlockState state) {
+        AbstractContraptionEntity entity = contraption(entityId);
+        if (entity != null) {
+            entity.applyBlockChange(localPos, state);
+        }
+    }
+
+    public static void disassembled(int entityId, StructureTransform transform) {
+        AbstractContraptionEntity entity = contraption(entityId);
+        if (entity != null) {
+            entity.applyDisassembly(transform);
+        }
+    }
+
+    private static @Nullable AbstractContraptionEntity contraption(int entityId) {
+        Minecraft client = Minecraft.getMinecraft();
+        if (client.world == null) {
+            return null;
+        }
+        Entity entity = client.world.getEntityByID(entityId);
+        return entity instanceof AbstractContraptionEntity contraption ? contraption : null;
+    }
+}

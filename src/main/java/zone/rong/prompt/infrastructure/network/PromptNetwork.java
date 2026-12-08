@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.infrastructure.network;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.fml.client.FMLClientHandler;
+import net.minecraftforge.fml.common.network.NetworkRegistry;
+import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
+import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
+import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
+import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
+import net.minecraftforge.fml.relauncher.Side;
+import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.contraptions.sync.ClientMotionPacket;
+import zone.rong.prompt.content.contraptions.sync.ContraptionBlockChangedPacket;
+import zone.rong.prompt.content.contraptions.sync.ContraptionDisassemblyPacket;
+import zone.rong.prompt.content.contraptions.sync.ContraptionInteractionPacket;
+import zone.rong.prompt.content.contraptions.sync.ContraptionStallPacket;
+
+/**
+ * Prompt's packet channel. Mirrors Create's {@code AllPackets}.
+ *
+ * <p>Everything before stage 7 synced through vanilla's block entity update packet, which is enough
+ * for a machine that sits still. A moving structure is an entity whose blocks a client has to be
+ * told about, and a player standing on one has to tell the server where it put them, so the
+ * contraptions need a channel of their own.
+ *
+ * <p>Ids are positional and must never be reordered: a client and server that disagree on them
+ * read one packet as another.
+ */
+public final class PromptNetwork {
+
+    private static final SimpleNetworkWrapper CHANNEL =
+        NetworkRegistry.INSTANCE.newSimpleChannel(Prompt.ID);
+
+    private PromptNetwork() {}
+
+    public static void register() {
+        int id = 0;
+        toClient(ContraptionStallPacket.class, id++);
+        toClient(ContraptionBlockChangedPacket.class, id++);
+        toClient(ContraptionDisassemblyPacket.class, id++);
+        toServer(ContraptionInteractionPacket.class, id++);
+        toServer(ClientMotionPacket.class, id);
+    }
+
+    public static void sendToServer(PromptPacket packet) {
+        CHANNEL.sendToServer(packet);
+    }
+
+    public static void sendToClient(EntityPlayerMP player, PromptPacket packet) {
+        CHANNEL.sendTo(packet, player);
+    }
+
+    /** Every client that has the entity loaded, which is exactly who renders a contraption. */
+    public static void sendToClientsTracking(Entity entity, PromptPacket packet) {
+        if (entity.world instanceof WorldServer server) {
+            server.getEntityTracker().sendToTracking(entity, CHANNEL.getPacketFrom(packet));
+        }
+    }
+
+    // Raw, because one handler serves every packet type and the signature wants the handler's
+    // message parameter to be the exact class being registered.
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static void toClient(Class<? extends PromptPacket> type, int id) {
+        CHANNEL.registerMessage((Class) ClientHandler.class, (Class) type, id, Side.CLIENT);
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static void toServer(Class<? extends PromptPacket> type, int id) {
+        CHANNEL.registerMessage((Class) ServerHandler.class, (Class) type, id, Side.SERVER);
+    }
+
+    /**
+     * One handler per side serves every packet, because the generic parameter is erased and the
+     * packet itself knows what to do.
+     */
+    public static final class ClientHandler implements IMessageHandler<PromptPacket, IMessage> {
+
+        @Override
+        public IMessage onMessage(PromptPacket packet, MessageContext context) {
+            // Netty's thread, so the work is handed to the game thread before it touches a world.
+            FMLClientHandler.instance().getClient().addScheduledTask(() -> packet.handle(null));
+            return null;
+        }
+    }
+
+    public static final class ServerHandler implements IMessageHandler<PromptPacket, IMessage> {
+
+        @Override
+        public IMessage onMessage(PromptPacket packet, MessageContext context) {
+            EntityPlayerMP sender = context.getServerHandler().player;
+            sender.getServerWorld().addScheduledTask(() -> packet.handle(sender));
+            return null;
+        }
+    }
+}

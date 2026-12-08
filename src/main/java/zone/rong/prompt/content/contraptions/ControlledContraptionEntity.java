@@ -142,6 +142,12 @@ public class ControlledContraptionEntity extends AbstractContraptionEntity {
     }
 
     @Override
+    protected void handleStallInformation(double x, double y, double z, float angle) {
+        this.setPosition(x, y, z);
+        this.angle = this.prevAngle = angle;
+    }
+
+    @Override
     protected void readAdditional(NBTTagCompound tag, boolean spawnPacket) {
         super.readAdditional(tag, spawnPacket);
         // Stored relative, because the entity's own position is written first and the controller

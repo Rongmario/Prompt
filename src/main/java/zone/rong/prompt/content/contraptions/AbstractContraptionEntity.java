@@ -6,12 +6,19 @@
 package zone.rong.prompt.content.contraptions;
 
 import java.io.IOException;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.Map;
 
 import javax.annotation.Nullable;
 
 import io.netty.buffer.ByteBuf;
 
+import net.minecraft.block.material.EnumPushReaction;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityHanging;
+import net.minecraft.entity.IProjectile;
 import net.minecraft.entity.MoverType;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
@@ -25,10 +32,17 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
+import zone.rong.collision.Matrix3d;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
+import zone.rong.prompt.content.contraptions.sync.ContraptionBlockChangedPacket;
+import zone.rong.prompt.content.contraptions.sync.ContraptionDisassemblyPacket;
+import zone.rong.prompt.content.contraptions.sync.ContraptionStallPacket;
+import zone.rong.prompt.foundation.utility.AngleHelper;
 import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
  * The entity side of a moving structure: a position, a rotation, and the {@link Contraption} whose
@@ -60,6 +74,12 @@ public abstract class AbstractContraptionEntity extends Entity
     /** Set while disassembling, so removing the entity does not also stop the actors twice. */
     protected boolean skipActorStop;
 
+    /**
+     * Who is standing on the structure, and for how many ticks they have not been seen colliding.
+     * Dropped after three, so an entity that steps off is not carried along by disassembly.
+     */
+    public final Map<Entity, Integer> collidingEntities = new IdentityHashMap<>();
+
     protected AbstractContraptionEntity(World world) {
         super(world);
         this.setSize(1.0F, 1.0F);
@@ -78,6 +98,9 @@ public abstract class AbstractContraptionEntity extends Entity
 
     /** The transform disassembly puts the blocks back through. */
     protected abstract StructureTransform makeStructureTransform();
+
+    /** Puts the structure exactly where the server says it stopped. */
+    protected abstract void handleStallInformation(double x, double y, double z, float angle);
 
     /** Where the structure visually stops when it is stalled, in degrees. */
     protected abstract float getStalledAngle();
@@ -150,6 +173,16 @@ public abstract class AbstractContraptionEntity extends Entity
         if (this.contraption == null) {
             this.setDead();
             return;
+        }
+
+        for (Iterator<Map.Entry<Entity, Integer>> iterator =
+                this.collidingEntities.entrySet().iterator(); iterator.hasNext();) {
+            Map.Entry<Entity, Integer> entry = iterator.next();
+            if (entry.getValue() > 3) {
+                iterator.remove();
+            } else {
+                entry.setValue(entry.getValue() + 1);
+            }
         }
 
         this.prevPosInvalid = false;
@@ -281,16 +314,46 @@ public abstract class AbstractContraptionEntity extends Entity
      * {@code docs/divergences.md}.
      */
     public void setBlock(BlockPos localPos, StructureBlockInfo info) {
-        if (this.contraption != null) {
-            this.contraption.setBlock(localPos, info);
+        if (this.contraption == null) {
+            return;
+        }
+        this.contraption.setBlock(localPos, info);
+        if (!this.world.isRemote) {
+            PromptNetwork.sendToClientsTracking(this, new ContraptionBlockChangedPacket(
+                this.getEntityId(), localPos, info.state()));
         }
     }
 
+    /** Applied to the structure's own blocks, which is all a block change amounts to here. */
+    public void applyBlockChange(BlockPos localPos, IBlockState state) {
+        if (this.contraption == null) {
+            return;
+        }
+        StructureBlockInfo info = this.contraption.getBlocks().get(localPos);
+        if (info != null) {
+            this.contraption.setBlock(localPos, new StructureBlockInfo(info.pos(), state, info.nbt()));
+        }
+    }
+
+    public void applyStallInformation(double x, double y, double z, float angle) {
+        this.handleStallInformation(x, y, z, angle);
+    }
+
+    public void applyDisassembly(StructureTransform transform) {
+        this.moveCollidedEntitiesOnDisassembly(transform);
+    }
+
     /**
-     * The structure has stopped against something it cannot move. Create tells the client over its
-     * own channel; nothing here has one, and the data watcher already carries the stalled flag.
+     * The structure has stopped against something it cannot move. The data watcher carries the flag
+     * itself, but not where the structure came to rest, and a client interpolating it forward keeps
+     * drifting into whatever stopped it until it is told.
      */
-    protected void onContraptionStalled() {}
+    protected void onContraptionStalled() {
+        if (!this.world.isRemote) {
+            PromptNetwork.sendToClientsTracking(this, new ContraptionStallPacket(this.getEntityId(),
+                this.posX, this.posY, this.posZ, this.getStalledAngle()));
+        }
+    }
 
     public boolean isStalled() {
         return this.dataManager.get(STALLED);
@@ -313,7 +376,74 @@ public abstract class AbstractContraptionEntity extends Entity
         this.contraption.stop(this.world);
         this.contraption.addBlocksToWorld(this.world, transform);
         this.removePassengers();
+        this.moveCollidedEntitiesOnDisassembly(transform);
+        if (!this.world.isRemote) {
+            PromptNetwork.sendToClientsTracking(this,
+                new ContraptionDisassemblyPacket(this.getEntityId(), transform));
+        }
         this.setDead();
+    }
+
+    /**
+     * Anyone riding the structure is put where the blocks under them ended up, which on a bearing
+     * is somewhere else entirely from where they were standing.
+     */
+    private void moveCollidedEntitiesOnDisassembly(StructureTransform transform) {
+        for (Entity entity : this.collidingEntities.keySet()) {
+            Vec3d local = this.toLocalVector(entity.getPositionVector(), 0);
+            Vec3d moved = transform.apply(local);
+            entity.setPositionAndUpdate(moved.x, moved.y + 1 / 16.0D, moved.z);
+        }
+    }
+
+    public void registerColliding(Entity entity) {
+        this.collidingEntities.put(entity, 0);
+    }
+
+    /**
+     * Whether the structure's blocks push this entity at all. A projectile or a painting is left
+     * alone, and so is anything already riding it.
+     */
+    public boolean canCollideWith(Entity entity) {
+        if (entity instanceof EntityPlayer player && player.isSpectator()) {
+            return false;
+        }
+        if (entity.noClip || entity instanceof EntityHanging || entity instanceof IProjectile
+            || entity instanceof SuperGlueEntity || entity instanceof AbstractContraptionEntity) {
+            return false;
+        }
+        if (entity.getRidingEntity() != null) {
+            return false;
+        }
+
+        for (Entity riding = this.getRidingEntity(); riding != null;
+             riding = riding.getRidingEntity()) {
+            if (riding == entity) {
+                return false;
+            }
+        }
+
+        return entity.getPushReaction() == EnumPushReaction.NORMAL;
+    }
+
+    /** Only a structure that slides along a line can be stopped by the terrain in front of it. */
+    public boolean supportsTerrainCollision() {
+        return this.contraption instanceof TranslatingContraption;
+    }
+
+    /**
+     * How fast the structure's surface is moving at that point, which is what carries a rider
+     * along. A turning structure moves faster the further out the rider stands, so this is the
+     * anchor's own motion plus however far that point swung.
+     */
+    public Vec3d getContactPointMotion(Vec3d globalContactPoint) {
+        if (this.prevPosInvalid) {
+            return Vec3d.ZERO;
+        }
+        Vec3d contactPoint =
+            this.toGlobalVector(this.toLocalVector(globalContactPoint, 0, true), 1.0F, true);
+        return contactPoint.subtract(globalContactPoint)
+            .add(this.getAnchorVec().subtract(this.getPrevAnchorVec()));
     }
 
     public boolean isReadyForRender() {
@@ -457,6 +587,29 @@ public abstract class AbstractContraptionEntity extends Entity
         public float yRotation;
         public float zRotation;
         public float secondYRotation;
+
+        private @Nullable Matrix3d matrix;
+
+        /**
+         * The rotation as a matrix, which is what takes a world vector into the structure's own
+         * frame. Negated, because this turns the world rather than the structure.
+         */
+        public Matrix3d asMatrix() {
+            if (this.matrix != null) {
+                return this.matrix;
+            }
+            this.matrix = new Matrix3d().asIdentity();
+            if (this.xRotation != 0) {
+                this.matrix.multiply(new Matrix3d().asXRotation(AngleHelper.rad(-this.xRotation)));
+            }
+            if (this.yRotation != 0) {
+                this.matrix.multiply(new Matrix3d().asYRotation(AngleHelper.rad(-this.yRotation)));
+            }
+            if (this.zRotation != 0) {
+                this.matrix.multiply(new Matrix3d().asZRotation(AngleHelper.rad(-this.zRotation)));
+            }
+            return this.matrix;
+        }
 
         public boolean hasVerticalRotation() {
             return this.xRotation != 0.0F || this.zRotation != 0.0F;
