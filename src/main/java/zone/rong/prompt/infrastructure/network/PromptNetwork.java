@@ -21,7 +21,9 @@ import zone.rong.prompt.content.contraptions.sync.ContraptionBlockChangedPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionDisassemblyPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionInteractionPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionStallPacket;
+import zone.rong.prompt.content.contraptions.sync.CouplingCreationPacket;
 import zone.rong.prompt.content.contraptions.sync.GantryContraptionUpdatePacket;
+import zone.rong.prompt.content.contraptions.sync.MinecartControllerUpdatePacket;
 
 /**
  * Prompt's packet channel. Mirrors Create's {@code AllPackets}.
@@ -47,8 +49,10 @@ public final class PromptNetwork {
         toClient(ContraptionBlockChangedPacket.class, id++);
         toClient(ContraptionDisassemblyPacket.class, id++);
         toClient(GantryContraptionUpdatePacket.class, id++);
+        toClient(MinecartControllerUpdatePacket.class, id++);
         toServer(ContraptionInteractionPacket.class, id++);
-        toServer(ClientMotionPacket.class, id);
+        toServer(ClientMotionPacket.class, id++);
+        toServer(CouplingCreationPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

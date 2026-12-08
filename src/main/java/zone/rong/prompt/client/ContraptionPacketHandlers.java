@@ -10,12 +10,15 @@ import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.gantry.GantryContraptionEntity;
+import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
+import zone.rong.prompt.content.contraptions.minecart.capability.MinecartController;
 
 /**
  * Where the contraption packets land, client side.
@@ -53,6 +56,21 @@ public final class ContraptionPacketHandlers {
                                     double sequenceLimit) {
         if (contraption(entityId) instanceof GantryContraptionEntity gantry) {
             gantry.handleUpdate(coord, motion, sequenceLimit);
+        }
+    }
+
+    public static void minecartController(int entityId, NBTTagCompound data) {
+        Minecraft client = Minecraft.getMinecraft();
+        if (client.world == null) {
+            return;
+        }
+        Entity entity = client.world.getEntityByID(entityId);
+        if (entity == null) {
+            return;
+        }
+        MinecartController controller = CapabilityMinecartController.controllerOf(entity);
+        if (controller != null) {
+            controller.deserializeNBT(data);
         }
     }
 

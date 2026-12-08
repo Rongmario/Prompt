@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
+import com.google.common.base.Optional;
+
 import net.minecraft.block.BlockRailBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
@@ -22,6 +28,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.contraptions.bearing.StabilizedContraption;
 import zone.rong.prompt.content.contraptions.minecart.MinecartSim;
+import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
+import zone.rong.prompt.content.contraptions.minecart.capability.MinecartController;
 import zone.rong.prompt.content.contraptions.mounted.CartMovementMode;
 import zone.rong.prompt.content.contraptions.mounted.MountedContraption;
 import zone.rong.prompt.foundation.utility.AngleHelper;
@@ -43,9 +51,14 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
     private static final DataParameter<Integer> INITIAL_ORIENTATION =
         EntityDataManager.createKey(OrientedContraptionEntity.class, DataSerializers.VARINT);
 
+    /** The cart holding the leading half of the coupling this structure spans, if any. */
+    private static final DataParameter<Optional<UUID>> COUPLING = EntityDataManager
+        .createKey(OrientedContraptionEntity.class, DataSerializers.OPTIONAL_UNIQUE_ID);
+
     protected Vec3d motionBeforeStall = Vec3d.ZERO;
     protected boolean forceAngle;
     protected boolean manuallyPlaced;
+    protected boolean attachedExtraInventories;
 
     public float prevYaw;
     public float yaw;
@@ -83,6 +96,7 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
     protected void entityInit() {
         super.entityInit();
         this.dataManager.register(INITIAL_ORIENTATION, EnumFacing.UP.getIndex());
+        this.dataManager.register(COUPLING, Optional.absent());
     }
 
     public void setInitialOrientation(EnumFacing facing) {
@@ -221,13 +235,32 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
             riding = riding.getRidingEntity();
         }
 
+        UUID couplingId = this.getCouplingId();
+        boolean onCoupling = couplingId != null && riding instanceof EntityMinecart;
+
+        if (!this.attachedExtraInventories) {
+            this.attachInventoriesFromRidingCarts(riding, onCoupling);
+            this.attachedExtraInventories = true;
+        }
+
         boolean wasStalled = this.isStalled();
-        boolean rotating = this.updateOrientation(rotationLock, wasStalled, riding);
+        boolean rotating = this.updateOrientation(rotationLock, wasStalled, riding, onCoupling);
         if (!rotating || !pauseWhileRotating) {
             this.tickActors();
         }
 
         boolean stalled = this.isStalled();
+        MinecartController controller = CapabilityMinecartController.controllerOf(riding);
+
+        // A coupled cart is held by its own controller, so the stall has to go through that
+        // instead of zeroing the motion here and fighting the coupling physics.
+        if (controller != null && controller.isPresent()) {
+            if (!this.world.isRemote) {
+                controller.setStalledExternally(stalled);
+            }
+            return;
+        }
+
         if (stalled) {
             if (!wasStalled) {
                 this.motionBeforeStall = new Vec3d(riding.motionX, riding.motionY, riding.motionZ);
@@ -245,12 +278,102 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
     }
 
     /**
+     * Both carts a coupled structure spans, leading one first, or null while either end is gone or
+     * not loaded.
+     */
+    public @Nullable MinecartController[] getCoupledCartsIfPresent() {
+        UUID couplingId = this.getCouplingId();
+        if (couplingId == null) {
+            return null;
+        }
+        MinecartController controller =
+            CapabilityMinecartController.getIfPresent(this.world, couplingId);
+        if (controller == null || !controller.isPresent()) {
+            return null;
+        }
+        UUID coupled = controller.getCoupledCart(true);
+        if (coupled == null) {
+            return null;
+        }
+        MinecartController coupledController =
+            CapabilityMinecartController.getIfPresent(this.world, coupled);
+        if (coupledController == null || !coupledController.isPresent()) {
+            return null;
+        }
+        return new MinecartController[] { controller, coupledController };
+    }
+
+    /** The carts underneath count as part of the structure's storage, both of them when coupled. */
+    protected void attachInventoriesFromRidingCarts(Entity riding, boolean onCoupling) {
+        if (!(this.contraption instanceof MountedContraption mounted)) {
+            return;
+        }
+        if (!onCoupling) {
+            if (riding instanceof EntityMinecart cart) {
+                mounted.addExtraInventories(cart);
+            }
+            return;
+        }
+        MinecartController[] coupled = this.getCoupledCartsIfPresent();
+        if (coupled == null) {
+            return;
+        }
+        for (MinecartController controller : coupled) {
+            EntityMinecart cart = controller.cart();
+            if (cart != null) {
+                mounted.addExtraInventories(cart);
+            }
+        }
+    }
+
+    public @Nullable UUID getCouplingId() {
+        Optional<UUID> id = this.dataManager.get(COUPLING);
+        return id != null && id.isPresent() ? id.get() : null;
+    }
+
+    public void setCouplingId(@Nullable UUID id) {
+        this.dataManager.set(COUPLING, Optional.fromNullable(id));
+    }
+
+    /**
      * Turns the structure towards where its carrier is going.
      *
      * @return true while the yaw is still catching up, which a cart in
      *         {@link CartMovementMode#ROTATE_PAUSED} uses to hold its actors
      */
-    protected boolean updateOrientation(boolean rotationLock, boolean wasStalled, Entity riding) {
+    protected boolean updateOrientation(boolean rotationLock, boolean wasStalled, Entity riding,
+                                        boolean onCoupling) {
+        // Spanning two carts, the structure lies along the line between them rather than following
+        // either cart's own heading.
+        if (onCoupling) {
+            MinecartController[] coupled = this.getCoupledCartsIfPresent();
+            if (coupled == null) {
+                return false;
+            }
+            EntityMinecart leading = coupled[0].cart();
+            EntityMinecart trailing = coupled[1].cart();
+            if (leading == null || trailing == null) {
+                return false;
+            }
+
+            double diffX = leading.posX - trailing.posX;
+            double diffY = leading.posY - trailing.posY;
+            double diffZ = leading.posZ - trailing.posZ;
+
+            this.prevYaw = this.yaw;
+            this.prevPitch = this.pitch;
+            this.yaw = (float) (MathHelper.atan2(diffZ, diffX) * 180 / Math.PI);
+            this.pitch = (float) (Math.atan2(diffY, Math.sqrt(diffX * diffX + diffZ * diffZ))
+                * 180 / Math.PI);
+
+            // Riding the trailing cart means looking back along the same line.
+            if (this.getCouplingId().equals(riding.getUniqueID())) {
+                this.pitch *= -1;
+                this.yaw += 180;
+            }
+            return false;
+        }
+
         if (this.contraption instanceof StabilizedContraption stabilized) {
             if (!(riding instanceof OrientedContraptionEntity parent)) {
                 return false;
@@ -326,6 +449,7 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
         this.yaw = tag.getFloat("Yaw");
         this.pitch = tag.getFloat("Pitch");
         this.manuallyPlaced = tag.getBoolean("Placed");
+        this.setCouplingId(tag.hasUniqueId("OnCoupling") ? tag.getUniqueId("OnCoupling") : null);
 
         if (tag.hasKey("ForceYaw")) {
             this.startAtYaw(tag.getFloat("ForceYaw"));
@@ -360,6 +484,11 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
         if (this.forceAngle) {
             tag.setFloat("ForceYaw", this.yaw);
             this.forceAngle = false;
+        }
+
+        UUID couplingId = this.getCouplingId();
+        if (couplingId != null) {
+            tag.setUniqueId("OnCoupling", couplingId);
         }
 
         tag.setBoolean("Placed", this.manuallyPlaced);

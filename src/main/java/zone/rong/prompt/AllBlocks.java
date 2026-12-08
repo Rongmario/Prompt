@@ -28,6 +28,7 @@ import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
+import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlock;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
@@ -469,6 +470,14 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.WOOD, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ControllerRailBlock> CONTROLLER_RAIL = Prompt.REGISTRATE
+        .block("controller_rail", ControllerRailBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(0.7F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
         .simpleItem()
         .register();
 

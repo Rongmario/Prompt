@@ -41,6 +41,7 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlockEntity
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlockEntity;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlockEntity;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlockEntity;
+import zone.rong.prompt.content.redstone.rail.ControllerRailBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
@@ -232,6 +233,13 @@ public final class AllBlockEntityTypes {
             .blockEntity("elevator_pulley", ElevatorPulleyBlockEntity.class,
                 ElevatorPulleyBlockEntity::new)
             .validBlocks(AllBlocks.ELEVATOR_PULLEY)
+            .register();
+
+    public static final BlockEntityEntry<ControllerRailBlockEntity> CONTROLLER_RAIL =
+        Prompt.REGISTRATE
+            .blockEntity("controller_rail", ControllerRailBlockEntity.class,
+                ControllerRailBlockEntity::new)
+            .validBlocks(AllBlocks.CONTROLLER_RAIL)
             .register();
 
     public static final BlockEntityEntry<ElevatorContactBlockEntity> ELEVATOR_CONTACT =

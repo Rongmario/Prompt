@@ -31,6 +31,9 @@ public final class KineticsConfig {
     /** How far a rope pulley may lower its platform. */
     public static final int MAX_ROPE_LENGTH = 256;
 
+    /** How far apart two carts may be and still be coupled. */
+    public static final int MAX_CART_COUPLING_LENGTH = 100;
+
     /** A windmill below this many sails refuses to assemble. */
     public static final int MINIMUM_WINDMILL_SAILS = 8;
 

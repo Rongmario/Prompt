@@ -25,6 +25,7 @@ import zone.rong.prompt.content.kinetics.TorquePropagator;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import zone.rong.prompt.content.contraptions.ContraptionHandler;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueHandler;
+import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -70,6 +71,7 @@ public final class Prompt {
     public void preInit(FMLPreInitializationEvent event) {
         REGISTRATE.registerBlockEntities();
         PromptNetwork.register();
+        CapabilityMinecartController.register();
         AllMovementBehaviours.register();
         AllInteractionBehaviours.register();
     }

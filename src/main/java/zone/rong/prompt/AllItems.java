@@ -5,8 +5,11 @@
 
 package zone.rong.prompt;
 
+import net.minecraft.entity.item.EntityMinecart;
 import zone.rong.prompt.backport.registrate.ItemEntry;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueItem;
+import zone.rong.prompt.content.contraptions.minecart.MinecartCouplingItem;
+import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
 import zone.rong.prompt.content.kinetics.belt.item.BeltConnectorItem;
 
 /**
@@ -24,5 +27,27 @@ public final class AllItems {
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
+    public static final ItemEntry<MinecartCouplingItem> MINECART_COUPLING = Prompt.REGISTRATE
+        .item("minecart_coupling", MinecartCouplingItem::new)
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<MinecartContraptionItem> MINECART_CONTRAPTION =
+        minecartContraption("minecart_contraption", EntityMinecart.Type.RIDEABLE);
+
+    public static final ItemEntry<MinecartContraptionItem> FURNACE_MINECART_CONTRAPTION =
+        minecartContraption("furnace_minecart_contraption", EntityMinecart.Type.FURNACE);
+
+    public static final ItemEntry<MinecartContraptionItem> CHEST_MINECART_CONTRAPTION =
+        minecartContraption("chest_minecart_contraption", EntityMinecart.Type.CHEST);
+
     private AllItems() {}
+
+    private static ItemEntry<MinecartContraptionItem> minecartContraption(String name,
+                                                                          EntityMinecart.Type type) {
+        return Prompt.REGISTRATE
+            .item(name, properties -> new MinecartContraptionItem(type, properties))
+            .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+            .register();
+    }
 }

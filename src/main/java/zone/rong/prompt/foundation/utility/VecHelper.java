@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.foundation.utility;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.math.BlockPos;
@@ -50,6 +52,33 @@ public final class VecHelper {
     }
 
     /** The part of {@code vec} that lies along {@code onto}, zero when {@code onto} is zero. */
+    /** Shortened to {@code maxLength} without changing direction. */
+    public static Vec3d clamp(Vec3d vec, double maxLength) {
+        return vec.lengthSquared() > maxLength * maxLength
+            ? vec.normalize().scale(maxLength) : vec;
+    }
+
+    /**
+     * Where a ray leaves a sphere, or null when it never enters it. The far intersection, which is
+     * the one a coupling wants: the point along its rail at the right distance ahead.
+     */
+    public static @Nullable Vec3d intersectSphere(Vec3d origin, Vec3d lineDirection,
+                                                  Vec3d sphereCenter, double radius) {
+        if (lineDirection.equals(Vec3d.ZERO)) {
+            return null;
+        }
+        Vec3d direction = lineDirection.lengthSquared() == 1 ? lineDirection
+            : lineDirection.normalize();
+
+        Vec3d diff = origin.subtract(sphereCenter);
+        double lineDotDiff = direction.dotProduct(diff);
+        double delta = lineDotDiff * lineDotDiff - (diff.lengthSquared() - radius * radius);
+        if (delta < 0) {
+            return null;
+        }
+        return origin.add(direction.scale(-lineDotDiff + Math.sqrt(delta)));
+    }
+
     public static Vec3d project(Vec3d vec, Vec3d onto) {
         double lengthSquared = onto.lengthSquared();
         return lengthSquared == 0 ? Vec3d.ZERO : onto.scale(vec.dotProduct(onto) / lengthSquared);

@@ -13,6 +13,7 @@ import net.minecraft.block.BlockRailBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityMinecart;
+import net.minecraft.entity.item.EntityMinecartFurnace;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -23,6 +24,9 @@ import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
+import zone.rong.prompt.content.contraptions.minecart.CouplingHandler;
+import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
+import zone.rong.prompt.content.contraptions.minecart.capability.MinecartController;
 import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock.CartAssemblerAction;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
@@ -139,6 +143,10 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity {
         if (!cart.getPassengers().isEmpty()) {
             return;
         }
+        MinecartController controller = CapabilityMinecartController.controllerOf(cart);
+        if (controller != null && controller.isCoupledThroughContraption()) {
+            return;
+        }
 
         MountedContraption contraption = new MountedContraption(this.movementMode);
         try {
@@ -153,6 +161,17 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity {
             return;
         }
 
+        // The carts are coupled before the structure leaves the world, so a failed coupling
+        // leaves the build standing rather than half taken apart.
+        boolean coupled = contraption.connectedCart != null;
+        if (coupled) {
+            cart.setPosition(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+            if (!CouplingHandler.tryToCoupleCarts(null, world, cart.getEntityId(),
+                contraption.connectedCart.getEntityId())) {
+                return;
+            }
+        }
+
         contraption.removeBlocksFromWorld(world, BlockPos.ORIGIN);
         contraption.startMoving(world);
         contraption.expandBoundsAroundAxis(EnumFacing.Axis.Y);
@@ -160,10 +179,18 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity {
         EnumFacing orientation = this.initialOrientation(world, pos, contraption, cart);
         OrientedContraptionEntity entity =
             OrientedContraptionEntity.create(world, contraption, orientation);
+        if (coupled) {
+            entity.setCouplingId(cart.getUniqueID());
+        }
         entity.setPosition(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         world.spawnEntity(entity);
         entity.startRiding(cart);
-        contraption.addExtraInventories(cart);
+
+        // A furnace cart under a structure is driven by the rail, not by its own push.
+        if (cart instanceof EntityMinecartFurnace furnace) {
+            furnace.pushX = 0.0D;
+            furnace.pushZ = 0.0D;
+        }
     }
 
     /**
