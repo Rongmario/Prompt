@@ -6,6 +6,7 @@
 package zone.rong.prompt.foundation.utility;
 
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.MathHelper;
 
 /**
  * Catnip's angle conversions.
@@ -41,6 +42,19 @@ public final class AngleHelper {
     /** The signed turn from one angle to another, in (-180, 180]. */
     public static float shortestAngleDiff(double current, double target) {
         return (float) ((((target % 360.0D - current % 360.0D) % 360.0D) + 540.0D) % 360.0D - 180.0D);
+    }
+
+    /**
+     * A half turn can be taken either way round, so {@code hint} picks the one that keeps turning
+     * the way the carrier is already moving.
+     */
+    public static float shortestAngleDiff(double current, double target, float hint) {
+        float diff = shortestAngleDiff(current, target);
+        if (MathHelper.epsilonEquals(Math.abs(diff), 180.0F)
+            && Math.signum(diff) != Math.signum(hint)) {
+            return diff + 360.0F * Math.signum(hint);
+        }
+        return diff;
     }
 
     public static float rad(double degrees) {

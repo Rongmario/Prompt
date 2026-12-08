@@ -11,6 +11,9 @@ import net.minecraft.util.ResourceLocation;
 import zone.rong.prompt.api.contraption.ContraptionType;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
+import zone.rong.prompt.content.contraptions.bearing.ClockworkContraption;
+import zone.rong.prompt.content.contraptions.bearing.StabilizedContraption;
+import zone.rong.prompt.content.contraptions.mounted.MountedContraption;
 import zone.rong.prompt.content.contraptions.piston.PistonContraption;
 import zone.rong.prompt.content.contraptions.pulley.PulleyContraption;
 
@@ -23,6 +26,11 @@ public final class AllContraptionTypes {
     public static final ContraptionType PISTON = register("piston", PistonContraption::new);
     public static final ContraptionType PULLEY = register("pulley", PulleyContraption::new);
     public static final ContraptionType BEARING = register("bearing", BearingContraption::new);
+    public static final ContraptionType STABILIZED =
+        register("stabilized", StabilizedContraption::new);
+    public static final ContraptionType CLOCKWORK =
+        register("clockwork", ClockworkContraption::new);
+    public static final ContraptionType MOUNTED = register("mounted", MountedContraption::new);
 
     private AllContraptionTypes() {}
 

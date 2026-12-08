@@ -7,6 +7,7 @@ package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.EntityEntry;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
+import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
 
 /**
@@ -31,6 +32,17 @@ public final class AllEntityTypes {
         Prompt.REGISTRATE
             .entity("contraption", ControlledContraptionEntity.class,
                 ControlledContraptionEntity::new)
+            .tracker(128, 1, false)
+            .register();
+
+    /**
+     * Carried by something else and told nothing but its own yaw, so it is tracked like the
+     * controlled one. Its position comes from whatever it is riding.
+     */
+    public static final EntityEntry<OrientedContraptionEntity> ORIENTED_CONTRAPTION =
+        Prompt.REGISTRATE
+            .entity("oriented_contraption", OrientedContraptionEntity.class,
+                OrientedContraptionEntity::new)
             .tracker(128, 1, false)
             .register();
 

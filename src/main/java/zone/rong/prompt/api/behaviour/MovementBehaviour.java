@@ -17,6 +17,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 
 /**
@@ -71,13 +72,20 @@ public interface MovementBehaviour {
     }
 
     /**
-     * Create first tries the contraption's own storage. Prompt has no mounted storage, so an
-     * actor's output always lands in the world.
+     * Into the contraption's own inventories first, and into the world only once those are full.
      */
     default void collectOrDropItem(MovementContext context, ItemStack stack) {
         if (stack.isEmpty() || context.position == null) {
             return;
         }
+
+        ItemStack remainder = ItemHandlerHelper.insertItemStacked(
+            context.contraption.getStorage().getItems(), stack, false);
+        if (remainder.isEmpty()) {
+            return;
+        }
+        stack = remainder;
+
         Vec3d pos = context.position;
         EntityItem item = new EntityItem(context.world, pos.x, pos.y, pos.z, stack);
         Vec3d motion = context.motion.add(0, 0.5D, 0)

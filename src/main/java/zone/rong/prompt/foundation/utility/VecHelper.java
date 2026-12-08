@@ -49,6 +49,12 @@ public final class VecHelper {
         return EnumFacing.getFacingFromVector((float) vec.x, (float) vec.y, (float) vec.z) == facing;
     }
 
+    /** The part of {@code vec} that lies along {@code onto}, zero when {@code onto} is zero. */
+    public static Vec3d project(Vec3d vec, Vec3d onto) {
+        double lengthSquared = onto.lengthSquared();
+        return lengthSquared == 0 ? Vec3d.ZERO : onto.scale(vec.dotProduct(onto) / lengthSquared);
+    }
+
     public static Vec3d rotate(Vec3d vec, double degrees, EnumFacing.Axis axis) {
         if (degrees == 0 || vec == Vec3d.ZERO) {
             return vec;

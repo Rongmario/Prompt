@@ -81,6 +81,18 @@ public class BearingContraption extends Contraption {
         super.addBlock(pos, captured);
     }
 
+    /**
+     * A bearing on the same axis as this one is pointing holds its own structure level, since it
+     * turns against this structure's rotation exactly. The bearing driving this one is excluded.
+     */
+    @Override
+    public boolean canBeStabilized(EnumFacing facing, BlockPos localPos) {
+        if (facing.getOpposite() == this.facing && BlockPos.ORIGIN.equals(localPos)) {
+            return false;
+        }
+        return facing.getAxis() == this.facing.getAxis();
+    }
+
     private static boolean isSail(IBlockState state) {
         return state.getBlock() instanceof SailBlock || state.getBlock() == Blocks.WOOL;
     }

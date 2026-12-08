@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 import javax.annotation.Nullable;
@@ -45,6 +46,11 @@ import zone.rong.prompt.content.contraptions.chassis.AbstractChassisBlock;
 import zone.rong.prompt.content.contraptions.chassis.ChassisBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
+import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
+import zone.rong.prompt.content.contraptions.bearing.StabilizedContraption;
+import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
+import zone.rong.prompt.content.contraptions.storage.MountedStorageManager;
+import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -68,6 +74,8 @@ public abstract class Contraption {
     private static final String STALLED_KEY = "Stalled";
     private static final String TYPE_KEY = "Type";
     private static final String ACTORS_KEY = "Actors";
+    private static final String STORAGE_KEY = "Storage";
+    private static final String SUB_CONTRAPTIONS_KEY = "SubContraptions";
 
     /** Clients told, neighbours not. A block leaving the world must not run its break logic. */
     private static final int REMOVE_FLAGS = 2;
@@ -95,6 +103,14 @@ public abstract class Contraption {
 
     protected final Map<BlockPos, MovingInteractionBehaviour> interactors = new HashMap<>();
 
+    protected final MountedStorageManager storage = new MountedStorageManager();
+
+    /** Bearings the search met, which become structures of their own once the entity exists. */
+    private final List<BlockFace> pendingSubContraptions = new ArrayList<>();
+
+    /** Those structures once they exist, by the entity carrying each one. */
+    protected final Map<UUID, BlockFace> stabilizedSubContraptions = new HashMap<>();
+
     /** Glue entities the search walked through, so assembly can take them out of the world. */
     private final Set<SuperGlueEntity> glueToRemove = new HashSet<>();
 
@@ -116,6 +132,14 @@ public abstract class Contraption {
 
     /** Which subclass this is, so {@link #fromNBT} can rebuild it. */
     public abstract ContraptionType getType();
+
+    /**
+     * Whether a bearing pointing that way, at that local position, holds its own structure level
+     * instead of coming along as blocks.
+     */
+    public boolean canBeStabilized(EnumFacing facing, BlockPos localPos) {
+        return false;
+    }
 
     /**
      * Rebuilds a saved contraption, picking the subclass out of the tag.
@@ -223,6 +247,14 @@ public abstract class Contraption {
     }
 
     /** The anchor itself stays in the world, since it is the thing doing the moving. */
+    /**
+     * A block the search walks past without taking. The clockwork bearing's second hand uses this
+     * to skip the blocks the first hand already claimed.
+     */
+    protected boolean shouldIgnore(BlockPos pos) {
+        return false;
+    }
+
     protected boolean isAnchoringBlockAt(BlockPos pos) {
         return pos.equals(this.anchor);
     }
@@ -250,7 +282,7 @@ public abstract class Contraption {
         if (!world.isBlockLoaded(pos)) {
             throw AssemblyException.unloadedChunk(pos);
         }
-        if (this.isAnchoringBlockAt(pos)) {
+        if (this.isAnchoringBlockAt(pos) || this.shouldIgnore(pos)) {
             return true;
         }
 
@@ -267,11 +299,13 @@ public abstract class Contraption {
             return false;
         }
 
+        this.moveBearing(pos, state, frontier, visited);
         this.moveSticker(world, pos, state, frontier, visited);
         this.moveChestHalf(world, pos, state, frontier, visited);
         this.spreadThroughNeighbours(world, pos, state, forcedDirection, frontier, visited);
 
         this.addBlock(pos, this.capture(world, pos));
+        this.storage.capture(this.toLocalPos(pos), world.getTileEntity(pos));
         if (this.blocks.size() > MAX_BLOCKS) {
             throw AssemblyException.structureTooLarge(MAX_BLOCKS);
         }
@@ -295,6 +329,34 @@ public abstract class Contraption {
     }
 
     /** An extended sticker holds whatever is in front of it. */
+    /**
+     * A bearing either comes along as blocks, or holds what is in front of it level. Which one it
+     * is depends on the structure being assembled, so the decision is the contraption's.
+     */
+    private void moveBearing(BlockPos pos, IBlockState state, Set<BlockPos> frontier,
+                             Set<BlockPos> visited) {
+        if (state.getBlock() instanceof WindmillBearingBlock) {
+            BlockPos offset = pos.offset(state.getValue(WindmillBearingBlock.FACING));
+            if (!visited.contains(offset)) {
+                frontier.add(offset);
+            }
+            return;
+        }
+        if (!(state.getBlock() instanceof MechanicalBearingBlock)) {
+            return;
+        }
+
+        EnumFacing facing = state.getValue(MechanicalBearingBlock.FACING);
+        if (!this.canBeStabilized(facing, pos.subtract(this.anchor))) {
+            BlockPos offset = pos.offset(facing);
+            if (!visited.contains(offset)) {
+                frontier.add(offset);
+            }
+            return;
+        }
+        this.pendingSubContraptions.add(new BlockFace(pos, facing));
+    }
+
     private void moveSticker(World world, BlockPos pos, IBlockState state, Set<BlockPos> frontier,
                              Set<BlockPos> visited) {
         if (!(state.getBlock() instanceof StickerBlock) || !StickerBlock.isExtended(world, pos)) {
@@ -421,6 +483,66 @@ public abstract class Contraption {
         MovingInteractionBehaviour interaction = MovingInteractionBehaviour.get(local.state());
         if (interaction != null) {
             this.interactors.put(localPos, interaction);
+        }
+    }
+
+    public MountedStorageManager getStorage() {
+        return this.storage;
+    }
+
+    /** Where the bearing that carries a stabilized sub-structure sits, in this structure's space. */
+    public @Nullable BlockPos getBearingPosOf(UUID subContraptionEntityId) {
+        BlockFace face = this.stabilizedSubContraptions.get(subContraptionEntityId);
+        return face == null ? null : face.pos();
+    }
+
+    public Map<UUID, BlockFace> getStabilizedSubContraptions() {
+        return this.stabilizedSubContraptions;
+    }
+
+    /**
+     * Run once the entity carrying this structure exists. Each bearing the search set aside now
+     * assembles a structure of its own, which rides this one as a passenger.
+     */
+    public void onEntityCreated(AbstractContraptionEntity entity) {
+        this.entity = entity;
+        World world = entity.world;
+
+        for (BlockFace face : this.pendingSubContraptions) {
+            StabilizedContraption sub = new StabilizedContraption(face.face());
+            try {
+                if (!sub.assemble(world, face.pos())) {
+                    continue;
+                }
+            } catch (AssemblyException ignored) {
+                continue;
+            }
+            sub.removeBlocksFromWorld(world, BlockPos.ORIGIN);
+
+            OrientedContraptionEntity subEntity =
+                OrientedContraptionEntity.create(world, sub, face.face());
+            BlockPos at = face.connectedPos();
+            subEntity.setPosition(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
+            world.spawnEntity(subEntity);
+            this.stabilizedSubContraptions.put(subEntity.getUniqueID(),
+                new BlockFace(this.toLocalPos(face.pos()), face.face()));
+        }
+        this.pendingSubContraptions.clear();
+    }
+
+    /**
+     * Run on the first tick the entity has a world. A structure read back out of NBT has to find
+     * its sub-structures again, because riding is not saved with either of them.
+     */
+    public void onEntityInitialize(World world, AbstractContraptionEntity entity) {
+        if (world.isRemote) {
+            return;
+        }
+        for (OrientedContraptionEntity sub : world.getEntitiesWithinAABB(
+            OrientedContraptionEntity.class, entity.getEntityBoundingBox().grow(1))) {
+            if (this.stabilizedSubContraptions.containsKey(sub.getUniqueID())) {
+                sub.startRiding(entity);
+            }
         }
     }
 
@@ -583,6 +705,19 @@ public abstract class Contraption {
             tag.setLong(ANCHOR_KEY, this.anchor.toLong());
         }
         tag.setBoolean(STALLED_KEY, this.stalled);
+
+        NBTTagCompound storageTag = new NBTTagCompound();
+        this.storage.write(storageTag);
+        tag.setTag(STORAGE_KEY, storageTag);
+
+        NBTTagList subList = new NBTTagList();
+        for (Map.Entry<UUID, BlockFace> entry : this.stabilizedSubContraptions.entrySet()) {
+            NBTTagCompound subEntry = new NBTTagCompound();
+            subEntry.setUniqueId("Id", entry.getKey());
+            subEntry.setTag("Location", entry.getValue().write());
+            subList.appendTag(subEntry);
+        }
+        tag.setTag(SUB_CONTRAPTIONS_KEY, subList);
         return tag;
     }
 
@@ -645,6 +780,15 @@ public abstract class Contraption {
             }
         }
 
+        this.storage.read(tag.getCompoundTag(STORAGE_KEY));
+
+        this.stabilizedSubContraptions.clear();
+        NBTTagList subList = tag.getTagList(SUB_CONTRAPTIONS_KEY, 10);
+        for (int index = 0; index < subList.tagCount(); index++) {
+            NBTTagCompound subEntry = subList.getCompoundTagAt(index);
+            this.stabilizedSubContraptions.put(subEntry.getUniqueId("Id"),
+                BlockFace.read(subEntry.getCompoundTag("Location")));
+        }
         this.anchor = tag.hasKey(ANCHOR_KEY) ? BlockPos.fromLong(tag.getLong(ANCHOR_KEY)) : null;
         this.stalled = tag.getBoolean(STALLED_KEY);
         this.collisionWorld = new ContraptionWorld(world, this);
@@ -777,6 +921,9 @@ public abstract class Contraption {
                     data.setInteger("z", target.getZ());
                     blockEntity.readFromNBT(data);
                     transform.apply(blockEntity);
+                }
+                if (blockEntity != null) {
+                    this.storage.unmount(block.pos(), blockEntity);
                 }
             }
         }

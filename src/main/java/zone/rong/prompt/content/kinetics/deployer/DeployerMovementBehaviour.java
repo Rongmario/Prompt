@@ -14,6 +14,8 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
@@ -25,10 +27,9 @@ import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity.Mode;
  * <p>The fake player is the actor's {@link MovementContext#temporaryData}, built on first use from
  * the captured block entity's own inventory and handed back to it when the structure stops.
  *
- * <p>Create pulls a fresh item out of the contraption's storage whenever its hand empties, and
- * prints a schematic when one is in its filter. Prompt has neither mounted storage nor schematics,
- * so a moving deployer works with what it was holding when it was captured. See
- * {@code docs/divergences.md}.
+ * <p>An empty hand refills from the structure's own inventories, and anything the deployer picks
+ * up goes back into them. Create also prints a schematic when one is in its filter; there are no
+ * schematics, so that mode is absent.
  */
 public class DeployerMovementBehaviour implements MovementBehaviour {
 
@@ -47,6 +48,9 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
             return;
         }
 
+        this.disposeOfExcess(context, player);
+        this.refill(context, player);
+
         Mode mode = this.getMode(context);
         if (mode == Mode.USE
             && !DeployerHandler.shouldActivate(player.getHeldItemMainhand(), context.world, pos)) {
@@ -55,6 +59,34 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
 
         this.activate(context, pos, player, mode);
         context.stall = player.breakingPos != null;
+    }
+
+    /** A hand that ran empty takes the next item out of whatever the structure is carrying. */
+    private void refill(MovementContext context, DeployerFakePlayer player) {
+        if (!player.getHeldItemMainhand().isEmpty()) {
+            return;
+        }
+        IItemHandlerModifiable items = context.contraption.getStorage().getItems();
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            ItemStack extracted = items.extractItem(slot, 1, false);
+            if (!extracted.isEmpty()) {
+                player.setHeldItem(EnumHand.MAIN_HAND, extracted);
+                return;
+            }
+        }
+    }
+
+    /** Whatever the deployer picked up goes into the structure's inventories, or on the floor. */
+    private void disposeOfExcess(MovementContext context, DeployerFakePlayer player) {
+        IItemHandlerModifiable items = context.contraption.getStorage().getItems();
+        for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
+            ItemStack stack = player.inventory.getStackInSlot(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            player.inventory.setInventorySlotContents(slot, ItemStack.EMPTY);
+            this.collectOrDropItem(context, ItemHandlerHelper.insertItemStacked(items, stack, false));
+        }
     }
 
     public void activate(MovementContext context, BlockPos pos, DeployerFakePlayer player, Mode mode) {

@@ -33,6 +33,8 @@ import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.ChassisBlockEntity;
+import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlockEntity;
+import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
@@ -212,6 +214,20 @@ public final class AllBlockEntityTypes {
             .blockEntity("mechanical_bearing", MechanicalBearingBlockEntity.class,
                 MechanicalBearingBlockEntity::new)
             .validBlocks(AllBlocks.MECHANICAL_BEARING)
+            .register();
+
+    public static final BlockEntityEntry<CartAssemblerBlockEntity> CART_ASSEMBLER =
+        Prompt.REGISTRATE
+            .blockEntity("cart_assembler", CartAssemblerBlockEntity.class,
+                CartAssemblerBlockEntity::new)
+            .validBlocks(AllBlocks.CART_ASSEMBLER)
+            .register();
+
+    public static final BlockEntityEntry<ClockworkBearingBlockEntity> CLOCKWORK_BEARING =
+        Prompt.REGISTRATE
+            .blockEntity("clockwork_bearing", ClockworkBearingBlockEntity.class,
+                ClockworkBearingBlockEntity::new)
+            .validBlocks(AllBlocks.CLOCKWORK_BEARING)
             .register();
 
     public static final BlockEntityEntry<WindmillBearingBlockEntity> WINDMILL_BEARING =

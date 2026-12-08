@@ -52,6 +52,8 @@ import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.selfcheck.WorldSelfCheck;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
+import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
+import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
@@ -162,9 +164,13 @@ public final class PromptClient {
         BearingRenderer<MechanicalBearingBlockEntity> bearings = new BearingRenderer<>();
         BlockEntityRenderers.register(MechanicalBearingBlockEntity.class, bearings);
         BlockEntityRenderers.register(WindmillBearingBlockEntity.class, bearings);
+        BlockEntityRenderers.register(ClockworkBearingBlockEntity.class,
+            new BearingRenderer<ClockworkBearingBlockEntity>());
 
         EntityRenderers.register(ControlledContraptionEntity.class,
             new ControlledContraptionEntityRenderer());
+        EntityRenderers.register(OrientedContraptionEntity.class,
+            new OrientedContraptionEntityRenderer());
     }
 
     /**

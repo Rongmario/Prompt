@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.contraptions;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -41,6 +42,7 @@ import zone.rong.prompt.content.contraptions.sync.ContraptionBlockChangedPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionDisassemblyPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionStallPacket;
 import zone.rong.prompt.foundation.utility.AngleHelper;
+import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
@@ -110,7 +112,7 @@ public abstract class AbstractContraptionEntity extends Entity
         if (contraption == null) {
             return;
         }
-        contraption.entity = this;
+        contraption.onEntityCreated(this);
         if (this.contraption.bounds != null) {
             this.setEntityBoundingBox(this.contraption.bounds.offset(this.getAnchorVec()));
         }
@@ -200,7 +202,35 @@ public abstract class AbstractContraptionEntity extends Entity
     }
 
     /** Run once, on the first tick the entity has both a world and a contraption. */
-    protected void contraptionInitialize() {}
+    protected void contraptionInitialize() {
+        if (this.contraption != null) {
+            this.contraption.onEntityInitialize(this.world, this);
+        }
+    }
+
+    /**
+     * A stabilized sub-structure sits where its bearing is, not where the parent's origin is, so
+     * the parent places it rather than letting vanilla centre it.
+     */
+    @Override
+    public void updatePassenger(Entity passenger) {
+        Vec3d position = this.getPassengerPosition(passenger, 1.0F);
+        if (position != null) {
+            passenger.setPosition(position.x, position.y, position.z);
+        }
+    }
+
+    public @Nullable Vec3d getPassengerPosition(Entity passenger, float partialTicks) {
+        if (this.contraption == null || !(passenger instanceof OrientedContraptionEntity)) {
+            return null;
+        }
+        BlockPos localPos = this.contraption.getBearingPosOf(passenger.getUniqueID());
+        if (localPos == null) {
+            return null;
+        }
+        return this.toGlobalVector(VecHelper.getCenterOf(localPos), partialTicks)
+            .add(VecHelper.CENTER_OF_ORIGIN).subtract(0.5D, 1.0D, 0.5D);
+    }
 
     /**
      * Ticks the blocks inside the structure that do something as it moves: drills, saws, deployers.
@@ -375,6 +405,7 @@ public abstract class AbstractContraptionEntity extends Entity
         this.skipActorStop = true;
         this.contraption.stop(this.world);
         this.contraption.addBlocksToWorld(this.world, transform);
+        this.disassembleSubContraptions(transform);
         this.removePassengers();
         this.moveCollidedEntitiesOnDisassembly(transform);
         if (!this.world.isRemote) {
@@ -382,6 +413,24 @@ public abstract class AbstractContraptionEntity extends Entity
                 new ContraptionDisassemblyPacket(this.getEntityId(), transform));
         }
         this.setDead();
+    }
+
+    /** A stabilized sub-structure lands where its own bearing ended up, and comes apart there. */
+    private void disassembleSubContraptions(StructureTransform transform) {
+        for (Entity passenger : new ArrayList<>(this.getPassengers())) {
+            if (!(passenger instanceof AbstractContraptionEntity sub)
+                || this.contraption == null) {
+                continue;
+            }
+            BlockFace face = this.contraption.getStabilizedSubContraptions()
+                .get(passenger.getUniqueID());
+            if (face == null) {
+                continue;
+            }
+            BlockPos at = transform.apply(face.connectedPos());
+            sub.setPosition(at.getX(), at.getY(), at.getZ());
+            sub.disassemble();
+        }
     }
 
     /**

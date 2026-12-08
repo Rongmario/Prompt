@@ -20,6 +20,9 @@ import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.contraptions.chassis.LinearChassisBlock;
 import zone.rong.prompt.content.contraptions.chassis.RadialChassisBlock;
+import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlock;
+import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
+import zone.rong.prompt.content.contraptions.mounted.MinecartAnchorBlock;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
@@ -317,6 +320,20 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<CartAssemblerBlock> CART_ASSEMBLER = Prompt.REGISTRATE
+        .block("cart_assembler", CartAssemblerBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
+        .register();
+
+    /** No item: it only ever exists inside a moving structure, placed by the contraption itself. */
+    public static final BlockEntry<MinecartAnchorBlock> MINECART_ANCHOR = Prompt.REGISTRATE
+        .block("minecart_anchor", MinecartAnchorBlock::new)
+        .properties(properties -> properties.sound(SoundType.STONE).strength(2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .register();
+
     public static final BlockEntry<LinearChassisBlock> LINEAR_CHASSIS = Prompt.REGISTRATE
         .block("linear_chassis", LinearChassisBlock::new)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F))
@@ -444,6 +461,14 @@ public final class AllBlocks {
 
     public static final BlockEntry<MechanicalBearingBlock> MECHANICAL_BEARING = Prompt.REGISTRATE
         .block("mechanical_bearing", MechanicalBearingBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ClockworkBearingBlock> CLOCKWORK_BEARING = Prompt.REGISTRATE
+        .block("clockwork_bearing", ClockworkBearingBlock::new)
         .transform(kinetic(SoundType.WOOD, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
