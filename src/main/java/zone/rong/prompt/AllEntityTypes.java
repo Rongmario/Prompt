@@ -8,6 +8,7 @@ package zone.rong.prompt;
 import zone.rong.prompt.backport.registrate.EntityEntry;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
+import zone.rong.prompt.content.contraptions.gantry.GantryContraptionEntity;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
 
 /**
@@ -45,6 +46,12 @@ public final class AllEntityTypes {
                 OrientedContraptionEntity::new)
             .tracker(128, 1, false)
             .register();
+
+    /** Translates along one axis and nothing more, so its position is all the client is told. */
+    public static final EntityEntry<GantryContraptionEntity> GANTRY_CONTRAPTION = Prompt.REGISTRATE
+        .entity("gantry_contraption", GantryContraptionEntity.class, GantryContraptionEntity::new)
+        .tracker(128, 1, false)
+        .register();
 
     private AllEntityTypes() {}
 }

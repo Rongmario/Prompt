@@ -25,6 +25,8 @@ import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
 import zone.rong.prompt.content.contraptions.mounted.MinecartAnchorBlock;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
+import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
+import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlock;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonHeadBlock;
@@ -464,6 +466,22 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.WOOD, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GantryShaftBlock> GANTRY_SHAFT = Prompt.REGISTRATE
+        .block("gantry_shaft", GantryShaftBlock::new)
+        .transform(kinetic(SoundType.STONE, 2.0F))
+        .transform(seeThrough())
+        .transform(noStressImpact())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GantryCarriageBlock> GANTRY_CARRIAGE = Prompt.REGISTRATE
+        .block("gantry_carriage", GantryCarriageBlock::new)
+        .transform(kinetic(SoundType.STONE, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(noStressImpact())
         .simpleItem()
         .register();
 

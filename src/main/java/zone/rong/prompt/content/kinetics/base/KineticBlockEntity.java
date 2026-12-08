@@ -25,6 +25,7 @@ import zone.rong.prompt.content.kinetics.TorquePropagator;
 import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
 import zone.rong.prompt.content.kinetics.base.IRotate.StressImpact;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
+import zone.rong.prompt.content.kinetics.transmission.sequencer.SequenceContext;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.utility.AxisHelper;
@@ -46,6 +47,12 @@ public class KineticBlockEntity extends SmartBlockEntity {
     public @Nullable BlockPos source;
     public boolean networkDirty;
     public boolean updateSpeed = true;
+
+    /**
+     * How far the sequenced gearshift driving this network means to travel. Copied along with the
+     * source, so a gantry carriage downstream can stop itself after the right distance.
+     */
+    public @Nullable SequenceContext sequenceContext;
 
     /**
      * Suppresses one speed update, for a block state change that cannot have altered connections.
@@ -269,6 +276,9 @@ public class KineticBlockEntity extends SmartBlockEntity {
             }
             tag.setTag("Network", networkTag);
         }
+        if (this.sequenceContext != null && (!clientPacket || this.syncSequenceContext())) {
+            tag.setTag("Sequence", this.sequenceContext.serialize());
+        }
 
         return super.write(tag, clientPacket);
     }
@@ -287,6 +297,7 @@ public class KineticBlockEntity extends SmartBlockEntity {
 
         this.speed = tag.getFloat("Speed");
         this.source = tag.hasKey("Source") ? BlockPos.fromLong(tag.getLong("Source")) : null;
+        this.sequenceContext = SequenceContext.deserialize(tag.getCompoundTag("Sequence"));
 
         if (tag.hasKey("Network")) {
             NBTTagCompound networkTag = tag.getCompoundTag("Network");
@@ -363,6 +374,11 @@ public class KineticBlockEntity extends SmartBlockEntity {
             return;
         }
         this.setNetwork(sourceBE.network);
+        this.copySequenceContextFrom(sourceBE);
+    }
+
+    protected void copySequenceContextFrom(KineticBlockEntity sourceBE) {
+        this.sequenceContext = sourceBE.sequenceContext;
     }
 
     public void removeSource() {
@@ -370,6 +386,7 @@ public class KineticBlockEntity extends SmartBlockEntity {
         this.speed = 0;
         this.source = null;
         this.setNetwork(null);
+        this.sequenceContext = null;
         this.onSpeedChanged(prevSpeed);
     }
 
@@ -469,6 +486,11 @@ public class KineticBlockEntity extends SmartBlockEntity {
      * Whether this component can reach the other at all. Shafts and cogwheels are already handled,
      * and the relation is assumed symmetrical, so only one side needs to say so.
      */
+    /** Only a component that acts on the sequence needs it client side. */
+    protected boolean syncSequenceContext() {
+        return false;
+    }
+
     public boolean isCustomConnection(KineticBlockEntity other, IBlockState state, IBlockState otherState) {
         return false;
     }

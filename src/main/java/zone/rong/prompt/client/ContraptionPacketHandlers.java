@@ -15,6 +15,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.StructureTransform;
+import zone.rong.prompt.content.contraptions.gantry.GantryContraptionEntity;
 
 /**
  * Where the contraption packets land, client side.
@@ -45,6 +46,13 @@ public final class ContraptionPacketHandlers {
         AbstractContraptionEntity entity = contraption(entityId);
         if (entity != null) {
             entity.applyDisassembly(transform);
+        }
+    }
+
+    public static void gantryUpdate(int entityId, double coord, double motion,
+                                    double sequenceLimit) {
+        if (contraption(entityId) instanceof GantryContraptionEntity gantry) {
+            gantry.handleUpdate(coord, motion, sequenceLimit);
         }
     }
 

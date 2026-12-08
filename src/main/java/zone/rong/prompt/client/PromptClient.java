@@ -53,6 +53,9 @@ import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.selfcheck.WorldSelfCheck;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
+import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlockEntity;
+import zone.rong.prompt.content.contraptions.gantry.GantryContraptionEntity;
+import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
@@ -136,6 +139,8 @@ public final class PromptClient {
         BlockEntityRenderers.register(GearshiftBlockEntity.class, renderer);
         BlockEntityRenderers.register(ChainDriveBlockEntity.class, renderer);
         BlockEntityRenderers.register(ChainGearshiftBlockEntity.class, renderer);
+        BlockEntityRenderers.register(GantryShaftBlockEntity.class, renderer);
+        BlockEntityRenderers.register(GantryCarriageBlockEntity.class, renderer);
         BlockEntityRenderers.register(BeltBlockEntity.class, new BeltRenderer());
         WaterWheelRenderer waterWheel = new WaterWheelRenderer();
         BlockEntityRenderers.register(WaterWheelBlockEntity.class, waterWheel);
@@ -171,6 +176,9 @@ public final class PromptClient {
             new ControlledContraptionEntityRenderer());
         EntityRenderers.register(OrientedContraptionEntity.class,
             new OrientedContraptionEntityRenderer());
+        // Nothing to turn, so the shared renderer draws it where the shaft put it.
+        EntityRenderers.register(GantryContraptionEntity.class,
+            new ContraptionEntityRenderer<GantryContraptionEntity>());
     }
 
     /**

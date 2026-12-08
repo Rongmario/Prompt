@@ -31,8 +31,6 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
     private int timer;
     private boolean poweredPreviously;
 
-    private @Nullable SequenceContext sequenceContext;
-
     public boolean isIdle() {
         return this.currentInstruction == -1;
     }
@@ -227,7 +225,6 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
         this.poweredPreviously = tag.getBoolean("PrevPowered");
         this.timer = tag.getInteger("Timer");
         this.instructions = Instruction.deserializeAll(tag.getTagList("Instructions", 10));
-        this.sequenceContext = SequenceContext.deserialize(tag.getCompoundTag("Sequence"));
         super.read(tag, clientPacket);
     }
 
@@ -239,9 +236,6 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
         tag.setInteger("Timer", this.timer);
         tag.setBoolean("PrevPowered", this.poweredPreviously);
         tag.setTag("Instructions", Instruction.serializeAll(this.instructions));
-        if (this.sequenceContext != null) {
-            tag.setTag("Sequence", this.sequenceContext.serialize());
-        }
         return super.write(tag, clientPacket);
     }
 }
