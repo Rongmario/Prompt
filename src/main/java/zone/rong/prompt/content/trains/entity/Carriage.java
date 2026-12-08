@@ -16,6 +16,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.trains.entity.TravellingPoint.IEdgePointListener;
 import zone.rong.prompt.content.trains.entity.TravellingPoint.ITrackSelector;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
 
@@ -158,7 +159,23 @@ public class Carriage {
                         : point.follow(previousPoint)
                     : nextPoint == null ? backwardControl.apply(point) : point.follow(nextPoint);
 
-                distanceMoved = point.travel(graph, toMove, selector);
+                // Only the two wheels at the very ends of the train read the signals: the leading
+                // one claims each block the train enters, the trailing one gives it back.
+                boolean atFront = (type == FIRST || type == BOTH)
+                    && actuallyFirstWheel && actuallyFirstBogey;
+                boolean atBack = (type == LAST || type == BOTH)
+                    && !actuallyFirstWheel && (!actuallyFirstBogey || !onTwoBogeys);
+
+                IEdgePointListener listener = TravellingPoint.ignoreEdgePoints();
+                if (atFront) {
+                    listener = toMove > 0 ? this.train.frontSignalListener()
+                        : this.train.backSignalListener();
+                } else if (atBack) {
+                    listener = toMove > 0 ? this.train.backSignalListener()
+                        : this.train.frontSignalListener();
+                }
+
+                distanceMoved = point.travel(graph, toMove, selector, listener);
                 this.blocked |= point.blocked;
             }
         }

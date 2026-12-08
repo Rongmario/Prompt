@@ -88,14 +88,36 @@ public class TrainStatus {
         this.navigation = false;
     }
 
+    /** No station anywhere matches the schedule's filter, which is a mistake not a jam. */
+    public void failedNavigationNoTarget(String filter) {
+        if (this.navigation) {
+            return;
+        }
+        this.say(new TextComponentTranslation("train.status.no_target", filter));
+        this.navigation = true;
+    }
+
+    public void newSchedule() {
+        this.navigation = false;
+        this.say("schedule_added");
+    }
+
     private void say(String key) {
+        World world = this.train.world;
+        if (world == null || world.isRemote) {
+            return;
+        }
+        this.say(new TextComponentTranslation("train.status." + key));
+    }
+
+    private void say(TextComponentTranslation message) {
         World world = this.train.world;
         if (world == null || world.isRemote) {
             return;
         }
         EntityPlayer owner = this.train.getOwner(world);
         if (owner != null) {
-            owner.sendStatusMessage(new TextComponentTranslation("train.status." + key), false);
+            owner.sendStatusMessage(message, false);
         }
     }
 }

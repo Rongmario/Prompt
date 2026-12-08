@@ -1,0 +1,128 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.trains.schedule;
+
+import java.util.List;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.client.util.ITooltipFlag;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.content.trains.schedule.condition.ScheduledDelay;
+import zone.rong.prompt.content.trains.schedule.destination.DestinationInstruction;
+
+/**
+ * The schedule, written by clicking rather than typed into a screen.
+ *
+ * <p>Clicking a station adds it as the next stop, with a short wait. Clicking the air reads the
+ * schedule back, and sneaking and clicking the air clears it. Clicking a carriage hands it to that
+ * train.
+ *
+ * <p>Create builds a schedule in a screen, which can express several conditions per stop and
+ * instructions other than going somewhere. See {@code docs/divergences.md}.
+ */
+public class ScheduleItem extends Item {
+
+    private static final String SCHEDULE_KEY = "Schedule";
+
+    /** How long a train waits at a stop added by clicking. */
+    private static final int DEFAULT_WAIT_TICKS = 100;
+
+    public ScheduleItem() {
+        this.setMaxStackSize(1);
+    }
+
+    public static @Nullable Schedule getSchedule(ItemStack stack) {
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null || !tag.hasKey(SCHEDULE_KEY)) {
+            return null;
+        }
+        return Schedule.fromTag(tag.getCompoundTag(SCHEDULE_KEY));
+    }
+
+    public static void setSchedule(ItemStack stack, @Nullable Schedule schedule) {
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null) {
+            tag = new NBTTagCompound();
+            stack.setTagCompound(tag);
+        }
+        if (schedule == null) {
+            tag.removeTag(SCHEDULE_KEY);
+        } else {
+            tag.setTag(SCHEDULE_KEY, schedule.write());
+        }
+    }
+
+    public static void addStop(ItemStack stack, String stationName) {
+        Schedule schedule = getSchedule(stack);
+        if (schedule == null) {
+            schedule = new Schedule();
+        }
+        ScheduleEntry entry = new ScheduleEntry(new DestinationInstruction(stationName));
+        entry.conditions.add(new ScheduledDelay(DEFAULT_WAIT_TICKS));
+        schedule.entries.add(entry);
+        setSchedule(stack, schedule);
+    }
+
+    @Override
+    public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player,
+                                                    EnumHand hand) {
+        ItemStack held = player.getHeldItem(hand);
+        if (world.isRemote) {
+            return new ActionResult<>(EnumActionResult.SUCCESS, held);
+        }
+
+        if (player.isSneaking()) {
+            setSchedule(held, null);
+            player.sendStatusMessage(new TextComponentString("Schedule cleared"), false);
+            return new ActionResult<>(EnumActionResult.SUCCESS, held);
+        }
+
+        Schedule schedule = getSchedule(held);
+        if (schedule == null || schedule.entries.isEmpty()) {
+            player.sendStatusMessage(
+                new TextComponentString("Empty schedule, click a station to add a stop"), false);
+            return new ActionResult<>(EnumActionResult.SUCCESS, held);
+        }
+
+        for (String line : describe(schedule)) {
+            player.sendMessage(new TextComponentString(line));
+        }
+        return new ActionResult<>(EnumActionResult.SUCCESS, held);
+    }
+
+    private static List<String> describe(Schedule schedule) {
+        List<String> lines = new java.util.ArrayList<>();
+        for (int i = 0; i < schedule.entries.size(); i++) {
+            ScheduleEntry entry = schedule.entries.get(i);
+            String target = entry.instruction instanceof DestinationInstruction destination
+                ? destination.getFilter() : entry.instruction.getId().toString();
+            lines.add((i + 1) + ". " + target + " (" + entry.conditions.size() + " conditions)");
+        }
+        return lines;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip,
+                               ITooltipFlag flag) {
+        Schedule schedule = getSchedule(stack);
+        if (schedule == null) {
+            return;
+        }
+        tooltip.addAll(describe(schedule));
+    }
+}

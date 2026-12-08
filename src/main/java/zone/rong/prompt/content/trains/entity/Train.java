@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.trains.entity;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -26,10 +27,20 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
+import zone.rong.prompt.content.trains.entity.TravellingPoint.IEdgePointListener;
 import zone.rong.prompt.content.trains.entity.TravellingPoint.SteerDirection;
+import zone.rong.prompt.content.trains.graph.EdgeData;
+import zone.rong.prompt.content.trains.graph.EdgePointType;
+import zone.rong.prompt.content.trains.graph.TrackEdge;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
 import zone.rong.prompt.content.trains.graph.TrackGraphLocation;
 import zone.rong.prompt.content.trains.graph.TrackNode;
+import zone.rong.prompt.content.trains.observer.TrackObserver;
+import zone.rong.prompt.content.trains.schedule.ScheduleRuntime;
+import zone.rong.prompt.content.trains.signal.SignalBoundary;
+import zone.rong.prompt.content.trains.signal.SignalEdgeGroup;
+import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
+import zone.rong.prompt.content.trains.station.GlobalStation;
 import zone.rong.prompt.foundation.utility.VecHelper;
 import zone.rong.prompt.infrastructure.config.TrainsConfig;
 
@@ -57,6 +68,7 @@ public class Train {
 
     public final Navigation navigation;
     public final TrainStatus status;
+    public final ScheduleRuntime runtime;
 
     public final List<Carriage> carriages;
     public final List<Integer> carriageSpacing;
@@ -75,6 +87,21 @@ public class Train {
     public boolean currentlyBackwards;
     public boolean derailed;
     public boolean invalid;
+
+    /** The station the train is standing at, if any. */
+    public @Nullable UUID currentStation;
+
+    /** Signal block id to the boundary the train entered it through. */
+    public final Map<UUID, UUID> occupiedSignalBlocks = new HashMap<>();
+
+    /** Blocks claimed ahead of the train but not yet entered. */
+    public final Set<UUID> reservedSignalBlocks = new HashSet<>();
+
+    /** Observers the train is currently sitting over, so they stay powered while it passes. */
+    public final Set<UUID> occupiedObservers = new HashSet<>();
+
+    /** Set when the track under the train was re-grouped, so it re-reads what it occupies. */
+    public boolean updateSignalBlocks;
 
     /** Where every wheel point was when the graph went away, until a graph takes them back. */
     private final List<TrainMigration> migratingPoints = new ArrayList<>();
@@ -95,15 +122,56 @@ public class Train {
         this.stress = new double[carriageSpacing.size()];
         this.status = new TrainStatus(this);
         this.navigation = new Navigation(this);
+        this.runtime = new ScheduleRuntime(this);
 
         carriages.forEach(carriage -> carriage.setTrain(this));
     }
 
-    /** Puts the train back on a graph before anything asks where its carriages are. */
+    /**
+     * Puts the train back on a graph before anything asks where its carriages are, and re-enters
+     * itself into the signal blocks it occupies. The groups are cleared every tick, so a train
+     * that fails to do this stops holding its block.
+     */
     public void earlyTick(World world) {
         this.world = world;
         if (this.graph == null && !this.migratingPoints.isEmpty()) {
             this.reattachToTracks();
+        }
+        if (this.graph == null) {
+            this.addToSignalGroups(this.occupiedSignalBlocks.keySet());
+            return;
+        }
+
+        if (this.updateSignalBlocks) {
+            this.updateSignalBlocks = false;
+            this.collectInitiallyOccupiedSignalBlocks();
+        }
+
+        this.addToSignalGroups(this.occupiedSignalBlocks.keySet());
+        this.addToSignalGroups(this.reservedSignalBlocks);
+        this.tickOccupiedObservers();
+    }
+
+    private void addToSignalGroups(Collection<UUID> groups) {
+        Map<UUID, SignalEdgeGroup> all = GlobalRailwayManager.get().getSignalEdgeGroups();
+        for (Iterator<UUID> iterator = groups.iterator(); iterator.hasNext();) {
+            SignalEdgeGroup group = all.get(iterator.next());
+            if (group == null) {
+                iterator.remove();
+            } else {
+                group.trains.add(this);
+            }
+        }
+    }
+
+    private void tickOccupiedObservers() {
+        for (Iterator<UUID> iterator = this.occupiedObservers.iterator(); iterator.hasNext();) {
+            TrackObserver observer = this.graph.getPoint(EdgePointType.OBSERVER, iterator.next());
+            if (observer == null) {
+                iterator.remove();
+                continue;
+            }
+            observer.keepAlive(this);
         }
     }
 
@@ -116,7 +184,8 @@ public class Train {
             return;
         }
 
-        this.navigation.tick();
+        this.navigation.tick(world);
+        this.runtime.tick(world);
         this.tickPassiveSlowdown();
         if (this.derailed) {
             this.tickDerailedSlowdown();
@@ -197,10 +266,12 @@ public class Train {
         if (blocked) {
             this.speed = 0;
             this.navigation.cancelNavigation();
+            this.runtime.tick(world);
             this.status.endOfTrack();
         } else if (maxStress > MAX_STRESS) {
             this.speed = 0;
             this.navigation.cancelNavigation();
+            this.runtime.tick(world);
             this.derailed = true;
             this.status.highStress();
         } else if (this.speed != 0) {
@@ -208,7 +279,227 @@ public class Train {
         }
 
         this.navigation.travelled(distance);
+        this.updateNavigationTarget(world);
         this.updateBogeyAngles(distance);
+    }
+
+    /**
+     * What the leading end of the train does as it crosses an edge point: arrive at its
+     * destination, hold at a red signal, or claim the block beyond a green one.
+     */
+    public IEdgePointListener frontSignalListener() {
+        return (distance, point, node1, node2) -> {
+            if (point instanceof GlobalStation station) {
+                if (!station.canApproachFrom(node2) || this.navigation.destination != station) {
+                    return false;
+                }
+                this.speed = 0;
+                this.navigation.distanceToDestination = 0;
+                this.navigation.currentPath.clear();
+                this.arriveAt(station);
+                this.navigation.destination = null;
+                return true;
+            }
+
+            if (point instanceof TrackObserver observer) {
+                this.occupiedObservers.add(observer.getId());
+                return false;
+            }
+
+            if (!(point instanceof SignalBoundary signal)) {
+                return false;
+            }
+            if (this.navigation.waitingForSignal != null
+                && this.navigation.waitingForSignal.id.equals(signal.getId())) {
+                this.speed = 0;
+                this.navigation.distanceToSignal = 0;
+                return true;
+            }
+
+            UUID groupId = signal.getGroup(node2);
+            SignalEdgeGroup group =
+                groupId == null ? null : GlobalRailwayManager.get().getSignalEdgeGroups().get(groupId);
+            if (group == null) {
+                return false;
+            }
+            group.reserved = signal;
+            this.occupy(groupId, signal.getId());
+            return false;
+        };
+    }
+
+    /** The trailing end gives a signal block back as it leaves it. */
+    public IEdgePointListener backSignalListener() {
+        return (distance, point, node1, node2) -> {
+            if (point instanceof TrackObserver observer) {
+                this.occupiedObservers.remove(observer.getId());
+                return false;
+            }
+            if (!(point instanceof SignalBoundary signal)) {
+                return false;
+            }
+            UUID groupId = signal.getGroup(node1);
+            if (groupId != null) {
+                this.occupiedSignalBlocks.remove(groupId);
+            }
+            return false;
+        };
+    }
+
+    private boolean occupy(UUID groupId, @Nullable UUID boundaryId) {
+        this.reservedSignalBlocks.remove(groupId);
+        if (boundaryId != null && boundaryId.equals(this.occupiedSignalBlocks.get(groupId))) {
+            return false;
+        }
+        return this.occupiedSignalBlocks.put(groupId, boundaryId) == null;
+    }
+
+    /**
+     * Asks the current schedule entry for a fresh route now and then, so a train already under way
+     * reacts to a station filling up or a signal turning red ahead of it.
+     */
+    private void updateNavigationTarget(World world) {
+        if (this.navigation.destination == null || this.runtime.paused) {
+            return;
+        }
+        if (!this.reservedSignalBlocks.isEmpty()) {
+            return;
+        }
+        if (this.navigation.distanceToDestination % 100 > 5) {
+            return;
+        }
+        this.navigation.startNavigation(this.runtime.startCurrentInstruction(world));
+    }
+
+    /** Works out which signal blocks the train is standing in from scratch. */
+    public void collectInitiallyOccupiedSignalBlocks() {
+        if (this.graph == null) {
+            return;
+        }
+        TravellingPoint trailingPoint =
+            this.carriages.get(this.carriages.size() - 1).getTrailingPoint();
+        TrackEdge edge = trailingPoint.edge;
+        if (edge == null) {
+            return;
+        }
+
+        this.occupiedSignalBlocks.clear();
+        this.reservedSignalBlocks.clear();
+        this.occupiedObservers.clear();
+
+        EdgeData data = edge.getEdgeData();
+        UUID[] previousGroup = { null };
+
+        if (data.hasSignalBoundaries()) {
+            UUID group = data.getGroupAtPosition(this.graph, trailingPoint.position);
+            if (group != null
+                && GlobalRailwayManager.get().getSignalEdgeGroups().containsKey(group)) {
+                this.occupy(group, null);
+                previousGroup[0] = group;
+            }
+        } else {
+            UUID group = data.getEffectiveEdgeGroupId(this.graph);
+            if (group != null
+                && GlobalRailwayManager.get().getSignalEdgeGroups().containsKey(group)) {
+                this.occupy(group, null);
+                previousGroup[0] = group;
+            }
+        }
+
+        // Walk from the trailing point up to the leading one, collecting everything in between.
+        TravellingPoint scout = new TravellingPoint(trailingPoint.node1, trailingPoint.node2,
+            edge, trailingPoint.position);
+        TravellingPoint leading = this.carriages.get(0).getLeadingPoint();
+        IEdgePointListener listener = (distance, point, node1, node2) -> {
+            if (point instanceof TrackObserver observer) {
+                this.occupiedObservers.add(observer.getId());
+                return false;
+            }
+            if (!(point instanceof SignalBoundary signal)) {
+                return false;
+            }
+            for (TrackNode side : new TrackNode[] { node1, node2 }) {
+                UUID id = signal.getGroup(side);
+                if (id == null || id.equals(previousGroup[0])
+                    || !GlobalRailwayManager.get().getSignalEdgeGroups().containsKey(id)) {
+                    continue;
+                }
+                this.occupy(id, null);
+                previousGroup[0] = id;
+            }
+            return false;
+        };
+        scout.travel(this.graph, this.getTotalLength(), scout.follow(leading), listener);
+    }
+
+    public void leaveStation() {
+        GlobalStation station = this.getCurrentStation();
+        if (station != null) {
+            station.trainDeparted(this);
+        }
+        this.currentStation = null;
+    }
+
+    public void arriveAt(GlobalStation station) {
+        this.setCurrentStation(station);
+        this.reservedSignalBlocks.clear();
+        this.runtime.destinationReached();
+    }
+
+    public void setCurrentStation(GlobalStation station) {
+        this.currentStation = station.getId();
+    }
+
+    public @Nullable GlobalStation getCurrentStation() {
+        if (this.currentStation == null || this.graph == null) {
+            return null;
+        }
+        return this.graph.getPoint(EdgePointType.STATION, this.currentStation);
+    }
+
+    /** Both ends of the train, as the node pairs they are travelling along. */
+    public List<TrackNode[]> getEndpointEdges() {
+        List<TrackNode[]> list = new ArrayList<>();
+        for (TravellingPoint point : new TravellingPoint[] {
+            this.carriages.get(0).getLeadingPoint(),
+            this.carriages.get(this.carriages.size() - 1).getTrailingPoint() }) {
+            list.add(new TrackNode[] { point.node1, point.node2 });
+        }
+        return list;
+    }
+
+    /** What another train routing past this one should add to its cost. */
+    public int getNavigationPenalty() {
+        if (this.manualTick) {
+            return Penalties.MANUAL_TRAIN;
+        }
+        if (this.runtime.getSchedule() == null || this.runtime.paused) {
+            return Penalties.IDLE_TRAIN;
+        }
+        if (this.navigation.waitingForSignal != null) {
+            return Penalties.WAITING_TRAIN
+                + Math.min(this.navigation.ticksWaitingForSignal / 20, 1000);
+        }
+        if (this.navigation.distanceToDestination < 10) {
+            return Penalties.ARRIVING_TRAIN;
+        }
+        return Penalties.ANY_TRAIN;
+    }
+
+    /** What the pathfinder adds to a route for each thing standing in the way. */
+    public static final class Penalties {
+
+        public static final int STATION = 50;
+        public static final int STATION_WITH_TRAIN = 300;
+        public static final int MANUAL_TRAIN = 200;
+        public static final int IDLE_TRAIN = 700;
+        public static final int ARRIVING_TRAIN = 50;
+        public static final int WAITING_TRAIN = 50;
+        public static final int ANY_TRAIN = 25;
+        public static final int RED_SIGNAL = 25;
+        public static final int REDSTONE_RED_SIGNAL = 400;
+
+        private Penalties() {}
     }
 
     /** Fills in the slack between neighbouring carriages, and reports the worst of it. */
@@ -423,6 +714,7 @@ public class Train {
             }
         }
 
+        this.leaveStation();
         GlobalRailwayManager.get().removeTrain(this.id);
         return true;
     }
@@ -583,6 +875,30 @@ public class Train {
         }
         tag.setBoolean("Backwards", this.currentlyBackwards);
         tag.setBoolean("Derailed", this.derailed);
+        if (this.currentStation != null) {
+            tag.setUniqueId("Station", this.currentStation);
+        }
+        tag.setBoolean("UpdateSignals", this.updateSignalBlocks);
+
+        NBTTagList signalBlocks = new NBTTagList();
+        this.occupiedSignalBlocks.forEach((group, boundary) -> {
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setUniqueId("Id", group);
+            if (boundary != null) {
+                entry.setUniqueId("Boundary", boundary);
+            }
+            signalBlocks.appendTag(entry);
+        });
+        tag.setTag("SignalBlocks", signalBlocks);
+
+        NBTTagList reserved = new NBTTagList();
+        for (UUID group : this.reservedSignalBlocks) {
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setUniqueId("Id", group);
+            reserved.appendTag(entry);
+        }
+        tag.setTag("ReservedSignalBlocks", reserved);
+        tag.setTag("Runtime", this.runtime.write());
 
         NBTTagList migrationList = new NBTTagList();
         for (TrainMigration migration : this.migratingPoints) {
@@ -627,6 +943,21 @@ public class Train {
         }
         train.currentlyBackwards = tag.getBoolean("Backwards");
         train.derailed = tag.getBoolean("Derailed");
+        train.currentStation = tag.hasUniqueId("Station") ? tag.getUniqueId("Station") : null;
+        train.updateSignalBlocks = tag.getBoolean("UpdateSignals");
+
+        NBTTagList signalBlocks = tag.getTagList("SignalBlocks", 10);
+        for (int i = 0; i < signalBlocks.tagCount(); i++) {
+            NBTTagCompound entry = signalBlocks.getCompoundTagAt(i);
+            train.occupiedSignalBlocks.put(entry.getUniqueId("Id"),
+                entry.hasUniqueId("Boundary") ? entry.getUniqueId("Boundary") : null);
+        }
+
+        NBTTagList reserved = tag.getTagList("ReservedSignalBlocks", 10);
+        for (int i = 0; i < reserved.tagCount(); i++) {
+            train.reservedSignalBlocks.add(reserved.getCompoundTagAt(i).getUniqueId("Id"));
+        }
+        train.runtime.read(tag.getCompoundTag("Runtime"));
 
         NBTTagList migrationList = tag.getTagList("MigratingPoints", 10);
         for (int i = 0; i < migrationList.tagCount(); i++) {

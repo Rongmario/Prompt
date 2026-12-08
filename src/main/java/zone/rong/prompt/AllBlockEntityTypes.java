@@ -44,6 +44,9 @@ import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlockEntity;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
 import zone.rong.prompt.content.trains.bogey.StandardBogeyBlockEntity;
+import zone.rong.prompt.content.trains.observer.TrackObserverBlockEntity;
+import zone.rong.prompt.content.trains.signal.SignalBlockEntity;
+import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 
@@ -285,6 +288,23 @@ public final class AllBlockEntityTypes {
         .blockEntity("bogey", StandardBogeyBlockEntity.class, StandardBogeyBlockEntity::new)
         .validBlocks(AllBlocks.SMALL_BOGEY, AllBlocks.LARGE_BOGEY)
         .register();
+
+    public static final BlockEntityEntry<StationBlockEntity> TRACK_STATION = Prompt.REGISTRATE
+        .blockEntity("track_station", StationBlockEntity.class, StationBlockEntity::new)
+        .validBlocks(AllBlocks.TRACK_STATION)
+        .register();
+
+    public static final BlockEntityEntry<SignalBlockEntity> TRACK_SIGNAL = Prompt.REGISTRATE
+        .blockEntity("track_signal", SignalBlockEntity.class, SignalBlockEntity::new)
+        .validBlocks(AllBlocks.TRACK_SIGNAL)
+        .register();
+
+    public static final BlockEntityEntry<TrackObserverBlockEntity> TRACK_OBSERVER =
+        Prompt.REGISTRATE
+            .blockEntity("track_observer", TrackObserverBlockEntity.class,
+                TrackObserverBlockEntity::new)
+            .validBlocks(AllBlocks.TRACK_OBSERVER)
+            .register();
 
     private AllBlockEntityTypes() {}
 }

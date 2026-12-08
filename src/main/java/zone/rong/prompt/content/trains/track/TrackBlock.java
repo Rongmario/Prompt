@@ -12,8 +12,11 @@ import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -119,6 +122,39 @@ public class TrackBlock extends BaseBlock implements ITrackBlock {
         if (!world.isRemote) {
             TrackPropagator.onRailRemoved(world, pos, state);
         }
+    }
+
+    /**
+     * A railway casing clicked onto track becomes a bogey standing on it.
+     *
+     * <p>Create places bogeys through the station's assembly screen. Prompt has no screen, so the
+     * casing itself is the tool. See {@code docs/divergences.md}.
+     */
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
+                                    float hitX, float hitY, float hitZ) {
+        ItemStack held = player.getHeldItem(hand);
+        if (held.getItem() != Item.getItemFromBlock(AllBlocks.RAILWAY_CASING.get())) {
+            return false;
+        }
+        if (state.getValue(SHAPE).isAscending() || state.getValue(SHAPE).isJunction()) {
+            return false;
+        }
+
+        BlockPos bogeyPos = new BlockPos(this.getUpNormal(world, pos, state)).add(pos);
+        if (!world.isAirBlock(bogeyPos)) {
+            return false;
+        }
+        if (world.isRemote) {
+            return true;
+        }
+
+        world.setBlockState(bogeyPos, this.getBogeyAnchor(world, pos, state), 3);
+        if (!player.isCreative()) {
+            held.shrink(1);
+        }
+        return true;
     }
 
     @Override

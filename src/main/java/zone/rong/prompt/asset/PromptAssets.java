@@ -46,6 +46,7 @@ public final class PromptAssets {
         relays();
         track();
         bogeys();
+        trackPoints();
         transmission();
         encasing();
         chainDrive();
@@ -590,6 +591,27 @@ public final class PromptAssets {
         // connected-texture loader the 1.12.2 pipeline has no reader for.
         blockTexture("railway_casing");
         blockTexture("railway_casing_side");
+    }
+
+    /**
+     * The station, signal and observer boxes are plain element models and come from the jar as
+     * they are. The signal lamp is Prompt's own: Create draws its lamp cubes from a block entity
+     * renderer, so there is no model in the jar sized to sit on the box.
+     */
+    private static void trackPoints() {
+        blockModel("track_station/block");
+        blockModel("track_signal/block_entry_signal");
+        blockModel("track_observer/block");
+        blockModel("track_observer/block_powered");
+
+        blockTexture("station");
+        blockTexture("signal_box");
+        blockTexture("signal_box_top");
+        blockTexture("observer_box");
+        blockTexture("observer_box_powered");
+        blockTexture("train_observer_top");
+        blockTexture("signal_glow");
+        blockTexture("signal_glow_2");
     }
 
     private static void belts() {

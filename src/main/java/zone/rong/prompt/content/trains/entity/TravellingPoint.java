@@ -22,6 +22,7 @@ import zone.rong.prompt.content.trains.graph.TrackGraph;
 import zone.rong.prompt.content.trains.graph.TrackGraphLocation;
 import zone.rong.prompt.content.trains.graph.TrackNode;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
+import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
 
 /**
  * A point that walks the track graph. One of these sits under each end of a carriage, and a
@@ -173,23 +174,53 @@ public class TravellingPoint {
         };
     }
 
+    /** Told about every edge point the travel crosses, and may stop the point there. */
+    public interface IEdgePointListener {
+
+        /** Returns true to leave the point standing at {@code edgePoint}. */
+        boolean test(double distance, TrackEdgePoint edgePoint, TrackNode node1, TrackNode node2);
+    }
+
+    public static IEdgePointListener ignoreEdgePoints() {
+        return (distance, edgePoint, node1, node2) -> false;
+    }
+
+    public double travel(TrackGraph graph, double distance, ITrackSelector trackSelector) {
+        return this.travel(graph, distance, trackSelector, ignoreEdgePoints());
+    }
+
     /**
      * Moves the point along its edge, crossing into the next one as often as the distance needs.
-     * Returns how far it actually got, which is short of the distance asked for when the run ends.
+     * Returns how far it actually got, which is short of the distance asked for when the run ends
+     * or the listener stops it at an edge point.
      */
-    public double travel(TrackGraph graph, double distance, ITrackSelector trackSelector) {
+    public double travel(TrackGraph graph, double distance, ITrackSelector trackSelector,
+                         IEdgePointListener edgePointListener) {
         this.blocked = false;
         if (this.edge == null || distance == 0) {
             return 0;
         }
 
         double edgeLength = this.edge.getLength();
+        double previousPosition = this.position;
         double traveled = distance;
         double currentT = edgeLength == 0 ? 0 : this.position / edgeLength;
         this.position = this.edge.incrementT(currentT, distance) * edgeLength;
 
         List<Map.Entry<TrackNode, TrackEdge>> validTargets = new ArrayList<>();
         boolean forward = distance > 0;
+
+        // How far the point had already come when this edge began, so an edge point's reported
+        // distance is measured from where the travel started rather than from the edge.
+        double collectedDistance =
+            forward ? -previousPosition : -edgeLength + previousPosition;
+
+        Double stoppedAt = this.edgePointsCrossed(forward, edgePointListener, previousPosition,
+            collectedDistance);
+        if (stoppedAt != null) {
+            this.position = stoppedAt;
+            return this.position - previousPosition;
+        }
 
         if (forward) {
             while (this.position > edgeLength) {
@@ -219,6 +250,17 @@ public class TravellingPoint {
                 this.node2 = entry.getKey();
                 this.edge = entry.getValue();
                 this.position -= edgeLength;
+                collectedDistance += edgeLength;
+
+                stoppedAt =
+                    this.edgePointsCrossed(true, edgePointListener, 0, collectedDistance);
+                if (stoppedAt != null) {
+                    traveled -= this.position;
+                    this.position = stoppedAt;
+                    traveled += this.position;
+                    break;
+                }
+
                 edgeLength = this.edge.getLength();
             }
         } else {
@@ -249,12 +291,55 @@ public class TravellingPoint {
                 this.node2 = this.node1;
                 this.node1 = entry.getKey();
                 this.edge = graph.getConnection(this.node1, this.node2);
+                collectedDistance += edgeLength;
                 edgeLength = this.edge == null ? 0 : this.edge.getLength();
                 this.position += edgeLength;
+
+                stoppedAt = this.edgePointsCrossed(false, edgePointListener, edgeLength,
+                    collectedDistance);
+                if (stoppedAt != null) {
+                    traveled -= this.position;
+                    this.position = stoppedAt;
+                    traveled += this.position;
+                    break;
+                }
             }
         }
 
         return traveled;
+    }
+
+    /**
+     * Reports every edge point between the previous position and the current one, in the order
+     * they are passed, and returns where the listener stopped the point.
+     */
+    private @Nullable Double edgePointsCrossed(boolean forward, IEdgePointListener listener,
+                                               double previousPosition, double totalDistance) {
+        if (this.edge == null || this.node1 == null || this.node2 == null) {
+            return null;
+        }
+        double from = forward ? previousPosition : this.position;
+        double to = forward ? this.position : previousPosition;
+
+        List<TrackEdgePoint> points = this.edge.getEdgeData().getPoints();
+        double length = this.edge.getLength();
+
+        for (int i = 0; i < points.size(); i++) {
+            TrackEdgePoint point = points.get(forward ? i : points.size() - i - 1);
+            double locationOn = point.getLocationOn(this.edge);
+            if (forward ? locationOn < from || locationOn >= to
+                : locationOn <= from || locationOn > to) {
+                continue;
+            }
+            double distance = forward ? locationOn : length - locationOn;
+            TrackNode first = forward ? this.node1 : this.node2;
+            TrackNode second = forward ? this.node2 : this.node1;
+            if (listener.test(totalDistance + distance, point, first, second)) {
+                return locationOn;
+            }
+        }
+
+        return null;
     }
 
     /** Turns the point around, so what was ahead of it is now behind. */

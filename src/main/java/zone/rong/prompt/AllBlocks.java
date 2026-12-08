@@ -40,6 +40,9 @@ import zone.rong.prompt.content.contraptions.piston.PistonExtensionPoleBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
 import zone.rong.prompt.content.decoration.encasing.CasingBlock;
 import zone.rong.prompt.content.trains.bogey.BogeySizes;
+import zone.rong.prompt.content.trains.observer.TrackObserverBlock;
+import zone.rong.prompt.content.trains.signal.SignalBlock;
+import zone.rong.prompt.content.trains.station.StationBlock;
 import zone.rong.prompt.content.trains.bogey.BogeySizes.BogeySize;
 import zone.rong.prompt.content.trains.bogey.StandardBogeyBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
@@ -509,6 +512,30 @@ public final class AllBlocks {
         BogeySizes.SMALL);
     public static final BlockEntry<StandardBogeyBlock> LARGE_BOGEY = bogey("large_bogey",
         BogeySizes.LARGE);
+
+    public static final BlockEntry<StationBlock> TRACK_STATION = Prompt.REGISTRATE
+        .block("track_station", StationBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<SignalBlock> TRACK_SIGNAL = Prompt.REGISTRATE
+        .block("track_signal", SignalBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<TrackObserverBlock> TRACK_OBSERVER = Prompt.REGISTRATE
+        .block("track_observer", TrackObserverBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
+        .register();
 
     public static final BlockEntry<RedstoneContactBlock> REDSTONE_CONTACT = Prompt.REGISTRATE
         .block("redstone_contact", RedstoneContactBlock::new)

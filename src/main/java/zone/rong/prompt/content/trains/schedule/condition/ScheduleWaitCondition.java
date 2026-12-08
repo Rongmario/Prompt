@@ -1,0 +1,47 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.trains.schedule.condition;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import zone.rong.prompt.content.trains.entity.Train;
+import zone.rong.prompt.content.trains.schedule.Schedule;
+
+/**
+ * Something a train waits for before it leaves a stop. The context is the condition's own scratch
+ * space for that one wait, so a timer can count without the condition itself holding state.
+ */
+public abstract class ScheduleWaitCondition {
+
+    protected NBTTagCompound data = new NBTTagCompound();
+
+    public abstract ResourceLocation getId();
+
+    public abstract boolean tickCompletion(World world, Train train, NBTTagCompound context);
+
+    public NBTTagCompound getData() {
+        return this.data;
+    }
+
+    public void setData(NBTTagCompound data) {
+        this.data = data;
+    }
+
+    public NBTTagCompound write() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setString("Id", this.getId().toString());
+        tag.setTag("Data", this.data.copy());
+        return tag;
+    }
+
+    public static ScheduleWaitCondition fromTag(NBTTagCompound tag) {
+        ScheduleWaitCondition condition =
+            Schedule.createCondition(new ResourceLocation(tag.getString("Id")));
+        condition.setData(tag.getCompoundTag("Data"));
+        return condition;
+    }
+}

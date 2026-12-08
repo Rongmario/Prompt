@@ -6,6 +6,7 @@
 package zone.rong.prompt.selfcheck;
 
 import java.util.Set;
+import java.util.UUID;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
@@ -15,12 +16,23 @@ import net.minecraft.util.math.Vec3d;
 import zone.rong.prompt.content.trains.bogey.BogeySizes;
 import zone.rong.prompt.content.trains.entity.TrainMigration;
 import zone.rong.prompt.content.trains.entity.TravellingPoint;
+import zone.rong.prompt.content.trains.graph.EdgeData;
+import zone.rong.prompt.content.trains.graph.EdgePointType;
 import zone.rong.prompt.content.trains.graph.TrackEdge;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
 import zone.rong.prompt.content.trains.graph.TrackGraphLocation;
 import zone.rong.prompt.content.trains.graph.TrackNode;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
+import zone.rong.prompt.content.trains.observer.TrackObserver;
+import zone.rong.prompt.content.trains.schedule.Schedule;
+import zone.rong.prompt.content.trains.schedule.ScheduleEntry;
+import zone.rong.prompt.content.trains.schedule.condition.ScheduledDelay;
+import zone.rong.prompt.content.trains.schedule.condition.ScheduleWaitCondition;
+import zone.rong.prompt.content.trains.schedule.destination.DestinationInstruction;
+import zone.rong.prompt.content.trains.signal.SignalBoundary;
+import zone.rong.prompt.content.trains.signal.SignalEdgeGroup;
+import zone.rong.prompt.content.trains.station.GlobalStation;
 import zone.rong.prompt.content.trains.track.TrackShape;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
@@ -44,6 +56,9 @@ public final class TrainsSelfCheck {
         travelling();
         migration();
         lineIntersection();
+        edgePoints();
+        signalGroups();
+        schedules();
         System.out.println("  ok Trains");
         System.out.println("trains self-checks passed");
     }
@@ -285,6 +300,131 @@ public final class TrainsSelfCheck {
         double[] behind = VecHelper.intersect(new Vec3d(0, 0, 0), new Vec3d(-4, 0, -6), alongZ,
             alongX, EnumFacing.Axis.Y);
         assert behind != null && behind[0] < 0;
+    }
+
+
+    /**
+     * Points sit on both directions of an edge, in order, and a signal is what makes the edge stop
+     * answering with one group for the whole span.
+     */
+    private static void edgePoints() {
+        TrackGraph graph = new TrackGraph();
+        DiscoveredLocation first = location(0.5D, 1.0D, 0.5D);
+        DiscoveredLocation second = location(0.5D, 1.0D, 8.5D);
+        graph.createNodeIfAbsent(first);
+        graph.createNodeIfAbsent(second);
+        graph.connectNodes(first, second);
+
+        TrackNode node1 = graph.locateNode(first);
+        TrackNode node2 = graph.locateNode(second);
+        assert node1 != null && node2 != null;
+        TrackEdge forward = graph.getConnection(node1, node2);
+        TrackEdge backward = graph.getConnection(node2, node1);
+        assert forward != null && backward != null;
+
+        EdgeData data = forward.getEdgeData();
+        assert !data.hasSignalBoundaries();
+        assert EdgeData.PASSIVE_GROUP.equals(data.getSingleSignalGroup());
+        assert graph.id.equals(data.getEffectiveEdgeGroupId(graph))
+            : "a passive edge did not fall back to the graph's own group";
+
+        GlobalStation far = station(graph, first, second, 6);
+        GlobalStation near = station(graph, first, second, 2);
+        assert data.getPoints().size() == 2;
+        assert data.getPoints().get(0) == near : "points are not ordered along the edge";
+        assert data.next(EdgePointType.STATION, 0) == near;
+        assert data.get(EdgePointType.STATION, 6) == far;
+
+        // The far point from one end is the near one from the other.
+        assert backward.getEdgeData().getPoints().get(0) == far
+            : "the other direction of the edge is out of order";
+        assert Math.abs(far.getLocationOn(backward) - 2) < 1.0E-6D;
+
+        TrackObserver observer = EdgePointType.OBSERVER.create();
+        observer.setId(UUID.randomUUID());
+        observer.setLocation(first, second, 4);
+        graph.addPoint(EdgePointType.OBSERVER, observer);
+        assert data.next(EdgePointType.STATION, 2) == far : "the observer answered as a station";
+        assert data.next(2) == observer;
+
+        SignalBoundary boundary = EdgePointType.SIGNAL.create();
+        boundary.setId(UUID.randomUUID());
+        boundary.setLocation(first, second, 5);
+        graph.addPoint(EdgePointType.SIGNAL, boundary);
+        assert data.hasSignalBoundaries() : "a signal left the edge on one group";
+        assert data.getEffectiveEdgeGroupId(graph) == null;
+
+        UUID beforeSignal = UUID.randomUUID();
+        UUID afterSignal = UUID.randomUUID();
+        boundary.setGroup(true, beforeSignal);
+        boundary.setGroup(false, afterSignal);
+        assert afterSignal.equals(data.getGroupAtPosition(graph, 1));
+        assert beforeSignal.equals(data.getGroupAtPosition(graph, 7));
+
+        graph.removePoint(EdgePointType.SIGNAL, boundary.getId());
+        assert !data.hasSignalBoundaries() : "the last signal left the edge split";
+        assert graph.getPoints(EdgePointType.STATION).size() == 2;
+        assert graph.getPoint(EdgePointType.STATION, near.getId()) == near;
+    }
+
+    /** A block is free only when no train stands in it and no signal has claimed it. */
+    private static void signalGroups() {
+        SignalEdgeGroup group = new SignalEdgeGroup(UUID.randomUUID());
+        SignalBoundary claiming = EdgePointType.SIGNAL.create();
+        SignalBoundary other = EdgePointType.SIGNAL.create();
+
+        assert !group.isOccupiedUnless(claiming);
+        group.reserved = claiming;
+        assert !group.isOccupiedUnless(claiming) : "a signal was blocked by its own claim";
+        assert group.isOccupiedUnless(other);
+
+        UUID neighbour = UUID.randomUUID();
+        group.putAdjacent(neighbour);
+        assert group.adjacent.contains(neighbour);
+        group.removeAdjacent(neighbour);
+        assert group.adjacent.isEmpty();
+
+        // Only the identity is saved. Trains, claims and neighbours are rebuilt every tick.
+        group.putAdjacent(neighbour);
+        SignalEdgeGroup read = SignalEdgeGroup.read(group.asFallback().write());
+        assert read.id.equals(group.id);
+        assert read.fallbackGroup;
+        assert read.adjacent.isEmpty();
+        assert read.reserved == null && read.trains.isEmpty();
+    }
+
+    /** A schedule is only ever read back out of a stack, so the whole shape has to survive NBT. */
+    private static void schedules() {
+        Schedule schedule = new Schedule();
+        ScheduleEntry entry = new ScheduleEntry(new DestinationInstruction("Coal *"));
+        entry.conditions.add(new ScheduledDelay(60));
+        schedule.entries.add(entry);
+        schedule.cyclic = false;
+        schedule.savedProgress = 1;
+
+        Schedule read = Schedule.fromTag(schedule.write());
+        assert !read.cyclic;
+        assert read.savedProgress == 1;
+        assert read.entries.size() == 1;
+
+        ScheduleEntry readEntry = read.entries.get(0);
+        assert readEntry.instruction instanceof DestinationInstruction;
+        assert "Coal *".equals(((DestinationInstruction) readEntry.instruction).getFilter());
+        assert readEntry.instruction.supportsConditions();
+        assert readEntry.conditions.size() == 1;
+
+        ScheduleWaitCondition condition = readEntry.conditions.get(0);
+        assert condition instanceof ScheduledDelay;
+        assert ((ScheduledDelay) condition).totalWaitTicks() == 60;
+    }
+
+    private static GlobalStation station(TrackGraph graph, TrackNodeLocation node1,
+                                         TrackNodeLocation node2, double position) {
+        GlobalStation station = EdgePointType.STATION.create();
+        station.setId(UUID.randomUUID());
+        station.setLocation(node1, node2, position);
+        graph.addPoint(EdgePointType.STATION, station);
+        return station;
     }
 
     private static DiscoveredLocation location(double x, double y, double z) {

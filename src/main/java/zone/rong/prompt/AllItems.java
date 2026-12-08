@@ -11,6 +11,7 @@ import zone.rong.prompt.content.contraptions.glue.SuperGlueItem;
 import zone.rong.prompt.content.contraptions.minecart.MinecartCouplingItem;
 import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
 import zone.rong.prompt.content.kinetics.belt.item.BeltConnectorItem;
+import zone.rong.prompt.content.trains.schedule.ScheduleItem;
 
 /**
  * Every item Prompt registers that is not a block's own. Mirrors Create's {@code AllItems}.
@@ -29,6 +30,11 @@ public final class AllItems {
 
     public static final ItemEntry<MinecartCouplingItem> MINECART_COUPLING = Prompt.REGISTRATE
         .item("minecart_coupling", MinecartCouplingItem::new)
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<ScheduleItem> SCHEDULE = Prompt.REGISTRATE
+        .item("schedule", properties -> new ScheduleItem())
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 

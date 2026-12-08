@@ -19,9 +19,21 @@ public class TrackEdge {
     public final TrackNode node1;
     public final TrackNode node2;
 
+    private EdgeData edgeData;
+
     public TrackEdge(TrackNode node1, TrackNode node2) {
         this.node1 = node1;
         this.node2 = node2;
+        this.edgeData = new EdgeData(this);
+    }
+
+    /** The stations, signals and observers standing on this edge, and the signal block it is in. */
+    public EdgeData getEdgeData() {
+        return this.edgeData;
+    }
+
+    public void setEdgeData(EdgeData edgeData) {
+        this.edgeData = edgeData;
     }
 
     public double getLength() {

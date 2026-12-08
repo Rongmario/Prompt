@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.trains.graph;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -25,6 +26,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
+import zone.rong.prompt.content.trains.signal.SignalBoundary;
+import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
 
 /**
  * One connected track network: its nodes, and the edges between them in both directions.
@@ -44,6 +47,7 @@ public class TrackGraph {
     private final Map<Integer, TrackNode> nodesById = new HashMap<>();
     private final Map<TrackNode, Map<TrackNode, TrackEdge>> connectionsByNode =
         new IdentityHashMap<>();
+    private final EdgePointStorage edgePoints = new EdgePointStorage();
 
     private int netId;
 
@@ -152,6 +156,68 @@ public class TrackGraph {
         return this.getConnectionsFrom(from).get(to);
     }
 
+    public <T extends TrackEdgePoint> void addPoint(EdgePointType<T> type, T point) {
+        this.edgePoints.put(type, point);
+        EdgePointManager.onEdgePointAdded(this, point);
+        this.markDirty();
+    }
+
+    public <T extends TrackEdgePoint> @Nullable T getPoint(EdgePointType<T> type,
+                                                           @Nullable UUID id) {
+        return id == null ? null : this.edgePoints.get(type, id);
+    }
+
+    public <T extends TrackEdgePoint> Collection<T> getPoints(EdgePointType<T> type) {
+        return this.edgePoints.values(type);
+    }
+
+    public <T extends TrackEdgePoint> @Nullable T removePoint(EdgePointType<T> type,
+                                                              @Nullable UUID id) {
+        T removed = id == null ? null : this.edgePoints.remove(type, id);
+        if (removed != null) {
+            EdgePointManager.onEdgePointRemoved(this, removed);
+            this.markDirty();
+        }
+        return removed;
+    }
+
+    /**
+     * Edge points tick twice: once before the trains move, so a signal can spread its block, and
+     * once after, so it reports what the trains have just done.
+     */
+    public void tickPoints(boolean preTrains) {
+        this.edgePoints.tick(this, preTrains);
+    }
+
+    public List<TrackEdgePoint> getAllPoints() {
+        return this.edgePoints.all();
+    }
+
+    /**
+     * Puts every edge point back onto the edges it belongs to, and drops the ones whose track is
+     * gone. The graph is torn down and rebuilt whenever track changes, so the edges a point was
+     * sitting on are fresh objects that have never heard of it.
+     */
+    public void refreshEdgePoints(World world) {
+        for (TrackEdgePoint point : this.edgePoints.all()) {
+            TrackNode node1 = this.locateNode(point.edgeLocation[0]);
+            TrackNode node2 = this.locateNode(point.edgeLocation[1]);
+            TrackEdge edge = node1 == null || node2 == null ? null
+                : this.getConnection(node1, node2);
+
+            if (edge == null) {
+                this.edgePoints.remove(point.getType(), point.getId());
+                point.invalidate(world);
+                continue;
+            }
+
+            EdgePointManager.onEdgePointAdded(this, point);
+            if (point instanceof SignalBoundary boundary) {
+                boundary.queueUpdateAll();
+            }
+        }
+    }
+
     public void connectNodes(DiscoveredLocation location1, DiscoveredLocation location2) {
         TrackNode node1 = this.nodes.get(location1);
         TrackNode node2 = this.nodes.get(location2);
@@ -180,8 +246,9 @@ public class TrackGraph {
         return connections.put(node2, edge) == null;
     }
 
-    /** Hands every node and edge to {@code other}, which is how two graphs become one. */
+    /** Hands every node, edge and edge point to {@code other}, which is how two graphs become one. */
     public void transferAll(TrackGraph other) {
+        this.edgePoints.transferAll(other.edgePoints);
         this.nodes.forEach((location, node) -> other.addNodeIfAbsent(node));
         this.connectionsByNode.forEach((node1, map) -> map.forEach((node2, edge) -> {
             TrackNode first = other.locateNode(node1.getLocation());
@@ -295,6 +362,25 @@ public class TrackGraph {
         });
 
         tag.setTag("Nodes", nodeList);
+        tag.setTag("Points", this.edgePoints.write());
+
+        NBTTagList edgeList = new NBTTagList();
+        this.connectionsByNode.forEach((node1, map) -> map.forEach((node2, edge) -> {
+            EdgeData data = edge.getEdgeData();
+            if (!data.hasPoints() && EdgeData.PASSIVE_GROUP.equals(data.getSingleSignalGroup())) {
+                return;
+            }
+            Integer index1 = indices.get(node1);
+            Integer index2 = indices.get(node2);
+            if (index1 == null || index2 == null) {
+                return;
+            }
+            NBTTagCompound edgeTag = data.write();
+            edgeTag.setInteger("Node1", index1);
+            edgeTag.setInteger("Node2", index2);
+            edgeList.appendTag(edgeTag);
+        }));
+        tag.setTag("Edges", edgeList);
         return tag;
     }
 
@@ -322,6 +408,22 @@ public class TrackGraph {
                 if (node2 != null) {
                     graph.putConnection(node1, node2, new TrackEdge(node1, node2));
                 }
+            }
+        }
+
+        graph.edgePoints.read(tag.getCompoundTag("Points"));
+
+        NBTTagList edgeList = tag.getTagList("Edges", 10);
+        for (int i = 0; i < edgeList.tagCount(); i++) {
+            NBTTagCompound edgeTag = edgeList.getCompoundTagAt(i);
+            TrackNode node1 = indices.get(edgeTag.getInteger("Node1"));
+            TrackNode node2 = indices.get(edgeTag.getInteger("Node2"));
+            if (node1 == null || node2 == null) {
+                continue;
+            }
+            TrackEdge edge = graph.getConnection(node1, node2);
+            if (edge != null) {
+                edge.setEdgeData(EdgeData.read(edgeTag, edge, graph));
             }
         }
 

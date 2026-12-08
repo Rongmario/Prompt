@@ -21,5 +21,8 @@ public final class TrainsConfig {
     /** How long a train may be, which also bounds how far a collision is looked for. */
     public static final int MAX_ASSEMBLY_LENGTH = 64;
 
+    /** The most bogeys one train may be built from. */
+    public static final int MAX_BOGEY_COUNT = 20;
+
     private TrainsConfig() {}
 }

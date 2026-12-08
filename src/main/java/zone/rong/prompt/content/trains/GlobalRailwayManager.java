@@ -26,6 +26,7 @@ import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
+import zone.rong.prompt.content.trains.signal.SignalEdgeGroup;
 
 /**
  * Owns every track network on the server, and is what the track blocks talk to.
@@ -41,6 +42,7 @@ public class GlobalRailwayManager {
 
     private Map<UUID, TrackGraph> trackNetworks = new HashMap<>();
     private Map<UUID, Train> trains = new HashMap<>();
+    private Map<UUID, SignalEdgeGroup> signalEdgeGroups = new HashMap<>();
     private @Nullable RailwaySavedData savedData;
 
     private GlobalRailwayManager() {}
@@ -51,6 +53,10 @@ public class GlobalRailwayManager {
 
     public Collection<TrackGraph> getTrackNetworks() {
         return this.trackNetworks.values();
+    }
+
+    public Map<UUID, SignalEdgeGroup> getSignalEdgeGroups() {
+        return this.signalEdgeGroups;
     }
 
     public Collection<Train> getTrains() {
@@ -82,7 +88,34 @@ public class GlobalRailwayManager {
             || event.world.provider.getDimension() != 0) {
             return;
         }
-        INSTANCE.tickTrains(event.world);
+        INSTANCE.tick(event.world);
+    }
+
+    /**
+     * The order matters. Signal groups are emptied first, then every edge point gets a chance to
+     * spread its block, then the trains move and claim what they are in, and only then do the
+     * signals read back what the trains have done.
+     */
+    private void tick(World world) {
+        for (TrackGraph graph : this.trackNetworks.values()) {
+            this.signalEdgeGroups.computeIfAbsent(graph.id,
+                id -> new SignalEdgeGroup(id).asFallback());
+        }
+
+        for (SignalEdgeGroup group : this.signalEdgeGroups.values()) {
+            group.trains.clear();
+            group.reserved = null;
+        }
+
+        for (TrackGraph graph : this.trackNetworks.values()) {
+            graph.tickPoints(true);
+        }
+
+        this.tickTrains(world);
+
+        for (TrackGraph graph : this.trackNetworks.values()) {
+            graph.tickPoints(false);
+        }
     }
 
     private void tickTrains(World world) {
@@ -105,6 +138,7 @@ public class GlobalRailwayManager {
         INSTANCE.cleanUp();
         INSTANCE.savedData = RailwaySavedData.load(world);
         INSTANCE.trackNetworks = INSTANCE.savedData.getTrackNetworks();
+        INSTANCE.signalEdgeGroups = INSTANCE.savedData.getSignalEdgeGroups();
         INSTANCE.trains = INSTANCE.savedData.readTrains(INSTANCE.trackNetworks);
     }
 
@@ -119,6 +153,7 @@ public class GlobalRailwayManager {
     public void cleanUp() {
         this.trackNetworks = new HashMap<>();
         this.trains = new HashMap<>();
+        this.signalEdgeGroups = new HashMap<>();
         this.savedData = null;
     }
 
@@ -143,6 +178,7 @@ public class GlobalRailwayManager {
 
     public void removeGraph(TrackGraph graph) {
         this.trackNetworks.remove(graph.id);
+        this.signalEdgeGroups.remove(graph.id);
         this.markTracksDirty();
     }
 

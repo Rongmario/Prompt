@@ -1,0 +1,104 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.trains.signal;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import zone.rong.prompt.backport.block.BaseBlock;
+import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.trains.signal.SignalBlockEntity.SignalState;
+
+/**
+ * A signal. It holds the light it is showing in its own state, because there is no block entity
+ * renderer for the lamp, and powering it forces the signal red.
+ */
+public class SignalBlock extends BaseBlock {
+
+    public static final PropertyBool POWERED = PropertyBool.create("powered");
+    public static final PropertyEnum<SignalState> STATE =
+        PropertyEnum.create("state", SignalState.class, state -> true);
+
+    public SignalBlock(BlockProperties properties) {
+        super(properties);
+        this.setDefaultState(this.blockState.getBaseState()
+            .withProperty(POWERED, false)
+            .withProperty(STATE, SignalState.INVALID));
+    }
+
+    @Override
+    public boolean hasTileEntity(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new SignalBlockEntity();
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
+                                    float hitX, float hitY, float hitZ) {
+        if (!player.isSneaking() || !player.getHeldItem(hand).isEmpty()) {
+            return false;
+        }
+        if (!world.isRemote && world.getTileEntity(pos) instanceof SignalBlockEntity signal) {
+            signal.edgePoint.flipDirection();
+        }
+        return true;
+    }
+
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
+                                BlockPos fromPos) {
+        super.neighborChanged(state, world, pos, block, fromPos);
+        if (world.isRemote) {
+            return;
+        }
+        boolean powered = world.isBlockPowered(pos);
+        if (state.getValue(POWERED) != powered) {
+            world.setBlockState(pos, state.withProperty(POWERED, powered), 2);
+        }
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof SignalBlockEntity signal && signal.isRed()
+            ? 15 : 0;
+    }
+
+    @Override
+    public IBlockState getStateFromMeta(int meta) {
+        SignalState[] states = SignalState.values();
+        return this.getDefaultState()
+            .withProperty(POWERED, (meta & 1) != 0)
+            .withProperty(STATE, states[Math.min(meta >> 1, states.length - 1)]);
+    }
+
+    @Override
+    public int getMetaFromState(IBlockState state) {
+        return (state.getValue(POWERED) ? 1 : 0) | state.getValue(STATE).ordinal() << 1;
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, POWERED, STATE);
+    }
+}

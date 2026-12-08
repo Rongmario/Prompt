@@ -75,6 +75,9 @@ public final class TrackPropagator {
         for (TrackGraph graph : affected) {
             manager.updateSplitGraph(graph);
         }
+        for (TrackGraph graph : manager.getTrackNetworks()) {
+            graph.refreshEdgePoints(world);
+        }
         manager.markTracksDirty();
     }
 
@@ -168,6 +171,7 @@ public final class TrackPropagator {
 
         frontier.clear();
         if (startNode == null) {
+            graph.refreshEdgePoints(world);
             return graph;
         }
 
@@ -206,6 +210,7 @@ public final class TrackPropagator {
             }
         }
 
+        graph.refreshEdgePoints(world);
         manager.markTracksDirty();
         return graph;
     }

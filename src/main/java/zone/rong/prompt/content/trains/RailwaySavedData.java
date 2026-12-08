@@ -16,6 +16,7 @@ import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
+import zone.rong.prompt.content.trains.signal.SignalEdgeGroup;
 
 /** Where the track networks live between sessions. */
 public class RailwaySavedData extends WorldSavedData {
@@ -23,6 +24,7 @@ public class RailwaySavedData extends WorldSavedData {
     private static final String NAME = "create_tracks";
 
     private Map<UUID, TrackGraph> trackNetworks = new HashMap<>();
+    private Map<UUID, SignalEdgeGroup> signalEdgeGroups = new HashMap<>();
 
     /** Held between load and the manager asking for them, because the graphs have to go first. */
     private NBTTagList trainList = new NBTTagList();
@@ -53,6 +55,10 @@ public class RailwaySavedData extends WorldSavedData {
         return this.trackNetworks;
     }
 
+    public Map<UUID, SignalEdgeGroup> getSignalEdgeGroups() {
+        return this.signalEdgeGroups;
+    }
+
     /**
      * Trains are read after the graphs, because a train's wheel points are looked up in the graph
      * it was saved on. A train whose graph or bogeys no longer exist is dropped.
@@ -77,6 +83,13 @@ public class RailwaySavedData extends WorldSavedData {
             TrackGraph graph = TrackGraph.read(graphList.getCompoundTagAt(i));
             this.trackNetworks.put(graph.id, graph);
         }
+        this.signalEdgeGroups = new HashMap<>();
+        NBTTagList groupList = tag.getTagList("SignalBlocks", 10);
+        for (int i = 0; i < groupList.tagCount(); i++) {
+            SignalEdgeGroup group = SignalEdgeGroup.read(groupList.getCompoundTagAt(i));
+            this.signalEdgeGroups.put(group.id, group);
+        }
+
         this.trainList = tag.getTagList("Trains", 10);
     }
 
@@ -93,6 +106,12 @@ public class RailwaySavedData extends WorldSavedData {
             trains.appendTag(train.write());
         }
         tag.setTag("Trains", trains);
+
+        NBTTagList groupList = new NBTTagList();
+        for (SignalEdgeGroup group : GlobalRailwayManager.get().getSignalEdgeGroups().values()) {
+            groupList.appendTag(group.write());
+        }
+        tag.setTag("SignalBlocks", groupList);
         return tag;
     }
 }

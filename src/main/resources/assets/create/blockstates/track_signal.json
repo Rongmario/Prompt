@@ -1,0 +1,25 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "create:block/track_signal/block_entry_signal"
+      }
+    },
+    {
+      "when": {
+        "state": "red"
+      },
+      "apply": {
+        "model": "create:block/track_signal/lamp_red"
+      }
+    },
+    {
+      "when": {
+        "state": "green"
+      },
+      "apply": {
+        "model": "create:block/track_signal/lamp_green"
+      }
+    }
+  ]
+}

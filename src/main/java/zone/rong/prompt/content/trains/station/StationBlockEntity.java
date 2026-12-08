@@ -1,0 +1,597 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.trains.station;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.TextComponentString;
+import zone.rong.prompt.content.contraptions.AssemblyException;
+import zone.rong.prompt.content.trains.GlobalRailwayManager;
+import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
+import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlockEntity;
+import zone.rong.prompt.content.trains.entity.Carriage;
+import zone.rong.prompt.content.trains.entity.CarriageBogey;
+import zone.rong.prompt.content.trains.entity.CarriageContraption;
+import zone.rong.prompt.content.trains.entity.Train;
+import zone.rong.prompt.content.trains.entity.TravellingPoint;
+import zone.rong.prompt.content.trains.graph.DiscoveredPath;
+import zone.rong.prompt.content.trains.graph.EdgePointType;
+import zone.rong.prompt.content.trains.graph.TrackEdge;
+import zone.rong.prompt.content.trains.graph.TrackGraph;
+import zone.rong.prompt.content.trains.graph.TrackGraphLocation;
+import zone.rong.prompt.content.trains.graph.TrackNode;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
+import zone.rong.prompt.content.trains.track.ITrackBlock;
+import zone.rong.prompt.content.trains.track.TrackTargetingBehaviour;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.infrastructure.config.TrainsConfig;
+
+/**
+ * A station: the stop a schedule names, and the place a train is built and taken apart.
+ *
+ * <p>In assembly mode the station walks the track ahead of it looking for bogeys, and turns the
+ * structures standing on them into a train. Out of assembly mode it reports the train standing at
+ * it and hands it back as blocks when asked.
+ *
+ * <p>Create drives all of this from two screens. Prompt has no GUI infrastructure, so the station
+ * is driven by clicking it and by redstone. See {@code docs/divergences.md}.
+ */
+public class StationBlockEntity extends SmartBlockEntity {
+
+    public TrackTargetingBehaviour<GlobalStation> edgePoint;
+
+    private @Nullable EnumFacing assemblyDirection;
+    private int assemblyLength;
+    private final int[] bogeyLocations = new int[TrainsConfig.MAX_BOGEY_COUNT];
+    private final AbstractBogeyBlock[] bogeyTypes =
+        new AbstractBogeyBlock[TrainsConfig.MAX_BOGEY_COUNT];
+    private int bogeyCount;
+
+    /** Mirrored onto the block state, because that is what the comparator reads. */
+    private boolean trainPresent;
+
+    private @Nullable String lastException;
+
+    public StationBlockEntity() {
+        this.setLazyTickRate(20);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.edgePoint = new TrackTargetingBehaviour<>(this, EdgePointType.STATION);
+        behaviours.add(this.edgePoint);
+    }
+
+    public @Nullable GlobalStation getStation() {
+        return this.edgePoint.getEdgePoint();
+    }
+
+    public boolean isAssembling() {
+        IBlockState state = this.getBlockState();
+        return state.getBlock() instanceof StationBlock && state.getValue(StationBlock.ASSEMBLING);
+    }
+
+    public @Nullable String getLastException() {
+        return this.lastException;
+    }
+
+    public int getAssemblyLength() {
+        return this.assemblyLength;
+    }
+
+    public int getBogeyCount() {
+        return this.bogeyCount;
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (this.isAssembling() && !this.world.isRemote) {
+            this.refreshAssemblyInfo();
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.world.isRemote) {
+            return;
+        }
+
+        GlobalStation station = this.getStation();
+        if (station == null) {
+            return;
+        }
+        if (!station.name.isEmpty() && this.getStationName().isEmpty()) {
+            station.name = this.defaultName();
+        }
+
+        Train imminent = station.getImminentTrain();
+        boolean present = imminent != null && imminent.getCurrentStation() == station;
+        if (present != this.trainPresent) {
+            this.trainPresent = present;
+            this.notifyUpdate();
+            this.world.notifyNeighborsOfStateChange(this.pos, this.getBlockState().getBlock(),
+                false);
+        }
+    }
+
+    public boolean isTrainPresent() {
+        return this.trainPresent;
+    }
+
+    private String getStationName() {
+        GlobalStation station = this.getStation();
+        return station == null ? "" : station.name;
+    }
+
+    private String defaultName() {
+        return "Station " + this.pos.getX() + " " + this.pos.getZ();
+    }
+
+    /** Only straight, flat track can hold a train, because a carriage is built out of blocks. */
+    public boolean tryEnterAssemblyMode() {
+        if (!this.edgePoint.hasValidTrack()) {
+            return false;
+        }
+        BlockPos target = this.edgePoint.getGlobalPosition();
+        Vec3d axis = this.edgePoint.getTrack()
+            .getTrackAxes(this.world, target, this.edgePoint.getTrackBlockState()).get(0);
+        int nonZero = 0;
+        for (double component : new double[] { axis.x, axis.y, axis.z }) {
+            if (component != 0) {
+                nonZero++;
+            }
+        }
+        return nonZero == 1;
+    }
+
+    public boolean enterAssemblyMode(@Nullable EntityPlayer sender) {
+        if (this.isAssembling()) {
+            return false;
+        }
+        this.tryDisassembleTrain(sender);
+        if (!this.tryEnterAssemblyMode()) {
+            return false;
+        }
+
+        IBlockState state = this.getBlockState();
+        if (!(state.getBlock() instanceof StationBlock)) {
+            return true;
+        }
+        this.world.setBlockState(this.pos, state.withProperty(StationBlock.ASSEMBLING, true), 3);
+        this.refreshBlockState();
+        this.assemblyDirection = null;
+        this.refreshAssemblyInfo();
+        return this.updateStationState(station -> station.assembling = true);
+    }
+
+    public boolean exitAssemblyMode() {
+        if (!this.isAssembling()) {
+            return false;
+        }
+        this.assemblyLength = 0;
+        IBlockState state = this.getBlockState();
+        this.world.setBlockState(this.pos, state.withProperty(StationBlock.ASSEMBLING, false), 3);
+        this.refreshBlockState();
+        return this.updateStationState(station -> station.assembling = false);
+    }
+
+    public boolean tryDisassembleTrain(@Nullable EntityPlayer sender) {
+        GlobalStation station = this.getStation();
+        if (station == null) {
+            return false;
+        }
+        Train train = station.getPresentTrain();
+        if (train == null) {
+            return false;
+        }
+        EnumFacing direction = this.getAssemblyDirection();
+        if (direction == null) {
+            return false;
+        }
+        return train.disassemble(direction, this.edgePoint.getGlobalPosition().up());
+    }
+
+    public boolean updateName(String name) {
+        if (!this.updateStationState(station -> station.name = name)) {
+            return false;
+        }
+        this.notifyUpdate();
+        return true;
+    }
+
+    private boolean updateStationState(Consumer<GlobalStation> update) {
+        GlobalStation station = this.getStation();
+        if (station == null) {
+            return false;
+        }
+        update.accept(station);
+        GlobalRailwayManager.get().markTracksDirty();
+        return true;
+    }
+
+    /** Which way a train assembled here faces, taken from the track and the station's own side. */
+    public @Nullable EnumFacing getAssemblyDirection() {
+        if (this.assemblyDirection != null) {
+            return this.assemblyDirection;
+        }
+        return this.assemblyDirection = this.edgePoint.getTrackDirection();
+    }
+
+    /**
+     * Walks the track away from the station, noting how far it runs and where the bogeys standing
+     * on it are. Everything the assembly needs comes out of this.
+     */
+    public void refreshAssemblyInfo() {
+        if (!this.edgePoint.hasValidTrack()) {
+            return;
+        }
+        GlobalStation station = this.getStation();
+        if (station == null || station.getPresentTrain() != null) {
+            return;
+        }
+        EnumFacing direction = this.getAssemblyDirection();
+        if (direction == null) {
+            return;
+        }
+
+        BlockPos target = this.edgePoint.getGlobalPosition();
+        IBlockState trackState = this.edgePoint.getTrackBlockState();
+        ITrackBlock track = this.edgePoint.getTrack();
+        BlockPos bogeyOffset =
+            new BlockPos(track.getUpNormal(this.world, target, trackState));
+
+        Arrays.fill(this.bogeyLocations, -1);
+        Arrays.fill(this.bogeyTypes, null);
+        int bogeyIndex = 0;
+
+        BlockPos current = target.offset(direction);
+        int maxLength = TrainsConfig.MAX_ASSEMBLY_LENGTH;
+
+        for (int i = 0; i < maxLength; i++) {
+            if (i == maxLength - 1) {
+                this.assemblyLength = i;
+                break;
+            }
+            if (!track.trackEquals(trackState, this.world.getBlockState(current))) {
+                this.assemblyLength = Math.max(0, i - 1);
+                break;
+            }
+
+            IBlockState above = this.world.getBlockState(bogeyOffset.add(current));
+            if (bogeyIndex < this.bogeyLocations.length
+                && above.getBlock() instanceof AbstractBogeyBlock bogey) {
+                this.bogeyTypes[bogeyIndex] = bogey;
+                this.bogeyLocations[bogeyIndex] = i;
+                bogeyIndex++;
+            }
+
+            current = current.offset(direction);
+        }
+
+        this.bogeyCount = bogeyIndex;
+    }
+
+    /**
+     * Turns what is standing on the track into a train.
+     *
+     * <p>Each bogey gets two travelling points, half its wheel spacing either side of its centre.
+     * The points are made by stepping along the graph half a block at a time from the station, so
+     * every one lands on the edge it actually belongs to.
+     */
+    public void assemble(@Nullable UUID playerId) {
+        this.refreshAssemblyInfo();
+        this.lastException = null;
+
+        if (!this.edgePoint.hasValidTrack()) {
+            return;
+        }
+        EnumFacing direction = this.getAssemblyDirection();
+        if (direction == null) {
+            return;
+        }
+        if (this.bogeyCount == 0) {
+            this.exception("No bogeys found on the track ahead");
+            return;
+        }
+        if (this.bogeyLocations[0] != 0) {
+            this.exception("The frontmost bogey has to sit right next to the station");
+            return;
+        }
+
+        BlockPos trackPosition = this.edgePoint.getGlobalPosition();
+        IBlockState trackState = this.edgePoint.getTrackBlockState();
+        ITrackBlock track = this.edgePoint.getTrack();
+        BlockPos bogeyOffset = new BlockPos(track.getUpNormal(this.world, trackPosition, trackState));
+
+        List<Double> pointOffsets = new ArrayList<>();
+        int previous = -100;
+        for (int i = 0; i < this.bogeyLocations.length; i++) {
+            int location = this.bogeyLocations[i];
+            if (location == -1) {
+                break;
+            }
+            if (location - previous < 3) {
+                this.exception("Bogeys " + i + " and " + (i + 1) + " are too close together");
+                return;
+            }
+            double spacing = this.bogeyTypes[i].getWheelPointSpacing();
+            pointOffsets.add(location + 0.5D - spacing / 2);
+            pointOffsets.add(location + 0.5D + spacing / 2);
+            previous = location;
+        }
+
+        List<TravellingPoint> points = this.createPoints(trackPosition, trackState, track,
+            direction, pointOffsets);
+        if (points == null) {
+            this.exception("The track ahead is not on the network yet");
+            return;
+        }
+
+        TrackGraph graph = this.findGraph(trackPosition, trackState, track, direction);
+        if (graph == null) {
+            this.exception("The track ahead is not on the network yet");
+            return;
+        }
+
+        List<CarriageContraption> contraptions = new ArrayList<>();
+        List<Carriage> carriages = new ArrayList<>();
+        List<Integer> spacing = new ArrayList<>();
+
+        for (int index = 0; index < this.bogeyCount; index++) {
+            int pointIndex = index * 2;
+            if (index > 0) {
+                spacing.add(this.bogeyLocations[index] - this.bogeyLocations[index - 1]);
+            }
+
+            CarriageContraption contraption = new CarriageContraption(direction);
+            BlockPos bogeyPos =
+                trackPosition.add(bogeyOffset).offset(direction, this.bogeyLocations[index] + 1);
+
+            try {
+                if (!contraption.assemble(this.world, bogeyPos)) {
+                    this.exception("Nothing is attached to bogey " + (index + 1));
+                    return;
+                }
+            } catch (AssemblyException exception) {
+                this.exception(exception.getMessage());
+                return;
+            }
+
+            CarriageBogey firstBogey = new CarriageBogey(this.bogeyTypes[index],
+                this.bogeyData(contraption.anchor), points.get(pointIndex),
+                points.get(pointIndex + 1));
+
+            CarriageBogey secondBogey = null;
+            int bogeySpacing = 0;
+            BlockPos secondBogeyPos = contraption.getSecondBogeyPos();
+
+            if (secondBogeyPos != null) {
+                BlockPos expected = trackPosition.add(bogeyOffset)
+                    .offset(direction, index + 1 < this.bogeyCount
+                        ? this.bogeyLocations[index + 1] + 1 : -1);
+                if (index == this.bogeyCount - 1 || !secondBogeyPos.equals(expected)) {
+                    this.exception("The carriages are not connected in order");
+                    return;
+                }
+                bogeySpacing = this.bogeyLocations[index + 1] - this.bogeyLocations[index];
+                secondBogey = new CarriageBogey(this.bogeyTypes[index + 1],
+                    this.bogeyData(secondBogeyPos), points.get(pointIndex + 2),
+                    points.get(pointIndex + 3));
+                index++;
+            } else if (!this.bogeyTypes[index].allowsSingleBogeyCarriage()) {
+                this.exception("This bogey cannot carry a carriage on its own");
+                return;
+            }
+
+            contraptions.add(contraption);
+            carriages.add(new Carriage(firstBogey, secondBogey, bogeySpacing));
+        }
+
+        for (CarriageContraption contraption : contraptions) {
+            contraption.removeBlocksFromWorld(this.world, BlockPos.ORIGIN);
+            contraption.expandBoundsAroundAxis(EnumFacing.Axis.Y);
+        }
+
+        // Prompt has no controls block, so a train may always be driven from either end.
+        Train train = new Train(UUID.randomUUID(), playerId, graph, carriages, spacing, true);
+
+        for (int i = 0; i < contraptions.size(); i++) {
+            carriages.get(i).setContraption(this.world, contraptions.get(i));
+        }
+
+        GlobalStation station = this.getStation();
+        if (station != null) {
+            train.setCurrentStation(station);
+            station.reserveFor(train);
+        }
+
+        train.collectInitiallyOccupiedSignalBlocks();
+        GlobalRailwayManager.get().addTrain(train);
+        this.exitAssemblyMode();
+    }
+
+    private NBTTagCompound bogeyData(@Nullable BlockPos pos) {
+        if (pos != null
+            && this.world.getTileEntity(pos) instanceof AbstractBogeyBlockEntity bogey) {
+            return bogey.getBogeyData();
+        }
+        return new NBTTagCompound();
+    }
+
+    /** The node the station's own track piece ends on, in the assembly direction. */
+    private @Nullable TrackNodeLocation findStartLocation(BlockPos trackPosition,
+                                                          IBlockState trackState,
+                                                          ITrackBlock track,
+                                                          EnumFacing direction) {
+        Vec3d center = new Vec3d(trackPosition.getX() + 0.5D,
+            trackPosition.getY() + track.getElevationAtCenter(this.world, trackPosition, trackState),
+            trackPosition.getZ() + 0.5D);
+        Vec3d targetOffset = new Vec3d(direction.getDirectionVec());
+
+        Collection<DiscoveredLocation> ends = track.getConnected(this.world, trackPosition,
+            trackState, this.world.provider.getDimension());
+        for (DiscoveredLocation end : ends) {
+            Vec3d offset = end.getLocation().subtract(center).normalize();
+            if (targetOffset.squareDistanceTo(offset) < 1.0E-6D) {
+                return end;
+            }
+        }
+        return null;
+    }
+
+    private @Nullable TrackGraph findGraph(BlockPos trackPosition, IBlockState trackState,
+                                           ITrackBlock track, EnumFacing direction) {
+        TrackNodeLocation start =
+            this.findStartLocation(trackPosition, trackState, track, direction);
+        return start == null ? null : GlobalRailwayManager.get().getGraph(start);
+    }
+
+    /**
+     * Steps along the graph in half-block increments, placing a travelling point every time the
+     * walk passes one of the offsets the bogeys asked for.
+     */
+    private @Nullable List<TravellingPoint> createPoints(BlockPos trackPosition,
+                                                         IBlockState trackState, ITrackBlock track,
+                                                         EnumFacing direction,
+                                                         List<Double> pointOffsets) {
+        TrackNodeLocation location =
+            this.findStartLocation(trackPosition, trackState, track, direction);
+        if (location == null) {
+            return null;
+        }
+
+        List<TravellingPoint> points = new ArrayList<>();
+        Vec3d directionVec = new Vec3d(direction.getDirectionVec());
+        TrackGraph graph = null;
+        TrackNode secondNode = null;
+
+        for (int step = 0; step < this.assemblyLength * 2 + 40; step++) {
+            double walked = step / 2.0D;
+            if (points.size() == pointOffsets.size()) {
+                break;
+            }
+
+            TrackNodeLocation currentLocation = location;
+            location = new TrackNodeLocation(
+                location.getLocation().add(directionVec.scale(0.5D)))
+                .in(location.getDimension());
+
+            if (graph == null) {
+                graph = GlobalRailwayManager.get().getGraph(currentLocation);
+            }
+            if (graph == null) {
+                continue;
+            }
+            TrackNode node = graph.locateNode(currentLocation);
+            if (node == null) {
+                continue;
+            }
+
+            for (int pointIndex = points.size(); pointIndex < pointOffsets.size(); pointIndex++) {
+                double offset = pointOffsets.get(pointIndex);
+                if (offset > walked) {
+                    break;
+                }
+                double positionOnEdge = walked - offset;
+                Map<TrackNode, TrackEdge> connections = graph.getConnectionsFrom(node);
+
+                if (secondNode == null) {
+                    for (Map.Entry<TrackNode, TrackEdge> entry : connections.entrySet()) {
+                        Vec3d edgeDirection = entry.getValue().getDirection(true).normalize();
+                        if (Math.abs(edgeDirection.dotProduct(directionVec) + 1) < 1.0E-4D) {
+                            secondNode = entry.getKey();
+                        }
+                    }
+                }
+                if (secondNode == null) {
+                    return null;
+                }
+
+                TrackEdge edge = connections.get(secondNode);
+                if (edge == null) {
+                    return null;
+                }
+                points.add(new TravellingPoint(node, secondNode, edge, positionOnEdge));
+            }
+
+            secondNode = node;
+        }
+
+        return points.size() == pointOffsets.size() ? points : null;
+    }
+
+    private void exception(@Nullable String message) {
+        this.lastException = message;
+        this.notifyUpdate();
+    }
+
+    /** Sends every train heading here back through the pathfinder, now that the stop has moved. */
+    public void refreshTrainsHeadingHere() {
+        GlobalStation station = this.getStation();
+        if (station == null) {
+            return;
+        }
+        for (Train train : GlobalRailwayManager.get().getTrains()) {
+            if (train.navigation.destination != station) {
+                continue;
+            }
+            DiscoveredPath preferred = train.runtime.startCurrentInstruction(this.world);
+            train.navigation.startNavigation(preferred != null ? preferred
+                : train.navigation.findPathTo(station, Double.MAX_VALUE));
+        }
+    }
+
+    public void tellPlayer(EntityPlayer player, String message) {
+        player.sendStatusMessage(new TextComponentString(message), false);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.trainPresent = tag.getBoolean("TrainPresent");
+        this.lastException = tag.hasKey("Exception") ? tag.getString("Exception") : null;
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setBoolean("TrainPresent", this.trainPresent);
+        if (this.lastException != null) {
+            tag.setString("Exception", this.lastException);
+        }
+        return super.write(tag, clientPacket);
+    }
+
+    /** A station that is taken out stops being a stop at all. */
+    @Override
+    public void remove() {
+        super.remove();
+        GlobalStation station = this.getStation();
+        if (station != null && !this.world.isRemote) {
+            TrackGraphLocation location = this.edgePoint.determineGraphLocation();
+            if (location != null) {
+                location.graph.removePoint(EdgePointType.STATION, station.getId());
+            }
+        }
+    }
+}
