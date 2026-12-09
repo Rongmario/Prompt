@@ -16,6 +16,7 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.obj.OBJLoader;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -133,6 +134,9 @@ public final class PromptClient {
             Item.getItemFromBlock(AllBlocks.CRUSHING_WHEEL.get()), 0,
             new ModelResourceLocation(AllBlocks.CRUSHING_WHEEL.get().getRegistryName(), "axis=y"));
         itemModel(AllItems.BELT_CONNECTOR.get());
+        itemModel(AllItems.WRENCH.get());
+        itemModel(AllItems.GOGGLES.get());
+        itemModel(AllItems.SUPER_GLUE.get());
 
         // The water wheel is an OBJ, which only loads once its domain is opted in.
         OBJLoader.INSTANCE.addDomain(Prompt.NAMESPACE);
@@ -224,6 +228,11 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onRenderWorldLast(RenderWorldLastEvent event) {
         BlockEntityRenderers.flush(0.0D, 0.0D, 0.0D);
+    }
+
+    @SubscribeEvent
+    public static void onRenderOverlay(RenderGameOverlayEvent.Post event) {
+        GoggleOverlayRenderer.render(event);
     }
 
     /**

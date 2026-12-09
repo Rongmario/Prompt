@@ -70,6 +70,7 @@ public final class PromptAssets {
         chassis();
         sticker();
         superGlue();
+        equipment();
     }
 
     private PromptAssets() {}
@@ -374,6 +375,16 @@ public final class PromptAssets {
         blockTexture("radial_chassis_end");
         blockTexture("radial_chassis_side");
         blockTexture("radial_chassis_side_sticky");
+    }
+
+    private static void equipment() {
+        itemModel("wrench");
+        itemModel("wrench/item");
+        itemModel("wrench/gear");
+        VERBATIM.add("assets/create/textures/item/wrench.png");
+
+        itemModel("goggles");
+        VERBATIM.add("assets/create/textures/item/goggles.png");
     }
 
     private static void superGlue() {

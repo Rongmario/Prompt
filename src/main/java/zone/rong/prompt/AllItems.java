@@ -8,6 +8,8 @@ package zone.rong.prompt;
 import net.minecraft.entity.item.EntityMinecart;
 import zone.rong.prompt.backport.registrate.ItemEntry;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueItem;
+import zone.rong.prompt.content.equipment.goggles.GogglesItem;
+import zone.rong.prompt.content.equipment.wrench.WrenchItem;
 import zone.rong.prompt.content.contraptions.minecart.MinecartCouplingItem;
 import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
 import zone.rong.prompt.content.kinetics.belt.item.BeltConnectorItem;
@@ -20,6 +22,16 @@ public final class AllItems {
 
     public static final ItemEntry<BeltConnectorItem> BELT_CONNECTOR = Prompt.REGISTRATE
         .item("belt_connector", BeltConnectorItem::new)
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<WrenchItem> WRENCH = Prompt.REGISTRATE
+        .item("wrench", properties -> new WrenchItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<GogglesItem> GOGGLES = Prompt.REGISTRATE
+        .item("goggles", properties -> new GogglesItem())
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 

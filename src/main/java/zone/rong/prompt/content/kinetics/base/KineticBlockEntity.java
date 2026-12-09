@@ -23,6 +23,8 @@ import zone.rong.prompt.content.kinetics.KineticNetwork;
 import zone.rong.prompt.content.kinetics.RotationPropagator;
 import zone.rong.prompt.content.kinetics.TorquePropagator;
 import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
+import net.minecraft.util.text.TextFormatting;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import zone.rong.prompt.content.kinetics.base.IRotate.StressImpact;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
 import zone.rong.prompt.content.kinetics.transmission.sequencer.SequenceContext;
@@ -41,7 +43,7 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  *
  * <p>Speed is set by {@link RotationPropagator} walking the tree, not computed here.
  */
-public class KineticBlockEntity extends SmartBlockEntity {
+public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
 
     public @Nullable Long network;
     public @Nullable BlockPos source;
@@ -434,6 +436,34 @@ public class KineticBlockEntity extends SmartBlockEntity {
         }
         SpeedLevel required = definition.getMinimumRequiredSpeedLevel();
         return Math.abs(this.getSpeed()) >= required.getSpeedValue();
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<String> tooltip, boolean sneaking) {
+        tooltip.add(TextFormatting.GRAY + "Kinetic Stats");
+        tooltip.add(" " + TextFormatting.AQUA + round(Math.abs(this.getTheoreticalSpeed()))
+            + TextFormatting.DARK_GRAY + " rpm");
+
+        float impact = this.calculateStressApplied() * Math.abs(this.getTheoreticalSpeed());
+        if (impact != 0) {
+            tooltip.add(" " + TextFormatting.AQUA + round(impact) + TextFormatting.DARK_GRAY
+                + " su of stress");
+        }
+        // A creative motor hands out infinite capacity, which is no use on a readout.
+        if (!Float.isInfinite(this.capacity) && (this.capacity != 0 || this.stress != 0)) {
+            tooltip.add(" " + TextFormatting.AQUA + round(this.stress) + TextFormatting.DARK_GRAY
+                + " of " + TextFormatting.AQUA + round(this.capacity) + TextFormatting.DARK_GRAY
+                + " su used on this network");
+        }
+        if (this.overStressed) {
+            tooltip.add(" " + TextFormatting.RED + "overstressed");
+        }
+        return true;
+    }
+
+    private static String round(float value) {
+        return value == Math.round(value) ? String.valueOf(Math.round(value))
+            : String.format("%.2f", value);
     }
 
     public void clearKineticInformation() {

@@ -33,6 +33,13 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.render.BufferSource;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import net.minecraft.block.Block;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.item.Item;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import net.minecraft.client.renderer.BlockModelShapes;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.util.EnumBlockRenderType;
@@ -105,7 +112,7 @@ public final class WorldSelfCheck {
     private static final double WHEEL_CAMERA_Z = 8.5D;
 
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
-        FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, DONE }
+        FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_GOGGLES, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -143,6 +150,7 @@ public final class WorldSelfCheck {
             case SHOOTING -> shooting(mc);
             case SHOOTING_BELT -> shootingBelt(mc);
             case SHOOTING_WHEEL -> shootingWheel(mc);
+            case SHOOTING_GOGGLES -> shootingGoggles(mc);
             case DONE -> { }
         }
     }
@@ -358,7 +366,42 @@ public final class WorldSelfCheck {
             expectRow(world, CHAIN.up(2), Part.MIDDLE, "second middle of the chain row");
             expectRow(world, CHAIN.up(3), Part.END, "top of the chain row");
             readWaterWheel(world);
+            checkWrench(world);
         });
+    }
+
+    /**
+     * A wrench should turn a shaft off its axis, and take it away when the player sneaks.
+     */
+    private static void checkWrench(WorldServer world) {
+        BlockPos pos = MOTOR.up(4);
+        IBlockState shaft = AllBlocks.SHAFT.get().getDefaultState()
+            .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Y);
+        world.setBlockState(pos, shaft);
+
+        IWrenchable wrenchable = (IWrenchable) shaft.getBlock();
+        wrenchable.onWrenched(world.getBlockState(pos), world, pos, EnumFacing.EAST, null);
+        EnumFacing.Axis turned = world.getBlockState(pos).getValue(RotatedPillarKineticBlock.AXIS);
+        LOGGER.info("the wrench turned the shaft from {} to {}", EnumFacing.Axis.Y, turned);
+        if (turned == EnumFacing.Axis.Y) {
+            FAILURES.add("the wrench left the shaft on its own axis");
+        }
+
+        EntityPlayerMP player = world.getMinecraftServer().getPlayerList().getPlayers().get(0);
+        player.setGameType(net.minecraft.world.GameType.SURVIVAL);
+        player.inventory.clear();
+        wrenchable.onSneakWrenched(world.getBlockState(pos), world, pos, player);
+        boolean gone = world.isAirBlock(pos);
+        boolean picked = player.inventory.hasItemStack(
+            new ItemStack(Item.getItemFromBlock(AllBlocks.SHAFT.get())));
+        LOGGER.info("the sneaking wrench left air {} and handed the shaft back {}", gone, picked);
+        if (!gone) {
+            FAILURES.add("the sneaking wrench left the shaft in place");
+        }
+        if (!picked) {
+            FAILURES.add("the sneaking wrench dropped the shaft instead of handing it over");
+        }
+        player.setGameType(net.minecraft.world.GameType.CREATIVE);
     }
 
     /**
@@ -452,6 +495,48 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-wheel.png", mc.displayWidth,
             mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck-wheel.png");
+        advance(Phase.SHOOTING_GOGGLES);
+    }
+
+    /**
+     * Wears goggles and looks at the chain drive, close enough for the crosshair to reach it, so
+     * the shot carries the overlay the goggles draw.
+     */
+    private static void shootingGoggles(Minecraft mc) {
+        double x = CHAIN.getX() + 0.5D;
+        double y = CHAIN.getY() + 1.5D;
+        double z = CHAIN.getZ() + 3.5D;
+        // Yaw 180 looks north, back at the chain the camera stands south of.
+        aimAt(mc, x, y, z, 180.0F, 10.0F);
+
+        if (ticksInPhase == 1) {
+            ItemStack goggles = new ItemStack(AllItems.GOGGLES.get());
+            mc.player.setItemStackToSlot(EntityEquipmentSlot.HEAD, goggles);
+            MinecraftServer server = server(mc);
+            if (server != null) {
+                for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                    player.setPositionAndUpdate(x, y, z);
+                    player.setItemStackToSlot(EntityEquipmentSlot.HEAD, goggles.copy());
+                }
+            }
+            mc.gameSettings.hideGUI = false;
+            mc.renderGlobal.loadRenderers();
+        }
+        if (ticksInPhase < 40) {
+            return;
+        }
+
+        RayTraceResult hit = mc.objectMouseOver;
+        boolean looking = hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK
+            && mc.world.getTileEntity(hit.getBlockPos()) instanceof IHaveGoggleInformation;
+        LOGGER.info("the crosshair rests on a machine that talks back: {}", looking);
+        if (!looking) {
+            FAILURES.add("the goggle shot found no machine under the crosshair");
+        }
+
+        ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-goggles.png", mc.displayWidth,
+            mc.displayHeight, mc.getFramebuffer());
+        LOGGER.info("saved screenshots/prompt-worldcheck-goggles.png");
         auditModels(mc);
         advance(Phase.DONE);
         if (FAILURES.isEmpty()) {
@@ -491,6 +576,21 @@ public final class WorldSelfCheck {
 
         LOGGER.info("checked every block's models, {} of them have none", broken.size());
         broken.forEach(state -> LOGGER.warn("no model baked for {}", state));
+
+        List<String> brokenItems = new ArrayList<>();
+        for (Item item : ForgeRegistries.ITEMS) {
+            ResourceLocation name = item.getRegistryName();
+            if (name == null || !Prompt.NAMESPACE.equals(name.getNamespace())) {
+                continue;
+            }
+            IBakedModel model = mc.getRenderItem().getItemModelMesher()
+                .getItemModel(new ItemStack(item));
+            if (model == missing || model.getClass().getName().contains("MissingModel")) {
+                brokenItems.add(name.toString());
+            }
+        }
+        LOGGER.info("checked every item's model, {} of them have none", brokenItems.size());
+        brokenItems.forEach(item -> LOGGER.warn("no model baked for the item {}", item));
     }
 
     /**

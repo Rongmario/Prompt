@@ -13,12 +13,13 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 
 /**
  * A block whose block entity takes part in a kinetic network.
  */
-public abstract class KineticBlock extends BaseBlock implements IRotate {
+public abstract class KineticBlock extends BaseBlock implements IRotate, IWrenchable {
 
     protected KineticBlock(BlockProperties properties) {
         super(properties);
