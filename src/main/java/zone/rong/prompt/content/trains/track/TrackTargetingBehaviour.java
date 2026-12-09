@@ -96,7 +96,8 @@ public class TrackTargetingBehaviour<T extends TrackEdgePoint> extends BlockEnti
         for (BlockPos candidate : new BlockPos[] { pos.down(), pos.north(), pos.east(), pos.south(),
             pos.west(), pos.north().down(), pos.east().down(), pos.south().down(),
             pos.west().down(), pos.up() }) {
-            if (world.getBlockState(candidate).getBlock() instanceof ITrackBlock) {
+            if (world.getBlockState(candidate).getBlock() instanceof ITrackBlock track
+                && track.supportsEdgePoints()) {
                 this.targetTrack = candidate.subtract(pos);
                 this.blockEntity.notifyUpdate();
                 return;

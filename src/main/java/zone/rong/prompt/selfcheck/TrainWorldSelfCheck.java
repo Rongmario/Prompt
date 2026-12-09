@@ -58,6 +58,7 @@ import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackPropagator;
 import zone.rong.prompt.content.trains.track.TrackShape;
+import zone.rong.prompt.content.trains.track.TrackSwitchBlock;
 
 /**
  * Drives the train content against a running world, which is the only place it works at all.
@@ -126,6 +127,17 @@ public final class TrainWorldSelfCheck {
     /** The third site: a diagonal wye, which is the only shape here that forks. */
     private static final int WYE_X = 128;
 
+    /** The fourth site: a switch, where one train has to take both roads out of the same fork. */
+    private static final int SWITCH_X = 192;
+
+    private static final BlockPos SWITCH_BLOCK = new BlockPos(SWITCH_X, Y, 11);
+
+    private static final BlockPos SWITCH_HOTEL = new BlockPos(SWITCH_X + 1, Y, 0);
+
+    private static final BlockPos SWITCH_INDIA = new BlockPos(SWITCH_X + 1, Y, 22);
+
+    private static final BlockPos SWITCH_JULIET = new BlockPos(SWITCH_X + 5, Y, 10);
+
     private static final double CAMERA_X = -8.5D;
 
     private static final double CAMERA_Y = 8.0D;
@@ -135,7 +147,9 @@ public final class TrainWorldSelfCheck {
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, NAMING, ASSEMBLING, SCHEDULING,
         RUNNING, READING, SHOOTING,
         MEET_BUILDING, MEET_FIRST, MEET_SECOND, MEET_SCHEDULING, MEET_RUNNING, MEET_READING,
-        WYE_BUILDING, WYE_READING, FINISHING, DONE }
+        WYE_BUILDING, WYE_READING,
+        SWITCH_BUILDING, SWITCH_ASSEMBLING, SWITCH_RUNNING, SWITCH_READING,
+        FINISHING, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -176,6 +190,15 @@ public final class TrainWorldSelfCheck {
 
     private static boolean meetShotTaken;
 
+    /** The train of the fourth site, which is sent down one road out of the fork and then the other. */
+    private static @Nullable UUID switchTrain;
+
+    private static boolean tookTheBranch;
+
+    private static boolean tookTheStraight;
+
+    private static boolean switchShotTaken;
+
     private TrainWorldSelfCheck() {}
 
     public static boolean enabled() {
@@ -209,6 +232,10 @@ public final class TrainWorldSelfCheck {
             case MEET_READING -> meetReading(mc);
             case WYE_BUILDING -> wyeBuilding(mc);
             case WYE_READING -> wyeReading(mc);
+            case SWITCH_BUILDING -> switchBuilding(mc);
+            case SWITCH_ASSEMBLING -> switchAssembling(mc);
+            case SWITCH_RUNNING -> switchRunning(mc);
+            case SWITCH_READING -> switchReading(mc);
             case FINISHING -> finishing(mc);
             case DONE -> { }
         }
@@ -863,8 +890,7 @@ public final class TrainWorldSelfCheck {
             }
         });
         shoot(mc, "prompt-traincheck-wye.png");
-        // The verdict waits a tick, because the reading above runs on the server thread.
-        advance(Phase.FINISHING);
+        advance(Phase.SWITCH_BUILDING);
     }
 
     private static void finishing(Minecraft mc) {
@@ -878,6 +904,146 @@ public final class TrainWorldSelfCheck {
             FAILURES.forEach(failure -> LOGGER.error("train world self-check FAILED: {}", failure));
         }
         mc.shutdown();
+    }
+
+    /**
+     * The fourth site. A switch carries the straight on and drops a branch off to one side, so one
+     * train can be sent to a station on each road and has to pick the right one at the fork.
+     */
+    private static void switchBuilding(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        advance(Phase.SWITCH_ASSEMBLING);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            IBlockState alongZ = AllBlocks.TRACK.getDefaultState()
+                .withProperty(TrackBlock.SHAPE, TrackShape.ZO);
+            IBlockState alongX = AllBlocks.TRACK.getDefaultState()
+                .withProperty(TrackBlock.SHAPE, TrackShape.XO);
+
+            for (int z = 0; z < 24; z++) {
+                if (z != SWITCH_BLOCK.getZ()) {
+                    world.setBlockState(new BlockPos(SWITCH_X, Y, z), alongZ, 3);
+                }
+            }
+            // Facing south, branching left, so the branch leaves towards positive X.
+            world.setBlockState(SWITCH_BLOCK, AllBlocks.TRACK_SWITCH.getDefaultState()
+                .withProperty(TrackSwitchBlock.FACING, EnumFacing.SOUTH)
+                .withProperty(TrackSwitchBlock.RIGHT, false), 3);
+            for (int x = 1; x <= 10; x++) {
+                world.setBlockState(new BlockPos(SWITCH_X + x, Y, 11), alongX, 3);
+            }
+            TrackPropagator.onRailAdded(world, new BlockPos(SWITCH_X, Y, 0), alongZ);
+
+            world.setBlockState(SWITCH_HOTEL, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+            world.setBlockState(SWITCH_INDIA, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+            world.setBlockState(SWITCH_JULIET, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+            placeCarriage(world, SWITCH_X, 1, 4);
+            flip(world, SWITCH_INDIA);
+            flip(world, SWITCH_JULIET);
+
+            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                player.setPositionAndUpdate(SWITCH_X - 5.5D, 9.5D, 7.5D);
+            }
+            LOGGER.info("built the fourth site: a switch with a station on each road");
+        });
+    }
+
+    private static void switchAssembling(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null || ticksInPhase < 80) {
+            return;
+        }
+        advance(Phase.SWITCH_RUNNING);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            name(world, SWITCH_HOTEL, "Hotel");
+            name(world, SWITCH_INDIA, "India");
+            name(world, SWITCH_JULIET, "Juliet");
+
+            Train train = assembleAt(world, SWITCH_HOTEL);
+            if (train == null) {
+                return;
+            }
+            switchTrain = train.id;
+
+            Schedule schedule = new Schedule();
+            schedule.entries.add(stop("Juliet"));
+            // Back to where it started in between, because a train leaving the branch is pointed
+            // the way it came and only a station turns it round.
+            schedule.entries.add(stop("Hotel"));
+            schedule.entries.add(stop("India"));
+            train.runtime.setSchedule(schedule);
+            LOGGER.info("sent the train down the branch, home, then up the straight");
+        });
+    }
+
+    private static void switchRunning(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        aim(mc, SWITCH_X - 5.5D, 9.5D, 7.5D, 300.0F, 18.0F);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            Train train = trainById(switchTrain);
+            if (train == null) {
+                return;
+            }
+            GlobalStation branch = stationPoint(world, SWITCH_JULIET);
+            GlobalStation straight = stationPoint(world, SWITCH_INDIA);
+            tookTheBranch |= branch != null && branch.getPresentTrain() == train;
+            tookTheStraight |= tookTheBranch && straight != null
+                && straight.getPresentTrain() == train;
+            if (train.derailed) {
+                FAILURES.add("the train derailed at the switch");
+            }
+        });
+
+        // Shot early, while the switch itself is still clear of the train.
+        if (ticksInPhase >= 12 && !switchShotTaken) {
+            switchShotTaken = true;
+            shoot(mc, "prompt-traincheck-switch.png");
+        }
+        if (tookTheStraight || ticksInPhase >= 1800) {
+            advance(Phase.SWITCH_READING);
+        }
+    }
+
+    private static void switchReading(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        advance(Phase.FINISHING);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            LOGGER.info("the train took the branch {} and then the straight {}", tookTheBranch,
+                tookTheStraight);
+            if (!tookTheBranch) {
+                FAILURES.add("the train never reached the station on the branch");
+            }
+            if (!tookTheStraight) {
+                FAILURES.add("the train never reached the station on the straight");
+            }
+
+            TrackNodeLocation fork = new TrackNodeLocation(SWITCH_X + 0.5D, Y,
+                SWITCH_BLOCK.getZ()).in(world);
+            TrackGraph graph = GlobalRailwayManager.get().getGraph(fork);
+            TrackNode node = graph == null ? null : graph.locateNode(fork);
+            if (node == null) {
+                FAILURES.add("the switch never put a node where its two roads part");
+                return;
+            }
+            int edges = graph.getConnectionsFrom(node).size();
+            LOGGER.info("the fork in front of the switch has {} edge(s)", edges);
+            if (edges != 3) {
+                FAILURES.add("the fork in front of the switch has " + edges
+                    + " edges, expected 3");
+            }
+        });
     }
 
     /** One carriage: two bogeys with a body between them that sticks to both. */

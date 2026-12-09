@@ -31,6 +31,7 @@ import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackBlockItem;
+import zone.rong.prompt.content.trains.track.TrackSwitchBlock;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlock;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
@@ -488,6 +489,14 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .item((block, properties) -> new TrackBlockItem(block))
         .build()
+        .register();
+
+    public static final BlockEntry<TrackSwitchBlock> TRACK_SWITCH = Prompt.REGISTRATE
+        .block("track_switch", TrackSwitchBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(0.8F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
         .register();
 
     public static final BlockEntry<ControllerRailBlock> CONTROLLER_RAIL = Prompt.REGISTRATE

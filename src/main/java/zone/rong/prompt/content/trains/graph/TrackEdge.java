@@ -71,8 +71,15 @@ public class TrackEdge {
         return currentT + distance / (length == 0 ? 1 : length);
     }
 
-    /** Whether a train leaving this edge can carry on along {@code other} without a sharp turn. */
+    /**
+     * Whether a train leaving this edge can carry on along {@code other} without a sharp turn.
+     *
+     * <p>Create allows about thirty degrees, since its curves bend before the join. Every edge here
+     * is straight, so a switch meets the line it leaves at forty five degrees and nothing shallower
+     * exists on the half block grid nodes sit on. The limit is widened to that, which leaves the
+     * ninety degree turn at a crossing or a diagonal fork refused. See {@code docs/divergences.md}.
+     */
     public boolean canTravelTo(TrackEdge other) {
-        return this.getDirection(false).dotProduct(other.getDirection(true)) > 7 / 8.0D;
+        return this.getDirection(false).dotProduct(other.getDirection(true)) > 0.7D;
     }
 }
