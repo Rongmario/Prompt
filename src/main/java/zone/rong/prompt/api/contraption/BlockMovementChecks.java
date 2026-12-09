@@ -36,6 +36,7 @@ import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
+import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import zone.rong.level.block.PropertyLookup;
 
 /**
@@ -228,6 +229,9 @@ public final class BlockMovementChecks {
         }
         if (block instanceof SailBlock) {
             return direction.getAxis() != state.getValue(SailBlock.FACING).getAxis();
+        }
+        if (block instanceof AbstractBogeyBlock bogey) {
+            return bogey.getStickySurfaces(world, pos, state).contains(direction);
         }
 
         return false;

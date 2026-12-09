@@ -140,6 +140,11 @@ cleanroom {
                 if (project.hasProperty('worldcheck')) {
                     jvmArgs '-Dprompt.worldcheck=true'
                 }
+                // ./gradlew runClient -Ptraincheck does the same for the train checks, see
+                // zone.rong.prompt.selfcheck.TrainWorldSelfCheck.
+                if (project.hasProperty('traincheck')) {
+                    jvmArgs '-Dprompt.traincheck=true'
+                }
             }
         }
         server {

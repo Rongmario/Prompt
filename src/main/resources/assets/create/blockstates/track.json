@@ -4,7 +4,7 @@
       "when": {
         "OR": [
           {
-            "shape": "z_ortho"
+            "shape": "zo"
           },
           {
             "shape": "cr_o"
@@ -25,7 +25,7 @@
       "when": {
         "OR": [
           {
-            "shape": "x_ortho"
+            "shape": "xo"
           },
           {
             "shape": "cr_o"

@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -39,6 +41,17 @@ public interface ITrackBlock {
      */
     default Collection<DiscoveredLocation> getConnected(IBlockAccess world, BlockPos pos,
                                                         IBlockState state, int dimension) {
+        return this.getConnected(world, pos, state, dimension, null);
+    }
+
+    /**
+     * The same, but walked from one end. An axis then reports only its other end, and an axis that
+     * does not touch {@code fromEnd} reports nothing, which is what keeps a straight run down to
+     * one edge between its two ends.
+     */
+    default Collection<DiscoveredLocation> getConnected(IBlockAccess world, BlockPos pos,
+                                                        IBlockState state, int dimension,
+                                                        @Nullable TrackNodeLocation fromEnd) {
         Vec3d center = new Vec3d(pos.getX() + 0.5D,
             pos.getY() + this.getElevationAtCenter(world, pos, state), pos.getZ() + 0.5D);
         List<Vec3d> axes = this.getTrackAxes(world, pos, state);
@@ -46,6 +59,8 @@ public interface ITrackBlock {
 
         List<DiscoveredLocation> list = new ArrayList<>();
         for (Vec3d axis : axes) {
+            DiscoveredLocation[] ends = new DiscoveredLocation[2];
+            int index = 0;
             for (double scale : new double[] { 0.5D, -0.5D }) {
                 Vec3d end = axis.scale(scale).add(center);
                 DiscoveredLocation location = new DiscoveredLocation(dimension, end)
@@ -55,8 +70,20 @@ public interface ITrackBlock {
                 if (axes.size() > 1) {
                     location.forceNode();
                 }
-                list.add(location);
+                ends[index++] = location;
             }
+
+            if (fromEnd == null) {
+                list.add(ends[0]);
+                list.add(ends[1]);
+                continue;
+            }
+            boolean first = ends[0].equals(fromEnd);
+            boolean second = ends[1].equals(fromEnd);
+            if (!first && !second) {
+                continue;
+            }
+            list.add(first ? ends[1] : ends[0]);
         }
         return list;
     }
@@ -68,7 +95,8 @@ public interface ITrackBlock {
         for (BlockPos pos : location.allAdjacent()) {
             IBlockState state = world.getBlockState(pos);
             if (state.getBlock() instanceof ITrackBlock track) {
-                list.addAll(track.getConnected(world, pos, state, location.getDimension()));
+                list.addAll(track.getConnected(world, pos, state, location.getDimension(),
+                    location));
             }
         }
         return list;

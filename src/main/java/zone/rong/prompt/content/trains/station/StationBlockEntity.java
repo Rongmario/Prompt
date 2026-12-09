@@ -348,7 +348,10 @@ public class StationBlockEntity extends SmartBlockEntity {
             return;
         }
 
-        TrackGraph graph = this.findGraph(trackPosition, trackState, track, direction);
+        // The graph comes from the node the first point landed on. A long straight run only has
+        // nodes every sixteen blocks, so the track beside the station is usually not one.
+        TrackGraph graph =
+            GlobalRailwayManager.get().getGraph(points.get(0).node1.getLocation());
         if (graph == null) {
             this.exception("The track ahead is not on the network yet");
             return;
@@ -458,13 +461,6 @@ public class StationBlockEntity extends SmartBlockEntity {
             }
         }
         return null;
-    }
-
-    private @Nullable TrackGraph findGraph(BlockPos trackPosition, IBlockState trackState,
-                                           ITrackBlock track, EnumFacing direction) {
-        TrackNodeLocation start =
-            this.findStartLocation(trackPosition, trackState, track, direction);
-        return start == null ? null : GlobalRailwayManager.get().getGraph(start);
     }
 
     /**

@@ -80,14 +80,16 @@ public final class SignalPropagator {
 
         walkSignals(graph, signal, front, boundary -> {
             UUID current = boundary.signal.getGroup(boundary.node);
-            if (current != null) {
+            // Both directions of an edge are handed the group, so the second pass must not drop
+            // the group the first pass just wrote.
+            if (current != null && !current.equals(group.id)) {
                 globalGroups.remove(current);
             }
             boundary.signal.setGroupAndUpdate(boundary.node, group.id);
             return true;
         }, data -> {
             UUID single = data.getSingleSignalGroup();
-            if (single != null) {
+            if (single != null && !single.equals(group.id)) {
                 globalGroups.remove(single);
             }
             data.setSingleSignalGroup(group.id);

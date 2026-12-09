@@ -50,6 +50,7 @@ import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.StabilizedContraption;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.storage.MountedStorageManager;
+import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
@@ -302,6 +303,7 @@ public abstract class Contraption {
         this.moveBearing(pos, state, frontier, visited);
         this.moveSticker(world, pos, state, frontier, visited);
         this.moveChestHalf(world, pos, state, frontier, visited);
+        moveBogey(world, pos, state, frontier, visited);
         this.spreadThroughNeighbours(world, pos, state, forcedDirection, frontier, visited);
 
         this.addBlock(pos, this.capture(world, pos));
@@ -368,6 +370,20 @@ public abstract class Contraption {
             && !BlockMovementChecks.isNotSupportive(world.getBlockState(attached),
                 facing.getOpposite())) {
             frontier.add(attached);
+        }
+    }
+
+    /** A bogey holds the carriage along the track, so its two track faces come along with it. */
+    private static void moveBogey(World world, BlockPos pos, IBlockState state,
+                                  Set<BlockPos> frontier, Set<BlockPos> visited) {
+        if (!(state.getBlock() instanceof AbstractBogeyBlock bogey)) {
+            return;
+        }
+        for (EnumFacing facing : bogey.getStickySurfaces(world, pos, state)) {
+            BlockPos attached = pos.offset(facing);
+            if (!visited.contains(attached)) {
+                frontier.add(attached);
+            }
         }
     }
 

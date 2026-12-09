@@ -7,6 +7,7 @@ package zone.rong.prompt.content.trains.schedule.destination;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import javax.annotation.Nullable;
 
@@ -82,7 +83,7 @@ public class DestinationInstruction extends ScheduleInstruction {
             if (builder.length() > 0) {
                 builder.append(".*");
             }
-            builder.append(java.util.regex.Pattern.quote(part));
+            builder.append(Pattern.quote(part));
         }
         return builder.toString();
     }
