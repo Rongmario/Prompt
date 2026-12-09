@@ -32,6 +32,13 @@ import org.apache.logging.log4j.Logger;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.render.BufferSource;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import net.minecraft.block.Block;
+import net.minecraft.client.renderer.BlockModelShapes;
+import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.util.EnumBlockRenderType;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -445,6 +452,7 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-wheel.png", mc.displayWidth,
             mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck-wheel.png");
+        auditModels(mc);
         advance(Phase.DONE);
         if (FAILURES.isEmpty()) {
             LOGGER.info("world self-check passed");
@@ -452,6 +460,37 @@ public final class WorldSelfCheck {
             FAILURES.forEach(failure -> LOGGER.error("world self-check FAILED: {}", failure));
         }
         mc.shutdown();
+    }
+
+    /**
+     * Reports block states that bake no model, which draw as the purple and black cube and which
+     * nothing else here would notice. Stage 7's contraption blocks still have no assets fetched
+     * for them, so this warns rather than fails until they do.
+     */
+    private static void auditModels(Minecraft mc) {
+        BlockModelShapes shapes = mc.getBlockRendererDispatcher().getBlockModelShapes();
+        IBakedModel missing = shapes.getModelManager().getMissingModel();
+        List<String> broken = new ArrayList<>();
+
+        for (Block block : ForgeRegistries.BLOCKS) {
+            ResourceLocation name = block.getRegistryName();
+            if (name == null || !Prompt.NAMESPACE.equals(name.getNamespace())) {
+                continue;
+            }
+            for (IBlockState state : block.getBlockState().getValidStates()) {
+                if (state.getRenderType() != EnumBlockRenderType.MODEL) {
+                    continue;
+                }
+                IBakedModel model = shapes.getModelForState(state);
+                if (model == missing || model.getClass().getName().contains("MissingModel")) {
+                    broken.add(state.toString());
+                    break;
+                }
+            }
+        }
+
+        LOGGER.info("checked every block's models, {} of them have none", broken.size());
+        broken.forEach(state -> LOGGER.warn("no model baked for {}", state));
     }
 
     /**

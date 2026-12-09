@@ -1,22 +1,22 @@
 {
   "variants": {
     "facing=down": {
-      "model": "create:block/large_water_wheel/block"
+      "model": "create:large_water_wheel/block"
     },
     "facing=up": {
-      "model": "create:block/large_water_wheel/block"
+      "model": "create:large_water_wheel/block"
     },
     "facing=north": {
-      "model": "create:block/large_water_wheel/block"
+      "model": "create:large_water_wheel/block"
     },
     "facing=south": {
-      "model": "create:block/large_water_wheel/block"
+      "model": "create:large_water_wheel/block"
     },
     "facing=west": {
-      "model": "create:block/large_water_wheel/block"
+      "model": "create:large_water_wheel/block"
     },
     "facing=east": {
-      "model": "create:block/large_water_wheel/block"
+      "model": "create:large_water_wheel/block"
     }
   }
 }

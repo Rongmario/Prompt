@@ -18,7 +18,7 @@
         ]
       },
       "apply": {
-        "model": "create:block/track/straight"
+        "model": "create:track/straight"
       }
     },
     {
@@ -39,7 +39,7 @@
         ]
       },
       "apply": {
-        "model": "create:block/track/straight",
+        "model": "create:track/straight",
         "y": 90
       }
     },
@@ -61,7 +61,7 @@
         ]
       },
       "apply": {
-        "model": "create:block/track/diagonal"
+        "model": "create:track/diagonal"
       }
     },
     {
@@ -82,7 +82,7 @@
         ]
       },
       "apply": {
-        "model": "create:block/track/diagonal",
+        "model": "create:track/diagonal",
         "y": 90
       }
     },
@@ -91,7 +91,7 @@
         "shape": "as"
       },
       "apply": {
-        "model": "create:block/track/ascending"
+        "model": "create:track/ascending"
       }
     },
     {
@@ -99,7 +99,7 @@
         "shape": "an"
       },
       "apply": {
-        "model": "create:block/track/ascending",
+        "model": "create:track/ascending",
         "y": 180
       }
     },
@@ -108,7 +108,7 @@
         "shape": "ae"
       },
       "apply": {
-        "model": "create:block/track/ascending",
+        "model": "create:track/ascending",
         "y": 270
       }
     },
@@ -117,7 +117,7 @@
         "shape": "aw"
       },
       "apply": {
-        "model": "create:block/track/ascending",
+        "model": "create:track/ascending",
         "y": 90
       }
     }

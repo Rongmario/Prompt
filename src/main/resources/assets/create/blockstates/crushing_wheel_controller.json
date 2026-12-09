@@ -1,16 +1,40 @@
 {
   "variants": {
-    "valid=false,facing=down": { "model": "create:block/empty" },
-    "valid=false,facing=up": { "model": "create:block/empty" },
-    "valid=false,facing=north": { "model": "create:block/empty" },
-    "valid=false,facing=south": { "model": "create:block/empty" },
-    "valid=false,facing=east": { "model": "create:block/empty" },
-    "valid=false,facing=west": { "model": "create:block/empty" },
-    "valid=true,facing=down": { "model": "create:block/empty" },
-    "valid=true,facing=up": { "model": "create:block/empty" },
-    "valid=true,facing=north": { "model": "create:block/empty" },
-    "valid=true,facing=south": { "model": "create:block/empty" },
-    "valid=true,facing=east": { "model": "create:block/empty" },
-    "valid=true,facing=west": { "model": "create:block/empty" }
+    "valid=false,facing=down": {
+      "model": "create:empty"
+    },
+    "valid=false,facing=up": {
+      "model": "create:empty"
+    },
+    "valid=false,facing=north": {
+      "model": "create:empty"
+    },
+    "valid=false,facing=south": {
+      "model": "create:empty"
+    },
+    "valid=false,facing=east": {
+      "model": "create:empty"
+    },
+    "valid=false,facing=west": {
+      "model": "create:empty"
+    },
+    "valid=true,facing=down": {
+      "model": "create:empty"
+    },
+    "valid=true,facing=up": {
+      "model": "create:empty"
+    },
+    "valid=true,facing=north": {
+      "model": "create:empty"
+    },
+    "valid=true,facing=south": {
+      "model": "create:empty"
+    },
+    "valid=true,facing=east": {
+      "model": "create:empty"
+    },
+    "valid=true,facing=west": {
+      "model": "create:empty"
+    }
   }
 }

@@ -1,5 +1,7 @@
 {
   "variants": {
-    "normal": { "model": "create:block/basin/block" }
+    "normal": {
+      "model": "create:basin/block"
+    }
   }
 }

@@ -1,7 +1,7 @@
 {
   "variants": {
     "normal": {
-      "model": "create:block/andesite_casing"
+      "model": "create:andesite_casing"
     }
   }
 }

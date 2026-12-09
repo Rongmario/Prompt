@@ -2,7 +2,7 @@
   "multipart": [
     {
       "apply": {
-        "model": "create:block/track_signal/block_entry_signal"
+        "model": "create:track_signal/block_entry_signal"
       }
     },
     {
@@ -10,7 +10,7 @@
         "state": "red"
       },
       "apply": {
-        "model": "create:block/track_signal/lamp_red"
+        "model": "create:track_signal/lamp_red"
       }
     },
     {
@@ -18,7 +18,7 @@
         "state": "green"
       },
       "apply": {
-        "model": "create:block/track_signal/lamp_green"
+        "model": "create:track_signal/lamp_green"
       }
     }
   ]

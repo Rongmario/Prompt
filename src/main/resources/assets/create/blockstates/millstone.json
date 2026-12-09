@@ -1,5 +1,7 @@
 {
   "variants": {
-    "normal": { "model": "create:block/millstone/block" }
+    "normal": {
+      "model": "create:millstone/block"
+    }
   }
 }

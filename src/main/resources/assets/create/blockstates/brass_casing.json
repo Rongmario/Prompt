@@ -1,7 +1,7 @@
 {
   "variants": {
     "normal": {
-      "model": "create:block/brass_casing"
+      "model": "create:brass_casing"
     }
   }
 }

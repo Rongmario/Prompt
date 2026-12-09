@@ -1,7 +1,7 @@
 {
   "variants": {
     "normal": {
-      "model": "create:block/railway_casing"
+      "model": "create:railway_casing"
     }
   }
 }
