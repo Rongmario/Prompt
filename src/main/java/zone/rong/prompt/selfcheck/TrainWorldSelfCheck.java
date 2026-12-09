@@ -8,7 +8,10 @@ package zone.rong.prompt.selfcheck;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import javax.annotation.Nullable;
 
@@ -35,9 +38,12 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
+import zone.rong.prompt.content.trains.entity.Navigation;
 import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.graph.EdgePointType;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
+import zone.rong.prompt.content.trains.graph.TrackNode;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
 import zone.rong.prompt.content.trains.observer.TrackObserver;
 import zone.rong.prompt.content.trains.observer.TrackObserverBlockEntity;
 import zone.rong.prompt.content.trains.schedule.Schedule;
@@ -54,15 +60,22 @@ import zone.rong.prompt.content.trains.track.TrackPropagator;
 import zone.rong.prompt.content.trains.track.TrackShape;
 
 /**
- * Builds a two-station run with a signal and an observer on it, assembles a train and lets a
- * schedule drive it from one end to the other.
+ * Drives the train content against a running world, which is the only place it works at all.
+ * Enable with {@code -Dprompt.traincheck=true}, or {@code ./gradlew runClient -Ptraincheck}.
  *
- * <p>Everything stage 8 added runs against a world and a server tick, so none of it is reachable
- * from the headless checks. Enable with {@code -Dprompt.traincheck=true}, or
- * {@code ./gradlew runClient -Ptraincheck}.
+ * <p>Three sites, each its own network, built one after another in one flat world:
  *
- * <p>The track runs along positive Z at {@code y = 5}, with the stations, the signal and the
- * observer in the column beside it so each one finds its own track.
+ * <ol>
+ *   <li>A two way run with three stations, a signal pair and an observer, where one train runs a
+ *       two stop schedule to the far end and back.</li>
+ *   <li>One line cut into four blocks by three signals, with two trains on it. The near one is
+ *       sent to a station the far one is still standing in, so it has to wait for the block.</li>
+ *   <li>A diagonal wye, which is the only track here that forks, since an ortho end sits at the
+ *       middle of a block face and a diagonal end on a corner.</li>
+ * </ol>
+ *
+ * <p>Each line runs along positive Z at {@code y = 5}, with the stations and signals in the
+ * columns beside it so each one finds its own track.
  */
 @SideOnly(Side.CLIENT)
 public final class TrainWorldSelfCheck {
@@ -96,6 +109,23 @@ public final class TrainWorldSelfCheck {
 
     private static final int SECOND_BOGEY = 4;
 
+    /** The second site: two trains on one line, which only signals keep apart. */
+    private static final int MEET_X = 64;
+
+    private static final BlockPos MEET_DELTA = new BlockPos(MEET_X + 1, Y, 0);
+
+    private static final BlockPos MEET_ECHO = new BlockPos(MEET_X + 1, Y, 8);
+
+    private static final BlockPos MEET_GOLF = new BlockPos(MEET_X + 1, Y, 14);
+
+    private static final BlockPos MEET_FOXTROT = new BlockPos(MEET_X + 1, Y, 36);
+
+    /** Three signals cut the line into four blocks, with a train standing in each of the first two. */
+    private static final int[] MEET_SIGNAL_Z = { 6, 20, 30 };
+
+    /** The third site: a diagonal wye, which is the only shape here that forks. */
+    private static final int WYE_X = 128;
+
     private static final double CAMERA_X = -8.5D;
 
     private static final double CAMERA_Y = 8.0D;
@@ -103,7 +133,9 @@ public final class TrainWorldSelfCheck {
     private static final double CAMERA_Z = 8.5D;
 
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, NAMING, ASSEMBLING, SCHEDULING,
-        RUNNING, READING, SHOOTING, DONE }
+        RUNNING, READING, SHOOTING,
+        MEET_BUILDING, MEET_FIRST, MEET_SECOND, MEET_SCHEDULING, MEET_RUNNING, MEET_READING,
+        WYE_BUILDING, WYE_READING, FINISHING, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -126,6 +158,23 @@ public final class TrainWorldSelfCheck {
 
     /** Where the server parked the carriage, which the client has to end up agreeing on. */
     private static double parkedZ;
+
+    /** The two trains of the second site, which share one line. */
+    private static @Nullable UUID firstTrain;
+
+    private static @Nullable UUID secondTrain;
+
+    private static boolean firstWaitedForSignal;
+
+    private static boolean waitedForTheOtherTrain;
+
+    private static boolean sharedASignalBlock;
+
+    private static boolean firstArrived;
+
+    private static boolean secondArrived;
+
+    private static boolean meetShotTaken;
 
     private TrainWorldSelfCheck() {}
 
@@ -152,6 +201,15 @@ public final class TrainWorldSelfCheck {
             case RUNNING -> running(mc);
             case READING -> reading(mc);
             case SHOOTING -> shooting(mc);
+            case MEET_BUILDING -> meetBuilding(mc);
+            case MEET_FIRST -> meetFirst(mc);
+            case MEET_SECOND -> meetSecond(mc);
+            case MEET_SCHEDULING -> meetScheduling(mc);
+            case MEET_RUNNING -> meetRunning(mc);
+            case MEET_READING -> meetReading(mc);
+            case WYE_BUILDING -> wyeBuilding(mc);
+            case WYE_READING -> wyeReading(mc);
+            case FINISHING -> finishing(mc);
             case DONE -> { }
         }
     }
@@ -225,18 +283,7 @@ public final class TrainWorldSelfCheck {
             world.setBlockState(SIGNAL_BACK, AllBlocks.TRACK_SIGNAL.getDefaultState(), 3);
             world.setBlockState(OBSERVER, AllBlocks.TRACK_OBSERVER.getDefaultState(), 3);
 
-            // One carriage on two bogeys, with a plain stone body joining them so the contraption
-            // has something to capture and finds its second bogey through it.
-            IBlockState bogey = AllBlocks.SMALL_BOGEY.getDefaultState()
-                .withProperty(AbstractBogeyBlock.AXIS, EnumFacing.Axis.Z);
-            world.setBlockState(new BlockPos(0, Y + 1, FIRST_BOGEY), bogey, 3);
-            world.setBlockState(new BlockPos(0, Y + 1, SECOND_BOGEY), bogey, 3);
-            // The body sits between the bogeys at their own level, because a bogey holds what is
-            // in front of and behind it along the track, and plain stone sticks to nothing.
-            for (int z = FIRST_BOGEY + 1; z < SECOND_BOGEY; z++) {
-                world.setBlockState(new BlockPos(0, Y + 1, z), Blocks.SLIME_BLOCK.getDefaultState(),
-                    3);
-            }
+            placeCarriage(world, 0, FIRST_BOGEY, SECOND_BOGEY);
 
             // A station only takes trains arriving from the side it watches, so the far one is
             // turned round to face the train coming out of the near one. Sneaking on a station
@@ -554,9 +601,276 @@ public final class TrainWorldSelfCheck {
                 carriage.posZ);
         }
 
-        ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-traincheck.png", mc.displayWidth,
-            mc.displayHeight, mc.getFramebuffer());
-        LOGGER.info("saved screenshots/prompt-traincheck.png");
+        shoot(mc, "prompt-traincheck.png");
+        advance(Phase.MEET_BUILDING);
+    }
+
+    private static void shoot(Minecraft mc, String name) {
+        ScreenShotHelper.saveScreenshot(mc.gameDir, name, mc.displayWidth, mc.displayHeight,
+            mc.getFramebuffer());
+        LOGGER.info("saved screenshots/{}", name);
+    }
+
+    /**
+     * The second site, far enough away to be its own network: one line, three signals and two
+     * trains, the near one bound for a station the far one is still standing in.
+     */
+    private static void meetBuilding(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        advance(Phase.MEET_FIRST);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            IBlockState track = AllBlocks.TRACK.getDefaultState()
+                .withProperty(TrackBlock.SHAPE, TrackShape.ZO);
+            for (int z = 0; z < TRACK_LENGTH; z++) {
+                world.setBlockState(new BlockPos(MEET_X, Y, z), track, 3);
+            }
+            TrackPropagator.onRailAdded(world, new BlockPos(MEET_X, Y, 0), track);
+
+            world.setBlockState(MEET_DELTA, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+            world.setBlockState(MEET_ECHO, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+            world.setBlockState(MEET_GOLF, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+            world.setBlockState(MEET_FOXTROT, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+            // A signal block only lets trains through the side it stands on, so each spot gets
+            // one on either side of the track and the far one is turned round.
+            for (int z : MEET_SIGNAL_Z) {
+                world.setBlockState(new BlockPos(MEET_X + 1, Y, z),
+                    AllBlocks.TRACK_SIGNAL.getDefaultState(), 3);
+                world.setBlockState(new BlockPos(MEET_X - 1, Y, z),
+                    AllBlocks.TRACK_SIGNAL.getDefaultState(), 3);
+            }
+            placeCarriage(world, MEET_X, 1, 4);
+
+            // Both trains run the same way down the line, so only the stations they arrive at are
+            // turned round. One sided signals are enough for one way running.
+            flip(world, MEET_GOLF);
+            flip(world, MEET_FOXTROT);
+            for (int z : MEET_SIGNAL_Z) {
+                flip(world, new BlockPos(MEET_X - 1, Y, z));
+            }
+
+            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                player.setPositionAndUpdate(MEET_X - 10.5D, 9.0D, 8.5D);
+            }
+            LOGGER.info("built the second site: one line, four stations and three signals");
+        });
+    }
+
+    private static void meetFirst(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null || ticksInPhase < 80) {
+            return;
+        }
+        advance(Phase.MEET_SECOND);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            name(world, MEET_DELTA, "Delta");
+            name(world, MEET_ECHO, "Echo");
+            name(world, MEET_GOLF, "Golf");
+            name(world, MEET_FOXTROT, "Foxtrot");
+
+            Train train = assembleAt(world, MEET_DELTA);
+            if (train != null) {
+                firstTrain = train.id;
+            }
+            // The second train is laid only now, or the first station would count its bogeys too.
+            placeCarriage(world, MEET_X, 9, 12);
+        });
+    }
+
+    private static void meetSecond(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null || ticksInPhase < 60) {
+            return;
+        }
+        advance(Phase.MEET_SCHEDULING);
+        server.addScheduledTask(() -> {
+            Train train = assembleAt(server.getWorld(0), MEET_ECHO);
+            if (train != null) {
+                secondTrain = train.id;
+            }
+        });
+    }
+
+    private static void meetScheduling(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null || ticksInPhase < 20) {
+            return;
+        }
+        advance(Phase.MEET_RUNNING);
+        server.addScheduledTask(() -> {
+            Train first = trainById(firstTrain);
+            Train second = trainById(secondTrain);
+            if (first == null || second == null) {
+                FAILURES.add("the second site did not end up with two trains");
+                return;
+            }
+            Schedule toGolf = new Schedule();
+            toGolf.entries.add(stop("Golf"));
+            first.runtime.setSchedule(toGolf);
+
+            Schedule toFoxtrot = new Schedule();
+            toFoxtrot.entries.add(stop("Foxtrot"));
+            second.runtime.setSchedule(toFoxtrot);
+            LOGGER.info("sent the near train to Golf, which the far train is still standing in");
+        });
+    }
+
+    private static void meetRunning(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        aim(mc, MEET_X - 10.5D, 9.0D, 8.5D, 270.0F, 10.0F);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            Train first = trainById(firstTrain);
+            Train second = trainById(secondTrain);
+            if (first == null || second == null) {
+                return;
+            }
+
+            Navigation.SignalWait wait = first.navigation.waitingForSignal;
+            firstWaitedForSignal |= wait != null && first.navigation.ticksWaitingForSignal > 0;
+            if (wait != null && first.graph != null) {
+                // The wait only proves the interlocking if the block it wants is the one the
+                // other train is standing in.
+                SignalBoundary ahead = first.graph.getPoint(EdgePointType.SIGNAL, wait.id);
+                UUID group = ahead == null ? null : ahead.getGroup(wait.primary);
+                waitedForTheOtherTrain |=
+                    group != null && second.occupiedSignalBlocks.containsKey(group);
+            }
+            for (UUID group : first.occupiedSignalBlocks.keySet()) {
+                sharedASignalBlock |= second.occupiedSignalBlocks.containsKey(group);
+            }
+
+            GlobalStation golf = stationPoint(world, MEET_GOLF);
+            GlobalStation foxtrot = stationPoint(world, MEET_FOXTROT);
+            firstArrived |= golf != null && golf.getPresentTrain() == first;
+            secondArrived |= foxtrot != null && foxtrot.getPresentTrain() == second;
+            if (first.derailed || second.derailed) {
+                FAILURES.add("a train derailed on the shared line");
+            }
+        });
+
+        if (firstWaitedForSignal && !meetShotTaken && ticksInPhase > 20) {
+            meetShotTaken = true;
+            shoot(mc, "prompt-traincheck-meet.png");
+        }
+        if ((firstArrived && secondArrived) || ticksInPhase >= 1800) {
+            advance(Phase.MEET_READING);
+        }
+    }
+
+    private static void meetReading(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        advance(Phase.WYE_BUILDING);
+        server.addScheduledTask(() -> {
+            LOGGER.info("the near train waited at a signal {}, waited on the far train's block"
+                + " {}, the two shared a block {}, both arrived {} and {}", firstWaitedForSignal,
+                waitedForTheOtherTrain, sharedASignalBlock, firstArrived, secondArrived);
+            if (!firstWaitedForSignal) {
+                FAILURES.add("the near train never had to wait for the line ahead to clear");
+            }
+            if (!waitedForTheOtherTrain) {
+                FAILURES.add("the near train never waited on a block the far train was holding");
+            }
+            if (sharedASignalBlock) {
+                FAILURES.add("both trains were inside the same signal block at once");
+            }
+            if (!firstArrived) {
+                FAILURES.add("the near train never reached Golf");
+            }
+            if (!secondArrived) {
+                FAILURES.add("the far train never reached Foxtrot");
+            }
+        });
+    }
+
+    /**
+     * The third site. A fork needs two edges meeting at one node, which only diagonals do here:
+     * an ortho end sits at the middle of a block face and a diagonal end sits on a block corner,
+     * so the two never meet. See {@code docs/divergences.md}.
+     */
+    private static void wyeBuilding(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        advance(Phase.WYE_READING);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            IBlockState rising = AllBlocks.TRACK.getDefaultState()
+                .withProperty(TrackBlock.SHAPE, TrackShape.PD);
+            IBlockState falling = AllBlocks.TRACK.getDefaultState()
+                .withProperty(TrackBlock.SHAPE, TrackShape.ND);
+
+            // The approach runs up to the corner at (WYE_X + 3, 3) and one branch carries on
+            // through it, while the other leaves it the other way.
+            for (int i = 0; i < 5; i++) {
+                world.setBlockState(new BlockPos(WYE_X + i, Y, i), rising, 3);
+            }
+            world.setBlockState(new BlockPos(WYE_X + 3, Y, 2), falling, 3);
+            world.setBlockState(new BlockPos(WYE_X + 4, Y, 1), falling, 3);
+            TrackPropagator.onRailAdded(world, new BlockPos(WYE_X, Y, 0), rising);
+
+            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                player.setPositionAndUpdate(WYE_X + 3.5D, 13.0D, -7.5D);
+            }
+            LOGGER.info("built the third site: a diagonal wye");
+        });
+    }
+
+    private static void wyeReading(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null || ticksInPhase < 40) {
+            return;
+        }
+        aim(mc, WYE_X + 3.5D, 13.0D, -7.5D, 0.0F, 40.0F);
+        if (ticksInPhase < 80) {
+            return;
+        }
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            TrackNodeLocation fork = new TrackNodeLocation(WYE_X + 3, Y, 3).in(world);
+            TrackGraph graph = GlobalRailwayManager.get().getGraph(fork);
+            if (graph == null) {
+                FAILURES.add("the wye never made it onto the network");
+                return;
+            }
+            TrackNode node = graph.locateNode(fork);
+            if (node == null) {
+                FAILURES.add("the corner the two branches leave from is not a node");
+                return;
+            }
+            int edges = graph.getConnectionsFrom(node).size();
+            LOGGER.info("the wye graph holds {} node(s), and the fork has {} edge(s)",
+                graph.getNodes().size(), edges);
+            if (edges != 3) {
+                FAILURES.add("the fork has " + edges + " edges, expected 3");
+            }
+            if (GlobalRailwayManager.get().getGraph(
+                new TrackNodeLocation(WYE_X + 5, Y, 5).in(world)) != graph
+                || GlobalRailwayManager.get().getGraph(
+                    new TrackNodeLocation(WYE_X + 5, Y, 1).in(world)) != graph) {
+                FAILURES.add("the two branches of the wye are not on the same network");
+            }
+        });
+        shoot(mc, "prompt-traincheck-wye.png");
+        // The verdict waits a tick, because the reading above runs on the server thread.
+        advance(Phase.FINISHING);
+    }
+
+    private static void finishing(Minecraft mc) {
+        if (ticksInPhase < 20) {
+            return;
+        }
         advance(Phase.DONE);
         if (FAILURES.isEmpty()) {
             LOGGER.info("train world self-check passed");
@@ -566,9 +880,81 @@ public final class TrainWorldSelfCheck {
         mc.shutdown();
     }
 
+    /** One carriage: two bogeys with a body between them that sticks to both. */
+    private static void placeCarriage(WorldServer world, int x, int firstBogey, int secondBogey) {
+        IBlockState bogey = AllBlocks.SMALL_BOGEY.getDefaultState()
+            .withProperty(AbstractBogeyBlock.AXIS, EnumFacing.Axis.Z);
+        world.setBlockState(new BlockPos(x, Y + 1, firstBogey), bogey, 3);
+        world.setBlockState(new BlockPos(x, Y + 1, secondBogey), bogey, 3);
+        // The body sits at the bogeys' own level, because a bogey holds what is in front of and
+        // behind it along the track, and plain stone sticks to nothing.
+        for (int z = firstBogey + 1; z < secondBogey; z++) {
+            world.setBlockState(new BlockPos(x, Y + 1, z), Blocks.SLIME_BLOCK.getDefaultState(), 3);
+        }
+    }
+
+    /** Sneaking on a station or a signal with an empty hand does this in game. */
+    private static void flip(WorldServer world, BlockPos pos) {
+        if (world.getTileEntity(pos) instanceof StationBlockEntity station) {
+            station.edgePoint.flipDirection();
+        } else if (world.getTileEntity(pos) instanceof SignalBlockEntity signal) {
+            signal.edgePoint.flipDirection();
+        }
+    }
+
+    private static void name(WorldServer world, BlockPos pos, String name) {
+        StationBlockEntity station = stationAt(world, pos);
+        if (station != null && !station.updateName(name)) {
+            FAILURES.add("the station at " + pos + " refused the name " + name);
+        }
+    }
+
+    /** Assembles whatever stands in front of the station and hands back the train it made. */
+    private static @Nullable Train assembleAt(WorldServer world, BlockPos pos) {
+        StationBlockEntity station = stationAt(world, pos);
+        if (station == null) {
+            return null;
+        }
+        Set<UUID> before = new HashSet<>();
+        GlobalRailwayManager.get().getTrains().forEach(train -> before.add(train.id));
+
+        if (!station.enterAssemblyMode(null)) {
+            FAILURES.add("the station at " + pos + " refused to enter assembly mode");
+            return null;
+        }
+        station.refreshAssemblyInfo();
+        if (station.getBogeyCount() != 2) {
+            FAILURES.add("the station at " + pos + " sees " + station.getBogeyCount()
+                + " bogeys, expected 2");
+            return null;
+        }
+        station.assemble(null);
+        if (station.getLastException() != null) {
+            FAILURES.add("assembly at " + pos + " refused: " + station.getLastException());
+            return null;
+        }
+        for (Train train : GlobalRailwayManager.get().getTrains()) {
+            if (!before.contains(train.id)) {
+                LOGGER.info("assembled a train at {} with {} carriage(s)", pos,
+                    train.carriages.size());
+                return train;
+            }
+        }
+        FAILURES.add("assembling at " + pos + " produced no train");
+        return null;
+    }
+
+    private static @Nullable Train trainById(@Nullable UUID id) {
+        return id == null ? null : GlobalRailwayManager.get().getTrain(id);
+    }
+
     /** Yaw 270 looks east, which is across the track from the camera's side. */
     private static void aim(Minecraft mc) {
-        mc.player.setPositionAndRotation(CAMERA_X, CAMERA_Y, CAMERA_Z, 270.0F, 15.0F);
+        aim(mc, CAMERA_X, CAMERA_Y, CAMERA_Z, 270.0F, 15.0F);
+    }
+
+    private static void aim(Minecraft mc, double x, double y, double z, float yaw, float pitch) {
+        mc.player.setPositionAndRotation(x, y, z, yaw, pitch);
         mc.player.prevPosX = mc.player.lastTickPosX = mc.player.posX;
         mc.player.prevPosY = mc.player.lastTickPosY = mc.player.posY;
         mc.player.prevPosZ = mc.player.lastTickPosZ = mc.player.posZ;
