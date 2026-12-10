@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "create:polished_cut_ochrum_slab"
+    },
+    "half=top,variant=default": {
+      "model": "create:polished_cut_ochrum_slab_top"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "variant=default": {
+      "model": "create:cut_scorchia_bricks"
+    }
+  }
+}

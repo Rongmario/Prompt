@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "variant=default": {
+      "model": "create:small_deepslate_bricks"
+    }
+  }
+}

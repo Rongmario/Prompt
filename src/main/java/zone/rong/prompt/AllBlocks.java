@@ -39,6 +39,9 @@ import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.content.decoration.palettes.GlassBlock;
 import zone.rong.prompt.content.decoration.palettes.LayeredBlock;
+import zone.rong.prompt.content.decoration.palettes.PaletteSlabBlock;
+import zone.rong.prompt.content.decoration.palettes.PaletteStairsBlock;
+import zone.rong.prompt.content.decoration.palettes.PaletteWallBlock;
 import zone.rong.prompt.content.kinetics.fan.NozzleBlock;
 import zone.rong.prompt.content.kinetics.gauge.GaugeBlock;
 import zone.rong.prompt.content.kinetics.turntable.TurntableBlock;
@@ -1281,6 +1284,91 @@ public final class AllBlocks {
 
     public static Collection<BlockEntry<PostboxBlock>> allPostboxes() {
         return POSTBOXES.values();
+    }
+
+
+    /** The fourteen stones Create cuts, and the shapes it cuts them into. */
+    public static final String[] PALETTES = {
+        "andesite", "asurine", "calcite", "crimsite", "deepslate", "diorite", "dripstone",
+        "granite", "limestone", "ochrum", "scorchia", "scoria", "tuff", "veridium" };
+
+    /** The seven stones that are Create's own, and so need the raw block too. */
+    public static final String[] CREATE_STONES = {
+        "asurine", "crimsite", "limestone", "ochrum", "scorchia", "scoria", "veridium" };
+
+    private static final List<BlockEntry<? extends net.minecraft.block.Block>> PALETTE_BLOCKS =
+        palettes();
+
+    public static Collection<BlockEntry<? extends net.minecraft.block.Block>> allPaletteBlocks() {
+        return PALETTE_BLOCKS;
+    }
+
+    /**
+     * Every cut stone, its bricks, its small bricks and its polished form, each with a slab, a
+     * stair and a wall, plus the layered and pillar blocks and the raw stones Create adds.
+     */
+    private static List<BlockEntry<? extends net.minecraft.block.Block>> palettes() {
+        List<BlockEntry<? extends net.minecraft.block.Block>> blocks = new ArrayList<>();
+        for (String stone : CREATE_STONES) {
+            blocks.add(Prompt.REGISTRATE
+                .block(stone, BaseBlock::new)
+                .transform(stone(1.5F, 6.0F, 0))
+                .simpleItem()
+                .register());
+        }
+        for (String palette : PALETTES) {
+            blocks.add(Prompt.REGISTRATE
+                .block("layered_" + palette, LayeredBlock::new)
+                .transform(stone(1.5F, 6.0F, 0))
+                .simpleItem()
+                .register());
+            blocks.add(Prompt.REGISTRATE
+                .block(palette + "_pillar", LayeredBlock::new)
+                .transform(stone(1.5F, 6.0F, 0))
+                .simpleItem()
+                .register());
+            for (String base : new String[] {
+                "cut_" + palette, "cut_" + palette + "_bricks",
+                "small_" + palette + "_bricks", "polished_cut_" + palette }) {
+                blocks.addAll(paletteShapes(base));
+            }
+        }
+        return blocks;
+    }
+
+    /** A cut stone and the slab, stair and wall cut from it. */
+    private static List<BlockEntry<? extends net.minecraft.block.Block>> paletteShapes(String base) {
+        List<BlockEntry<? extends net.minecraft.block.Block>> blocks = new ArrayList<>();
+        BlockEntry<BaseBlock> full = Prompt.REGISTRATE
+            .block(base, BaseBlock::new)
+            .transform(stone(1.5F, 6.0F, 0))
+            .simpleItem()
+            .register();
+        blocks.add(full);
+
+        String singular = base.endsWith("bricks") ? base.substring(0, base.length() - 1) : base;
+        BlockEntry<PaletteSlabBlock.Half> slab = Prompt.REGISTRATE
+            .block(singular + "_slab", PaletteSlabBlock.Half::new)
+            .transform(stone(1.5F, 6.0F, 0))
+            .simpleItem()
+            .register();
+        blocks.add(slab);
+        blocks.add(Prompt.REGISTRATE
+            .block(singular + "_slab_double", p -> new PaletteSlabBlock.Double(p, slab.get()))
+            .transform(stone(1.5F, 6.0F, 0))
+            .register());
+        blocks.add(Prompt.REGISTRATE
+            .block(singular + "_stairs",
+                p -> new PaletteStairsBlock(p, full.get().getDefaultState()))
+            .transform(stone(1.5F, 6.0F, 0))
+            .simpleItem()
+            .register());
+        blocks.add(Prompt.REGISTRATE
+            .block(singular + "_wall", p -> new PaletteWallBlock(p, full.get()))
+            .transform(stone(1.5F, 6.0F, 0))
+            .simpleItem()
+            .register());
+        return blocks;
     }
 
     public static Collection<BlockEntry<TableClothBlock>> allTableCloths() {

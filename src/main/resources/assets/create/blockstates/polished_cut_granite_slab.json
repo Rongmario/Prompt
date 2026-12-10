@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "create:polished_cut_granite_slab"
+    },
+    "half=top,variant=default": {
+      "model": "create:polished_cut_granite_slab_top"
+    }
+  }
+}

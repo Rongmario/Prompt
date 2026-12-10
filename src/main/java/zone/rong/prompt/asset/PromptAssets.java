@@ -98,6 +98,7 @@ public final class PromptAssets {
         blazeBurner();
         gauges();
         palettes();
+        stonePalettes();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -969,6 +970,34 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    /** Every stone Create cuts, with the textures of each shape it cuts them into. */
+    private static void stonePalettes() {
+        String[] palettes = {
+            "andesite", "asurine", "calcite", "crimsite", "deepslate", "diorite", "dripstone",
+            "granite", "limestone", "ochrum", "scorchia", "scoria", "tuff", "veridium" };
+        for (String palette : palettes) {
+            paletteTexture("cut/" + palette + "_cut");
+            paletteTexture("brick/" + palette + "_cut_brick");
+            paletteTexture("small_brick/" + palette + "_cut_small_brick");
+            paletteTexture("polished/" + palette + "_cut_polished");
+            paletteTexture("layered/" + palette + "_cut_layered");
+            paletteTexture("pillar/" + palette + "_cut_pillar");
+            paletteTexture("cap/" + palette + "_cut_cap");
+        }
+        for (String stone : new String[] { "asurine", "crimsite", "ochrum", "veridium" }) {
+            for (int index = 0; index < 4; index++) {
+                paletteTexture("natural/" + stone + "_" + index);
+            }
+        }
+        for (String stone : new String[] { "limestone", "scorchia", "scoria" }) {
+            paletteTexture(stone);
+        }
+    }
+
+    private static void paletteTexture(String name) {
+        blockTexture("palettes/stone_types/" + name);
     }
 
     private static void palettes() {

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "create:cut_deepslate_slab"
+    },
+    "half=top,variant=default": {
+      "model": "create:cut_deepslate_slab_top"
+    }
+  }
+}

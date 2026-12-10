@@ -1,0 +1,6 @@
+{
+  "parent": "block/wall_post",
+  "textures": {
+    "wall": "create:block/palettes/stone_types/cut/dripstone_cut"
+  }
+}

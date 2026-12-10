@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "create:layered_andesite",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "create:layered_andesite"
+    },
+    "axis=z": {
+      "model": "create:layered_andesite",
+      "x": 90
+    }
+  }
+}
