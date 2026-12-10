@@ -15,11 +15,16 @@ import zone.rong.prompt.content.equipment.TreeFertilizerItem;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import zone.rong.prompt.content.equipment.goggles.GogglesItem;
 import zone.rong.prompt.content.equipment.armor.AllArmorMaterials;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import zone.rong.prompt.content.equipment.armor.CardboardArmorItem;
+import zone.rong.prompt.content.equipment.blueprint.BlueprintItem;
+import zone.rong.prompt.content.equipment.tool.CardboardSwordItem;
 import zone.rong.prompt.content.equipment.armor.BacktankItem;
 import zone.rong.prompt.content.equipment.armor.DivingBootsItem;
 import zone.rong.prompt.content.equipment.armor.DivingHelmetItem;
 import zone.rong.prompt.content.equipment.potatoCannon.PotatoCannonItem;
 import zone.rong.prompt.content.equipment.sandPaper.SandPaperItem;
+import zone.rong.prompt.content.equipment.symmetryWand.SymmetryWandItem;
 import zone.rong.prompt.content.equipment.wrench.WrenchItem;
 import zone.rong.prompt.content.contraptions.minecart.MinecartCouplingItem;
 import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
@@ -134,6 +139,33 @@ public final class AllItems {
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
+    public static final ItemEntry<SymmetryWandItem> WAND_OF_SYMMETRY = Prompt.REGISTRATE
+        .item("wand_of_symmetry", properties -> new SymmetryWandItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<BlueprintItem> CRAFTING_BLUEPRINT = Prompt.REGISTRATE
+        .item("crafting_blueprint", properties -> new BlueprintItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<CardboardArmorItem> CARDBOARD_HELMET =
+        cardboard("cardboard_helmet", EntityEquipmentSlot.HEAD);
+
+    public static final ItemEntry<CardboardArmorItem> CARDBOARD_CHESTPLATE =
+        cardboard("cardboard_chestplate", EntityEquipmentSlot.CHEST);
+
+    public static final ItemEntry<CardboardArmorItem> CARDBOARD_LEGGINGS =
+        cardboard("cardboard_leggings", EntityEquipmentSlot.LEGS);
+
+    public static final ItemEntry<CardboardArmorItem> CARDBOARD_BOOTS =
+        cardboard("cardboard_boots", EntityEquipmentSlot.FEET);
+
+    public static final ItemEntry<CardboardSwordItem> CARDBOARD_SWORD = Prompt.REGISTRATE
+        .item("cardboard_sword", properties -> new CardboardSwordItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
     // Create's plain ingredients. They carry no behaviour, only a name and a model.
 
     public static final ItemEntry<Item> ANDESITE_ALLOY = ingredient("andesite_alloy");
@@ -238,6 +270,14 @@ public final class AllItems {
 
     public static final ItemEntry<ItemFood> HONEYED_APPLE = food("honeyed_apple", 8, 0.8F);
     private AllItems() {}
+
+    private static ItemEntry<CardboardArmorItem> cardboard(String name,
+                                                           EntityEquipmentSlot slot) {
+        return Prompt.REGISTRATE
+            .item(name, properties -> new CardboardArmorItem(slot))
+            .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+            .register();
+    }
 
     private static ItemEntry<Item> ingredient(String name) {
         return Prompt.REGISTRATE

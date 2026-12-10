@@ -30,6 +30,7 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
+import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.Prompt;
@@ -140,6 +141,8 @@ public final class PromptClient {
 
         RenderingRegistry.registerEntityRenderingHandler(PotatoProjectileEntity.class,
             PotatoProjectileRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(BlueprintEntity.class,
+            BlueprintRenderer::new);
 
         KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
         BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);

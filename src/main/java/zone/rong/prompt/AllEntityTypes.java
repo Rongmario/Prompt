@@ -6,6 +6,7 @@
 package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.EntityEntry;
+import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
@@ -70,6 +71,12 @@ public final class AllEntityTypes {
     public static final EntityEntry<PotatoProjectileEntity> POTATO_PROJECTILE = Prompt.REGISTRATE
         .entity("potato_projectile", PotatoProjectileEntity.class, PotatoProjectileEntity::new)
         .tracker(64, 10, true)
+        .register();
+
+    /** Hangs still on a wall, so it is told its place once and nothing after that. */
+    public static final EntityEntry<BlueprintEntity> CRAFTING_BLUEPRINT = Prompt.REGISTRATE
+        .entity("crafting_blueprint", BlueprintEntity.class, BlueprintEntity::new)
+        .tracker(256, 20, false)
         .register();
 
     private AllEntityTypes() {}

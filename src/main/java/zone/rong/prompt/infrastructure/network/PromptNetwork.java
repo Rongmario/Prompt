@@ -25,6 +25,7 @@ import zone.rong.prompt.content.contraptions.sync.CouplingCreationPacket;
 import zone.rong.prompt.content.contraptions.sync.GantryContraptionUpdatePacket;
 import zone.rong.prompt.content.contraptions.sync.MinecartControllerUpdatePacket;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEditPacket;
+import zone.rong.prompt.content.equipment.symmetryWand.ConfigureSymmetryWandPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxEquipPacket;
 
 /**
@@ -56,7 +57,8 @@ public final class PromptNetwork {
         toServer(ClientMotionPacket.class, id++);
         toServer(CouplingCreationPacket.class, id++);
         toServer(ToolboxEquipPacket.class, id++);
-        toServer(ClipboardEditPacket.class, id);
+        toServer(ClipboardEditPacket.class, id++);
+        toServer(ConfigureSymmetryWandPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

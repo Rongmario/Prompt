@@ -635,6 +635,14 @@ private static void pistons() {
         ingredient("sand_paper");
         ingredient("red_sand_paper");
         ingredient("potato_cannon");
+        ingredient("wand_of_symmetry");
+        ingredient("crafting_blueprint");
+        ingredient("cardboard_helmet");
+        ingredient("cardboard_chestplate");
+        ingredient("cardboard_leggings");
+        ingredient("cardboard_boots");
+        ingredient("cardboard_sword");
+        VERBATIM.add("assets/create/textures/entity/blueprint_small.png");
         ingredient("copper_diving_helmet");
         ingredient("netherite_diving_helmet");
         ingredient("copper_diving_boots");
