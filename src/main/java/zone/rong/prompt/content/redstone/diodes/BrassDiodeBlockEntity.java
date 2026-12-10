@@ -1,0 +1,98 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.redstone.diodes;
+
+import java.util.List;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.text.TextComponentString;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+
+/**
+ * The count a brass diode keeps, and the interval it counts to.
+ *
+ * <p>Create scrolls the interval on a value box. Sneak-clicking steps through a handful of preset
+ * intervals instead. See {@code docs/divergences.md}.
+ */
+public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
+
+    private static final int[] INTERVALS = {2, 5, 10, 20, 40, 100, 200, 600, 1200};
+
+    protected int state;
+
+    protected int maxState = 2;
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+
+    protected int defaultValue() {
+        return 2;
+    }
+
+    public int getMaxState() {
+        return this.maxState;
+    }
+
+    public float getProgress() {
+        int max = Math.max(2, this.maxState);
+        return MathHelper.clamp(this.state, 0, max) / (float) max;
+    }
+
+    public boolean isIdle() {
+        return this.state == 0;
+    }
+
+    public void cycleInterval(EntityPlayer player) {
+        int next = 0;
+        for (int index = 0; index < INTERVALS.length; index++) {
+            if (INTERVALS[index] == this.maxState) {
+                next = (index + 1) % INTERVALS.length;
+                break;
+            }
+        }
+        this.maxState = INTERVALS[next];
+        this.state = MathHelper.clamp(this.state, 0, this.maxState);
+        this.markDirty();
+        this.sendData();
+        player.sendStatusMessage(new TextComponentString("Interval: " + format(this.maxState)),
+            true);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        boolean powered = AbstractDiodeBlock.isPoweredAtBack(this.world, this.pos,
+            this.getBlockState());
+        boolean powering = this.getBlockState().getValue(BrassDiodeBlock.POWERING);
+        this.updateState(powered, powering, this.state >= this.maxState, this.state <= 0);
+    }
+
+    protected abstract void updateState(boolean powered, boolean powering, boolean atMax,
+                                        boolean atMin);
+
+    private static String format(int ticks) {
+        if (ticks < 60) {
+            return ticks + "t";
+        }
+        return ticks < 20 * 60 ? ticks / 20 + "s" : ticks / 20 / 60 + "m";
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setInteger("State", this.state);
+        tag.setInteger("MaxState", this.maxState);
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.state = tag.getInteger("State");
+        this.maxState = tag.hasKey("MaxState") ? tag.getInteger("MaxState") : this.defaultValue();
+    }
+}

@@ -28,7 +28,17 @@ import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
+import zone.rong.prompt.content.redstone.RoseQuartzLampBlock;
+import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
+import zone.rong.prompt.content.redstone.deskBell.DeskBellBlock;
+import zone.rong.prompt.content.redstone.diodes.BrassDiodeBlock;
+import zone.rong.prompt.content.redstone.diodes.PoweredLatchBlock;
+import zone.rong.prompt.content.redstone.diodes.PulseExtenderBlockEntity;
+import zone.rong.prompt.content.redstone.diodes.PulseRepeaterBlockEntity;
+import zone.rong.prompt.content.redstone.diodes.PulseTimerBlockEntity;
+import zone.rong.prompt.content.redstone.diodes.ToggleLatchBlock;
+import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlock;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
 import zone.rong.prompt.content.equipment.armor.BacktankBlock;
 import zone.rong.prompt.content.equipment.bell.HauntedBellBlock;
@@ -696,6 +706,72 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<AnalogLeverBlock> ANALOG_LEVER = Prompt.REGISTRATE
+        .block("analog_lever", AnalogLeverBlock::new)
+        .initialProperties(() -> Blocks.LEVER)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(0.5F)
+            .noOcclusion())
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BrassDiodeBlock> PULSE_REPEATER = Prompt.REGISTRATE
+        .block("pulse_repeater",
+            properties -> new BrassDiodeBlock(properties, PulseRepeaterBlockEntity::new))
+        .transform(diode())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BrassDiodeBlock> PULSE_EXTENDER = Prompt.REGISTRATE
+        .block("pulse_extender",
+            properties -> new BrassDiodeBlock(properties, PulseExtenderBlockEntity::new))
+        .transform(diode())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BrassDiodeBlock> PULSE_TIMER = Prompt.REGISTRATE
+        .block("pulse_timer",
+            properties -> new BrassDiodeBlock(properties, PulseTimerBlockEntity::new))
+        .transform(diode())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<PoweredLatchBlock> POWERED_LATCH = Prompt.REGISTRATE
+        .block("powered_latch", PoweredLatchBlock::new)
+        .transform(diode())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ToggleLatchBlock> POWERED_TOGGLE_LATCH = Prompt.REGISTRATE
+        .block("powered_toggle_latch", ToggleLatchBlock::new)
+        .transform(diode())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<RoseQuartzLampBlock> ROSE_QUARTZ_LAMP = Prompt.REGISTRATE
+        .block("rose_quartz_lamp", RoseQuartzLampBlock::new)
+        .properties(properties -> properties.sound(SoundType.STONE).strength(1.0F)
+            .harvestTool("pickaxe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<DeskBellBlock> DESK_BELL = Prompt.REGISTRATE
+        .block("desk_bell", DeskBellBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(1.0F)
+            .harvestTool("pickaxe", 0).noOcclusion())
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<SmartObserverBlock> CONTENT_OBSERVER = Prompt.REGISTRATE
+        .block("content_observer", SmartObserverBlock::new)
+        .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
+            .harvestTool("pickaxe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
     public static final BlockEntry<RedstoneContactBlock> REDSTONE_CONTACT = Prompt.REGISTRATE
         .block("redstone_contact", RedstoneContactBlock::new)
         .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
@@ -932,6 +1008,14 @@ public final class AllBlocks {
                 .harvestTool("pickaxe", 1))
             .properties(BlockProperties::noOcclusion)
             .register();
+    }
+
+    /** The diodes sit flat like a repeater and never occlude. */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> diode() {
+        return builder -> builder
+            .properties(properties -> properties.sound(SoundType.STONE).strength(0.5F))
+            .properties(BlockProperties::noOcclusion)
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
     }
 
     /** Chutes and the hatch are industrial iron, so they take iron's hardness. */

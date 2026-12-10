@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,inverted=false,powering=false": {
+      "model": "create:diodes/pulse_timer"
+    },
+    "facing=north,inverted=false,powering=true": {
+      "model": "create:pulse_timer_powering"
+    },
+    "facing=north,inverted=true,powering=false": {
+      "model": "create:pulse_timer_powering"
+    },
+    "facing=north,inverted=true,powering=true": {
+      "model": "create:diodes/pulse_timer"
+    },
+    "facing=south,inverted=false,powering=false": {
+      "model": "create:diodes/pulse_timer",
+      "y": 180
+    },
+    "facing=south,inverted=false,powering=true": {
+      "model": "create:pulse_timer_powering",
+      "y": 180
+    },
+    "facing=south,inverted=true,powering=false": {
+      "model": "create:pulse_timer_powering",
+      "y": 180
+    },
+    "facing=south,inverted=true,powering=true": {
+      "model": "create:diodes/pulse_timer",
+      "y": 180
+    },
+    "facing=west,inverted=false,powering=false": {
+      "model": "create:diodes/pulse_timer",
+      "y": 90
+    },
+    "facing=west,inverted=false,powering=true": {
+      "model": "create:pulse_timer_powering",
+      "y": 90
+    },
+    "facing=west,inverted=true,powering=false": {
+      "model": "create:pulse_timer_powering",
+      "y": 90
+    },
+    "facing=west,inverted=true,powering=true": {
+      "model": "create:diodes/pulse_timer",
+      "y": 90
+    },
+    "facing=east,inverted=false,powering=false": {
+      "model": "create:diodes/pulse_timer",
+      "y": 270
+    },
+    "facing=east,inverted=false,powering=true": {
+      "model": "create:pulse_timer_powering",
+      "y": 270
+    },
+    "facing=east,inverted=true,powering=false": {
+      "model": "create:pulse_timer_powering",
+      "y": 270
+    },
+    "facing=east,inverted=true,powering=true": {
+      "model": "create:diodes/pulse_timer",
+      "y": 270
+    }
+  }
+}

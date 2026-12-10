@@ -90,6 +90,7 @@ public final class PromptAssets {
         chutesAndHatch();
         tunnels();
         ejector();
+        redstone();
         backtanks();
         bells();
         ingredients();
@@ -714,6 +715,64 @@ private static void pistons() {
         }
         for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
             blockModel("bell_base/block_" + mount);
+        }
+    }
+
+    private static void redstone() {
+        blockModel("analog_lever/block");
+        blockModel("analog_lever/handle");
+        blockModel("analog_lever/indicator");
+        blockModel("analog_lever/item");
+        itemModel("analog_lever");
+        blockTexture("analog_lever");
+
+        blockModel("content_observer/block");
+        blockModel("content_observer/block_powered");
+        itemModel("content_observer");
+        for (String texture : new String[] {"smart_observer", "smart_observer_powered",
+            "smart_observer_bottom", "smart_observer_front", "smart_observer_side",
+            "smart_observer_side_powered", "smart_observer_top"}) {
+            blockTexture(texture);
+        }
+
+        blockModel("desk_bell/block");
+        blockModel("desk_bell/block_powered");
+        blockModel("desk_bell/bell");
+        blockModel("desk_bell/plunger");
+        itemModel("desk_bell");
+        blockTexture("desk_bell");
+
+        blockModel("rose_quartz_lamp");
+        blockModel("rose_quartz_lamp_powered");
+        itemModel("rose_quartz_lamp");
+        blockTexture("rose_quartz_lamp");
+        blockTexture("rose_quartz_lamp_powered");
+
+        blockModel("diodes/indicator");
+        blockModel("diodes/latch_off");
+        blockModel("diodes/latch_on");
+        blockTexture("diodes/brass_diode_base");
+        blockTexture("diodes/amethyst_diode_base");
+        for (String diode : new String[] {"pulse_repeater", "pulse_extender", "pulse_timer"}) {
+            blockModel("diodes/" + diode);
+            blockModel(diode + "_powering");
+            itemModel(diode);
+            for (String texture : new String[] {"idle", "item", "powering", "powered",
+                "powered_powering"}) {
+                blockTexture("diodes/" + diode + "/" + texture);
+            }
+        }
+        blockModel("powered_latch");
+        blockModel("powered_latch_powered");
+        blockModel("powered_toggle_latch_off_powered");
+        blockModel("powered_toggle_latch_on_powered");
+        itemModel("powered_latch");
+        itemModel("powered_toggle_latch");
+        for (String texture : new String[] {"idle", "powering"}) {
+            blockTexture("diodes/powered_latch/" + texture);
+        }
+        for (String texture : new String[] {"idle", "powering", "powered", "powered_powering"}) {
+            blockTexture("diodes/powered_toggle_latch/" + texture);
         }
     }
 

@@ -10,6 +10,12 @@ import zone.rong.prompt.content.logistics.crate.CreativeCrateBlockEntity;
 import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
+import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
+import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
+import zone.rong.prompt.content.redstone.diodes.PulseExtenderBlockEntity;
+import zone.rong.prompt.content.redstone.diodes.PulseRepeaterBlockEntity;
+import zone.rong.prompt.content.redstone.diodes.PulseTimerBlockEntity;
+import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlockEntity;
 import zone.rong.prompt.content.logistics.depot.EjectorBlockEntity;
 import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlockEntity;
 import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlockEntity;
@@ -370,6 +376,39 @@ public final class AllBlockEntityTypes {
         .blockEntity("funnel", FunnelBlockEntity.class, FunnelBlockEntity::new)
         .validBlocks(AllBlocks.ANDESITE_FUNNEL, AllBlocks.ANDESITE_BELT_FUNNEL,
             AllBlocks.BRASS_FUNNEL, AllBlocks.BRASS_BELT_FUNNEL)
+        .register();
+
+    public static final BlockEntityEntry<AnalogLeverBlockEntity> ANALOG_LEVER = Prompt.REGISTRATE
+        .blockEntity("analog_lever", AnalogLeverBlockEntity.class, AnalogLeverBlockEntity::new)
+        .validBlocks(AllBlocks.ANALOG_LEVER)
+        .register();
+
+    public static final BlockEntityEntry<PulseRepeaterBlockEntity> PULSE_REPEATER = Prompt.REGISTRATE
+        .blockEntity("pulse_repeater", PulseRepeaterBlockEntity.class,
+            PulseRepeaterBlockEntity::new)
+        .validBlocks(AllBlocks.PULSE_REPEATER)
+        .register();
+
+    public static final BlockEntityEntry<PulseExtenderBlockEntity> PULSE_EXTENDER = Prompt.REGISTRATE
+        .blockEntity("pulse_extender", PulseExtenderBlockEntity.class,
+            PulseExtenderBlockEntity::new)
+        .validBlocks(AllBlocks.PULSE_EXTENDER)
+        .register();
+
+    public static final BlockEntityEntry<PulseTimerBlockEntity> PULSE_TIMER = Prompt.REGISTRATE
+        .blockEntity("pulse_timer", PulseTimerBlockEntity.class, PulseTimerBlockEntity::new)
+        .validBlocks(AllBlocks.PULSE_TIMER)
+        .register();
+
+    public static final BlockEntityEntry<DeskBellBlockEntity> DESK_BELL = Prompt.REGISTRATE
+        .blockEntity("desk_bell", DeskBellBlockEntity.class, DeskBellBlockEntity::new)
+        .validBlocks(AllBlocks.DESK_BELL)
+        .register();
+
+    public static final BlockEntityEntry<SmartObserverBlockEntity> CONTENT_OBSERVER = Prompt.REGISTRATE
+        .blockEntity("content_observer", SmartObserverBlockEntity.class,
+            SmartObserverBlockEntity::new)
+        .validBlocks(AllBlocks.CONTENT_OBSERVER)
         .register();
 
     public static final BlockEntityEntry<EjectorBlockEntity> WEIGHTED_EJECTOR = Prompt.REGISTRATE

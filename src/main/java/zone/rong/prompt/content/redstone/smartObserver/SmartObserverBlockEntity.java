@@ -1,0 +1,98 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.redstone.smartObserver;
+
+import java.util.List;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
+import zone.rong.prompt.foundation.item.ExtractionCountMode;
+import zone.rong.prompt.foundation.utility.BlockFace;
+
+/**
+ * What the observer watches. Each tick it tests the block it faces, and then that block's
+ * inventory, against the filter, and pulses for a few ticks when either matches.
+ */
+public class SmartObserverBlockEntity extends SmartBlockEntity {
+
+    private static final int DEFAULT_DELAY = 6;
+
+    private FilteringBehaviour filtering;
+
+    private InvManipulationBehaviour observedInventory;
+
+    private int turnOffTicks;
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.observedInventory = InvManipulationBehaviour.forExtraction(this,
+            (world, pos, state) -> new BlockFace(pos,
+                SmartObserverBlock.getTargetDirection(state))));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.world.isRemote) {
+            return;
+        }
+        IBlockState state = this.getBlockState();
+        if (this.turnOffTicks > 0) {
+            this.turnOffTicks--;
+            if (this.turnOffTicks == 0) {
+                this.world.scheduleUpdate(this.pos, state.getBlock(), 1);
+            }
+        }
+
+        BlockPos targetPos = this.pos.offset(SmartObserverBlock.getTargetDirection(state));
+        Block target = this.world.getBlockState(targetPos).getBlock();
+
+        if (!this.filtering.getFilter().isEmpty()
+            && Item.getItemFromBlock(target) != net.minecraft.init.Items.AIR) {
+            ItemStack asStack = new ItemStack(target);
+            if (this.filtering.test(asStack)) {
+                this.activate(3);
+                return;
+            }
+        }
+
+        if (this.observedInventory.hasInventory()
+            && !this.observedInventory.simulate()
+                .extract(ExtractionCountMode.UPTO, 1).isEmpty()) {
+            this.activate(DEFAULT_DELAY);
+        }
+    }
+
+    private void activate(int ticks) {
+        IBlockState state = this.getBlockState();
+        this.turnOffTicks = ticks;
+        if (!state.getValue(SmartObserverBlock.POWERED)) {
+            this.world.setBlockState(this.pos,
+                state.withProperty(SmartObserverBlock.POWERED, true), 2);
+            this.world.notifyNeighborsOfStateChange(this.pos, state.getBlock(), false);
+        }
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setInteger("TurnOffTicks", this.turnOffTicks);
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.turnOffTicks = tag.getInteger("TurnOffTicks");
+    }
+}
