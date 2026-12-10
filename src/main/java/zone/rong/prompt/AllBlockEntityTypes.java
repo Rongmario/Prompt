@@ -11,6 +11,8 @@ import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlockEntity;
+import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlockEntity;
+import zone.rong.prompt.content.logistics.tunnel.BrassTunnelBlockEntity;
 import zone.rong.prompt.content.logistics.funnel.FunnelBlockEntity;
 import zone.rong.prompt.content.logistics.vault.ItemVaultBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
@@ -367,6 +369,16 @@ public final class AllBlockEntityTypes {
         .blockEntity("funnel", FunnelBlockEntity.class, FunnelBlockEntity::new)
         .validBlocks(AllBlocks.ANDESITE_FUNNEL, AllBlocks.ANDESITE_BELT_FUNNEL,
             AllBlocks.BRASS_FUNNEL, AllBlocks.BRASS_BELT_FUNNEL)
+        .register();
+
+    public static final BlockEntityEntry<BeltTunnelBlockEntity> ANDESITE_TUNNEL = Prompt.REGISTRATE
+        .blockEntity("andesite_tunnel", BeltTunnelBlockEntity.class, BeltTunnelBlockEntity::new)
+        .validBlocks(AllBlocks.ANDESITE_TUNNEL)
+        .register();
+
+    public static final BlockEntityEntry<BrassTunnelBlockEntity> BRASS_TUNNEL = Prompt.REGISTRATE
+        .blockEntity("brass_tunnel", BrassTunnelBlockEntity.class, BrassTunnelBlockEntity::new)
+        .validBlocks(AllBlocks.BRASS_TUNNEL)
         .register();
 
     public static final BlockEntityEntry<ChuteBlockEntity> CHUTE = Prompt.REGISTRATE

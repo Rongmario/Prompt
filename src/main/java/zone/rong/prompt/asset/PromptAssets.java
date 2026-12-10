@@ -88,6 +88,7 @@ public final class PromptAssets {
         vaultAndCrate();
         funnels();
         chutesAndHatch();
+        tunnels();
         backtanks();
         bells();
         ingredients();
@@ -712,6 +713,23 @@ private static void pistons() {
         }
         for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
             blockModel("bell_base/block_" + mount);
+        }
+    }
+
+    private static void tunnels() {
+        for (String model : new String[] {"flap", "item", "straight", "window", "cross",
+            "t_left", "t_right"}) {
+            blockModel("belt_tunnel/" + model);
+        }
+        for (String tunnel : new String[] {"andesite_tunnel", "brass_tunnel"}) {
+            for (String model : new String[] {"straight", "window", "cross", "t_left", "t_right"}) {
+                blockModel("tunnel/" + tunnel + "/" + model);
+            }
+            itemModel(tunnel);
+        }
+        for (String texture : new String[] {"tunnel/andesite_tunnel", "tunnel/andesite_tunnel_top",
+            "tunnel/brass_tunnel", "tunnel/brass_tunnel_top"}) {
+            blockTexture(texture);
         }
     }
 

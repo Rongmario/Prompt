@@ -58,6 +58,8 @@ import zone.rong.prompt.content.logistics.chute.ChuteBlock;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlock;
 import zone.rong.prompt.content.logistics.depot.DepotBlock;
 import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlock;
+import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlock;
+import zone.rong.prompt.content.logistics.tunnel.BrassTunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.AndesiteFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.BeltFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.BrassFunnelBlock;
@@ -470,6 +472,18 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .item((block, properties) -> new ClipboardBlockItem(block))
         .build()
+        .register();
+
+    public static final BlockEntry<BeltTunnelBlock> ANDESITE_TUNNEL = Prompt.REGISTRATE
+        .block("andesite_tunnel", BeltTunnelBlock::new)
+        .transform(funnel())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BrassTunnelBlock> BRASS_TUNNEL = Prompt.REGISTRATE
+        .block("brass_tunnel", BrassTunnelBlock::new)
+        .transform(funnel())
+        .simpleItem()
         .register();
 
     public static final BlockEntry<ChuteBlock> CHUTE = Prompt.REGISTRATE
