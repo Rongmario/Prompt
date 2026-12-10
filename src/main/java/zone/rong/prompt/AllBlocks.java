@@ -54,7 +54,10 @@ import zone.rong.prompt.content.trains.station.StationBlock;
 import zone.rong.prompt.content.trains.bogey.BogeySizes.BogeySize;
 import zone.rong.prompt.content.trains.bogey.StandardBogeyBlock;
 import zone.rong.prompt.content.logistics.crate.CreativeCrateBlock;
+import zone.rong.prompt.content.logistics.chute.ChuteBlock;
+import zone.rong.prompt.content.logistics.chute.SmartChuteBlock;
 import zone.rong.prompt.content.logistics.depot.DepotBlock;
+import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlock;
 import zone.rong.prompt.content.logistics.funnel.AndesiteFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.BeltFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.BrassFunnelBlock;
@@ -467,6 +470,24 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .item((block, properties) -> new ClipboardBlockItem(block))
         .build()
+        .register();
+
+    public static final BlockEntry<ChuteBlock> CHUTE = Prompt.REGISTRATE
+        .block("chute", ChuteBlock::new)
+        .transform(chute())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<SmartChuteBlock> SMART_CHUTE = Prompt.REGISTRATE
+        .block("smart_chute", SmartChuteBlock::new)
+        .transform(chute())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ItemHatchBlock> ITEM_HATCH = Prompt.REGISTRATE
+        .block("item_hatch", ItemHatchBlock::new)
+        .transform(chute())
+        .simpleItem()
         .register();
 
     public static final BlockEntry<AndesiteFunnelBlock> ANDESITE_FUNNEL = Prompt.REGISTRATE
@@ -890,6 +911,17 @@ public final class AllBlocks {
                 .harvestTool("pickaxe", 1))
             .properties(BlockProperties::noOcclusion)
             .register();
+    }
+
+    /** Chutes and the hatch are industrial iron, so they take iron's hardness. */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> chute() {
+        return builder -> builder
+            .initialProperties(() -> Blocks.IRON_BLOCK)
+            .properties(p -> p.sound(SoundType.METAL)
+                .strength(3.0F, 6.0F)
+                .harvestTool("pickaxe", 1))
+            .properties(BlockProperties::noOcclusion)
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
     }
 
     /** Funnels take andesite's hardness and never occlude, since their mouth cuts into the block. */

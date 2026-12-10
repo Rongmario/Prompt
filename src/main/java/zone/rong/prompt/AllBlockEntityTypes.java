@@ -7,7 +7,10 @@ package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.BlockEntityEntry;
 import zone.rong.prompt.content.logistics.crate.CreativeCrateBlockEntity;
+import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
+import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
+import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlockEntity;
 import zone.rong.prompt.content.logistics.funnel.FunnelBlockEntity;
 import zone.rong.prompt.content.logistics.vault.ItemVaultBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
@@ -364,6 +367,21 @@ public final class AllBlockEntityTypes {
         .blockEntity("funnel", FunnelBlockEntity.class, FunnelBlockEntity::new)
         .validBlocks(AllBlocks.ANDESITE_FUNNEL, AllBlocks.ANDESITE_BELT_FUNNEL,
             AllBlocks.BRASS_FUNNEL, AllBlocks.BRASS_BELT_FUNNEL)
+        .register();
+
+    public static final BlockEntityEntry<ChuteBlockEntity> CHUTE = Prompt.REGISTRATE
+        .blockEntity("chute", ChuteBlockEntity.class, ChuteBlockEntity::new)
+        .validBlocks(AllBlocks.CHUTE)
+        .register();
+
+    public static final BlockEntityEntry<SmartChuteBlockEntity> SMART_CHUTE = Prompt.REGISTRATE
+        .blockEntity("smart_chute", SmartChuteBlockEntity.class, SmartChuteBlockEntity::new)
+        .validBlocks(AllBlocks.SMART_CHUTE)
+        .register();
+
+    public static final BlockEntityEntry<ItemHatchBlockEntity> ITEM_HATCH = Prompt.REGISTRATE
+        .blockEntity("item_hatch", ItemHatchBlockEntity.class, ItemHatchBlockEntity::new)
+        .validBlocks(AllBlocks.ITEM_HATCH)
         .register();
 
     private AllBlockEntityTypes() {}

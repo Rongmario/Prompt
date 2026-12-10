@@ -87,6 +87,7 @@ public final class PromptAssets {
         clipboard();
         vaultAndCrate();
         funnels();
+        chutesAndHatch();
         backtanks();
         bells();
         ingredients();
@@ -711,6 +712,24 @@ private static void pistons() {
         }
         for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
             blockModel("bell_base/block_" + mount);
+        }
+    }
+
+    private static void chutesAndHatch() {
+        for (String model : new String[] {"block", "block_windowed", "block_intersection",
+            "block_diagonal", "block_diagonal_intersection"}) {
+            blockModel("chute/" + model);
+        }
+        blockModel("smart_chute/block");
+        blockModel("smart_chute/block_powered");
+        blockModel("item_hatch/block_closed");
+        blockModel("item_hatch/block_open");
+        itemModel("chute");
+        itemModel("smart_chute");
+        itemModel("item_hatch");
+        for (String texture : new String[] {"chute", "chute_hole", "chute_large", "chute_smart",
+            "chute_smart_powered", "chute_smart_top", "hatch", "hatch_closed", "hatch_open"}) {
+            blockTexture(texture);
         }
     }
 

@@ -35,6 +35,8 @@ import zone.rong.prompt.content.equipment.bell.PeculiarBellBlockEntity;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
+import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
+import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.logistics.funnel.FunnelBlockEntity;
 import zone.rong.prompt.Prompt;
@@ -144,6 +146,9 @@ public final class PromptClient {
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         BlockEntityRenderers.register(DepotBlockEntity.class, new DepotRenderer());
         BlockEntityRenderers.register(FunnelBlockEntity.class, new FunnelRenderer());
+        ChuteRenderer chuteRenderer = new ChuteRenderer();
+        BlockEntityRenderers.register(ChuteBlockEntity.class, chuteRenderer);
+        BlockEntityRenderers.register(SmartChuteBlockEntity.class, chuteRenderer);
 
         BellRenderer bellRenderer = new BellRenderer();
         BlockEntityRenderers.register(PeculiarBellBlockEntity.class, bellRenderer);
