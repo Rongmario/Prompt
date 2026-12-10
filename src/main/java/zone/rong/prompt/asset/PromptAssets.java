@@ -108,6 +108,8 @@ public final class PromptAssets {
         copycatsAndClocks();
         controlsAndConveyor();
         schematicsAndCardboard();
+        schematicItems();
+        materials();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -997,6 +999,38 @@ private static void pistons() {
     /** The valve, the smart pipe, the hose pulley and the two portable interfaces. */
     /** The powered shaft, the steam engine, the flywheel and the whistle. */
     /** The copycats and the two cuckoo clocks. */
+    /** Create's materials: one sprite and one model each. */
+    private static void materials() {
+        for (String name : new String[] {
+            "andesite_alloy", "brass_ingot", "brass_nugget", "brass_sheet", "copper_nugget",
+            "copper_sheet", "zinc_ingot", "zinc_nugget", "raw_zinc", "iron_sheet", "golden_sheet",
+            "sturdy_sheet", "unprocessed_obsidian_sheet", "powdered_obsidian", "rose_quartz",
+            "polished_rose_quartz", "refined_radiance", "shadow_steel", "electron_tube",
+            "precision_mechanism", "incomplete_precision_mechanism", "propeller", "whisk",
+            "brass_hand", "crafter_slot_cover", "transmitter", "cinder_flour", "wheat_flour",
+            "dough", "pulp", "cardboard", "bar_of_chocolate", "chocolate_glazed_berries",
+            "honeyed_apple", "sweet_roll", "blaze_cake", "blaze_cake_base", "creative_blaze_cake",
+            "empty_schematic", "schematic", "schematic_and_quill", "shopping_list",
+            "crushed_raw_aluminum", "crushed_raw_copper", "crushed_raw_gold", "crushed_raw_iron",
+            "crushed_raw_lead", "crushed_raw_nickel", "crushed_raw_osmium",
+            "crushed_raw_platinum", "crushed_raw_quicksilver", "crushed_raw_silver",
+            "crushed_raw_tin", "crushed_raw_uranium", "crushed_raw_zinc" }) {
+            itemModel(name);
+            itemTexture(name);
+        }
+    }
+
+    /** The schematic items, the clipboard and the two backtank placeables. */
+    private static void schematicItems() {
+        for (String name : new String[] {
+            "schematic", "schematic_and_quill", "shopping_list" }) {
+            itemModel(name);
+            itemTexture(name);
+        }
+        itemTexture("empty_clipboard");
+        itemTexture("clipboard_and_quill");
+    }
+
     /** The schematic table, the cannon and the cardboard blocks. */
     private static void schematicsAndCardboard() {
         blockModel("schematic_table");

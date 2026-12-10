@@ -10,6 +10,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemFood;
 import java.util.ArrayList;
 import java.util.List;
+import zone.rong.prompt.backport.item.BaseItem;
 import zone.rong.prompt.backport.registrate.ItemEntry;
 import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.content.logistics.box.PackageStyles;
@@ -27,6 +28,7 @@ import zone.rong.prompt.content.logistics.filter.FilterItem;
 import zone.rong.prompt.content.materials.ExperienceNuggetItem;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import zone.rong.prompt.content.equipment.armor.CardboardArmorItem;
+import zone.rong.prompt.content.processing.burner.EmptyBlazeBurnerItem;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintItem;
 import zone.rong.prompt.content.equipment.tool.CardboardSwordItem;
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.WorldshaperItem;
@@ -300,6 +302,24 @@ public final class AllItems {
     public static final ItemEntry<Item> BLAZE_CAKE = ingredient("blaze_cake");
 
     public static final ItemEntry<Item> CREATIVE_BLAZE_CAKE = ingredient("creative_blaze_cake");
+
+    public static final ItemEntry<Item> SCHEMATIC = ingredient("schematic");
+
+    public static final ItemEntry<Item> SCHEMATIC_AND_QUILL = ingredient("schematic_and_quill");
+
+    public static final ItemEntry<Item> SHOPPING_LIST = ingredient("shopping_list");
+
+    /** The burner you carry before a blaze moves in. Placing it leaves an unlit burner. */
+    public static final ItemEntry<EmptyBlazeBurnerItem> EMPTY_BLAZE_BURNER = Prompt.REGISTRATE
+        .item("empty_blaze_burner", properties -> new EmptyBlazeBurnerItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<Item> COPPER_BACKTANK_PLACEABLE =
+        ingredient("copper_backtank_placeable");
+
+    public static final ItemEntry<Item> NETHERITE_BACKTANK_PLACEABLE =
+        ingredient("netherite_backtank_placeable");
 
     public static final ItemEntry<Item> EMPTY_SCHEMATIC = ingredient("empty_schematic");
 
