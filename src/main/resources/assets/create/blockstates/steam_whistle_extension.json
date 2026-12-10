@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "create:steam_whistle/extension/large_single"
+    }
+  }
+}

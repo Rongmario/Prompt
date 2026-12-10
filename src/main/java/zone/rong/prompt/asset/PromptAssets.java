@@ -104,6 +104,7 @@ public final class PromptAssets {
         metalwork();
         girdersAndPlacards();
         fluidExtras();
+        steamPower();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -990,6 +991,37 @@ private static void pistons() {
     /** Every stone Create cuts, with the textures of each shape it cuts them into. */
     /** The windows and their panes, and the copper roofing. */
     /** Bars, ladders, scaffolding, doors and trapdoors. */
+    /** The valve, the smart pipe, the hose pulley and the two portable interfaces. */
+    /** The powered shaft, the steam engine, the flywheel and the whistle. */
+    private static void steamPower() {
+        blockModel("powered_shaft");
+
+        for (String part : new String[] {
+            "block", "gauge", "gauge_dial", "item", "linkage", "piston", "shaft_connector" }) {
+            blockModel("steam_engine/" + part);
+        }
+        blockTexture("engine");
+        blockTexture("cam_linkage");
+        itemModel("steam_engine");
+
+        blockModel("flywheel/flywheel");
+        objForItem("flywheel/flywheel");
+        blockTexture("flywheel");
+
+        for (String part : new String[] {
+            "block_large_floor", "block_large_wall", "item", "large_mouth" }) {
+            blockModel("steam_whistle/" + part);
+        }
+        blockModel("steam_whistle/extension/large_single");
+        blockModel("steam_whistle/extension/large_top_rim");
+        blockModel("steam_whistle/extension/large_bottom_rim");
+        blockModel("steam_whistle/extension/large_double");
+        blockTexture("whistle");
+        blockTexture("whistle_particle");
+        blockTexture("copper_redstone_plate");
+        itemModel("steam_whistle");
+    }
+
     /** The valve, the smart pipe, the hose pulley and the two portable interfaces. */
     private static void fluidExtras() {
         for (String part : new String[] {

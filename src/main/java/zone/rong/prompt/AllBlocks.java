@@ -60,6 +60,11 @@ import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.fluids.pipes.EncasedFluidPipeBlock;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlock;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlock;
+import zone.rong.prompt.content.kinetics.flywheel.FlywheelBlock;
+import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
+import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlock;
+import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlock;
+import zone.rong.prompt.content.kinetics.steamWhistle.WhistleExtensionBlock;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
 import zone.rong.prompt.content.fluids.pipes.SmartFluidPipeBlock;
 import zone.rong.prompt.content.fluids.valve.FluidValveBlock;
@@ -1069,6 +1074,46 @@ public final class AllBlocks {
         .transform(casing())
         .simpleItem()
         .register();
+
+    public static final BlockEntry<PoweredShaftBlock> POWERED_SHAFT = Prompt.REGISTRATE
+        .block("powered_shaft", PoweredShaftBlock::new)
+        .transform(kinetic(SoundType.METAL, 0.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .register();
+
+    public static final BlockEntry<SteamEngineBlock> STEAM_ENGINE = Prompt.REGISTRATE
+        .block("steam_engine", SteamEngineBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<FlywheelBlock> FLYWHEEL = Prompt.REGISTRATE
+        .block("flywheel", FlywheelBlock::new)
+        .transform(kinetic(SoundType.METAL, 0.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<WhistleBlock> STEAM_WHISTLE = Prompt.REGISTRATE
+        .block("steam_whistle", WhistleBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<WhistleExtensionBlock> STEAM_WHISTLE_EXTENSION =
+        Prompt.REGISTRATE
+            .block("steam_whistle_extension", WhistleExtensionBlock::new)
+            .transform(metal())
+            .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+            .simpleItem()
+            .register();
 
     public static final BlockEntry<SmartFluidPipeBlock> SMART_FLUID_PIPE = Prompt.REGISTRATE
         .block("smart_fluid_pipe", SmartFluidPipeBlock::new)

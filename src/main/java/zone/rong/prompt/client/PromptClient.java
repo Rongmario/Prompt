@@ -152,6 +152,9 @@ public final class PromptClient {
         }
         // The burner's item model is an OBJ wrapper too, so the item takes the unlit variant.
         ModelLoader.setCustomModelResourceLocation(
+            Item.getItemFromBlock(AllBlocks.FLYWHEEL.get()), 0,
+            new ModelResourceLocation(AllBlocks.FLYWHEEL.getId(), "axis=y"));
+        ModelLoader.setCustomModelResourceLocation(
             Item.getItemFromBlock(AllBlocks.BLAZE_BURNER.get()), 0,
             new ModelResourceLocation(AllBlocks.BLAZE_BURNER.get().getRegistryName(),
                 "blaze=none"));

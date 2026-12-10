@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "create:powered_shaft"
+    },
+    "axis=x": {
+      "model": "create:powered_shaft",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "create:powered_shaft",
+      "x": 90
+    }
+  }
+}

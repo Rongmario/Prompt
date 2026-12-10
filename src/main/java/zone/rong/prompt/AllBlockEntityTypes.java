@@ -25,6 +25,8 @@ import zone.rong.prompt.content.contraptions.actors.psi.PortableFluidInterfaceBl
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlockEntity;
 import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlockEntity;
+import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlockEntity;
+import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.SmartFluidPipeBlockEntity;
 import zone.rong.prompt.content.fluids.valve.FluidValveBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
@@ -141,7 +143,8 @@ public final class AllBlockEntityTypes {
         .validBlocks(AllBlocks.SHAFT, AllBlocks.COGWHEEL, AllBlocks.LARGE_COGWHEEL,
             AllBlocks.ANDESITE_ENCASED_SHAFT, AllBlocks.BRASS_ENCASED_SHAFT,
             AllBlocks.ANDESITE_ENCASED_COGWHEEL, AllBlocks.BRASS_ENCASED_COGWHEEL,
-            AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL, AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL)
+            AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL, AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL,
+            AllBlocks.FLYWHEEL)
         .register();
 
     public static final BlockEntityEntry<CreativeMotorBlockEntity> CREATIVE_MOTOR = Prompt.REGISTRATE
@@ -481,6 +484,18 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<NozzleBlockEntity> NOZZLE = Prompt.REGISTRATE
         .blockEntity("nozzle", NozzleBlockEntity.class, NozzleBlockEntity::new)
         .validBlocks(AllBlocks.NOZZLE)
+        .register();
+
+    public static final BlockEntityEntry<PoweredShaftBlockEntity> POWERED_SHAFT =
+        Prompt.REGISTRATE
+            .blockEntity("powered_shaft", PoweredShaftBlockEntity.class,
+                PoweredShaftBlockEntity::new)
+            .validBlocks(AllBlocks.POWERED_SHAFT)
+            .register();
+
+    public static final BlockEntityEntry<SteamEngineBlockEntity> STEAM_ENGINE = Prompt.REGISTRATE
+        .blockEntity("steam_engine", SteamEngineBlockEntity.class, SteamEngineBlockEntity::new)
+        .validBlocks(AllBlocks.STEAM_ENGINE)
         .register();
 
     public static final BlockEntityEntry<SmartFluidPipeBlockEntity> SMART_FLUID_PIPE =
