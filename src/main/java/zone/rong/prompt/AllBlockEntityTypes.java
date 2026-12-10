@@ -16,6 +16,7 @@ import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
+import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
 import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlockEntity;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockEntity;
@@ -444,6 +445,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<RepackagerBlockEntity> REPACKAGER = Prompt.REGISTRATE
         .blockEntity("repackager", RepackagerBlockEntity.class, RepackagerBlockEntity::new)
         .validBlocks(AllBlocks.REPACKAGER)
+        .register();
+
+    public static final BlockEntityEntry<FlapDisplayBlockEntity> DISPLAY_BOARD = Prompt.REGISTRATE
+        .blockEntity("display_board", FlapDisplayBlockEntity.class, FlapDisplayBlockEntity::new)
+        .validBlocks(AllBlocks.DISPLAY_BOARD)
         .register();
 
     public static final BlockEntityEntry<ArmBlockEntity> MECHANICAL_ARM = Prompt.REGISTRATE

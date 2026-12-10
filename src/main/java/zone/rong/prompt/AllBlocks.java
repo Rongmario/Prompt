@@ -35,6 +35,7 @@ import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
+import zone.rong.prompt.content.trains.display.FlapDisplayBlock;
 import zone.rong.prompt.content.logistics.packager.PackagerBlock;
 import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlock;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlock;
@@ -809,6 +810,12 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<FlapDisplayBlock> DISPLAY_BOARD = Prompt.REGISTRATE
+        .block("display_board", FlapDisplayBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
         .simpleItem()
         .register();
 

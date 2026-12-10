@@ -13,6 +13,7 @@ import zone.rong.prompt.content.redstone.displayLink.source.ItemCountDisplaySour
 import zone.rong.prompt.content.redstone.displayLink.source.NixieTubeDisplaySource;
 import zone.rong.prompt.content.redstone.displayLink.source.RedstonePowerDisplaySource;
 import zone.rong.prompt.content.redstone.displayLink.source.TimeOfDayDisplaySource;
+import zone.rong.prompt.content.redstone.displayLink.target.DisplayBoardTarget;
 import zone.rong.prompt.content.redstone.displayLink.target.NixieTubeDisplayTarget;
 import zone.rong.prompt.content.redstone.displayLink.target.SignDisplayTarget;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
@@ -37,6 +38,7 @@ public final class AllDisplayBehaviours {
 
     public static final List<DisplayTarget> TARGETS = Arrays.asList(
         new NixieTubeDisplayTarget(),
+        new DisplayBoardTarget(),
         new SignDisplayTarget());
 
     private AllDisplayBehaviours() {}

@@ -42,6 +42,7 @@ import zone.rong.prompt.content.logistics.tunnel.BrassTunnelBlockEntity;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
+import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.logistics.depot.EjectorBlockEntity;
 import zone.rong.prompt.content.logistics.funnel.FunnelBlockEntity;
@@ -153,6 +154,7 @@ public final class PromptClient {
 
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
+        BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
         BlockEntityRenderers.register(MechanicalCrafterBlockEntity.class,
             new MechanicalCrafterRenderer());
         BlockEntityRenderers.register(DepotBlockEntity.class, new DepotRenderer());
