@@ -1,0 +1,144 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.logistics.packagerLink;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.LinkedHashSet;
+import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.content.logistics.packager.InventorySummary;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+
+/**
+ * A block's membership of a logistics network, keyed by the frequency it was given.
+ *
+ * <p>Create keeps the links in timed caches and a saved global manager, so an unloaded chunk's
+ * link still counts towards a network. Prompt keeps the loaded ones in a plain map, so a network
+ * only sees what is loaded. See {@code docs/divergences.md}.
+ */
+public class LogisticallyLinkedBehaviour extends BlockEntityBehaviour {
+
+    public static final BehaviourType<LogisticallyLinkedBehaviour> TYPE = new BehaviourType<>();
+
+    /** A link is ignored while fully powered, which is how a network is split by redstone. */
+    private static final int DISABLING_POWER = 15;
+
+    private static final Map<UUID, Set<LogisticallyLinkedBehaviour>> LINKS = new HashMap<>();
+
+    public UUID freqId = UUID.randomUUID();
+
+    public int redstonePower;
+
+    public LogisticallyLinkedBehaviour(SmartBlockEntity blockEntity) {
+        super(blockEntity);
+    }
+
+    @Override
+    public BehaviourType<?> getType() {
+        return TYPE;
+    }
+
+    public static Collection<LogisticallyLinkedBehaviour> getAllPresent(UUID freq,
+                                                                       boolean sortByPriority) {
+        Set<LogisticallyLinkedBehaviour> links = LINKS.get(freq);
+        if (links == null) {
+            return Collections.emptyList();
+        }
+        List<LogisticallyLinkedBehaviour> valid = new ArrayList<>();
+        for (Iterator<LogisticallyLinkedBehaviour> iterator = links.iterator();
+             iterator.hasNext();) {
+            LogisticallyLinkedBehaviour link = iterator.next();
+            if (link.blockEntity.isInvalid()) {
+                iterator.remove();
+                continue;
+            }
+            if (link.redstonePower < DISABLING_POWER) {
+                valid.add(link);
+            }
+        }
+        if (sortByPriority) {
+            valid.sort((first, second) ->
+                Integer.compare(first.redstonePower, second.redstonePower));
+        }
+        return valid;
+    }
+
+    @Override
+    public void initialize() {
+        if (!this.getWorld().isRemote) {
+            LINKS.computeIfAbsent(this.freqId, $ -> new LinkedHashSet<>()).add(this);
+        }
+    }
+
+    @Override
+    public void unload() {
+        this.remove();
+    }
+
+    @Override
+    public void destroy() {
+        this.remove();
+    }
+
+    private void remove() {
+        Set<LogisticallyLinkedBehaviour> links = LINKS.get(this.freqId);
+        if (links != null) {
+            links.remove(this);
+            if (links.isEmpty()) {
+                LINKS.remove(this.freqId);
+            }
+        }
+    }
+
+    public void setFrequency(UUID freqId) {
+        if (this.freqId.equals(freqId)) {
+            return;
+        }
+        this.remove();
+        this.freqId = freqId;
+        if (!this.getWorld().isRemote) {
+            LINKS.computeIfAbsent(this.freqId, $ -> new LinkedHashSet<>()).add(this);
+        }
+        this.blockEntity.markDirty();
+    }
+
+    public void redstonePowerChanged(int power) {
+        if (power == this.redstonePower) {
+            return;
+        }
+        this.redstonePower = power;
+        this.blockEntity.markDirty();
+    }
+
+    /** What the packager this link sits on can see. */
+    public InventorySummary getSummary() {
+        return this.blockEntity instanceof PackagerLinkBlockEntity link
+            ? link.fetchSummaryFromPackager() : InventorySummary.EMPTY;
+    }
+
+    @Override
+    public void write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setUniqueId("Freq", this.freqId);
+        tag.setInteger("RedstonePower", this.redstonePower);
+    }
+
+    @Override
+    public void read(NBTTagCompound tag, boolean clientPacket) {
+        if (tag.hasUniqueId("Freq")) {
+            this.freqId = tag.getUniqueId("Freq");
+        }
+        this.redstonePower = tag.getInteger("RedstonePower");
+    }
+}

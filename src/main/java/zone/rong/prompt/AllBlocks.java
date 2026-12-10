@@ -29,6 +29,9 @@ import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
 import zone.rong.prompt.content.logistics.packager.PackagerBlock;
+import zone.rong.prompt.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
+import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlock;
+import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlock;
 import zone.rong.prompt.content.redstone.RoseQuartzLampBlock;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
@@ -759,6 +762,24 @@ public final class AllBlocks {
             .harvestTool("pickaxe", 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
+        .register();
+
+    public static final BlockEntry<PackagerLinkBlock> STOCK_LINK = Prompt.REGISTRATE
+        .block("stock_link", PackagerLinkBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
+            .harvestTool("pickaxe", 0).noOcclusion())
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
+        .build()
+        .register();
+
+    public static final BlockEntry<StockTickerBlock> STOCK_TICKER = Prompt.REGISTRATE
+        .block("stock_ticker", StockTickerBlock::new)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
+            .harvestTool("axe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<DisplayLinkBlock> DISPLAY_LINK = Prompt.REGISTRATE

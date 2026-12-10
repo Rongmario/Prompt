@@ -12,6 +12,8 @@ import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
+import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlockEntity;
+import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlockEntity;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlockEntity;
@@ -408,6 +410,16 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<PackagerBlockEntity> PACKAGER = Prompt.REGISTRATE
         .blockEntity("packager", PackagerBlockEntity.class, PackagerBlockEntity::new)
         .validBlocks(AllBlocks.PACKAGER)
+        .register();
+
+    public static final BlockEntityEntry<PackagerLinkBlockEntity> STOCK_LINK = Prompt.REGISTRATE
+        .blockEntity("stock_link", PackagerLinkBlockEntity.class, PackagerLinkBlockEntity::new)
+        .validBlocks(AllBlocks.STOCK_LINK)
+        .register();
+
+    public static final BlockEntityEntry<StockTickerBlockEntity> STOCK_TICKER = Prompt.REGISTRATE
+        .blockEntity("stock_ticker", StockTickerBlockEntity.class, StockTickerBlockEntity::new)
+        .validBlocks(AllBlocks.STOCK_TICKER)
         .register();
 
     public static final BlockEntityEntry<DisplayLinkBlockEntity> DISPLAY_LINK = Prompt.REGISTRATE

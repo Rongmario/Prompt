@@ -738,6 +738,11 @@ private static void pistons() {
             itemModel("package/cardboard_" + size);
             itemModel("package/rigging_" + size);
         }
+        blockModel("stock_ticker");
+        itemModel("stock_link");
+        itemModel("stock_ticker");
+        blockTexture("stock_ticker");
+
         VERBATIM.add("assets/create/textures/item/package/cardboard.png");
         VERBATIM.add("assets/create/textures/item/package/cardboard_particle.png");
     }
