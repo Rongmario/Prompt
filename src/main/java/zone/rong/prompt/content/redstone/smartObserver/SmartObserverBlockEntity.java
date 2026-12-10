@@ -12,6 +12,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
@@ -77,6 +78,7 @@ public class SmartObserverBlockEntity extends SmartBlockEntity {
     private void activate(int ticks) {
         IBlockState state = this.getBlockState();
         this.turnOffTicks = ticks;
+        DisplayLinkBlock.notifyGatherers(this.world, this.pos);
         if (!state.getValue(SmartObserverBlock.POWERED)) {
             this.world.setBlockState(this.pos,
                 state.withProperty(SmartObserverBlock.POWERED, true), 2);

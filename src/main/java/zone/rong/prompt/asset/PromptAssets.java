@@ -761,6 +761,13 @@ private static void pistons() {
         blockTexture("redstone_antenna");
         blockTexture("redstone_bridge");
 
+        blockModel("display_link/glow");
+        blockModel("display_link/tube");
+        itemModel("display_link");
+        blockTexture("link_base_powered");
+        blockTexture("link_base_unpowered");
+        blockTexture("link_details");
+
         blockModel("nixie_tube/item");
         itemModel("nixie_tube");
         blockTexture("nixie_tube");

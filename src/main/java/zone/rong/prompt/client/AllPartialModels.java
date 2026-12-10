@@ -156,6 +156,8 @@ public final class AllPartialModels {
     public static final PartialModel HAND_CRANK_BASE = block("hand_crank/block");
     public static final PartialModel HAND_CRANK_HANDLE = block("hand_crank/handle");
 
+    public static final PartialModel DISPLAY_LINK_GLOW = block("display_link/glow");
+
     /**
      * One OBJ per colour, differing only in the single texture its material names.
      */
@@ -181,6 +183,7 @@ public final class AllPartialModels {
         texture("fan_blades"),
         texture("harvester"),
         texture("brass_casing"),
+        texture("link_details"),
         texture("brass_block"),
         texture("rotation_speed_controller_bracket"),
         texture("funnel/brass_funnel_neutral"),

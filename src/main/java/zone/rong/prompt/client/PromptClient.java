@@ -86,6 +86,7 @@ import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
 import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlockEntity;
 
 /**
@@ -210,6 +211,7 @@ public final class PromptClient {
             new BearingRenderer<ClockworkBearingBlockEntity>());
 
         BlockEntityRenderers.register(NixieTubeBlockEntity.class, new NixieTubeRenderer());
+        BlockEntityRenderers.register(DisplayLinkBlockEntity.class, new LinkBulbRenderer());
 
         BlockEntityRenderers.register(StandardBogeyBlockEntity.class,
             new BogeyBlockEntityRenderer());

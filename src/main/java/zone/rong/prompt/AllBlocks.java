@@ -32,6 +32,7 @@ import zone.rong.prompt.content.redstone.RoseQuartzLampBlock;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlock;
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlock;
 import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlock;
 import zone.rong.prompt.content.redstone.diodes.BrassDiodeBlock;
@@ -748,6 +749,14 @@ public final class AllBlocks {
     public static final BlockEntry<ToggleLatchBlock> POWERED_TOGGLE_LATCH = Prompt.REGISTRATE
         .block("powered_toggle_latch", ToggleLatchBlock::new)
         .transform(diode())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<DisplayLinkBlock> DISPLAY_LINK = Prompt.REGISTRATE
+        .block("display_link", DisplayLinkBlock::new)
+        .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
+            .harvestTool("pickaxe", 0).noOcclusion())
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 

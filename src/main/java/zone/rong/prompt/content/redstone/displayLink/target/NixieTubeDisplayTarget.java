@@ -1,0 +1,48 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.redstone.displayLink.target;
+
+import java.util.List;
+import net.minecraft.tileentity.TileEntity;
+import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlock;
+import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTarget;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+
+/**
+ * A row of nixie tubes, two characters to a pair.
+ */
+public class NixieTubeDisplayTarget extends DisplayTarget {
+
+    @Override
+    public boolean isValidFor(DisplayLinkContext context) {
+        return context.getTargetBlockEntity() instanceof NixieTubeBlockEntity;
+    }
+
+    @Override
+    public void acceptText(int line, List<String> text, DisplayLinkContext context) {
+        if (text.isEmpty()) {
+            return;
+        }
+        String content = text.get(0);
+        NixieTubeBlock.walkNixies(context.world(), context.targetPos(),
+            (currentPos, rowPosition) -> {
+                TileEntity blockEntity = context.world().getTileEntity(currentPos);
+                if (blockEntity instanceof NixieTubeBlockEntity nixie) {
+                    nixie.displayCustomText(content, rowPosition);
+                }
+            });
+    }
+
+    @Override
+    public DisplayTargetStats provideStats(DisplayLinkContext context) {
+        int[] pairs = {0};
+        NixieTubeBlock.walkNixies(context.world(), context.targetPos(),
+            (currentPos, rowPosition) -> pairs[0]++);
+        return new DisplayTargetStats(1, pairs[0] * 2);
+    }
+}

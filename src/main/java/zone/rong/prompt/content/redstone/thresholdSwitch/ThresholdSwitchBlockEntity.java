@@ -13,6 +13,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
@@ -141,6 +142,7 @@ public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
 
         this.setLevelProperty(this.currentLevel > 0 ? 1 : 0, update);
         if (update || this.currentLevel != previousLevel) {
+            DisplayLinkBlock.notifyGatherers(this.world, this.pos);
             this.markDirty();
             this.sendData();
         }

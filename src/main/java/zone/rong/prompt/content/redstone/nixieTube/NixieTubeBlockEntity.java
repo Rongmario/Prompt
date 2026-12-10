@@ -7,6 +7,7 @@ package zone.rong.prompt.content.redstone.nixieTube;
 
 import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
@@ -55,6 +56,7 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
         this.clearCustomText();
         this.redstoneStrength = signalStrength;
         this.updateDisplayedStrings();
+        DisplayLinkBlock.notifyGatherers(this.world, this.pos);
         this.markDirty();
         this.sendData();
     }
