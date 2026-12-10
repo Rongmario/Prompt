@@ -39,6 +39,12 @@ import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.content.contraptions.actors.seat.SeatBlock;
 import zone.rong.prompt.content.decoration.palettes.GlassBlock;
+import zone.rong.prompt.content.decoration.palettes.MetalBarsBlock;
+import zone.rong.prompt.content.decoration.palettes.MetalDoorBlock;
+import zone.rong.prompt.content.decoration.palettes.MetalDoorItem;
+import zone.rong.prompt.content.decoration.palettes.MetalLadderBlock;
+import zone.rong.prompt.content.decoration.palettes.MetalTrapDoorBlock;
+import zone.rong.prompt.content.decoration.palettes.ScaffoldBlock;
 import zone.rong.prompt.content.decoration.palettes.LayeredBlock;
 import zone.rong.prompt.content.decoration.palettes.PaletteSlabBlock;
 import zone.rong.prompt.content.decoration.palettes.PaletteStairsBlock;
@@ -1479,6 +1485,73 @@ public final class AllBlocks {
                 .register());
         }
         return seats;
+    }
+
+
+    /** The three metals Create builds bars, ladders, scaffolding and doors from. */
+    public static final String[] METALS = { "andesite", "brass", "copper" };
+
+    private static final List<BlockEntry<? extends net.minecraft.block.Block>> METALWORK_BLOCKS =
+        metalwork();
+
+    public static Collection<BlockEntry<? extends net.minecraft.block.Block>> allMetalworkBlocks() {
+        return METALWORK_BLOCKS;
+    }
+
+    /** Bars, ladders, scaffolding and doors for each metal, and the two other doors Create has. */
+    private static List<BlockEntry<? extends net.minecraft.block.Block>> metalwork() {
+        List<BlockEntry<? extends net.minecraft.block.Block>> blocks = new ArrayList<>();
+        for (String metal : METALS) {
+            blocks.add(Prompt.REGISTRATE
+                .block(metal + "_bars", MetalBarsBlock::new)
+                .transform(metal())
+                .properties(BlockProperties::noOcclusion)
+                .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+                .simpleItem()
+                .register());
+            blocks.add(Prompt.REGISTRATE
+                .block(metal + "_ladder", MetalLadderBlock::new)
+                .transform(metal())
+                .properties(BlockProperties::noOcclusion)
+                .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+                .simpleItem()
+                .register());
+            blocks.add(Prompt.REGISTRATE
+                .block(metal + "_scaffolding", ScaffoldBlock::new)
+                .transform(metal())
+                .properties(BlockProperties::noOcclusion)
+                .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+                .simpleItem()
+                .register());
+            blocks.add(door(metal + "_door"));
+        }
+        blocks.add(door("framed_glass_door"));
+        blocks.add(door("train_door"));
+        blocks.add(trapdoor("framed_glass_trapdoor"));
+        blocks.add(trapdoor("train_trapdoor"));
+        return blocks;
+    }
+
+    /** A door needs the item that places it, which is not an ordinary block item. */
+    private static BlockEntry<MetalDoorBlock> door(String name) {
+        return Prompt.REGISTRATE
+            .block(name, MetalDoorBlock::new)
+            .transform(metal())
+            .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+            .item((block, properties) -> new MetalDoorItem(block))
+            .build()
+            .register();
+    }
+
+    private static BlockEntry<MetalTrapDoorBlock> trapdoor(String name) {
+        return Prompt.REGISTRATE
+            .block(name, MetalTrapDoorBlock::new)
+            .transform(metal())
+            .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+            .simpleItem()
+            .register();
     }
 
     public static Collection<BlockEntry<TableClothBlock>> allTableCloths() {

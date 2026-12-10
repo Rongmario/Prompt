@@ -101,6 +101,7 @@ public final class PromptAssets {
         stonePalettes();
         windowsAndRoofing();
         seats();
+        metalwork();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -172,6 +173,10 @@ public final class PromptAssets {
 
     private static void blockState(String name) {
         VERBATIM.add("assets/create/blockstates/" + name + ".json");
+    }
+
+    private static void itemTexture(String name) {
+        VERBATIM.add("assets/create/textures/item/" + name + ".png");
     }
 
     private static void blockTexture(String name) {
@@ -976,6 +981,67 @@ private static void pistons() {
 
     /** Every stone Create cuts, with the textures of each shape it cuts them into. */
     /** The windows and their panes, and the copper roofing. */
+    /** Bars, ladders, scaffolding, doors and trapdoors. */
+    private static void metalwork() {
+        for (String part : new String[] {
+            "post", "post_ends", "cap", "cap_alt", "side", "side_alt" }) {
+            blockModel("bars/" + part);
+        }
+        blockModel("ladder");
+        blockModel("scaffold/block");
+        blockModel("scaffold/block_horizontal");
+
+        for (String metal : new String[] { "andesite", "brass", "copper" }) {
+            for (String part : new String[] {
+                "post", "post_ends", "cap", "cap_alt", "side", "side_alt" }) {
+                blockModel(metal + "_" + part);
+            }
+            blockModel(metal + "_ladder");
+            blockModel(metal + "_scaffolding");
+            blockModel(metal + "_scaffolding_horizontal");
+            for (String part : new String[] {
+                "block_bottom", "block_top", "fold_left", "fold_right" }) {
+                blockModel(metal + "_door/" + part);
+            }
+            itemModel(metal + "_bars");
+            itemModel(metal + "_ladder");
+            itemModel(metal + "_scaffolding");
+            itemModel(metal + "_door");
+
+            blockTexture("bars/" + metal + "_bars");
+            blockTexture("bars/" + metal + "_bars_edge");
+            blockTexture("ladder_" + metal);
+            blockTexture("ladder_" + metal + "_hoop");
+            blockTexture("scaffold/" + metal + "_scaffold");
+            blockTexture("scaffold/" + metal + "_scaffold_inside");
+            blockTexture("funnel/" + metal + "_funnel_frame");
+            blockTexture(metal + "_door_bottom");
+            blockTexture(metal + "_door_side");
+            itemTexture(metal + "_door");
+        }
+
+        for (String part : new String[] { "block_bottom", "block_top" }) {
+            blockModel("framed_glass_door/" + part);
+            blockModel("train_door/" + part);
+        }
+        blockModel("train_door/fold_left");
+        blockModel("train_door/fold_right");
+        for (String name : new String[] { "framed_glass_trapdoor", "train_trapdoor" }) {
+            for (String part : new String[] { "block_bottom", "block_top", "block_open" }) {
+                blockModel(name + "/" + part);
+            }
+            itemModel(name);
+        }
+        itemModel("framed_glass_door");
+        itemModel("train_door");
+        blockTexture("glass_door_side");
+        blockTexture("train_door_bottom");
+        blockTexture("train_door_side");
+        blockTexture("train_trapdoor");
+        itemTexture("glass_door");
+        itemTexture("train_door");
+    }
+
     private static void seats() {
         blockModel("seat");
         blockTexture("seat/bottom");
