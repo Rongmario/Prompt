@@ -7,6 +7,7 @@ package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.EntityEntry;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
+import zone.rong.prompt.content.contraptions.actors.seat.SeatEntity;
 import zone.rong.prompt.content.logistics.box.PackageEntity;
 import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
@@ -21,6 +22,12 @@ import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
 public final class AllEntityTypes {
 
     /** Falls and is shoved about by its neighbours, so it is tracked like any loose entity. */
+    /** The seat a rider actually sits on. It never moves, so it is tracked rarely. */
+    public static final EntityEntry<SeatEntity> SEAT = Prompt.REGISTRATE
+        .entity("seat", SeatEntity.class, SeatEntity::new)
+        .tracker(64, 20, false)
+        .register();
+
     public static final EntityEntry<PackageEntity> PACKAGE = Prompt.REGISTRATE
         .entity("package", PackageEntity.class, PackageEntity::new)
         .tracker(64, 3, true)

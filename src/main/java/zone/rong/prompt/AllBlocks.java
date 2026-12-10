@@ -37,6 +37,7 @@ import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
 import zone.rong.prompt.backport.block.BaseBlock;
+import zone.rong.prompt.content.contraptions.actors.seat.SeatBlock;
 import zone.rong.prompt.content.decoration.palettes.GlassBlock;
 import zone.rong.prompt.content.decoration.palettes.LayeredBlock;
 import zone.rong.prompt.content.decoration.palettes.PaletteSlabBlock;
@@ -1453,6 +1454,31 @@ public final class AllBlocks {
                 .register());
         }
         return blocks;
+    }
+
+
+    private static final Map<EnumDyeColor, BlockEntry<SeatBlock>> SEATS = seats();
+
+    public static BlockEntry<SeatBlock> seat(EnumDyeColor colour) {
+        return SEATS.get(colour);
+    }
+
+    public static Collection<BlockEntry<SeatBlock>> allSeats() {
+        return SEATS.values();
+    }
+
+    private static Map<EnumDyeColor, BlockEntry<SeatBlock>> seats() {
+        Map<EnumDyeColor, BlockEntry<SeatBlock>> seats = new EnumMap<>(EnumDyeColor.class);
+        for (EnumDyeColor colour : EnumDyeColor.values()) {
+            seats.put(colour, Prompt.REGISTRATE
+                .block(DyeNames.of(colour) + "_seat", p -> new SeatBlock(p, colour))
+                .properties(properties -> properties.sound(SoundType.CLOTH).strength(0.5F))
+                .properties(BlockProperties::noOcclusion)
+                .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+                .simpleItem()
+                .register());
+        }
+        return seats;
     }
 
     public static Collection<BlockEntry<TableClothBlock>> allTableCloths() {

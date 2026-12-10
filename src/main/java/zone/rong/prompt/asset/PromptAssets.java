@@ -100,6 +100,7 @@ public final class PromptAssets {
         palettes();
         stonePalettes();
         windowsAndRoofing();
+        seats();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -975,6 +976,17 @@ private static void pistons() {
 
     /** Every stone Create cuts, with the textures of each shape it cuts them into. */
     /** The windows and their panes, and the copper roofing. */
+    private static void seats() {
+        blockModel("seat");
+        blockTexture("seat/bottom");
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            blockModel(DyeNames.of(color) + "_seat");
+            itemModel(DyeNames.of(color) + "_seat");
+            blockTexture("seat/top_" + DyeNames.of(color));
+            blockTexture("seat/side_" + DyeNames.of(color));
+        }
+    }
+
     private static void windowsAndRoofing() {
         for (String part : new String[] { "post", "side", "side_alt", "noside", "noside_alt" }) {
             blockModel("connected_glass_pane/" + part);
