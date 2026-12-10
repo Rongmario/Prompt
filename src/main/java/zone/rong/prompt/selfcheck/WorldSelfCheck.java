@@ -301,6 +301,8 @@ public final class WorldSelfCheck {
             // schedules it a tick and nothing here would.
             place(world, WHEEL.up().north(2), Blocks.FLOWING_WATER.getDefaultState());
 
+            MachinesWorldSelfCheck.build(world);
+
             LOGGER.info("built the chain in dim {}, server sees {} at the motor",
                 world.provider.getDimension(), world.getBlockState(MOTOR));
         });
@@ -393,6 +395,7 @@ public final class WorldSelfCheck {
             checkEquipment(world);
             checkToolbox(world);
             checkClipboard(world);
+            MachinesWorldSelfCheck.read(world, FAILURES);
         });
     }
 
