@@ -43,6 +43,9 @@ public final class PromptAssets {
     private static final String[] DYE_NAMES = { "white", "orange", "magenta", "light_blue",
         "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown",
         "green", "red", "black" };
+    private static final String[] CLOTH_NAMES = { "white", "orange", "magenta", "light_blue",
+        "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown",
+        "green", "red", "black", "andesite", "brass", "copper" };
     private static final Map<String, String> RENAMED = new LinkedHashMap<>();
     private static final Map<String, List<String>> VANILLA = new LinkedHashMap<>();
 
@@ -87,6 +90,7 @@ public final class PromptAssets {
         packagePorts();
         redstoneRequester();
         factoryGauge();
+        tableCloths();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -950,6 +954,16 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    private static void tableCloths() {
+        blockModel("table_cloth/block");
+        blockModel("table_cloth/item");
+        for (String name : CLOTH_NAMES) {
+            blockModel(name + "_table_cloth");
+            itemModel(name + "_table_cloth");
+            blockTexture("table_cloth/" + name);
+        }
     }
 
     private static void factoryGauge() {

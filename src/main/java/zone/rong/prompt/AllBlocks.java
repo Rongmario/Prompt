@@ -5,8 +5,10 @@
 
 package zone.rong.prompt;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -32,6 +34,7 @@ import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlock;
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
 import zone.rong.prompt.content.logistics.packager.PackagerBlock;
+import zone.rong.prompt.content.logistics.tableCloth.TableClothBlock;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlock;
 import zone.rong.prompt.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlock;
@@ -460,6 +463,8 @@ public final class AllBlocks {
     private static final Map<EnumDyeColor, BlockEntry<ToolboxBlock>> TOOLBOXES = toolboxes();
 
     private static final Map<EnumDyeColor, BlockEntry<PostboxBlock>> POSTBOXES = postboxes();
+
+    private static final List<BlockEntry<TableClothBlock>> TABLE_CLOTHS = tableCloths();
 
     public static final BlockEntry<BacktankBlock> COPPER_BACKTANK = Prompt.REGISTRATE
         .block("copper_backtank", properties -> new BacktankBlock(properties, false))
@@ -996,6 +1001,31 @@ public final class AllBlocks {
 
     public static Collection<BlockEntry<PostboxBlock>> allPostboxes() {
         return POSTBOXES.values();
+    }
+
+    public static Collection<BlockEntry<TableClothBlock>> allTableCloths() {
+        return TABLE_CLOTHS;
+    }
+
+    private static List<BlockEntry<TableClothBlock>> tableCloths() {
+        List<BlockEntry<TableClothBlock>> cloths = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            names.add(DyeNames.of(color));
+        }
+        names.add("andesite");
+        names.add("brass");
+        names.add("copper");
+        for (String name : names) {
+            cloths.add(Prompt.REGISTRATE
+                .block(name + "_table_cloth", TableClothBlock::new)
+                .properties(properties -> properties.sound(SoundType.CLOTH).strength(0.5F))
+                .properties(BlockProperties::noOcclusion)
+                .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+                .simpleItem()
+                .register());
+        }
+        return cloths;
     }
 
     private static Map<EnumDyeColor, BlockEntry<PostboxBlock>> postboxes() {

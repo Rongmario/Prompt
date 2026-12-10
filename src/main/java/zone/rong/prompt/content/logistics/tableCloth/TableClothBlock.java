@@ -1,0 +1,42 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.logistics.tableCloth;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
+import zone.rong.prompt.backport.block.BaseBlock;
+import zone.rong.prompt.backport.block.BlockProperties;
+
+/**
+ * A table cloth. Create's doubles as a shop counter, which needs its offer screen and the
+ * shopping list, so Prompt's is the cover alone. See {@code docs/divergences.md}.
+ */
+public class TableClothBlock extends BaseBlock {
+
+    private static final AxisAlignedBB SHAPE =
+        new AxisAlignedBB(0, 0, 0, 1, 1 / 16.0D, 1);
+
+    public TableClothBlock(BlockProperties properties) {
+        super(properties);
+    }
+
+    @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return SHAPE;
+    }
+
+    @Override
+    public boolean isFullCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public boolean isOpaqueCube(IBlockState state) {
+        return false;
+    }
+}
