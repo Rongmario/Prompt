@@ -38,6 +38,9 @@ import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.content.contraptions.actors.seat.SeatBlock;
+import zone.rong.prompt.content.decoration.copycat.CopycatBarsBlock;
+import zone.rong.prompt.content.decoration.copycat.CopycatPanelBlock;
+import zone.rong.prompt.content.decoration.copycat.CopycatStepBlock;
 import zone.rong.prompt.content.decoration.girder.BracketBlock;
 import zone.rong.prompt.content.decoration.girder.GirderBlock;
 import zone.rong.prompt.content.decoration.palettes.GlassBlock;
@@ -60,6 +63,7 @@ import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.fluids.pipes.EncasedFluidPipeBlock;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlock;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlock;
+import zone.rong.prompt.content.kinetics.clock.CuckooClockBlock;
 import zone.rong.prompt.content.kinetics.flywheel.FlywheelBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlock;
@@ -847,6 +851,52 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> COPYCAT_BASE = Prompt.REGISTRATE
+        .block("copycat_base", BaseBlock::new)
+        .transform(metal())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CopycatPanelBlock> COPYCAT_PANEL = Prompt.REGISTRATE
+        .block("copycat_panel", CopycatPanelBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CopycatStepBlock> COPYCAT_STEP = Prompt.REGISTRATE
+        .block("copycat_step", CopycatStepBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CopycatBarsBlock> COPYCAT_BARS = Prompt.REGISTRATE
+        .block("copycat_bars", CopycatBarsBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CuckooClockBlock> CUCKOO_CLOCK = Prompt.REGISTRATE
+        .block("cuckoo_clock", CuckooClockBlock::new)
+        .transform(kinetic(SoundType.WOOD, 0.5F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CuckooClockBlock> MYSTERIOUS_CUCKOO_CLOCK = Prompt.REGISTRATE
+        .block("mysterious_cuckoo_clock", CuckooClockBlock::new)
+        .transform(kinetic(SoundType.WOOD, 0.5F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 

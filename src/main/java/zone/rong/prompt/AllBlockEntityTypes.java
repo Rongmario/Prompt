@@ -25,6 +25,7 @@ import zone.rong.prompt.content.contraptions.actors.psi.PortableFluidInterfaceBl
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlockEntity;
 import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlockEntity;
+import zone.rong.prompt.content.kinetics.clock.CuckooClockBlockEntity;
 import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlockEntity;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.SmartFluidPipeBlockEntity;
@@ -484,6 +485,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<NozzleBlockEntity> NOZZLE = Prompt.REGISTRATE
         .blockEntity("nozzle", NozzleBlockEntity.class, NozzleBlockEntity::new)
         .validBlocks(AllBlocks.NOZZLE)
+        .register();
+
+    public static final BlockEntityEntry<CuckooClockBlockEntity> CUCKOO_CLOCK = Prompt.REGISTRATE
+        .blockEntity("cuckoo_clock", CuckooClockBlockEntity.class, CuckooClockBlockEntity::new)
+        .validBlocks(AllBlocks.CUCKOO_CLOCK, AllBlocks.MYSTERIOUS_CUCKOO_CLOCK)
         .register();
 
     public static final BlockEntityEntry<PoweredShaftBlockEntity> POWERED_SHAFT =

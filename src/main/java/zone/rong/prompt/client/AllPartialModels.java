@@ -88,6 +88,9 @@ public final class AllPartialModels {
     public static final PartialModel GAUGE_HEAD_SPEED = block("gauge/speedometer/head");
     public static final PartialModel GAUGE_HEAD_STRESS = block("gauge/stressometer/head");
 
+    public static final PartialModel CUCKOO_HOUR_HAND = block("cuckoo_clock/hour_hand");
+    public static final PartialModel CUCKOO_MINUTE_HAND = block("cuckoo_clock/minute_hand");
+
     public static final PartialModel MILLSTONE_COG = block("millstone/inner");
 
     public static final PartialModel SAW_BLADE_HORIZONTAL_ACTIVE =
@@ -183,6 +186,7 @@ public final class AllPartialModels {
 
     private static final ResourceLocation[] TEXTURES = {
         texture("gauge"),
+        texture("cuckoo_clock"),
         texture("belt"),
         texture("belt_offset"),
         texture("belt_diagonal"),
