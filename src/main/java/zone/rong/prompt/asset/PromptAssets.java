@@ -86,6 +86,7 @@ public final class PromptAssets {
         toolbox();
         packagePorts();
         redstoneRequester();
+        factoryGauge();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -949,6 +950,12 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    private static void factoryGauge() {
+        blockModel("factory_gauge/item");
+        itemModel("factory_gauge");
+        blockTexture("factory_panel");
     }
 
     private static void redstoneRequester() {
