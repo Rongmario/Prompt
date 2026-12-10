@@ -646,6 +646,9 @@ private static void pistons() {
         ingredient("handheld_worldshaper");
         ingredient("experience_nugget");
         ingredient("chromatic_compound");
+        ingredient("filter");
+        ingredient("attribute_filter");
+        ingredient("package_filter");
         itemModel("vertical_gearbox");
         blockModel("gearbox/item_vertical");
         ingredient("blaze_cake");

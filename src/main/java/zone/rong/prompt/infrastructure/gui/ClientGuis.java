@@ -20,6 +20,12 @@ final class ClientGuis {
 
     private ClientGuis() {}
 
+    public static Object filter(net.minecraft.entity.player.EntityPlayer player,
+                                net.minecraft.util.EnumHand hand) {
+        return new zone.rong.prompt.client.FilterScreen(
+            new zone.rong.prompt.content.logistics.filter.FilterContainer(player.inventory, hand));
+    }
+
     static Object toolbox(EntityPlayer player, ToolboxBlockEntity blockEntity) {
         return new ToolboxScreen(new ToolboxContainer(player.inventory, blockEntity), blockEntity);
     }

@@ -11,7 +11,9 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.network.IGuiHandler;
+import net.minecraft.util.EnumHand;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
+import zone.rong.prompt.content.logistics.filter.FilterContainer;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxContainer;
 
 /**
@@ -22,9 +24,14 @@ public class PromptGuiHandler implements IGuiHandler {
 
     public static final int TOOLBOX = 0;
 
+    public static final int FILTER = 1;
+
     @Nullable
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (id == FILTER) {
+            return new FilterContainer(player.inventory, hand(x));
+        }
         if (id != TOOLBOX) {
             return null;
         }
@@ -36,11 +43,19 @@ public class PromptGuiHandler implements IGuiHandler {
     @Nullable
     @Override
     public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (id == FILTER) {
+            return ClientGuis.filter(player, hand(x));
+        }
         if (id != TOOLBOX) {
             return null;
         }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
         return blockEntity instanceof ToolboxBlockEntity toolbox
             ? ClientGuis.toolbox(player, toolbox) : null;
+    }
+
+    /** The filter travels the hand it was opened from in place of a position. */
+    private static EnumHand hand(int x) {
+        return x == 0 ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
     }
 }

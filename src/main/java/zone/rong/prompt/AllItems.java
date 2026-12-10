@@ -17,6 +17,7 @@ import zone.rong.prompt.content.equipment.goggles.GogglesItem;
 import zone.rong.prompt.content.equipment.armor.AllArmorMaterials;
 import zone.rong.prompt.content.kinetics.gearbox.VerticalGearboxItem;
 import zone.rong.prompt.content.legacy.ChromaticCompoundItem;
+import zone.rong.prompt.content.logistics.filter.FilterItem;
 import zone.rong.prompt.content.materials.ExperienceNuggetItem;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import zone.rong.prompt.content.equipment.armor.CardboardArmorItem;
@@ -187,6 +188,21 @@ public final class AllItems {
 
     public static final ItemEntry<VerticalGearboxItem> VERTICAL_GEARBOX = Prompt.REGISTRATE
         .item("vertical_gearbox", properties -> new VerticalGearboxItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<FilterItem> FILTER = Prompt.REGISTRATE
+        .item("filter", properties -> new FilterItem(FilterItem.Kind.LIST))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<FilterItem> ATTRIBUTE_FILTER = Prompt.REGISTRATE
+        .item("attribute_filter", properties -> new FilterItem(FilterItem.Kind.ATTRIBUTE))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<FilterItem> PACKAGE_FILTER = Prompt.REGISTRATE
+        .item("package_filter", properties -> new FilterItem(FilterItem.Kind.PACKAGE))
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
