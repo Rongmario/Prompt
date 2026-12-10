@@ -11,6 +11,8 @@ import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
+import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlockEntity;
+import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
 import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlockEntity;
 import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlockEntity;
@@ -410,6 +412,16 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<PackagerBlockEntity> PACKAGER = Prompt.REGISTRATE
         .blockEntity("packager", PackagerBlockEntity.class, PackagerBlockEntity::new)
         .validBlocks(AllBlocks.PACKAGER)
+        .register();
+
+    public static final BlockEntityEntry<FrogportBlockEntity> PACKAGE_FROGPORT = Prompt.REGISTRATE
+        .blockEntity("package_frogport", FrogportBlockEntity.class, FrogportBlockEntity::new)
+        .validBlocks(AllBlocks.PACKAGE_FROGPORT)
+        .register();
+
+    public static final BlockEntityEntry<PostboxBlockEntity> PACKAGE_POSTBOX = Prompt.REGISTRATE
+        .blockEntity("package_postbox", PostboxBlockEntity.class, PostboxBlockEntity::new)
+        .validBlocks(AllBlocks.allPostboxes().toArray(new BlockEntry[0]))
         .register();
 
     public static final BlockEntityEntry<PackagerLinkBlockEntity> STOCK_LINK = Prompt.REGISTRATE

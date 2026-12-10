@@ -84,6 +84,7 @@ public final class PromptAssets {
         minecartItems();
         partials();
         toolbox();
+        packagePorts();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -947,6 +948,27 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    private static void packagePorts() {
+        blockModel("package_frogport/block");
+        blockModel("package_frogport/item");
+        itemModel("package_frogport");
+        blockTexture("port");
+        blockTexture("port2");
+        blockTexture("vault/vault_top_small");
+
+        blockModel("package_postbox/block_closed");
+        blockModel("package_postbox/block_open");
+        blockModel("package_postbox/item");
+        for (String color : DYE_NAMES) {
+            blockModel(color + "_postbox_closed");
+            blockModel(color + "_postbox_open");
+            itemModel(color + "_postbox");
+            blockTexture("post_box/post_box_" + color);
+            blockTexture("post_box/post_box_" + color + "_closed");
+            blockTexture("post_box/post_box_" + color + "_open");
+        }
     }
 
     private static void toolbox() {

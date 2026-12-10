@@ -28,6 +28,8 @@ import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
+import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlock;
+import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
 import zone.rong.prompt.content.logistics.packager.PackagerBlock;
 import zone.rong.prompt.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlock;
@@ -455,6 +457,8 @@ public final class AllBlocks {
 
     private static final Map<EnumDyeColor, BlockEntry<ToolboxBlock>> TOOLBOXES = toolboxes();
 
+    private static final Map<EnumDyeColor, BlockEntry<PostboxBlock>> POSTBOXES = postboxes();
+
     public static final BlockEntry<BacktankBlock> COPPER_BACKTANK = Prompt.REGISTRATE
         .block("copper_backtank", properties -> new BacktankBlock(properties, false))
         .transform(kinetic(SoundType.METAL, 3.0F))
@@ -764,6 +768,14 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<FrogportBlock> PACKAGE_FROGPORT = Prompt.REGISTRATE
+        .block("package_frogport", FrogportBlock::new)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
+            .harvestTool("axe", 0).noOcclusion())
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
     public static final BlockEntry<PackagerLinkBlock> STOCK_LINK = Prompt.REGISTRATE
         .block("stock_link", PackagerLinkBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
@@ -952,6 +964,29 @@ public final class AllBlocks {
                 .properties(properties -> properties.sound(SoundType.WOOD).strength(1.0F)
                     .harvestTool("axe", 0))
                 .properties(BlockProperties::noOcclusion)
+                .simpleItem()
+                .register());
+        }
+        return boxes;
+    }
+
+    public static BlockEntry<PostboxBlock> postbox(EnumDyeColor color) {
+        return POSTBOXES.get(color);
+    }
+
+    public static Collection<BlockEntry<PostboxBlock>> allPostboxes() {
+        return POSTBOXES.values();
+    }
+
+    private static Map<EnumDyeColor, BlockEntry<PostboxBlock>> postboxes() {
+        Map<EnumDyeColor, BlockEntry<PostboxBlock>> boxes = new EnumMap<>(EnumDyeColor.class);
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            boxes.put(color, Prompt.REGISTRATE
+                .block(DyeNames.of(color) + "_postbox", p -> new PostboxBlock(p, color))
+                .properties(properties -> properties.sound(SoundType.WOOD).strength(1.0F)
+                    .harvestTool("axe", 0))
+                .properties(BlockProperties::noOcclusion)
+                .onRegister(block -> block.setCreativeTab(Prompt.TAB))
                 .simpleItem()
                 .register());
         }
