@@ -7,6 +7,7 @@ package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.EntityEntry;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
+import zone.rong.prompt.content.logistics.box.PackageEntity;
 import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
@@ -18,6 +19,12 @@ import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
  * Every entity Prompt registers. Mirrors Create's {@code AllEntityTypes}.
  */
 public final class AllEntityTypes {
+
+    /** Falls and is shoved about by its neighbours, so it is tracked like any loose entity. */
+    public static final EntityEntry<PackageEntity> PACKAGE = Prompt.REGISTRATE
+        .entity("package", PackageEntity.class, PackageEntity::new)
+        .tracker(64, 3, true)
+        .register();
 
     /**
      * Tracked far and updated rarely, because a glue box never moves. It only has to exist on the

@@ -28,6 +28,7 @@ import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
+import zone.rong.prompt.content.logistics.packager.PackagerBlock;
 import zone.rong.prompt.content.redstone.RoseQuartzLampBlock;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
@@ -749,6 +750,14 @@ public final class AllBlocks {
     public static final BlockEntry<ToggleLatchBlock> POWERED_TOGGLE_LATCH = Prompt.REGISTRATE
         .block("powered_toggle_latch", ToggleLatchBlock::new)
         .transform(diode())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<PackagerBlock> PACKAGER = Prompt.REGISTRATE
+        .block("packager", PackagerBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
+            .harvestTool("pickaxe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 

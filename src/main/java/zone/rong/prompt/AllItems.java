@@ -8,7 +8,12 @@ package zone.rong.prompt;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemFood;
+import java.util.ArrayList;
+import java.util.List;
 import zone.rong.prompt.backport.registrate.ItemEntry;
+import zone.rong.prompt.content.logistics.box.PackageItem;
+import zone.rong.prompt.content.logistics.box.PackageStyles;
+import zone.rong.prompt.content.logistics.box.PackageStyles.PackageStyle;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueItem;
 import zone.rong.prompt.content.equipment.BuildersTeaItem;
 import zone.rong.prompt.content.equipment.TreeFertilizerItem;
@@ -51,6 +56,20 @@ public final class AllItems {
         .item("wrench", properties -> new WrenchItem())
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
+
+    /** One item per cardboard size, all sharing the package behaviour. */
+    public static final List<ItemEntry<PackageItem>> PACKAGES = registerPackages();
+
+    private static List<ItemEntry<PackageItem>> registerPackages() {
+        List<ItemEntry<PackageItem>> entries = new ArrayList<>();
+        for (PackageStyle style : PackageStyles.STYLES) {
+            entries.add(Prompt.REGISTRATE
+                .item(style.getItemName(), properties -> new PackageItem(style))
+                .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+                .register());
+        }
+        return entries;
+    }
 
     public static final ItemEntry<LinkedControllerItem> LINKED_CONTROLLER = Prompt.REGISTRATE
         .item("linked_controller", properties -> new LinkedControllerItem())

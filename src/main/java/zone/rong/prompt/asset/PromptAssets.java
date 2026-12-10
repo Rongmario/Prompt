@@ -91,6 +91,7 @@ public final class PromptAssets {
         tunnels();
         ejector();
         redstone();
+        packages();
         backtanks();
         bells();
         ingredients();
@@ -716,6 +717,29 @@ private static void pistons() {
         for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
             blockModel("bell_base/block_" + mount);
         }
+    }
+
+    private static void packages() {
+        for (String model : new String[] {"block", "block_powered", "block_vertical",
+            "block_vertical_powered", "hatch_closed", "hatch_open", "item", "tray"}) {
+            blockModel("packager/" + model);
+        }
+        itemModel("packager");
+        for (String texture : new String[] {"packager_details", "packager_frame",
+            "packager_horizontal_unpowered", "packager_horizontal_powered",
+            "packager_vertical_unpowered", "packager_vertical_powered", "packager_iris_closed",
+            "packager_iris_open", "packager_particle", "vault/vault_front_small"}) {
+            blockTexture(texture);
+        }
+
+        itemModel("package_transforms");
+        for (String size : new String[] {"12x12", "10x12", "10x8", "12x10"}) {
+            itemModel("cardboard_package_" + size);
+            itemModel("package/cardboard_" + size);
+            itemModel("package/rigging_" + size);
+        }
+        VERBATIM.add("assets/create/textures/item/package/cardboard.png");
+        VERBATIM.add("assets/create/textures/item/package/cardboard_particle.png");
     }
 
     private static void redstone() {

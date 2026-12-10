@@ -34,6 +34,7 @@ import zone.rong.prompt.content.equipment.bell.HauntedBellBlockEntity;
 import zone.rong.prompt.content.equipment.bell.PeculiarBellBlockEntity;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
+import zone.rong.prompt.content.logistics.box.PackageEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
 import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlockEntity;
@@ -165,6 +166,8 @@ public final class PromptClient {
 
         RenderingRegistry.registerEntityRenderingHandler(PotatoProjectileEntity.class,
             PotatoProjectileRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(PackageEntity.class,
+            PackageRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(BlueprintEntity.class,
             BlueprintRenderer::new);
 

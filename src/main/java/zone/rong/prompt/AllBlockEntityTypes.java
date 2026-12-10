@@ -11,6 +11,7 @@ import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
+import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlockEntity;
@@ -402,6 +403,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<PulseTimerBlockEntity> PULSE_TIMER = Prompt.REGISTRATE
         .blockEntity("pulse_timer", PulseTimerBlockEntity.class, PulseTimerBlockEntity::new)
         .validBlocks(AllBlocks.PULSE_TIMER)
+        .register();
+
+    public static final BlockEntityEntry<PackagerBlockEntity> PACKAGER = Prompt.REGISTRATE
+        .blockEntity("packager", PackagerBlockEntity.class, PackagerBlockEntity::new)
+        .validBlocks(AllBlocks.PACKAGER)
         .register();
 
     public static final BlockEntityEntry<DisplayLinkBlockEntity> DISPLAY_LINK = Prompt.REGISTRATE
