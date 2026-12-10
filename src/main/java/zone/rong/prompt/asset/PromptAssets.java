@@ -96,6 +96,7 @@ public final class PromptAssets {
         displayBoard();
         fluids();
         blazeBurner();
+        gauges();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -967,6 +968,26 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    private static void gauges() {
+        blockModel("gauge/base");
+        blockModel("gauge/base_wall");
+        blockModel("gauge/dial");
+        blockModel("gauge/indicator");
+        blockModel("gauge/speedometer/head");
+        blockModel("gauge/speedometer/item");
+        blockModel("gauge/stressometer/head");
+        blockModel("gauge/stressometer/item");
+        itemModel("speedometer");
+        itemModel("stressometer");
+        blockTexture("gauge");
+        blockModel("turntable");
+        itemModel("turntable");
+        blockModel("nozzle/block");
+        blockModel("nozzle/item");
+        itemModel("nozzle");
+        blockTexture("net");
     }
 
     private static void blazeBurner() {

@@ -36,6 +36,9 @@ import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
+import zone.rong.prompt.content.kinetics.fan.NozzleBlock;
+import zone.rong.prompt.content.kinetics.gauge.GaugeBlock;
+import zone.rong.prompt.content.kinetics.turntable.TurntableBlock;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.fluids.pipes.EncasedFluidPipeBlock;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
@@ -817,6 +820,40 @@ public final class AllBlocks {
         .block("repackager", RepackagerBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GaugeBlock.Speed> SPEEDOMETER = Prompt.REGISTRATE
+        .block("speedometer", GaugeBlock.Speed::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GaugeBlock.Stress> STRESSOMETER = Prompt.REGISTRATE
+        .block("stressometer", GaugeBlock.Stress::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<TurntableBlock> TURNTABLE = Prompt.REGISTRATE
+        .block("turntable", TurntableBlock::new)
+        .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<NozzleBlock> NOZZLE = Prompt.REGISTRATE
+        .block("nozzle", NozzleBlock::new)
+        .initialProperties(() -> Blocks.STONE)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(1.5F, 6.0F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();

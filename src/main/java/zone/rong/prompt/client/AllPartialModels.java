@@ -83,6 +83,11 @@ public final class AllPartialModels {
 
     public static final PartialModel MECHANICAL_PRESS_HEAD = block("mechanical_press/head");
 
+    public static final PartialModel GAUGE_DIAL = block("gauge/dial");
+    public static final PartialModel GAUGE_INDICATOR = block("gauge/indicator");
+    public static final PartialModel GAUGE_HEAD_SPEED = block("gauge/speedometer/head");
+    public static final PartialModel GAUGE_HEAD_STRESS = block("gauge/stressometer/head");
+
     public static final PartialModel MILLSTONE_COG = block("millstone/inner");
 
     public static final PartialModel SAW_BLADE_HORIZONTAL_ACTIVE =
@@ -177,6 +182,7 @@ public final class AllPartialModels {
     private static final Map<EnumDyeColor, PartialModel> VALVE_HANDLES = valveHandles();
 
     private static final ResourceLocation[] TEXTURES = {
+        texture("gauge"),
         texture("belt"),
         texture("belt_offset"),
         texture("belt_diagonal"),

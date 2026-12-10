@@ -43,6 +43,8 @@ import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlockEntity;
+import zone.rong.prompt.content.kinetics.gauge.SpeedGaugeBlockEntity;
+import zone.rong.prompt.content.kinetics.gauge.StressGaugeBlockEntity;
 import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
 import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
@@ -165,6 +167,10 @@ public final class PromptClient {
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
+        BlockEntityRenderers.register(SpeedGaugeBlockEntity.class,
+            new GaugeRenderer(AllPartialModels.GAUGE_HEAD_SPEED));
+        BlockEntityRenderers.register(StressGaugeBlockEntity.class,
+            new GaugeRenderer(AllPartialModels.GAUGE_HEAD_STRESS));
         BlockEntityRenderers.register(FluidTankBlockEntity.class, new FluidTankRenderer());
         BlockEntityRenderers.register(CreativeFluidTankBlockEntity.class, new FluidTankRenderer());
         BlockEntityRenderers.register(SpoutBlockEntity.class, new SpoutRenderer());

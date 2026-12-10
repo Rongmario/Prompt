@@ -17,6 +17,10 @@ import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlockEntity;
+import zone.rong.prompt.content.kinetics.fan.NozzleBlockEntity;
+import zone.rong.prompt.content.kinetics.gauge.SpeedGaugeBlockEntity;
+import zone.rong.prompt.content.kinetics.gauge.StressGaugeBlockEntity;
+import zone.rong.prompt.content.kinetics.turntable.TurntableBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
 import zone.rong.prompt.content.fluids.pump.PumpBlockEntity;
 import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
@@ -451,6 +455,26 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<RepackagerBlockEntity> REPACKAGER = Prompt.REGISTRATE
         .blockEntity("repackager", RepackagerBlockEntity.class, RepackagerBlockEntity::new)
         .validBlocks(AllBlocks.REPACKAGER)
+        .register();
+
+    public static final BlockEntityEntry<SpeedGaugeBlockEntity> SPEEDOMETER = Prompt.REGISTRATE
+        .blockEntity("speedometer", SpeedGaugeBlockEntity.class, SpeedGaugeBlockEntity::new)
+        .validBlocks(AllBlocks.SPEEDOMETER)
+        .register();
+
+    public static final BlockEntityEntry<StressGaugeBlockEntity> STRESSOMETER = Prompt.REGISTRATE
+        .blockEntity("stressometer", StressGaugeBlockEntity.class, StressGaugeBlockEntity::new)
+        .validBlocks(AllBlocks.STRESSOMETER)
+        .register();
+
+    public static final BlockEntityEntry<TurntableBlockEntity> TURNTABLE = Prompt.REGISTRATE
+        .blockEntity("turntable", TurntableBlockEntity.class, TurntableBlockEntity::new)
+        .validBlocks(AllBlocks.TURNTABLE)
+        .register();
+
+    public static final BlockEntityEntry<NozzleBlockEntity> NOZZLE = Prompt.REGISTRATE
+        .blockEntity("nozzle", NozzleBlockEntity.class, NozzleBlockEntity::new)
+        .validBlocks(AllBlocks.NOZZLE)
         .register();
 
     public static final BlockEntityEntry<BlazeBurnerBlockEntity> BLAZE_BURNER = Prompt.REGISTRATE
