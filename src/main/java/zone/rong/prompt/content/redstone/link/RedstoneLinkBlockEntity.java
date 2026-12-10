@@ -9,6 +9,7 @@ import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.FrequencyPair;
@@ -22,7 +23,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  * <p>Create sets the two frequency slots through value boxes. Clicking the link with an item sets
  * the first slot and sneak-clicking sets the second, which is what a click can express.
  */
-public class RedstoneLinkBlockEntity extends SmartBlockEntity {
+public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedstoneLinkable {
 
     private ItemStack firstFrequency = ItemStack.EMPTY;
 
@@ -55,15 +56,32 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity {
         super.remove();
     }
 
+    @Override
     public FrequencyPair getNetworkKey() {
         return new FrequencyPair(Frequency.of(this.firstFrequency),
             Frequency.of(this.secondFrequency));
+    }
+
+    @Override
+    public BlockPos getLocation() {
+        return this.pos;
+    }
+
+    @Override
+    public boolean isListening() {
+        return !this.isTransmitter();
+    }
+
+    @Override
+    public boolean isAlive() {
+        return !this.isInvalid();
     }
 
     public boolean isTransmitter() {
         return !this.getBlockState().getValue(RedstoneLinkBlock.RECEIVER);
     }
 
+    @Override
     public int getTransmittedStrength() {
         return this.isTransmitter() ? this.transmittedSignal : 0;
     }
@@ -72,6 +90,7 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity {
         return this.isTransmitter() ? 0 : this.receivedSignal;
     }
 
+    @Override
     public void setReceivedStrength(int power) {
         if (this.receivedSignal == power) {
             return;
@@ -115,6 +134,14 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity {
         player.sendStatusMessage(new TextComponentString("Frequency " + (second ? "2: " : "1: ")
             + (tuned.isEmpty() ? "none" : tuned.getDisplayName())), true);
         return true;
+    }
+
+    public ItemStack getFirstFrequency() {
+        return this.firstFrequency;
+    }
+
+    public ItemStack getSecondFrequency() {
+        return this.secondFrequency;
     }
 
     public void onFrequencyModeChanged() {

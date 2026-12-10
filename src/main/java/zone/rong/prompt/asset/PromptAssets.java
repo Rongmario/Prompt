@@ -761,6 +761,14 @@ private static void pistons() {
         blockTexture("redstone_antenna");
         blockTexture("redstone_bridge");
 
+        itemModel("linked_controller");
+        itemModel("linked_controller/item");
+        itemModel("linked_controller/powered");
+        itemModel("linked_controller/button");
+        VERBATIM.add("assets/create/textures/item/linked_controller.png");
+        VERBATIM.add("assets/create/textures/item/linked_controller_powered.png");
+        blockTexture("redstone_antenna_powered");
+
         blockModel("display_link/glow");
         blockModel("display_link/tube");
         itemModel("display_link");

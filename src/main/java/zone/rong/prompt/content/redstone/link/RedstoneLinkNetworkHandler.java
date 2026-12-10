@@ -24,7 +24,7 @@ public final class RedstoneLinkNetworkHandler {
     /** How far apart two links on the same frequency may be, in blocks. */
     public static final int LINK_RANGE = 128;
 
-    private static final Map<Integer, Map<FrequencyPair, Set<RedstoneLinkBlockEntity>>> NETWORKS =
+    private static final Map<Integer, Map<FrequencyPair, Set<IRedstoneLinkable>>> NETWORKS =
         new HashMap<>();
 
     private RedstoneLinkNetworkHandler() {}
@@ -33,13 +33,13 @@ public final class RedstoneLinkNetworkHandler {
         NETWORKS.remove(world.provider.getDimension());
     }
 
-    public static void addToNetwork(World world, RedstoneLinkBlockEntity link) {
+    public static void addToNetwork(World world, IRedstoneLinkable link) {
         networkOf(world, link.getNetworkKey()).add(link);
         updateNetworkOf(world, link);
     }
 
-    public static void removeFromNetwork(World world, RedstoneLinkBlockEntity link) {
-        Set<RedstoneLinkBlockEntity> network = networkOf(world, link.getNetworkKey());
+    public static void removeFromNetwork(World world, IRedstoneLinkable link) {
+        Set<IRedstoneLinkable> network = networkOf(world, link.getNetworkKey());
         network.remove(link);
         if (network.isEmpty()) {
             networksIn(world).remove(link.getNetworkKey());
@@ -48,36 +48,39 @@ public final class RedstoneLinkNetworkHandler {
         updateNetworkOf(world, link);
     }
 
-    public static void updateNetworkOf(World world, RedstoneLinkBlockEntity actor) {
-        Set<RedstoneLinkBlockEntity> network = networkOf(world, actor.getNetworkKey());
+    public static void updateNetworkOf(World world, IRedstoneLinkable actor) {
+        Set<IRedstoneLinkable> network = networkOf(world, actor.getNetworkKey());
         int power = 0;
-        for (Iterator<RedstoneLinkBlockEntity> iterator = network.iterator();
-             iterator.hasNext();) {
-            RedstoneLinkBlockEntity other = iterator.next();
-            if (other.isInvalid()) {
+        for (Iterator<IRedstoneLinkable> iterator = network.iterator(); iterator.hasNext();) {
+            IRedstoneLinkable other = iterator.next();
+            if (!other.isAlive()) {
                 iterator.remove();
                 continue;
             }
-            if (withinRange(actor.getPos(), other.getPos())) {
+            if (withinRange(actor.getLocation(), other.getLocation())) {
                 power = Math.max(other.getTransmittedStrength(), power);
             }
         }
-        for (RedstoneLinkBlockEntity other : network) {
-            if (!other.isTransmitter() && withinRange(actor.getPos(), other.getPos())) {
+        for (IRedstoneLinkable other : network) {
+            if (other.isListening() && withinRange(actor.getLocation(), other.getLocation())) {
                 other.setReceivedStrength(power);
             }
         }
+    }
+
+    public static Set<IRedstoneLinkable> getNetworkOf(World world, IRedstoneLinkable actor) {
+        return networkOf(world, actor.getNetworkKey());
     }
 
     private static boolean withinRange(BlockPos from, BlockPos to) {
         return from.distanceSq(to) <= LINK_RANGE * LINK_RANGE;
     }
 
-    private static Set<RedstoneLinkBlockEntity> networkOf(World world, FrequencyPair key) {
+    private static Set<IRedstoneLinkable> networkOf(World world, FrequencyPair key) {
         return networksIn(world).computeIfAbsent(key, $ -> new LinkedHashSet<>());
     }
 
-    private static Map<FrequencyPair, Set<RedstoneLinkBlockEntity>> networksIn(World world) {
+    private static Map<FrequencyPair, Set<IRedstoneLinkable>> networksIn(World world) {
         return NETWORKS.computeIfAbsent(world.provider.getDimension(), $ -> new HashMap<>());
     }
 

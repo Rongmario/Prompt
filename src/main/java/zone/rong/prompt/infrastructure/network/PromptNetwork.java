@@ -29,6 +29,7 @@ import zone.rong.prompt.content.equipment.symmetryWand.ConfigureSymmetryWandPack
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.ConfigureWorldshaperPacket;
 import zone.rong.prompt.content.logistics.filter.FilterSettingsPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxEquipPacket;
+import zone.rong.prompt.content.redstone.link.controller.LinkedControllerInputPacket;
 
 /**
  * Prompt's packet channel. Mirrors Create's {@code AllPackets}.
@@ -62,7 +63,8 @@ public final class PromptNetwork {
         toServer(ClipboardEditPacket.class, id++);
         toServer(ConfigureSymmetryWandPacket.class, id++);
         toServer(ConfigureWorldshaperPacket.class, id++);
-        toServer(FilterSettingsPacket.class, id);
+        toServer(FilterSettingsPacket.class, id++);
+        toServer(LinkedControllerInputPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

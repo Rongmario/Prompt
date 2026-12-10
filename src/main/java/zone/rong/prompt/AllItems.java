@@ -13,6 +13,7 @@ import zone.rong.prompt.content.contraptions.glue.SuperGlueItem;
 import zone.rong.prompt.content.equipment.BuildersTeaItem;
 import zone.rong.prompt.content.equipment.TreeFertilizerItem;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
+import zone.rong.prompt.content.redstone.link.controller.LinkedControllerItem;
 import zone.rong.prompt.content.equipment.goggles.GogglesItem;
 import zone.rong.prompt.content.equipment.armor.AllArmorMaterials;
 import zone.rong.prompt.content.kinetics.gearbox.VerticalGearboxItem;
@@ -48,6 +49,11 @@ public final class AllItems {
 
     public static final ItemEntry<WrenchItem> WRENCH = Prompt.REGISTRATE
         .item("wrench", properties -> new WrenchItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<LinkedControllerItem> LINKED_CONTROLLER = Prompt.REGISTRATE
+        .item("linked_controller", properties -> new LinkedControllerItem())
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
