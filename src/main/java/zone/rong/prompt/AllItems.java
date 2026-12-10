@@ -11,6 +11,7 @@ import net.minecraft.item.ItemFood;
 import java.util.ArrayList;
 import java.util.List;
 import zone.rong.prompt.backport.item.BaseItem;
+import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
 import zone.rong.prompt.backport.registrate.ItemEntry;
 import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.content.logistics.box.PackageStyles;
@@ -67,6 +68,13 @@ public final class AllItems {
         for (PackageStyle style : PackageStyles.STYLES) {
             entries.add(Prompt.REGISTRATE
                 .item(style.getItemName(), properties -> new PackageItem(style))
+                .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+                .register());
+        }
+        for (String name : PackageStyles.RARE_NAMES) {
+            entries.add(Prompt.REGISTRATE
+                .item("rare_" + name + "_package",
+                    properties -> new PackageItem(PackageStyles.RARE_STYLE, true))
                 .onRegister(item -> item.setCreativeTab(Prompt.TAB))
                 .register());
         }
@@ -302,6 +310,16 @@ public final class AllItems {
     public static final ItemEntry<Item> BLAZE_CAKE = ingredient("blaze_cake");
 
     public static final ItemEntry<Item> CREATIVE_BLAZE_CAKE = ingredient("creative_blaze_cake");
+
+    public static final ItemEntry<FluidBucketItem> HONEY_BUCKET = Prompt.REGISTRATE
+        .item("honey_bucket", properties -> new FluidBucketItem(AllFluids.HONEY))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<FluidBucketItem> CHOCOLATE_BUCKET = Prompt.REGISTRATE
+        .item("chocolate_bucket", properties -> new FluidBucketItem(AllFluids.CHOCOLATE))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
 
     public static final ItemEntry<Item> SCHEMATIC = ingredient("schematic");
 

@@ -788,6 +788,11 @@ private static void pistons() {
         itemModel("stock_ticker");
         blockTexture("stock_ticker");
 
+        itemModel("package/custom_12x10");
+        for (String rare : new String[] { "creeper", "darcy", "evan", "jinx", "kryppers", "simi",
+            "starlotte", "thunder", "up", "vector" }) {
+            VERBATIM.add("assets/create/textures/item/package/rare_" + rare + ".png");
+        }
         VERBATIM.add("assets/create/textures/item/package/cardboard.png");
         VERBATIM.add("assets/create/textures/item/package/cardboard_particle.png");
     }
@@ -1027,6 +1032,11 @@ private static void pistons() {
             for (String part : new String[] { "still", "flow" }) {
                 VERBATIM.add("assets/create/textures/fluid/" + name + "_" + part + ".png");
             }
+        }
+
+        for (String name : new String[] { "honey_bucket", "chocolate_bucket" }) {
+            itemModel(name);
+            itemTexture(name);
         }
 
         // Create ships no .mcmeta for honey's still frame, so only these three are animated.

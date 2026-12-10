@@ -12,10 +12,10 @@ import java.util.Random;
 import net.minecraft.item.ItemStack;
 
 /**
- * The cardboard box sizes a package comes in.
+ * The cardboard box sizes a package comes in, and the rare boxes with contributor art.
  *
- * <p>Create also ships ten rare boxes with contributor art on a one in 7500 roll. Prompt keeps the
- * four cardboard ones. See {@code docs/divergences.md}.
+ * <p>Create rolls a rare box one time in 7500. Prompt registers them but never rolls one. See
+ * {@code docs/divergences.md}.
  */
 public final class PackageStyles {
 
@@ -39,6 +39,12 @@ public final class PackageStyles {
         new PackageStyle("cardboard", 10, 12, 22.0F),
         new PackageStyle("cardboard", 10, 8, 18.0F),
         new PackageStyle("cardboard", 12, 10, 21.0F));
+
+    /** The names on Create's rare boxes. Each uses the twelve by ten shape. */
+    public static final List<String> RARE_NAMES = Arrays.asList("creeper", "darcy", "evan", "jinx",
+        "kryppers", "simi", "starlotte", "thunder", "up", "vector");
+
+    public static final PackageStyle RARE_STYLE = new PackageStyle("cardboard", 12, 10, 21.0F);
 
     public static final List<PackageItem> ALL_BOXES = new ArrayList<>();
 

@@ -33,9 +33,16 @@ public class PackageItem extends Item {
     private final PackageStyle style;
 
     public PackageItem(PackageStyle style) {
+        this(style, false);
+    }
+
+    /** A rare box stays out of the pool a random package is drawn from. */
+    public PackageItem(PackageStyle style, boolean rare) {
         this.style = style;
         this.setMaxStackSize(1);
-        PackageStyles.ALL_BOXES.add(this);
+        if (!rare) {
+            PackageStyles.ALL_BOXES.add(this);
+        }
     }
 
     public PackageStyle getStyle() {
