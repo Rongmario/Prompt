@@ -548,9 +548,8 @@ public final class WorldSelfCheck {
     }
 
     /**
-     * Reports block states that bake no model, which draw as the purple and black cube and which
-     * nothing else here would notice. Stage 7's contraption blocks still have no assets fetched
-     * for them, so this warns rather than fails until they do.
+     * Every block state and every item should bake a model. One that does not draws as the purple
+     * and black cube, which nothing else here would notice.
      */
     private static void auditModels(Minecraft mc) {
         BlockModelShapes shapes = mc.getBlockRendererDispatcher().getBlockModelShapes();
@@ -575,7 +574,7 @@ public final class WorldSelfCheck {
         }
 
         LOGGER.info("checked every block's models, {} of them have none", broken.size());
-        broken.forEach(state -> LOGGER.warn("no model baked for {}", state));
+        broken.forEach(state -> FAILURES.add("no model baked for " + state));
 
         List<String> brokenItems = new ArrayList<>();
         for (Item item : ForgeRegistries.ITEMS) {
@@ -590,7 +589,7 @@ public final class WorldSelfCheck {
             }
         }
         LOGGER.info("checked every item's model, {} of them have none", brokenItems.size());
-        brokenItems.forEach(item -> LOGGER.warn("no model baked for the item {}", item));
+        brokenItems.forEach(item -> FAILURES.add("no model baked for the item " + item));
     }
 
     /**

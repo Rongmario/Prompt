@@ -18,6 +18,7 @@ import net.minecraftforge.client.model.obj.OBJLoader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -81,25 +82,16 @@ public final class PromptClient {
 
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
-        itemModel(AllBlocks.SHAFT.get());
-        itemModel(AllBlocks.TRACK.get());
-        itemModel(AllBlocks.RAILWAY_CASING.get());
-        itemModel(AllBlocks.COGWHEEL.get());
-        itemModel(AllBlocks.LARGE_COGWHEEL.get());
-        itemModel(AllBlocks.CREATIVE_MOTOR.get());
-        itemModel(AllBlocks.GEARBOX.get());
-        itemModel(AllBlocks.CLUTCH.get());
-        itemModel(AllBlocks.GEARSHIFT.get());
-        itemModel(AllBlocks.ANDESITE_CASING.get());
-        itemModel(AllBlocks.BRASS_CASING.get());
-        itemModel(AllBlocks.ANDESITE_ENCASED_SHAFT.get());
-        itemModel(AllBlocks.BRASS_ENCASED_SHAFT.get());
-        itemModel(AllBlocks.ANDESITE_ENCASED_COGWHEEL.get());
-        itemModel(AllBlocks.BRASS_ENCASED_COGWHEEL.get());
-        itemModel(AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL.get());
-        itemModel(AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL.get());
-        itemModel(AllBlocks.ENCASED_CHAIN_DRIVE.get());
-        itemModel(AllBlocks.ADJUSTABLE_CHAIN_GEARSHIFT.get());
+        // Every item takes the model named after it. The few that borrow a blockstate variant
+        // override this below.
+        for (Item item : ForgeRegistries.ITEMS) {
+            ResourceLocation name = item.getRegistryName();
+            if (name != null && Prompt.NAMESPACE.equals(name.getNamespace())) {
+                ModelLoader.setCustomModelResourceLocation(item, 0,
+                    new ModelResourceLocation(name, "inventory"));
+            }
+        }
+
         // The water wheel's own item model is an OBJ Create generates at build time. Pointing the
         // item at a blockstate variant draws the housing instead and needs no new JSON.
         ModelLoader.setCustomModelResourceLocation(
@@ -109,34 +101,17 @@ public final class PromptClient {
             Item.getItemFromBlock(AllBlocks.LARGE_WATER_WHEEL.get()), 0,
             new ModelResourceLocation(AllBlocks.LARGE_WATER_WHEEL.get().getRegistryName(),
                 "axis=y,extension=false"));
-        itemModel(AllBlocks.HAND_CRANK.get());
         // Every valve handle's item model is the same OBJ wrapper Create's loader reads and
         // 1.12.2's does not, so the item takes the blockstate's upright variant instead.
         for (net.minecraft.block.Block handle : AllBlocks.valveHandles()) {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(handle), 0,
                 new ModelResourceLocation(handle.getRegistryName(), "facing=up"));
         }
-        itemModel(AllBlocks.MECHANICAL_PRESS.get());
-        itemModel(AllBlocks.MILLSTONE.get());
-        itemModel(AllBlocks.BASIN.get());
-        itemModel(AllBlocks.MECHANICAL_MIXER.get());
-        itemModel(AllBlocks.MECHANICAL_SAW.get());
-        itemModel(AllBlocks.MECHANICAL_DRILL.get());
-        itemModel(AllBlocks.DEPLOYER.get());
-        itemModel(AllBlocks.ENCASED_FAN.get());
-        itemModel(AllBlocks.SEQUENCED_GEARSHIFT.get());
-        itemModel(AllBlocks.ROTATION_SPEED_CONTROLLER.get());
-        itemModel(AllBlocks.MECHANICAL_HARVESTER.get());
-        itemModel(AllBlocks.MECHANICAL_ROLLER.get());
         // The wheel's own item model is another OBJ wrapper, so the item takes the blockstate's
         // upright variant.
         ModelLoader.setCustomModelResourceLocation(
             Item.getItemFromBlock(AllBlocks.CRUSHING_WHEEL.get()), 0,
             new ModelResourceLocation(AllBlocks.CRUSHING_WHEEL.get().getRegistryName(), "axis=y"));
-        itemModel(AllItems.BELT_CONNECTOR.get());
-        itemModel(AllItems.WRENCH.get());
-        itemModel(AllItems.GOGGLES.get());
-        itemModel(AllItems.SUPER_GLUE.get());
 
         // The water wheel is an OBJ, which only loads once its domain is opted in.
         OBJLoader.INSTANCE.addDomain(Prompt.NAMESPACE);
@@ -248,14 +223,4 @@ public final class PromptClient {
         }
     }
 
-    private static void itemModel(Item item) {
-        ModelLoader.setCustomModelResourceLocation(item, 0,
-            new ModelResourceLocation(item.getRegistryName(), "inventory"));
-    }
-
-    private static void itemModel(Block block) {
-        Item item = Item.getItemFromBlock(block);
-        ModelLoader.setCustomModelResourceLocation(item, 0,
-            new ModelResourceLocation(item.getRegistryName(), "inventory"));
-    }
 }

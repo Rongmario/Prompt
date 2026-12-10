@@ -71,6 +71,14 @@ public final class PromptAssets {
         sticker();
         superGlue();
         equipment();
+        pistons();
+        pulleys();
+        bearings();
+        gantry();
+        minecartAssembly();
+        contacts();
+        minecartItems();
+        partials();
     }
 
     private PromptAssets() {}
@@ -107,6 +115,22 @@ public final class PromptAssets {
         String path = "assets/create/models/block/" + name + ".json";
         VERBATIM.add(path);
         RENAMED.put(path, "assets/create/models/block/block/" + name + ".json");
+    }
+
+    /**
+     * An OBJ a block item's model points at, placed twice.
+     *
+     * <p>A blockstate variant resolves its model under {@code models/block/}, but the same
+     * variant asked for on behalf of an item resolves under {@code models/item/}, so an item
+     * pointed at a blockstate variant needs the file in both trees. The {@code .mtl} travels with
+     * the {@code .obj}, since the {@code mtllib} line beside it is read from the same folder.
+     */
+    private static void objForItem(String name) {
+        for (String extension : new String[] { ".obj", ".mtl" }) {
+            String path = "assets/create/models/block/" + name + extension;
+            VERBATIM.add(path);
+            RENAMED.put(path, "assets/create/models/item/block/" + name + extension);
+        }
     }
 
     private static void itemModel(String name) {
@@ -157,8 +181,7 @@ public final class PromptAssets {
         blockTexture("smooth_dark_log_top");
 
         // The valve handle is one OBJ for every colour, so only its texture changes.
-        VERBATIM.add("assets/create/models/block/valve_handle/valve_handle.obj");
-        VERBATIM.add("assets/create/models/block/valve_handle/valve_handle.mtl");
+        objForItem("valve_handle/valve_handle");
         blockTexture("valve_handle/valve_handle_copper");
         for (EnumDyeColor color : EnumDyeColor.values()) {
             blockTexture("valve_handle/valve_handle_" + DyeNames.of(color));
@@ -267,8 +290,7 @@ public final class PromptAssets {
      * are fetched and the blockstate Prompt ships names the OBJ directly.
      */
     private static void crushingWheel() {
-        VERBATIM.add("assets/create/models/block/crushing_wheel/crushing_wheel.obj");
-        VERBATIM.add("assets/create/models/block/crushing_wheel/crushing_wheel.mtl");
+        objForItem("crushing_wheel/crushing_wheel");
         blockTexture("crushing_wheel_plates");
         blockTexture("crushing_wheel_insert");
         blockTexture("palettes/stone_types/cut/andesite_cut");
@@ -385,6 +407,176 @@ public final class PromptAssets {
 
         itemModel("goggles");
         VERBATIM.add("assets/create/textures/item/goggles.png");
+    }
+
+private static void pistons() {
+        blockState("mechanical_piston");
+        blockState("sticky_mechanical_piston");
+        blockState("mechanical_piston_head");
+        blockState("piston_extension_pole");
+        blockModel("mechanical_piston/extended/block");
+        blockModel("mechanical_piston/extended/block_rotated");
+        blockModel("mechanical_piston/moving/block");
+        blockModel("mechanical_piston/moving/block_rotated");
+        blockModel("mechanical_piston/normal/block");
+        blockModel("mechanical_piston/normal/block_rotated");
+        blockModel("mechanical_piston/normal/head");
+        blockModel("mechanical_piston/normal/item");
+        blockModel("mechanical_piston/sticky/block");
+        blockModel("mechanical_piston/sticky/block_rotated");
+        blockModel("mechanical_piston/sticky/head");
+        blockModel("mechanical_piston/sticky/item");
+        blockModel("piston_extension_pole");
+        itemModel("mechanical_piston");
+        itemModel("piston_extension_pole");
+        itemModel("sticky_mechanical_piston");
+        blockTexture("pole_end");
+    }
+
+    private static void pulleys() {
+        blockState("rope_pulley");
+        blockState("elevator_pulley");
+        blockModel("elevator_pulley/block");
+        blockModel("elevator_pulley/item");
+        blockModel("rope_pulley/block");
+        blockModel("rope_pulley/item");
+        blockModel("rope_pulley/pulley_magnet");
+        blockModel("rope_pulley/rope");
+        itemModel("elevator_pulley");
+        itemModel("rope_pulley");
+        blockTexture("chute_large");
+        blockTexture("elevator_pulley");
+        blockTexture("elevator_pulley_coil");
+        blockTexture("pulley_magnet");
+        blockTexture("pulley_rope");
+        blockTexture("rope_pulley");
+        blockTexture("rope_pulley_coil");
+    }
+
+    private static void bearings() {
+        blockState("mechanical_bearing");
+        blockState("windmill_bearing");
+        blockState("clockwork_bearing");
+        blockModel("bearing/block");
+        blockModel("bearing/item");
+        blockModel("clockwork_bearing");
+        blockModel("mechanical_bearing");
+        blockModel("windmill_bearing");
+        itemModel("clockwork_bearing");
+        itemModel("mechanical_bearing");
+        itemModel("windmill_bearing");
+        blockTexture("bearing_top");
+        blockTexture("clockwork_bearing_side");
+        blockTexture("mechanical_bearing_side");
+        blockTexture("windmill_bearing_side");
+    }
+
+    private static void gantry() {
+        blockState("gantry_shaft");
+        blockState("gantry_carriage");
+        blockModel("gantry_carriage/horizontal");
+        blockModel("gantry_carriage/item");
+        blockModel("gantry_carriage/vertical");
+        blockModel("gantry_shaft/block_end");
+        blockModel("gantry_shaft/block_middle");
+        blockModel("gantry_shaft/block_single");
+        blockModel("gantry_shaft/block_start");
+        blockModel("gantry_shaft_end_flipped");
+        blockModel("gantry_shaft_end_powered");
+        blockModel("gantry_shaft_end_powered_flipped");
+        blockModel("gantry_shaft_middle_flipped");
+        blockModel("gantry_shaft_middle_powered");
+        blockModel("gantry_shaft_middle_powered_flipped");
+        blockModel("gantry_shaft_single_flipped");
+        blockModel("gantry_shaft_single_powered");
+        blockModel("gantry_shaft_single_powered_flipped");
+        blockModel("gantry_shaft_start_flipped");
+        blockModel("gantry_shaft_start_powered");
+        blockModel("gantry_shaft_start_powered_flipped");
+        itemModel("gantry_carriage");
+        itemModel("gantry_shaft");
+        blockTexture("gantry_shaft");
+        blockTexture("gantry_shaft_flipped");
+        blockTexture("gantry_shaft_powered");
+        blockTexture("gantry_shaft_powered_flipped");
+        blockTexture("pinion");
+        blockTexture("pinion_bottom");
+    }
+
+    private static void minecartAssembly() {
+        blockModel("cart_assembler/block");
+        blockModel("cart_assembler/block_activator_rail");
+        blockModel("cart_assembler/block_activator_rail_powered");
+        blockModel("cart_assembler/block_controller_rail");
+        blockModel("cart_assembler/block_controller_rail_powered");
+        blockModel("cart_assembler/block_detector_rail");
+        blockModel("cart_assembler/block_detector_rail_powered");
+        blockModel("cart_assembler/block_powered_rail");
+        blockModel("cart_assembler/block_powered_rail_powered");
+        blockModel("cart_assembler/block_regular");
+        blockModel("cart_assembler/block_regular_powered");
+        blockModel("cart_assembler/item");
+        blockModel("cart_assembler/minecart_anchor");
+        blockModel("controller_rail/block_ascending_north");
+        blockModel("controller_rail/block_ascending_south");
+        blockModel("controller_rail/block_north_south");
+        itemModel("cart_assembler");
+        itemModel("controller_rail");
+        blockTexture("andesite_block");
+        blockTexture("cart_assembler_side");
+        blockTexture("cart_assembler_side_off");
+        blockTexture("cart_assembler_side_on");
+        blockTexture("cart_assembler_top");
+        blockTexture("controller_rail");
+        blockTexture("controller_rail_base");
+        blockTexture("controller_rail_powered");
+        blockTexture("controller_rail_tint");
+    }
+
+    private static void contacts() {
+        blockState("redstone_contact");
+        blockState("elevator_contact");
+        blockModel("elevator_contact/block");
+        blockModel("elevator_contact/block_dim");
+        blockModel("elevator_contact/block_powered");
+        blockModel("redstone_contact/block");
+        blockModel("redstone_contact/block_powered");
+        itemModel("elevator_contact");
+        itemModel("redstone_contact");
+        blockTexture("contact_back");
+        blockTexture("contact_front");
+        blockTexture("contact_side");
+        blockTexture("contact_side_powered");
+        blockTexture("elevator_contact_side");
+        blockTexture("elevator_contact_side_dim");
+        blockTexture("elevator_contact_side_powered");
+        blockTexture("rose_quartz_lamp");
+        blockTexture("rose_quartz_lamp_dim");
+        blockTexture("rose_quartz_lamp_powered");
+    }
+
+    private static void minecartItems() {
+        itemModel("minecart_coupling");
+        VERBATIM.add("assets/create/textures/item/minecart_coupling.png");
+        itemModel("schedule");
+        VERBATIM.add("assets/create/textures/item/schedule.png");
+        for (String name : new String[] { "minecart_contraption", "furnace_minecart_contraption",
+            "chest_minecart_contraption" }) {
+            itemModel(name);
+            VERBATIM.add("assets/create/textures/item/" + name + ".png");
+        }
+    }
+
+    /**
+     * The models the block entity renderers reach for by name. Nothing registers them through a
+     * blockstate, so they are fetched here.
+     */
+    private static void partials() {
+        blockModel("bearing/top");
+        blockModel("bearing/top_wooden");
+        blockModel("rope_pulley/rope_coil");
+        blockModel("rope_pulley/rope_half");
+        blockModel("rope_pulley/rope_half_magnet");
     }
 
     private static void superGlue() {
