@@ -25,6 +25,7 @@ import zone.rong.prompt.backport.registrate.Registrate;
 import zone.rong.prompt.content.kinetics.TorquePropagator;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import zone.rong.prompt.content.contraptions.ContraptionHandler;
+import zone.rong.prompt.content.kinetics.mechanicalArm.ArmInteractionHandler;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerServerHandler;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueHandler;
 import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
@@ -69,6 +70,7 @@ public final class Prompt {
         MinecraftForge.EVENT_BUS.register(SuperGlueHandler.class);
         MinecraftForge.EVENT_BUS.register(ContraptionHandler.class);
         MinecraftForge.EVENT_BUS.register(LinkedControllerServerHandler.class);
+        MinecraftForge.EVENT_BUS.register(ArmInteractionHandler.class);
         AllDataComponents.init();
         REGISTRATE.load(AllBlocks.class, AllItems.class, AllBlockEntityTypes.class,
             AllEntityTypes.class, AllContraptionTypes.class);

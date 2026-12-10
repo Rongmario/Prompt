@@ -92,6 +92,7 @@ public final class PromptAssets {
         factoryGauge();
         tableCloths();
         mechanicalCrafter();
+        mechanicalArm();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -963,6 +964,16 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    private static void mechanicalArm() {
+        for (String model : new String[] {"block", "item", "base", "lower_body", "upper_body",
+            "claw_base", "upper_claw_grip", "lower_claw_grip", "cog"}) {
+            blockModel("mechanical_arm/" + model);
+        }
+        itemModel("mechanical_arm");
+        blockTexture("mechanical_arm");
+        blockTexture("elevator_pulley");
     }
 
     private static void mechanicalCrafter() {

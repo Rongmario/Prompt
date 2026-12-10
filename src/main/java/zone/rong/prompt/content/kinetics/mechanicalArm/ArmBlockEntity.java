@@ -1,0 +1,367 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.kinetics.mechanicalArm;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.InventoryHelper;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.text.TextComponentString;
+import zone.rong.prompt.backport.animation.LerpedFloat;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.foundation.utility.AngleHelper;
+
+/**
+ * The mechanical arm. It takes items out of the blocks marked as inputs and puts them into the
+ * blocks marked as outputs, one at a time.
+ */
+public class ArmBlockEntity extends KineticBlockEntity {
+
+    /** How far from the arm a block may be marked. */
+    public static final int RANGE = 5;
+
+    public enum Phase {
+        SEARCH_INPUTS, MOVE_TO_INPUT, SEARCH_OUTPUTS, MOVE_TO_OUTPUT
+    }
+
+    public final List<ArmInteractionPoint> inputs = new ArrayList<>();
+
+    public final List<ArmInteractionPoint> outputs = new ArrayList<>();
+
+    public ItemStack heldItem = ItemStack.EMPTY;
+
+    public Phase phase = Phase.SEARCH_INPUTS;
+
+    public float chasedPointProgress;
+
+    public int chasedPointIndex = -1;
+
+    public LerpedFloat baseAngle = LerpedFloat.angular();
+    public LerpedFloat lowerArmAngle = LerpedFloat.angular();
+    public LerpedFloat upperArmAngle = LerpedFloat.angular();
+    public LerpedFloat headAngle = LerpedFloat.angular();
+
+    private ArmAngleTarget previousTarget = ArmAngleTarget.NO_TARGET;
+
+    private float previousBaseAngle = ArmAngleTarget.NO_TARGET.baseAngle;
+
+    private int lastInputIndex = -1;
+
+    private int lastOutputIndex = -1;
+
+    public ArmBlockEntity() {
+        this.setLazyTickRate(10);
+        this.baseAngle.startWithValue(this.previousTarget.baseAngle);
+        this.lowerArmAngle.startWithValue(this.previousTarget.lowerArmAngle);
+        this.upperArmAngle.startWithValue(this.previousTarget.upperArmAngle);
+        this.headAngle.startWithValue(this.previousTarget.headAngle);
+    }
+
+    public boolean isOnCeiling() {
+        IBlockState state = this.getBlockState();
+        return state.getBlock() instanceof ArmBlock && state.getValue(ArmBlock.CEILING);
+    }
+
+    /** Starts or stops marking blocks, and reports where the arm stands. */
+    public void toggleSelection(EntityPlayer player) {
+        UUID id = player.getUniqueID();
+        if (this.pos.equals(ArmInteractionHandler.getSelectedArm(id))) {
+            ArmInteractionHandler.stopSelecting(id);
+            player.sendStatusMessage(new TextComponentString("Done, " + this.inputs.size()
+                + " inputs and " + this.outputs.size() + " outputs"), true);
+            return;
+        }
+        ArmInteractionHandler.startSelecting(id, this.pos);
+        player.sendStatusMessage(new TextComponentString(
+            "Click a block for an input, sneak-click for an output"), true);
+    }
+
+    /** Marks or unmarks a block. Returns false when it is out of reach. */
+    public boolean toggleTarget(EntityPlayer player, BlockPos pos, boolean output) {
+        if (pos.distanceSq(this.pos) > RANGE * RANGE * 3) {
+            player.sendStatusMessage(new TextComponentString("Too far away"), true);
+            return false;
+        }
+        List<ArmInteractionPoint> points = output ? this.outputs : this.inputs;
+        for (ArmInteractionPoint point : points) {
+            if (point.pos.equals(pos)) {
+                points.remove(point);
+                this.markDirty();
+                this.sendData();
+                player.sendStatusMessage(new TextComponentString(
+                    output ? "Output removed" : "Input removed"), true);
+                return true;
+            }
+        }
+        ArmInteractionPoint point = new ArmInteractionPoint(pos);
+        if (!point.isValid(this.world)) {
+            player.sendStatusMessage(new TextComponentString("No inventory there"), true);
+            return false;
+        }
+        points.add(point);
+        this.markDirty();
+        this.sendData();
+        player.sendStatusMessage(new TextComponentString(
+            output ? "Output added" : "Input added"), true);
+        return true;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        boolean targetReached = this.tickMovementProgress();
+
+        if (this.chasedPointProgress < 1 || this.world.isRemote) {
+            return;
+        }
+        if (this.phase == Phase.MOVE_TO_INPUT) {
+            this.collectItem();
+        } else if (this.phase == Phase.MOVE_TO_OUTPUT) {
+            this.depositItem();
+        } else if (this.phase == Phase.SEARCH_INPUTS) {
+            this.searchForItem();
+        }
+        if (targetReached) {
+            this.lazyTick();
+        }
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (this.world.isRemote || this.chasedPointProgress < 0.5F) {
+            return;
+        }
+        if (this.phase == Phase.SEARCH_OUTPUTS) {
+            this.searchForDestination();
+        }
+    }
+
+    /** Moves the claw along, and on the client turns that into joint angles. */
+    private boolean tickMovementProgress() {
+        boolean targetReachedPreviously = this.chasedPointProgress >= 1;
+        this.chasedPointProgress += Math.min(256, Math.abs(this.getSpeed())) / 1024.0F;
+        if (this.chasedPointProgress > 1) {
+            this.chasedPointProgress = 1;
+        }
+        if (!this.world.isRemote) {
+            return !targetReachedPreviously && this.chasedPointProgress >= 1;
+        }
+
+        ArmInteractionPoint targeted = this.getTargetedInteractionPoint();
+        ArmAngleTarget previous = this.previousTarget;
+        ArmAngleTarget target = targeted == null ? ArmAngleTarget.NO_TARGET
+            : targeted.getTargetAngles(this.pos, this.isOnCeiling());
+
+        this.baseAngle.setValue(AngleHelper.angleLerp(this.chasedPointProgress,
+            this.previousBaseAngle,
+            target == ArmAngleTarget.NO_TARGET ? this.previousBaseAngle : target.baseAngle));
+
+        if (this.chasedPointProgress < 0.5F) {
+            target = ArmAngleTarget.NO_TARGET;
+        } else {
+            previous = ArmAngleTarget.NO_TARGET;
+        }
+        float progress = this.chasedPointProgress == 1 ? 1
+            : (this.chasedPointProgress % 0.5F) * 2;
+
+        this.lowerArmAngle.setValue(
+            progress * target.lowerArmAngle + (1 - progress) * previous.lowerArmAngle);
+        this.upperArmAngle.setValue(
+            progress * target.upperArmAngle + (1 - progress) * previous.upperArmAngle);
+        this.headAngle.setValue(AngleHelper.angleLerp(progress, previous.headAngle % 360,
+            target.headAngle % 360));
+        return false;
+    }
+
+    @Nullable
+    private ArmInteractionPoint getTargetedInteractionPoint() {
+        if (this.chasedPointIndex == -1) {
+            return null;
+        }
+        if (this.phase == Phase.MOVE_TO_INPUT && this.chasedPointIndex < this.inputs.size()) {
+            return this.inputs.get(this.chasedPointIndex);
+        }
+        if (this.phase == Phase.MOVE_TO_OUTPUT && this.chasedPointIndex < this.outputs.size()) {
+            return this.outputs.get(this.chasedPointIndex);
+        }
+        return null;
+    }
+
+    /** Looks for an input holding something an output would take. */
+    private void searchForItem() {
+        for (int index = this.lastInputIndex + 1; index < this.inputs.size(); index++) {
+            ArmInteractionPoint point = this.inputs.get(index);
+            if (!point.isValid(this.world)) {
+                continue;
+            }
+            for (int slot = 0; slot < point.getSlotCount(this.world); slot++) {
+                if (this.getDistributableAmount(point, slot) == 0) {
+                    continue;
+                }
+                this.selectIndex(true, index);
+                return;
+            }
+        }
+        this.lastInputIndex = -1;
+    }
+
+    private void searchForDestination() {
+        ItemStack held = this.heldItem.copy();
+        for (int index = this.lastOutputIndex + 1; index < this.outputs.size(); index++) {
+            ArmInteractionPoint point = this.outputs.get(index);
+            if (!point.isValid(this.world)) {
+                continue;
+            }
+            ItemStack remainder = point.insert(this.world, held, true);
+            if (remainder.getCount() == held.getCount()) {
+                continue;
+            }
+            this.selectIndex(false, index);
+            return;
+        }
+        this.lastOutputIndex = -1;
+    }
+
+    private void selectIndex(boolean input, int index) {
+        this.phase = input ? Phase.MOVE_TO_INPUT : Phase.MOVE_TO_OUTPUT;
+        this.chasedPointIndex = index;
+        this.chasedPointProgress = 0;
+        if (input) {
+            this.lastInputIndex = index;
+        } else {
+            this.lastOutputIndex = index;
+        }
+        this.markDirty();
+        this.sendData();
+    }
+
+    /** How much of a slot's contents an output would actually accept. */
+    private int getDistributableAmount(ArmInteractionPoint point, int slot) {
+        ItemStack stack = point.extract(this.world, slot, 64, true);
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        ItemStack remainder = this.simulateInsertion(stack);
+        return stack.getCount() - remainder.getCount();
+    }
+
+    private ItemStack simulateInsertion(ItemStack stack) {
+        ItemStack remainder = stack;
+        for (ArmInteractionPoint point : this.outputs) {
+            if (point.isValid(this.world)) {
+                remainder = point.insert(this.world, remainder, true);
+            }
+            if (remainder.isEmpty()) {
+                break;
+            }
+        }
+        return remainder;
+    }
+
+    private void collectItem() {
+        ArmInteractionPoint point = this.getTargetedInteractionPoint();
+        if (point != null && point.isValid(this.world)) {
+            for (int slot = 0; slot < point.getSlotCount(this.world); slot++) {
+                int amount = this.getDistributableAmount(point, slot);
+                if (amount == 0) {
+                    continue;
+                }
+                this.heldItem = point.extract(this.world, slot, amount, false);
+                this.phase = Phase.SEARCH_OUTPUTS;
+                this.chasedPointProgress = 0;
+                this.chasedPointIndex = -1;
+                this.markDirty();
+                this.sendData();
+                return;
+            }
+        }
+        this.phase = Phase.SEARCH_INPUTS;
+        this.chasedPointProgress = 0;
+        this.chasedPointIndex = -1;
+        this.sendData();
+    }
+
+    private void depositItem() {
+        ArmInteractionPoint point = this.getTargetedInteractionPoint();
+        if (point != null && point.isValid(this.world)) {
+            this.heldItem = point.insert(this.world, this.heldItem.copy(), false);
+        }
+        this.phase = this.heldItem.isEmpty() ? Phase.SEARCH_INPUTS : Phase.SEARCH_OUTPUTS;
+        this.chasedPointProgress = 0;
+        this.chasedPointIndex = -1;
+        this.markDirty();
+        this.sendData();
+    }
+
+    @Override
+    public void remove() {
+        super.remove();
+        if (!this.heldItem.isEmpty()) {
+            InventoryHelper.spawnItemStack(this.world, this.pos.getX() + 0.5,
+                this.pos.getY() + 0.5, this.pos.getZ() + 0.5, this.heldItem);
+        }
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setTag("HeldItem", this.heldItem.writeToNBT(new NBTTagCompound()));
+        tag.setString("Phase", this.phase.name());
+        tag.setFloat("Progress", this.chasedPointProgress);
+        tag.setInteger("TargetPointIndex", this.chasedPointIndex);
+        tag.setTag("Inputs", writePoints(this.inputs));
+        tag.setTag("Outputs", writePoints(this.outputs));
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.heldItem = new ItemStack(tag.getCompoundTag("HeldItem"));
+        this.phase = Phase.SEARCH_INPUTS;
+        for (Phase phase : Phase.values()) {
+            if (phase.name().equals(tag.getString("Phase"))) {
+                this.phase = phase;
+            }
+        }
+        float progress = MathHelper.clamp(tag.getFloat("Progress"), 0, 1);
+        int index = tag.getInteger("TargetPointIndex");
+        readPoints(tag.getTagList("Inputs", 10), this.inputs);
+        readPoints(tag.getTagList("Outputs", 10), this.outputs);
+
+        if (clientPacket && (index != this.chasedPointIndex || progress < this.chasedPointProgress)) {
+            ArmInteractionPoint previous = this.getTargetedInteractionPoint();
+            this.previousTarget = previous == null ? ArmAngleTarget.NO_TARGET
+                : previous.getTargetAngles(this.pos, this.isOnCeiling());
+            this.previousBaseAngle = this.baseAngle.getValue();
+        }
+        this.chasedPointProgress = progress;
+        this.chasedPointIndex = index;
+    }
+
+    private static NBTTagList writePoints(List<ArmInteractionPoint> points) {
+        NBTTagList list = new NBTTagList();
+        for (ArmInteractionPoint point : points) {
+            list.appendTag(point.write());
+        }
+        return list;
+    }
+
+    private static void readPoints(NBTTagList list, List<ArmInteractionPoint> points) {
+        points.clear();
+        for (int index = 0; index < list.tagCount(); index++) {
+            points.add(ArmInteractionPoint.read(list.getCompoundTagAt(index)));
+        }
+    }
+}

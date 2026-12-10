@@ -49,6 +49,15 @@ public final class AllPartialModels {
 
     public static final PartialModel EJECTOR_TOP = block("weighted_ejector/top");
 
+    public static final PartialModel ARM_BASE = block("mechanical_arm/base");
+    public static final PartialModel ARM_LOWER_BODY = block("mechanical_arm/lower_body");
+    public static final PartialModel ARM_UPPER_BODY = block("mechanical_arm/upper_body");
+    public static final PartialModel ARM_CLAW_BASE = block("mechanical_arm/claw_base");
+    public static final PartialModel ARM_CLAW_GRIP_UPPER =
+        block("mechanical_arm/upper_claw_grip");
+    public static final PartialModel ARM_CLAW_GRIP_LOWER =
+        block("mechanical_arm/lower_claw_grip");
+
     public static final PartialModel MECHANICAL_CRAFTER_LID = block("mechanical_crafter/lid");
     public static final PartialModel MECHANICAL_CRAFTER_ARROW = block("mechanical_crafter/arrow");
     public static final PartialModel MECHANICAL_CRAFTER_BELT = block("mechanical_crafter/belt");
@@ -230,6 +239,8 @@ public final class AllPartialModels {
         new ResourceLocation("block/dark_oak_log"),
         new ResourceLocation("block/dark_oak_log_top"),
         texture("crafter_thingies"),
+        texture("mechanical_arm"),
+        texture("elevator_pulley"),
         texture("brass_casing"),
     };
 
