@@ -71,6 +71,11 @@ public class DepotBehaviour extends BlockEntityBehaviour {
         return this;
     }
 
+    public DepotBehaviour canAcceptWhen(Supplier<Boolean> condition) {
+        this.canAcceptItems = condition;
+        return this;
+    }
+
     public DepotBehaviour onlyAccepts(Predicate<ItemStack> filter) {
         this.acceptedItems = filter;
         return this;

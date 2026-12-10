@@ -57,6 +57,7 @@ import zone.rong.prompt.content.logistics.crate.CreativeCrateBlock;
 import zone.rong.prompt.content.logistics.chute.ChuteBlock;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlock;
 import zone.rong.prompt.content.logistics.depot.DepotBlock;
+import zone.rong.prompt.content.logistics.depot.EjectorBlock;
 import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlock;
 import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlock;
 import zone.rong.prompt.content.logistics.tunnel.BrassTunnelBlock;
@@ -472,6 +473,12 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .item((block, properties) -> new ClipboardBlockItem(block))
         .build()
+        .register();
+
+    public static final BlockEntry<EjectorBlock> WEIGHTED_EJECTOR = Prompt.REGISTRATE
+        .block("weighted_ejector", EjectorBlock::new)
+        .transform(funnel())
+        .simpleItem()
         .register();
 
     public static final BlockEntry<BeltTunnelBlock> ANDESITE_TUNNEL = Prompt.REGISTRATE

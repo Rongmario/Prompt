@@ -89,6 +89,7 @@ public final class PromptAssets {
         funnels();
         chutesAndHatch();
         tunnels();
+        ejector();
         backtanks();
         bells();
         ingredients();
@@ -713,6 +714,17 @@ private static void pistons() {
         }
         for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
             blockModel("bell_base/block_" + mount);
+        }
+    }
+
+    private static void ejector() {
+        blockModel("weighted_ejector/block");
+        blockModel("weighted_ejector/top");
+        blockModel("weighted_ejector/item");
+        itemModel("weighted_ejector");
+        for (String texture : new String[] {"weighted_ejector_casing", "weighted_ejector_top",
+            "weighted_ejector_inner"}) {
+            blockTexture(texture);
         }
     }
 

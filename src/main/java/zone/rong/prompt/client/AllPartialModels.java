@@ -47,6 +47,8 @@ public final class AllPartialModels {
 
     public static final PartialModel BELT_TUNNEL_FLAP = block("belt_tunnel/flap");
 
+    public static final PartialModel EJECTOR_TOP = block("weighted_ejector/top");
+
     /**
      * An OBJ, so it is loaded by file path and its materials are wired to textures here rather
      * than through a model JSON. {@code flip-v} matches the exporter's texture origin, and the
@@ -184,6 +186,9 @@ public final class AllPartialModels {
         texture("funnel/brass_funnel_neutral"),
         texture("funnel/brass_funnel"),
         texture("funnel/andesite_funnel"),
+        texture("weighted_ejector_casing"),
+        texture("weighted_ejector_top"),
+        texture("weighted_ejector_inner"),
         texture("tunnel/andesite_tunnel"),
         texture("tunnel/andesite_tunnel_top"),
         texture("tunnel/brass_tunnel"),

@@ -10,6 +10,7 @@ import zone.rong.prompt.content.logistics.crate.CreativeCrateBlockEntity;
 import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
+import zone.rong.prompt.content.logistics.depot.EjectorBlockEntity;
 import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlockEntity;
 import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlockEntity;
 import zone.rong.prompt.content.logistics.tunnel.BrassTunnelBlockEntity;
@@ -369,6 +370,11 @@ public final class AllBlockEntityTypes {
         .blockEntity("funnel", FunnelBlockEntity.class, FunnelBlockEntity::new)
         .validBlocks(AllBlocks.ANDESITE_FUNNEL, AllBlocks.ANDESITE_BELT_FUNNEL,
             AllBlocks.BRASS_FUNNEL, AllBlocks.BRASS_BELT_FUNNEL)
+        .register();
+
+    public static final BlockEntityEntry<EjectorBlockEntity> WEIGHTED_EJECTOR = Prompt.REGISTRATE
+        .blockEntity("weighted_ejector", EjectorBlockEntity.class, EjectorBlockEntity::new)
+        .validBlocks(AllBlocks.WEIGHTED_EJECTOR)
         .register();
 
     public static final BlockEntityEntry<BeltTunnelBlockEntity> ANDESITE_TUNNEL = Prompt.REGISTRATE
