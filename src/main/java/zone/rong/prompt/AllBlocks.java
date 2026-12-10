@@ -34,6 +34,7 @@ import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlock;
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
 import zone.rong.prompt.content.logistics.packager.PackagerBlock;
+import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlock;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlock;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlock;
 import zone.rong.prompt.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
@@ -799,6 +800,14 @@ public final class AllBlocks {
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
         .build()
+        .register();
+
+    public static final BlockEntry<RepackagerBlock> REPACKAGER = Prompt.REGISTRATE
+        .block("repackager", RepackagerBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
+            .harvestTool("pickaxe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
         .register();
 
     public static final BlockEntry<PackagerLinkBlock> STOCK_LINK = Prompt.REGISTRATE

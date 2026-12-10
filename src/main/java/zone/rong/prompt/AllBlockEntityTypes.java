@@ -15,6 +15,7 @@ import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlockEnti
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
+import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlockEntity;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockEntity;
 import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlockEntity;
 import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlockEntity;
@@ -436,6 +437,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<FactoryPanelBlockEntity> FACTORY_GAUGE = Prompt.REGISTRATE
         .blockEntity("factory_gauge", FactoryPanelBlockEntity.class, FactoryPanelBlockEntity::new)
         .validBlocks(AllBlocks.FACTORY_GAUGE)
+        .register();
+
+    public static final BlockEntityEntry<RepackagerBlockEntity> REPACKAGER = Prompt.REGISTRATE
+        .blockEntity("repackager", RepackagerBlockEntity.class, RepackagerBlockEntity::new)
+        .validBlocks(AllBlocks.REPACKAGER)
         .register();
 
     public static final BlockEntityEntry<PackagerLinkBlockEntity> STOCK_LINK = Prompt.REGISTRATE

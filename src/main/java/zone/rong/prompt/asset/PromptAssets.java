@@ -732,6 +732,14 @@ private static void pistons() {
             blockModel("packager/" + model);
         }
         itemModel("packager");
+        for (String model : new String[] {"block", "block_powered", "block_vertical",
+            "block_vertical_powered"}) {
+            blockModel("repackager/" + model);
+        }
+        itemModel("repackager");
+        blockModel("repackager/item");
+        blockModel("repackager/tray");
+        blockTexture("repackager_particle");
         for (String texture : new String[] {"packager_details", "packager_frame",
             "packager_horizontal_unpowered", "packager_horizontal_powered",
             "packager_vertical_unpowered", "packager_vertical_powered", "packager_iris_closed",
