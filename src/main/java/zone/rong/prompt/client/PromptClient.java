@@ -42,6 +42,7 @@ import zone.rong.prompt.content.logistics.tunnel.BrassTunnelBlockEntity;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
+import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlockEntity;
 import zone.rong.prompt.content.kinetics.gauge.SpeedGaugeBlockEntity;
 import zone.rong.prompt.content.kinetics.gauge.StressGaugeBlockEntity;
@@ -167,6 +168,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
+        BlockEntityRenderers.register(PlacardBlockEntity.class, new PlacardRenderer());
         BlockEntityRenderers.register(SpeedGaugeBlockEntity.class,
             new GaugeRenderer(AllPartialModels.GAUGE_HEAD_SPEED));
         BlockEntityRenderers.register(StressGaugeBlockEntity.class,

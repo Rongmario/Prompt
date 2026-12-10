@@ -33,7 +33,9 @@ public final class FluidNetwork {
     public static boolean isPipe(IBlockState state) {
         return state.getBlock() instanceof FluidPipeBlock
             || state.getBlock() instanceof GlassFluidPipeBlock
-            || state.getBlock() instanceof EncasedFluidPipeBlock;
+            || state.getBlock() instanceof EncasedFluidPipeBlock
+            || state.getBlock() instanceof SmartFluidPipeBlock
+            || state.getBlock() instanceof zone.rong.prompt.content.fluids.valve.FluidValveBlock;
     }
 
     /**
@@ -42,6 +44,15 @@ public final class FluidNetwork {
      * @param from the side of the start the search came from, which it will not walk back into
      */
     public static List<IFluidHandler> findHandlers(World world, BlockPos start, EnumFacing from) {
+        return findHandlers(world, start, from, new ArrayList<>());
+    }
+
+    /**
+     * The same walk, also collecting the smart pipes on the way, whose filters decide what the
+     * pump may move.
+     */
+    public static List<IFluidHandler> findHandlers(World world, BlockPos start, EnumFacing from,
+                                                   List<SmartFluidPipeBlockEntity> filters) {
         List<IFluidHandler> handlers = new ArrayList<>();
         Set<BlockPos> visited = new HashSet<>();
         Deque<BlockPos> frontier = new ArrayDeque<>();
@@ -55,6 +66,12 @@ public final class FluidNetwork {
                 continue;
             }
             IBlockState state = world.getBlockState(pos);
+            if (state.getBlock() instanceof SmartFluidPipeBlock) {
+                TileEntity blockEntity = world.getTileEntity(pos);
+                if (blockEntity instanceof SmartFluidPipeBlockEntity pipe) {
+                    filters.add(pipe);
+                }
+            }
             if (!isPipe(state)) {
                 IFluidHandler handler = handlerAt(world, pos);
                 if (handler != null) {
@@ -75,8 +92,17 @@ public final class FluidNetwork {
         return handlers;
     }
 
-    /** A windowed pipe only carries along its own axis, a plain one carries any way. */
+    /**
+     * A windowed pipe only carries along its own axis, a plain one carries any way, and a shut
+     * valve carries nothing.
+     */
     private static boolean canLeave(IBlockState state, EnumFacing side) {
+        if (state.getBlock() instanceof zone.rong.prompt.content.fluids.valve.FluidValveBlock) {
+            return zone.rong.prompt.content.fluids.valve.FluidValveBlock.isOpen(state)
+                && state.getValue(
+                    zone.rong.prompt.content.fluids.valve.FluidValveBlock.FACING).getAxis()
+                    == side.getAxis();
+        }
         return !(state.getBlock() instanceof GlassFluidPipeBlock)
             || state.getValue(GlassFluidPipeBlock.AXIS) == side.getAxis();
     }

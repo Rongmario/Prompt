@@ -103,6 +103,7 @@ public final class PromptAssets {
         seats();
         metalwork();
         girdersAndPlacards();
+        fluidExtras();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -174,6 +175,12 @@ public final class PromptAssets {
 
     private static void blockState(String name) {
         VERBATIM.add("assets/create/blockstates/" + name + ".json");
+    }
+
+    /** An animated texture needs its .mcmeta beside it or the atlas rejects the tall strip. */
+    private static void animatedBlockTexture(String name) {
+        blockTexture(name);
+        VERBATIM.add("assets/create/textures/block/" + name + ".png.mcmeta");
     }
 
     private static void itemTexture(String name) {
@@ -983,6 +990,45 @@ private static void pistons() {
     /** Every stone Create cuts, with the textures of each shape it cuts them into. */
     /** The windows and their panes, and the copper roofing. */
     /** Bars, ladders, scaffolding, doors and trapdoors. */
+    /** The valve, the smart pipe, the hose pulley and the two portable interfaces. */
+    private static void fluidExtras() {
+        for (String part : new String[] {
+            "block_horizontal_closed", "block_horizontal_open", "block_vertical_closed",
+            "block_vertical_open", "item", "pointer" }) {
+            blockModel("fluid_valve/" + part);
+        }
+        blockTexture("fluid_valve");
+        blockTexture("valve_closed");
+        blockTexture("valve_open");
+        itemModel("fluid_valve");
+
+        blockModel("smart_fluid_pipe/block");
+        blockModel("smart_fluid_pipe/item");
+        blockTexture("smart_pipe_1");
+        blockTexture("smart_pipe_2");
+        blockTexture("smart_pipe_3");
+        itemModel("smart_fluid_pipe");
+
+        for (String part : new String[] {
+            "block", "hose_coil", "item", "pulley_magnet", "rope", "rope_half",
+            "rope_half_magnet" }) {
+            blockModel("hose_pulley/" + part);
+        }
+        blockTexture("hose_pulley");
+        blockTexture("hose_pulley_coil");
+        itemModel("hose_pulley");
+
+        for (String name : new String[] {
+            "portable_storage_interface", "portable_fluid_interface" }) {
+            for (String part : new String[] {
+                "block", "block_middle", "block_middle_powered", "block_top", "item" }) {
+                blockModel(name + "/" + part);
+            }
+            blockTexture(name);
+            itemModel(name);
+        }
+    }
+
     private static void girdersAndPlacards() {
         for (String part : new String[] {
             "block_pole", "block_x", "block_z", "block_top", "block_bottom", "block_cross",
@@ -995,6 +1041,8 @@ private static void pistons() {
         blockTexture("girder_pole_side");
 
         blockModel("bracket/item");
+        blockModel("bracket/cog/ground");
+        blockModel("bracket/cog/wall");
         for (String material : new String[] { "metal", "wooden" }) {
             blockModel("bracket/cog/ground_" + material);
             blockModel("bracket/cog/wall_" + material);
@@ -1044,6 +1092,7 @@ private static void pistons() {
             blockTexture("scaffold/" + metal + "_scaffold_inside");
             blockTexture("funnel/" + metal + "_funnel_frame");
             blockTexture(metal + "_door_bottom");
+            blockTexture(metal + "_door_top");
             blockTexture(metal + "_door_side");
             itemTexture(metal + "_door");
         }
@@ -1063,7 +1112,10 @@ private static void pistons() {
         itemModel("framed_glass_door");
         itemModel("train_door");
         blockTexture("glass_door_side");
+        blockTexture("glass_door_bottom");
+        blockTexture("glass_door_top");
         blockTexture("train_door_bottom");
+        blockTexture("train_door_top");
         blockTexture("train_door_side");
         blockTexture("train_trapdoor");
         itemTexture("glass_door");
@@ -1154,12 +1206,13 @@ private static void pistons() {
             itemModel(name);
         }
         for (String texture : new String[] {
-            "copper_casing", "deepslate_zinc_ore", "experience_block", "industrial_iron_block",
+            "copper_casing", "deepslate_zinc_ore", "industrial_iron_block",
             "industrial_iron_block_top", "raw_zinc_block", "refined_radiance_casing",
             "shadow_steel_casing", "weathered_iron_block", "weathered_iron_block_top",
             "zinc_block", "zinc_ore" }) {
             blockTexture(texture);
         }
+        animatedBlockTexture("experience_block");
         for (String texture : new String[] {
             "framed_glass", "tiled_glass", "rose_quartz_side", "rose_quartz_top",
             "rose_quartz_tiles", "small_rose_quartz_tiles" }) {

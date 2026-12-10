@@ -21,7 +21,12 @@ import zone.rong.prompt.content.kinetics.fan.NozzleBlockEntity;
 import zone.rong.prompt.content.kinetics.gauge.SpeedGaugeBlockEntity;
 import zone.rong.prompt.content.kinetics.gauge.StressGaugeBlockEntity;
 import zone.rong.prompt.content.kinetics.turntable.TurntableBlockEntity;
+import zone.rong.prompt.content.contraptions.actors.psi.PortableFluidInterfaceBlockEntity;
+import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlockEntity;
 import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
+import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlockEntity;
+import zone.rong.prompt.content.fluids.pipes.SmartFluidPipeBlockEntity;
+import zone.rong.prompt.content.fluids.valve.FluidValveBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
 import zone.rong.prompt.content.fluids.pump.PumpBlockEntity;
 import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
@@ -477,6 +482,39 @@ public final class AllBlockEntityTypes {
         .blockEntity("nozzle", NozzleBlockEntity.class, NozzleBlockEntity::new)
         .validBlocks(AllBlocks.NOZZLE)
         .register();
+
+    public static final BlockEntityEntry<SmartFluidPipeBlockEntity> SMART_FLUID_PIPE =
+        Prompt.REGISTRATE
+            .blockEntity("smart_fluid_pipe", SmartFluidPipeBlockEntity.class,
+                SmartFluidPipeBlockEntity::new)
+            .validBlocks(AllBlocks.SMART_FLUID_PIPE)
+            .register();
+
+    public static final BlockEntityEntry<FluidValveBlockEntity> FLUID_VALVE = Prompt.REGISTRATE
+        .blockEntity("fluid_valve", FluidValveBlockEntity.class, FluidValveBlockEntity::new)
+        .validBlocks(AllBlocks.FLUID_VALVE)
+        .register();
+
+    public static final BlockEntityEntry<HosePulleyBlockEntity> HOSE_PULLEY = Prompt.REGISTRATE
+        .blockEntity("hose_pulley", HosePulleyBlockEntity.class, HosePulleyBlockEntity::new)
+        .validBlocks(AllBlocks.HOSE_PULLEY)
+        .register();
+
+    public static final BlockEntityEntry<PortableStorageInterfaceBlockEntity>
+        PORTABLE_STORAGE_INTERFACE = Prompt.REGISTRATE
+            .blockEntity("portable_storage_interface",
+                PortableStorageInterfaceBlockEntity.class,
+                PortableStorageInterfaceBlockEntity::new)
+            .validBlocks(AllBlocks.PORTABLE_STORAGE_INTERFACE)
+            .register();
+
+    public static final BlockEntityEntry<PortableFluidInterfaceBlockEntity>
+        PORTABLE_FLUID_INTERFACE = Prompt.REGISTRATE
+            .blockEntity("portable_fluid_interface",
+                PortableFluidInterfaceBlockEntity.class,
+                PortableFluidInterfaceBlockEntity::new)
+            .validBlocks(AllBlocks.PORTABLE_FLUID_INTERFACE)
+            .register();
 
     public static final BlockEntityEntry<PlacardBlockEntity> PLACARD = Prompt.REGISTRATE
         .blockEntity("placard", PlacardBlockEntity.class, PlacardBlockEntity::new)

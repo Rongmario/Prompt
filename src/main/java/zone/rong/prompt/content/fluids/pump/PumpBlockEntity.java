@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pump;
 
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
@@ -12,6 +13,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import zone.rong.prompt.content.fluids.pipes.FluidNetwork;
+import zone.rong.prompt.content.fluids.pipes.SmartFluidPipeBlockEntity;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 
 /**
@@ -29,6 +31,17 @@ public class PumpBlockEntity extends KineticBlockEntity {
 
     public PumpBlockEntity() {
         this.setLazyTickRate(10);
+    }
+
+    /** Every smart pipe on the run has to accept the fluid before it moves. */
+    private static boolean passesFilters(List<SmartFluidPipeBlockEntity> filters,
+                                         FluidStack fluid) {
+        for (SmartFluidPipeBlockEntity filter : filters) {
+            if (!filter.passes(fluid)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private EnumFacing getFront() {
@@ -55,10 +68,11 @@ public class PumpBlockEntity extends KineticBlockEntity {
         boolean reversed = this.getSpeed() < 0;
         EnumFacing front = reversed ? this.getFront().getOpposite() : this.getFront();
 
+        List<SmartFluidPipeBlockEntity> filters = new ArrayList<>();
         List<IFluidHandler> sources = FluidNetwork.findHandlers(this.world,
-            this.pos.offset(front.getOpposite()), front);
+            this.pos.offset(front.getOpposite()), front, filters);
         List<IFluidHandler> targets = FluidNetwork.findHandlers(this.world,
-            this.pos.offset(front), front.getOpposite());
+            this.pos.offset(front), front.getOpposite(), filters);
         if (sources.isEmpty() || targets.isEmpty()) {
             return;
         }
@@ -69,7 +83,7 @@ public class PumpBlockEntity extends KineticBlockEntity {
                 break;
             }
             FluidStack available = source.drain(remaining, false);
-            if (available == null || available.amount == 0) {
+            if (available == null || available.amount == 0 || !passesFilters(filters, available)) {
                 continue;
             }
             for (IFluidHandler target : targets) {

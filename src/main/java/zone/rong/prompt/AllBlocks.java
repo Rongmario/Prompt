@@ -58,7 +58,11 @@ import zone.rong.prompt.content.kinetics.gauge.GaugeBlock;
 import zone.rong.prompt.content.kinetics.turntable.TurntableBlock;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.fluids.pipes.EncasedFluidPipeBlock;
+import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlock;
+import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlock;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
+import zone.rong.prompt.content.fluids.pipes.SmartFluidPipeBlock;
+import zone.rong.prompt.content.fluids.valve.FluidValveBlock;
 import zone.rong.prompt.content.fluids.pipes.GlassFluidPipeBlock;
 import zone.rong.prompt.content.fluids.pump.PumpBlock;
 import zone.rong.prompt.content.fluids.spout.SpoutBlock;
@@ -1065,6 +1069,49 @@ public final class AllBlocks {
         .transform(casing())
         .simpleItem()
         .register();
+
+    public static final BlockEntry<SmartFluidPipeBlock> SMART_FLUID_PIPE = Prompt.REGISTRATE
+        .block("smart_fluid_pipe", SmartFluidPipeBlock::new)
+        .transform(casing())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<FluidValveBlock> FLUID_VALVE = Prompt.REGISTRATE
+        .block("fluid_valve", FluidValveBlock::new)
+        .transform(kinetic(SoundType.METAL, 1.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<HosePulleyBlock> HOSE_PULLEY = Prompt.REGISTRATE
+        .block("hose_pulley", HosePulleyBlock::new)
+        .transform(kinetic(SoundType.METAL, 4.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .transform(stressImpact(4.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<PortableStorageInterfaceBlock> PORTABLE_STORAGE_INTERFACE =
+        Prompt.REGISTRATE
+            .block("portable_storage_interface",
+                properties -> new PortableStorageInterfaceBlock(properties, false))
+            .transform(casing())
+            .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+            .simpleItem()
+            .register();
+
+    public static final BlockEntry<PortableStorageInterfaceBlock> PORTABLE_FLUID_INTERFACE =
+        Prompt.REGISTRATE
+            .block("portable_fluid_interface",
+                properties -> new PortableStorageInterfaceBlock(properties, true))
+            .transform(casing())
+            .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+            .simpleItem()
+            .register();
 
     public static final BlockEntry<PumpBlock> MECHANICAL_PUMP = Prompt.REGISTRATE
         .block("mechanical_pump", PumpBlock::new)
