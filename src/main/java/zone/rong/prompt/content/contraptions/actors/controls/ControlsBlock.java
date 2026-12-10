@@ -1,0 +1,95 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.contraptions.actors.controls;
+
+import net.minecraft.block.BlockHorizontal;
+import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.properties.PropertyDirection;
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
+import zone.rong.prompt.backport.block.BaseBlock;
+import zone.rong.prompt.backport.block.BlockProperties;
+
+/**
+ * Train controls, or the contraption controls that look like them. Clicking folds the lever away.
+ *
+ * <p>Create drives a train or a contraption from these, which needs a rider bound to the moving
+ * structure. Prompt keeps the block and its lever. See {@code docs/divergences.md}.
+ */
+public class ControlsBlock extends BaseBlock {
+
+    public static final PropertyDirection FACING = BlockHorizontal.FACING;
+
+    public static final PropertyBool OPEN = PropertyBool.create("open");
+
+    private static final AxisAlignedBB SHAPE =
+        new AxisAlignedBB(0, 0, 0, 1, 6 / 16.0D, 1);
+
+    public ControlsBlock(BlockProperties properties) {
+        super(properties);
+        this.setDefaultState(this.blockState.getBaseState()
+            .withProperty(FACING, EnumFacing.NORTH)
+            .withProperty(OPEN, false));
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, FACING, OPEN);
+    }
+
+    @Override
+    public IBlockState getStateFromMeta(int meta) {
+        return this.getDefaultState()
+            .withProperty(FACING, EnumFacing.byHorizontalIndex(meta & 3))
+            .withProperty(OPEN, (meta & 4) != 0);
+    }
+
+    @Override
+    public int getMetaFromState(IBlockState state) {
+        return state.getValue(FACING).getHorizontalIndex() | (state.getValue(OPEN) ? 4 : 0);
+    }
+
+    @Override
+    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
+                                            float hitX, float hitY, float hitZ, int meta,
+                                            EntityLivingBase placer, EnumHand hand) {
+        return this.getDefaultState().withProperty(FACING,
+            placer == null ? EnumFacing.NORTH : placer.getHorizontalFacing().getOpposite());
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
+                                    float hitX, float hitY, float hitZ) {
+        if (!world.isRemote) {
+            world.setBlockState(pos, state.withProperty(OPEN, !state.getValue(OPEN)), 3);
+        }
+        return true;
+    }
+
+    @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return SHAPE;
+    }
+
+    @Override
+    public boolean isFullCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public boolean isOpaqueCube(IBlockState state) {
+        return false;
+    }
+}

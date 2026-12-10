@@ -38,6 +38,8 @@ import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.content.contraptions.actors.seat.SeatBlock;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
+import zone.rong.prompt.content.contraptions.actors.plough.PloughBlock;
 import zone.rong.prompt.content.decoration.copycat.CopycatBarsBlock;
 import zone.rong.prompt.content.decoration.copycat.CopycatPanelBlock;
 import zone.rong.prompt.content.decoration.copycat.CopycatStepBlock;
@@ -64,6 +66,7 @@ import zone.rong.prompt.content.fluids.pipes.EncasedFluidPipeBlock;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlock;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlock;
 import zone.rong.prompt.content.kinetics.clock.CuckooClockBlock;
+import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlock;
 import zone.rong.prompt.content.kinetics.flywheel.FlywheelBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlock;
@@ -1122,6 +1125,38 @@ public final class AllBlocks {
     public static final BlockEntry<EncasedFluidPipeBlock> ENCASED_FLUID_PIPE = Prompt.REGISTRATE
         .block("encased_fluid_pipe", EncasedFluidPipeBlock::new)
         .transform(casing())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ControlsBlock> CONTROLS = Prompt.REGISTRATE
+        .block("controls", ControlsBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ControlsBlock> CONTRAPTION_CONTROLS = Prompt.REGISTRATE
+        .block("contraption_controls", ControlsBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<PloughBlock> MECHANICAL_PLOUGH = Prompt.REGISTRATE
+        .block("mechanical_plough", PloughBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ChainConveyorBlock> CHAIN_CONVEYOR = Prompt.REGISTRATE
+        .block("chain_conveyor", ChainConveyorBlock::new)
+        .transform(kinetic(SoundType.METAL, 1.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 

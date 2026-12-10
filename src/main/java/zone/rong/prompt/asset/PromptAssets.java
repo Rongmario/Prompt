@@ -106,6 +106,7 @@ public final class PromptAssets {
         fluidExtras();
         steamPower();
         copycatsAndClocks();
+        controlsAndConveyor();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -994,6 +995,31 @@ private static void pistons() {
     /** Bars, ladders, scaffolding, doors and trapdoors. */
     /** The valve, the smart pipe, the hose pulley and the two portable interfaces. */
     /** The powered shaft, the steam engine, the flywheel and the whistle. */
+    /** The copycats and the two cuckoo clocks. */
+    /** The controls, the plough and the chain conveyor. */
+    private static void controlsAndConveyor() {
+        for (String part : new String[] {
+            "block_closed", "block_open", "block_virtual", "item" }) {
+            blockModel("controls/" + part);
+        }
+        blockTexture("controls");
+        blockTexture("controls_frame");
+        itemModel("controls");
+
+        blockModel("contraption_controls/block");
+        blockModel("contraption_controls/button");
+        blockModel("contraption_controls/item");
+        blockTexture("contraption_controls");
+        blockTexture("contraption_controls_frame");
+        itemModel("contraption_controls");
+
+        blockModel("mechanical_plough");
+        itemModel("mechanical_plough");
+
+        blockModel("chain_conveyor/block");
+        blockTexture("conveyor_casing");
+    }
+
     /** The copycats and the two cuckoo clocks. */
     private static void copycatsAndClocks() {
         for (String part : new String[] { "block", "panel", "step" }) {
