@@ -31,6 +31,8 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
 import zone.rong.prompt.content.equipment.armor.BacktankBlock;
+import zone.rong.prompt.content.equipment.bell.HauntedBellBlock;
+import zone.rong.prompt.content.equipment.bell.PeculiarBellBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockItem;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlock;
@@ -434,6 +436,22 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 3.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
+        .register();
+
+    public static final BlockEntry<PeculiarBellBlock> PECULIAR_BELL = Prompt.REGISTRATE
+        .block("peculiar_bell", PeculiarBellBlock::new)
+        .properties(properties -> properties.sound(SoundType.ANVIL).strength(2.0F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<HauntedBellBlock> HAUNTED_BELL = Prompt.REGISTRATE
+        .block("haunted_bell", HauntedBellBlock::new)
+        .properties(properties -> properties.sound(SoundType.ANVIL).strength(2.0F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .simpleItem()
         .register();
 
     public static final BlockEntry<ClipboardBlock> CLIPBOARD = Prompt.REGISTRATE

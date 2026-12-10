@@ -51,6 +51,8 @@ import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
 import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 import zone.rong.prompt.content.equipment.armor.BacktankBlockEntity;
+import zone.rong.prompt.content.equipment.bell.HauntedBellBlockEntity;
+import zone.rong.prompt.content.equipment.bell.PeculiarBellBlockEntity;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 
@@ -59,6 +61,18 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<BacktankBlockEntity> BACKTANK = Prompt.REGISTRATE
         .blockEntity("backtank", BacktankBlockEntity.class, BacktankBlockEntity::new)
         .validBlocks(AllBlocks.COPPER_BACKTANK, AllBlocks.NETHERITE_BACKTANK)
+        .register();
+
+    public static final BlockEntityEntry<PeculiarBellBlockEntity> PECULIAR_BELL =
+        Prompt.REGISTRATE
+            .blockEntity("peculiar_bell", PeculiarBellBlockEntity.class,
+                PeculiarBellBlockEntity::new)
+            .validBlocks(AllBlocks.PECULIAR_BELL)
+            .register();
+
+    public static final BlockEntityEntry<HauntedBellBlockEntity> HAUNTED_BELL = Prompt.REGISTRATE
+        .blockEntity("haunted_bell", HauntedBellBlockEntity.class, HauntedBellBlockEntity::new)
+        .validBlocks(AllBlocks.HAUNTED_BELL)
         .register();
 
     public static final BlockEntityEntry<ClipboardBlockEntity> CLIPBOARD = Prompt.REGISTRATE

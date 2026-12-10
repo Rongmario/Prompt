@@ -30,6 +30,8 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
+import zone.rong.prompt.content.equipment.bell.HauntedBellBlockEntity;
+import zone.rong.prompt.content.equipment.bell.PeculiarBellBlockEntity;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
@@ -138,6 +140,10 @@ public final class PromptClient {
         OBJLoader.INSTANCE.addDomain(Prompt.NAMESPACE);
 
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
+
+        BellRenderer bellRenderer = new BellRenderer();
+        BlockEntityRenderers.register(PeculiarBellBlockEntity.class, bellRenderer);
+        BlockEntityRenderers.register(HauntedBellBlockEntity.class, bellRenderer);
 
         RenderingRegistry.registerEntityRenderingHandler(PotatoProjectileEntity.class,
             PotatoProjectileRenderer::new);

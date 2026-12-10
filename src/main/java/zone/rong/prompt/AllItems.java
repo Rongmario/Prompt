@@ -15,10 +15,14 @@ import zone.rong.prompt.content.equipment.TreeFertilizerItem;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import zone.rong.prompt.content.equipment.goggles.GogglesItem;
 import zone.rong.prompt.content.equipment.armor.AllArmorMaterials;
+import zone.rong.prompt.content.kinetics.gearbox.VerticalGearboxItem;
+import zone.rong.prompt.content.legacy.ChromaticCompoundItem;
+import zone.rong.prompt.content.materials.ExperienceNuggetItem;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import zone.rong.prompt.content.equipment.armor.CardboardArmorItem;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintItem;
 import zone.rong.prompt.content.equipment.tool.CardboardSwordItem;
+import zone.rong.prompt.content.equipment.zapper.terrainzapper.WorldshaperItem;
 import zone.rong.prompt.content.equipment.armor.BacktankItem;
 import zone.rong.prompt.content.equipment.armor.DivingBootsItem;
 import zone.rong.prompt.content.equipment.armor.DivingHelmetItem;
@@ -166,6 +170,26 @@ public final class AllItems {
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
+    public static final ItemEntry<WorldshaperItem> WORLDSHAPER = Prompt.REGISTRATE
+        .item("handheld_worldshaper", properties -> new WorldshaperItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<ExperienceNuggetItem> EXPERIENCE_NUGGET = Prompt.REGISTRATE
+        .item("experience_nugget", properties -> new ExperienceNuggetItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<ChromaticCompoundItem> CHROMATIC_COMPOUND = Prompt.REGISTRATE
+        .item("chromatic_compound", properties -> new ChromaticCompoundItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<VerticalGearboxItem> VERTICAL_GEARBOX = Prompt.REGISTRATE
+        .item("vertical_gearbox", properties -> new VerticalGearboxItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
     // Create's plain ingredients. They carry no behaviour, only a name and a model.
 
     public static final ItemEntry<Item> ANDESITE_ALLOY = ingredient("andesite_alloy");
@@ -231,6 +255,11 @@ public final class AllItems {
     public static final ItemEntry<Item> ZINC_NUGGET = ingredient("zinc_nugget");
 
     public static final ItemEntry<Item> BLAZE_CAKE_BASE = ingredient("blaze_cake_base");
+
+    // Fuel for the blaze burner, which Prompt has yet to build.
+    public static final ItemEntry<Item> BLAZE_CAKE = ingredient("blaze_cake");
+
+    public static final ItemEntry<Item> CREATIVE_BLAZE_CAKE = ingredient("creative_blaze_cake");
 
     public static final ItemEntry<Item> EMPTY_SCHEMATIC = ingredient("empty_schematic");
 

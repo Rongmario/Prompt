@@ -86,6 +86,7 @@ public final class PromptAssets {
         toolbox();
         clipboard();
         backtanks();
+        bells();
         ingredients();
     }
 
@@ -642,6 +643,13 @@ private static void pistons() {
         ingredient("cardboard_leggings");
         ingredient("cardboard_boots");
         ingredient("cardboard_sword");
+        ingredient("handheld_worldshaper");
+        ingredient("experience_nugget");
+        ingredient("chromatic_compound");
+        itemModel("vertical_gearbox");
+        blockModel("gearbox/item_vertical");
+        ingredient("blaze_cake");
+        ingredient("creative_blaze_cake");
         VERBATIM.add("assets/create/textures/entity/blueprint_small.png");
         ingredient("copper_diving_helmet");
         ingredient("netherite_diving_helmet");
@@ -684,6 +692,20 @@ private static void pistons() {
         for (String layer : new String[] { "copper_diving_layer_1", "netherite_diving_layer_1",
             "netherite_diving_layer_2", "cardboard_layer_1", "cardboard_layer_2" }) {
             VERBATIM.add("assets/create/textures/models/armor/" + layer + ".png");
+        }
+    }
+
+    private static void bells() {
+        for (String bell : new String[] { "peculiar_bell", "haunted_bell" }) {
+            for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
+                blockModel(bell + "_" + mount);
+            }
+            blockModel(bell);
+            itemModel(bell);
+            blockTexture(bell);
+        }
+        for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
+            blockModel("bell_base/block_" + mount);
         }
     }
 

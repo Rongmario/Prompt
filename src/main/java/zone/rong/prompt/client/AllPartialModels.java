@@ -133,6 +133,9 @@ public final class AllPartialModels {
 
     public static final PartialModel TOOLBOX_DRAWER = block("toolbox/drawer");
 
+    public static final PartialModel PECULIAR_BELL = block("peculiar_bell");
+    public static final PartialModel HAUNTED_BELL = block("haunted_bell");
+
     public static final Map<EnumDyeColor, PartialModel> TOOLBOX_LIDS = toolboxLids();
 
     public static final PartialModel BEARING_TOP = block("bearing/top");

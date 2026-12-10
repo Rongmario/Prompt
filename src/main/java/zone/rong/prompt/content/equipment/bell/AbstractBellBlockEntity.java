@@ -1,0 +1,72 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.equipment.bell;
+
+import java.util.List;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+
+/**
+ * The swing. It counts the ticks since the bell was struck so the renderer can rock it.
+ */
+public abstract class AbstractBellBlockEntity extends SmartBlockEntity {
+
+    public static final int RING_TICKS = 50;
+
+    public boolean isRinging;
+
+    public int ringingTicks;
+
+    public EnumFacing ringDirection = EnumFacing.NORTH;
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.isRinging) {
+            return;
+        }
+        this.ringingTicks++;
+        if (this.ringingTicks >= RING_TICKS) {
+            this.isRinging = false;
+            this.ringingTicks = 0;
+        }
+    }
+
+    public boolean ring(World world, BlockPos pos, EnumFacing direction) {
+        this.isRinging = true;
+        this.ringingTicks = 0;
+        this.ringDirection = direction;
+        world.playSound(null, pos, SoundEvents.BLOCK_NOTE_CHIME, SoundCategory.BLOCKS, 2.0F, 1.0F);
+        this.sendData();
+        return true;
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        NBTTagCompound result = super.write(tag, clientPacket);
+        result.setBoolean("Ringing", this.isRinging);
+        result.setInteger("Ticks", this.ringingTicks);
+        result.setInteger("Direction", this.ringDirection.getIndex());
+        return result;
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.isRinging = tag.getBoolean("Ringing");
+        this.ringingTicks = tag.getInteger("Ticks");
+        this.ringDirection = EnumFacing.byIndex(tag.getInteger("Direction"));
+    }
+}
