@@ -36,6 +36,7 @@ import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.fluids.pipes.EncasedFluidPipeBlock;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
 import zone.rong.prompt.content.fluids.pipes.GlassFluidPipeBlock;
@@ -816,6 +817,17 @@ public final class AllBlocks {
         .block("repackager", RepackagerBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BlazeBurnerBlock> BLAZE_BURNER = Prompt.REGISTRATE
+        .block("blaze_burner", BlazeBurnerBlock::new)
+        .initialProperties(() -> Blocks.IRON_BLOCK)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(3.0F, 6.0F)
+            .harvestTool("pickaxe", 1))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();

@@ -95,6 +95,7 @@ public final class PromptAssets {
         mechanicalArm();
         displayBoard();
         fluids();
+        blazeBurner();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -966,6 +967,11 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    private static void blazeBurner() {
+        objForItem("blaze_burner/blaze_cage");
+        blockTexture("blaze_heater_brazier");
     }
 
     private static void fluids() {

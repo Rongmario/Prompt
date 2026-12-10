@@ -8,9 +8,12 @@ package zone.rong.prompt.content.processing.basin;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.processing.recipe.FluidIngredient;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.foundation.fluid.CombinedTankWrapper;
@@ -34,9 +37,15 @@ public final class BasinRecipe {
         return run(basin, recipe, false);
     }
 
+    /** A basin is heated by a kindled or hotter blaze burner under it. */
+    private static boolean isHeated(BasinBlockEntity basin) {
+        IBlockState below = basin.getWorld().getBlockState(basin.getPos().down());
+        return below.getBlock() instanceof BlazeBurnerBlock
+            && below.getValue(BlazeBurnerBlock.HEAT_LEVEL).isAtLeast(HeatLevel.KINDLED);
+    }
+
     private static boolean run(BasinBlockEntity basin, ProcessingRecipe recipe, boolean test) {
-        // Heat comes from a blaze burner, which is not ported, so a heated recipe never runs.
-        if (recipe.requiresHeat()) {
+        if (recipe.requiresHeat() && !isHeated(basin)) {
             return false;
         }
 

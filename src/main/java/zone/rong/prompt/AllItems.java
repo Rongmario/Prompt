@@ -297,7 +297,6 @@ public final class AllItems {
 
     public static final ItemEntry<Item> BLAZE_CAKE_BASE = ingredient("blaze_cake_base");
 
-    // Fuel for the blaze burner, which Prompt has yet to build.
     public static final ItemEntry<Item> BLAZE_CAKE = ingredient("blaze_cake");
 
     public static final ItemEntry<Item> CREATIVE_BLAZE_CAKE = ingredient("creative_blaze_cake");

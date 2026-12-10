@@ -17,6 +17,7 @@ import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlockEntity;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
 import zone.rong.prompt.content.fluids.pump.PumpBlockEntity;
 import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
 import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
@@ -450,6 +451,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<RepackagerBlockEntity> REPACKAGER = Prompt.REGISTRATE
         .blockEntity("repackager", RepackagerBlockEntity.class, RepackagerBlockEntity::new)
         .validBlocks(AllBlocks.REPACKAGER)
+        .register();
+
+    public static final BlockEntityEntry<BlazeBurnerBlockEntity> BLAZE_BURNER = Prompt.REGISTRATE
+        .blockEntity("blaze_burner", BlazeBurnerBlockEntity.class, BlazeBurnerBlockEntity::new)
+        .validBlocks(AllBlocks.BLAZE_BURNER)
         .register();
 
     public static final BlockEntityEntry<PumpBlockEntity> MECHANICAL_PUMP = Prompt.REGISTRATE

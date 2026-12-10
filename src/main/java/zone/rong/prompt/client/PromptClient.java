@@ -147,6 +147,12 @@ public final class PromptClient {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(handle), 0,
                 new ModelResourceLocation(handle.getRegistryName(), "facing=up"));
         }
+        // The burner's item model is an OBJ wrapper too, so the item takes the unlit variant.
+        ModelLoader.setCustomModelResourceLocation(
+            Item.getItemFromBlock(AllBlocks.BLAZE_BURNER.get()), 0,
+            new ModelResourceLocation(AllBlocks.BLAZE_BURNER.get().getRegistryName(),
+                "blaze=none"));
+
         // The wheel's own item model is another OBJ wrapper, so the item takes the blockstate's
         // upright variant.
         ModelLoader.setCustomModelResourceLocation(
