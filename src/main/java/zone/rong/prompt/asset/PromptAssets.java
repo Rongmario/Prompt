@@ -97,6 +97,7 @@ public final class PromptAssets {
         fluids();
         blazeBurner();
         gauges();
+        palettes();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -968,6 +969,38 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    private static void palettes() {
+        for (String name : new String[] {
+            "copper_casing", "refined_radiance_casing", "shadow_steel_casing", "framed_glass",
+            "horizontal_framed_glass", "vertical_framed_glass", "tiled_glass", "zinc_ore",
+            "deepslate_zinc_ore", "zinc_block", "brass_block", "andesite_alloy_block",
+            "industrial_iron_block", "weathered_iron_block", "raw_zinc_block", "experience_block",
+            "rose_quartz_block", "rose_quartz_block_horizontal", "rose_quartz_tiles",
+            "small_rose_quartz_tiles" }) {
+            blockModel(name);
+        }
+        for (String name : new String[] {
+            "copper_casing", "refined_radiance_casing", "shadow_steel_casing", "framed_glass",
+            "horizontal_framed_glass", "vertical_framed_glass", "tiled_glass", "zinc_ore",
+            "deepslate_zinc_ore", "zinc_block", "brass_block", "andesite_alloy_block",
+            "industrial_iron_block", "weathered_iron_block", "raw_zinc_block", "experience_block",
+            "rose_quartz_block", "rose_quartz_tiles", "small_rose_quartz_tiles" }) {
+            itemModel(name);
+        }
+        for (String texture : new String[] {
+            "copper_casing", "deepslate_zinc_ore", "experience_block", "industrial_iron_block",
+            "industrial_iron_block_top", "raw_zinc_block", "refined_radiance_casing",
+            "shadow_steel_casing", "weathered_iron_block", "weathered_iron_block_top",
+            "zinc_block", "zinc_ore" }) {
+            blockTexture(texture);
+        }
+        for (String texture : new String[] {
+            "framed_glass", "tiled_glass", "rose_quartz_side", "rose_quartz_top",
+            "rose_quartz_tiles", "small_rose_quartz_tiles" }) {
+            blockTexture("palettes/" + texture);
+        }
     }
 
     private static void gauges() {

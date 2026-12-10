@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "create:raw_zinc_block"
+    }
+  }
+}

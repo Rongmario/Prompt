@@ -36,6 +36,9 @@ import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
+import zone.rong.prompt.backport.block.BaseBlock;
+import zone.rong.prompt.content.decoration.palettes.GlassBlock;
+import zone.rong.prompt.content.decoration.palettes.LayeredBlock;
 import zone.rong.prompt.content.kinetics.fan.NozzleBlock;
 import zone.rong.prompt.content.kinetics.gauge.GaugeBlock;
 import zone.rong.prompt.content.kinetics.turntable.TurntableBlock;
@@ -824,6 +827,120 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<CasingBlock> COPPER_CASING = Prompt.REGISTRATE
+        .block("copper_casing", CasingBlock::new)
+        .transform(casing())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CasingBlock> REFINED_RADIANCE_CASING = Prompt.REGISTRATE
+        .block("refined_radiance_casing", CasingBlock::new)
+        .transform(casing())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CasingBlock> SHADOW_STEEL_CASING = Prompt.REGISTRATE
+        .block("shadow_steel_casing", CasingBlock::new)
+        .transform(casing())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GlassBlock> FRAMED_GLASS = Prompt.REGISTRATE
+        .block("framed_glass", GlassBlock::new)
+        .transform(glass())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GlassBlock> HORIZONTAL_FRAMED_GLASS = Prompt.REGISTRATE
+        .block("horizontal_framed_glass", GlassBlock::new)
+        .transform(glass())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GlassBlock> VERTICAL_FRAMED_GLASS = Prompt.REGISTRATE
+        .block("vertical_framed_glass", GlassBlock::new)
+        .transform(glass())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GlassBlock> TILED_GLASS = Prompt.REGISTRATE
+        .block("tiled_glass", GlassBlock::new)
+        .transform(glass())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> ZINC_ORE = Prompt.REGISTRATE
+        .block("zinc_ore", BaseBlock::new)
+        .transform(stone(3.0F, 3.0F, 1))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> DEEPSLATE_ZINC_ORE = Prompt.REGISTRATE
+        .block("deepslate_zinc_ore", BaseBlock::new)
+        .transform(stone(4.5F, 3.0F, 1))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> ZINC_BLOCK = Prompt.REGISTRATE
+        .block("zinc_block", BaseBlock::new)
+        .transform(metal())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> BRASS_BLOCK = Prompt.REGISTRATE
+        .block("brass_block", BaseBlock::new)
+        .transform(metal())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> ANDESITE_ALLOY_BLOCK = Prompt.REGISTRATE
+        .block("andesite_alloy_block", BaseBlock::new)
+        .transform(metal())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> INDUSTRIAL_IRON_BLOCK = Prompt.REGISTRATE
+        .block("industrial_iron_block", BaseBlock::new)
+        .transform(metal())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> WEATHERED_IRON_BLOCK = Prompt.REGISTRATE
+        .block("weathered_iron_block", BaseBlock::new)
+        .transform(metal())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> RAW_ZINC_BLOCK = Prompt.REGISTRATE
+        .block("raw_zinc_block", BaseBlock::new)
+        .transform(metal())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> EXPERIENCE_BLOCK = Prompt.REGISTRATE
+        .block("experience_block", BaseBlock::new)
+        .transform(stone(3.0F, 3.0F, 1))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<LayeredBlock> ROSE_QUARTZ_BLOCK = Prompt.REGISTRATE
+        .block("rose_quartz_block", LayeredBlock::new)
+        .transform(stone(1.5F, 6.0F, 0))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> ROSE_QUARTZ_TILES = Prompt.REGISTRATE
+        .block("rose_quartz_tiles", BaseBlock::new)
+        .transform(stone(1.5F, 6.0F, 0))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> SMALL_ROSE_QUARTZ_TILES = Prompt.REGISTRATE
+        .block("small_rose_quartz_tiles", BaseBlock::new)
+        .transform(stone(1.5F, 6.0F, 0))
+        .simpleItem()
+        .register();
+
     public static final BlockEntry<GaugeBlock.Speed> SPEEDOMETER = Prompt.REGISTRATE
         .block("speedometer", GaugeBlock.Speed::new)
         .transform(kinetic(SoundType.WOOD, 2.0F))
@@ -1351,6 +1468,35 @@ public final class AllBlocks {
                 .strength(1.5F, 6.0F)
                 .harvestTool("pickaxe", 0))
             .properties(BlockProperties::noOcclusion)
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
+    }
+
+    /** Create's own glass. It cuts out rather than occludes, so the frame shows through. */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> glass() {
+        return builder -> builder
+            .initialProperties(() -> Blocks.GLASS)
+            .properties(p -> p.sound(SoundType.GLASS).strength(0.3F))
+            .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT)
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
+    }
+
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> metal() {
+        return builder -> builder
+            .initialProperties(() -> Blocks.IRON_BLOCK)
+            .properties(p -> p.sound(SoundType.METAL)
+                .strength(5.0F, 6.0F)
+                .harvestTool("pickaxe", 1))
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
+    }
+
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> stone(
+        float hardness, float resistance, int harvestLevel) {
+        return builder -> builder
+            .initialProperties(() -> Blocks.STONE)
+            .properties(p -> p.sound(SoundType.STONE)
+                .strength(hardness, resistance)
+                .harvestTool("pickaxe", harvestLevel))
             .onRegister(block -> block.setCreativeTab(Prompt.TAB));
     }
 
