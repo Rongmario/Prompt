@@ -29,6 +29,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
+import net.minecraftforge.fml.client.registry.RenderingRegistry;
+import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
@@ -135,6 +137,9 @@ public final class PromptClient {
         OBJLoader.INSTANCE.addDomain(Prompt.NAMESPACE);
 
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
+
+        RenderingRegistry.registerEntityRenderingHandler(PotatoProjectileEntity.class,
+            PotatoProjectileRenderer::new);
 
         KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
         BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);

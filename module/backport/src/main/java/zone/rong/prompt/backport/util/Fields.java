@@ -45,6 +45,10 @@ public final class Fields {
         return Index.get().getFloat(instance, field);
     }
 
+    public static boolean getBoolean(Object instance, Field field) {
+        return Index.get().getBoolean(instance, field);
+    }
+
     public static Object get(Object instance, Field field) {
         return Index.get().get(instance, field);
     }

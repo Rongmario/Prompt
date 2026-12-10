@@ -85,6 +85,7 @@ public final class PromptAssets {
         partials();
         toolbox();
         clipboard();
+        backtanks();
         ingredients();
     }
 
@@ -631,6 +632,13 @@ private static void pistons() {
         ingredient("blaze_cake_base");
         ingredient("empty_schematic");
         ingredient("transmitter");
+        ingredient("sand_paper");
+        ingredient("red_sand_paper");
+        ingredient("potato_cannon");
+        ingredient("copper_diving_helmet");
+        ingredient("netherite_diving_helmet");
+        ingredient("copper_diving_boots");
+        ingredient("netherite_diving_boots");
         ingredient("bar_of_chocolate");
         ingredient("sweet_roll");
         ingredient("chocolate_glazed_berries");
@@ -653,6 +661,22 @@ private static void pistons() {
     private static void ingredient(String name) {
         itemModel(name);
         VERBATIM.add("assets/create/textures/item/" + name + ".png");
+    }
+
+    private static void backtanks() {
+        for (String tank : new String[] { "copper_backtank", "netherite_backtank" }) {
+            blockModel(tank + "/block");
+            blockModel(tank + "/block_cogs");
+            blockModel(tank + "/block_shaft_input");
+            blockModel(tank + "/item");
+            itemModel(tank);
+        }
+        VERBATIM.add("assets/create/textures/block/copper_backtank.png");
+        VERBATIM.add("assets/create/textures/block/netherite_backtank.png");
+        for (String layer : new String[] { "copper_diving_layer_1", "netherite_diving_layer_1",
+            "netherite_diving_layer_2", "cardboard_layer_1", "cardboard_layer_2" }) {
+            VERBATIM.add("assets/create/textures/models/armor/" + layer + ".png");
+        }
     }
 
     private static void clipboard() {

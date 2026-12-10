@@ -12,6 +12,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import net.minecraft.init.Blocks;
+import zone.rong.prompt.AllItems;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
@@ -41,6 +42,7 @@ public final class ProcessingRecipes {
     public static final ProcessingRecipes COMPACTING = new ProcessingRecipes();
     public static final ProcessingRecipes CUTTING = new ProcessingRecipes();
     public static final ProcessingRecipes SPLASHING = new ProcessingRecipes();
+    public static final ProcessingRecipes POLISHING = new ProcessingRecipes();
 
     static {
         pressing();
@@ -49,6 +51,12 @@ public final class ProcessingRecipes {
         compacting();
         cutting();
         splashing();
+        polishing();
+    }
+
+    private static void polishing() {
+        POLISHING.add(new ProcessingRecipe(new ItemStack(AllItems.ROSE_QUARTZ.get()), 0,
+            new ProcessingOutput(new ItemStack(AllItems.POLISHED_ROSE_QUARTZ.get()))));
     }
 
     private final List<ProcessingRecipe> recipes = new ArrayList<>();

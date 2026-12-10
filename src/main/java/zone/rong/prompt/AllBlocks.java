@@ -30,6 +30,7 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
+import zone.rong.prompt.content.equipment.armor.BacktankBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockItem;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlock;
@@ -420,6 +421,20 @@ public final class AllBlocks {
         dyedValveHandles();
 
     private static final Map<EnumDyeColor, BlockEntry<ToolboxBlock>> TOOLBOXES = toolboxes();
+
+    public static final BlockEntry<BacktankBlock> COPPER_BACKTANK = Prompt.REGISTRATE
+        .block("copper_backtank", properties -> new BacktankBlock(properties, false))
+        .transform(kinetic(SoundType.METAL, 3.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(4.0D))
+        .register();
+
+    public static final BlockEntry<BacktankBlock> NETHERITE_BACKTANK = Prompt.REGISTRATE
+        .block("netherite_backtank", properties -> new BacktankBlock(properties, true))
+        .transform(kinetic(SoundType.METAL, 3.0F))
+        .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(4.0D))
+        .register();
 
     public static final BlockEntry<ClipboardBlock> CLIPBOARD = Prompt.REGISTRATE
         .block("clipboard", ClipboardBlock::new)

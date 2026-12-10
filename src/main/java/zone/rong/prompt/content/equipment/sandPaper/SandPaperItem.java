@@ -1,0 +1,158 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.equipment.sandPaper;
+
+import java.util.List;
+import java.util.Random;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.EnumAction;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.world.World;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
+
+/**
+ * Polishes what the other hand holds, or an item lying nearby. What is being polished rides along
+ * in the paper's own tag while the player holds the button down.
+ */
+public class SandPaperItem extends Item {
+
+    private static final String POLISHING = "Polishing";
+
+    private static final int USE_TICKS = 32;
+
+    public SandPaperItem() {
+        this.setMaxStackSize(1);
+        this.setMaxDamage(8);
+    }
+
+    /** The item a paper is working on, empty when it is idle. */
+    public static ItemStack polishing(ItemStack paper) {
+        NBTTagCompound tag = paper.getTagCompound();
+        return tag != null && tag.hasKey(POLISHING)
+            ? new ItemStack(tag.getCompoundTag(POLISHING)) : ItemStack.EMPTY;
+    }
+
+    private static void setPolishing(ItemStack paper, ItemStack polishing) {
+        NBTTagCompound tag = paper.hasTagCompound() ? paper.getTagCompound() : new NBTTagCompound();
+        if (polishing.isEmpty()) {
+            tag.removeTag(POLISHING);
+        } else {
+            tag.setTag(POLISHING, polishing.writeToNBT(new NBTTagCompound()));
+        }
+        paper.setTagCompound(tag);
+    }
+
+    public static boolean canPolish(ItemStack stack) {
+        return !stack.isEmpty() && ProcessingRecipes.POLISHING.find(stack) != null;
+    }
+
+    @Override
+    public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
+        ItemStack paper = player.getHeldItem(hand);
+        if (!polishing(paper).isEmpty()) {
+            player.setActiveHand(hand);
+            return new ActionResult<>(EnumActionResult.PASS, paper);
+        }
+
+        EnumHand otherHand = hand == EnumHand.MAIN_HAND ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND;
+        ItemStack other = player.getHeldItem(otherHand);
+        if (canPolish(other)) {
+            ItemStack taken = other.splitStack(1);
+            player.setActiveHand(hand);
+            setPolishing(paper, taken);
+            return new ActionResult<>(EnumActionResult.SUCCESS, paper);
+        }
+
+        EntityItem nearby = this.findNearby(world, player);
+        if (nearby == null) {
+            return new ActionResult<>(EnumActionResult.FAIL, paper);
+        }
+
+        player.setActiveHand(hand);
+        if (!world.isRemote) {
+            ItemStack stack = nearby.getItem();
+            setPolishing(paper, stack.splitStack(1));
+            if (stack.isEmpty()) {
+                nearby.setDead();
+            } else {
+                nearby.setItem(stack);
+            }
+        }
+        return new ActionResult<>(EnumActionResult.SUCCESS, paper);
+    }
+
+    private EntityItem findNearby(World world, EntityPlayer player) {
+        AxisAlignedBB box = new AxisAlignedBB(player.posX, player.posY, player.posZ,
+            player.posX, player.posY, player.posZ).grow(3.0D);
+        List<EntityItem> items = world.getEntitiesWithinAABB(EntityItem.class, box);
+        for (EntityItem item : items) {
+            if (item.isEntityAlive() && canPolish(item.getItem())) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public ItemStack onItemUseFinish(ItemStack paper, World world, EntityLivingBase entity) {
+        ItemStack toPolish = polishing(paper);
+        if (toPolish.isEmpty() || !(entity instanceof EntityPlayer player)) {
+            return paper;
+        }
+
+        if (world.isRemote) {
+            spawnParticles(world, entity, toPolish);
+            return paper;
+        }
+
+        ProcessingRecipe recipe = ProcessingRecipes.POLISHING.find(toPolish);
+        if (recipe != null) {
+            for (ItemStack result : recipe.rollResults(new Random())) {
+                if (!player.inventory.addItemStackToInventory(result)) {
+                    player.dropItem(result, false);
+                }
+            }
+        }
+        setPolishing(paper, ItemStack.EMPTY);
+        paper.damageItem(1, player);
+        world.playSound(null, player.posX, player.posY, player.posZ,
+            SoundEvents.BLOCK_SAND_BREAK, SoundCategory.PLAYERS, 0.6F, 1.6F);
+        return paper;
+    }
+
+    private static void spawnParticles(World world, EntityLivingBase entity, ItemStack polished) {
+        Random random = world.rand;
+        for (int i = 0; i < 20; i++) {
+            world.spawnParticle(EnumParticleTypes.ITEM_CRACK,
+                entity.posX, entity.posY + entity.getEyeHeight(), entity.posZ,
+                (random.nextDouble() - 0.5D) / 8.0D, (random.nextDouble() - 0.5D) / 8.0D,
+                (random.nextDouble() - 0.5D) / 8.0D,
+                Item.getIdFromItem(polished.getItem()), polished.getMetadata());
+        }
+    }
+
+    @Override
+    public EnumAction getItemUseAction(ItemStack stack) {
+        return EnumAction.BOW;
+    }
+
+    @Override
+    public int getMaxItemUseDuration(ItemStack stack) {
+        return USE_TICKS;
+    }
+}

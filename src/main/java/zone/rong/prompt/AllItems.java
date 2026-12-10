@@ -14,6 +14,12 @@ import zone.rong.prompt.content.equipment.BuildersTeaItem;
 import zone.rong.prompt.content.equipment.TreeFertilizerItem;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import zone.rong.prompt.content.equipment.goggles.GogglesItem;
+import zone.rong.prompt.content.equipment.armor.AllArmorMaterials;
+import zone.rong.prompt.content.equipment.armor.BacktankItem;
+import zone.rong.prompt.content.equipment.armor.DivingBootsItem;
+import zone.rong.prompt.content.equipment.armor.DivingHelmetItem;
+import zone.rong.prompt.content.equipment.potatoCannon.PotatoCannonItem;
+import zone.rong.prompt.content.equipment.sandPaper.SandPaperItem;
 import zone.rong.prompt.content.equipment.wrench.WrenchItem;
 import zone.rong.prompt.content.contraptions.minecart.MinecartCouplingItem;
 import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
@@ -79,6 +85,54 @@ public final class AllItems {
     public static final ItemEntry<MinecartContraptionItem> CHEST_MINECART_CONTRAPTION =
         minecartContraption("chest_minecart_contraption", EntityMinecart.Type.CHEST);
 
+
+    public static final ItemEntry<SandPaperItem> SAND_PAPER = Prompt.REGISTRATE
+        .item("sand_paper", properties -> new SandPaperItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<SandPaperItem> RED_SAND_PAPER = Prompt.REGISTRATE
+        .item("red_sand_paper", properties -> new SandPaperItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<PotatoCannonItem> POTATO_CANNON = Prompt.REGISTRATE
+        .item("potato_cannon", properties -> new PotatoCannonItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<BacktankItem> COPPER_BACKTANK = Prompt.REGISTRATE
+        .item("copper_backtank", properties -> new BacktankItem(AllArmorMaterials.COPPER, false))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<BacktankItem> NETHERITE_BACKTANK = Prompt.REGISTRATE
+        .item("netherite_backtank", properties -> new BacktankItem(AllArmorMaterials.NETHERITE, true))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<DivingHelmetItem> COPPER_DIVING_HELMET = Prompt.REGISTRATE
+        .item("copper_diving_helmet",
+            properties -> new DivingHelmetItem(AllArmorMaterials.COPPER, false))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<DivingHelmetItem> NETHERITE_DIVING_HELMET = Prompt.REGISTRATE
+        .item("netherite_diving_helmet",
+            properties -> new DivingHelmetItem(AllArmorMaterials.NETHERITE, true))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<DivingBootsItem> COPPER_DIVING_BOOTS = Prompt.REGISTRATE
+        .item("copper_diving_boots", properties -> new DivingBootsItem(AllArmorMaterials.COPPER))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<DivingBootsItem> NETHERITE_DIVING_BOOTS = Prompt.REGISTRATE
+        .item("netherite_diving_boots",
+            properties -> new DivingBootsItem(AllArmorMaterials.NETHERITE))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
 
     // Create's plain ingredients. They carry no behaviour, only a name and a model.
 

@@ -6,6 +6,7 @@
 package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.EntityEntry;
+import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
 import zone.rong.prompt.content.contraptions.gantry.GantryContraptionEntity;
@@ -64,6 +65,12 @@ public final class AllEntityTypes {
                 CarriageContraptionEntity::new)
             .tracker(256, 1, false)
             .register();
+
+    /** A thrown item, tracked the way vanilla tracks its own projectiles. */
+    public static final EntityEntry<PotatoProjectileEntity> POTATO_PROJECTILE = Prompt.REGISTRATE
+        .entity("potato_projectile", PotatoProjectileEntity.class, PotatoProjectileEntity::new)
+        .tracker(64, 10, true)
+        .register();
 
     private AllEntityTypes() {}
 }
