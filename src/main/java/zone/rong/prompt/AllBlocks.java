@@ -42,6 +42,7 @@ import zone.rong.prompt.content.decoration.palettes.LayeredBlock;
 import zone.rong.prompt.content.decoration.palettes.PaletteSlabBlock;
 import zone.rong.prompt.content.decoration.palettes.PaletteStairsBlock;
 import zone.rong.prompt.content.decoration.palettes.PaletteWallBlock;
+import zone.rong.prompt.content.decoration.palettes.WindowPaneBlock;
 import zone.rong.prompt.content.kinetics.fan.NozzleBlock;
 import zone.rong.prompt.content.kinetics.gauge.GaugeBlock;
 import zone.rong.prompt.content.kinetics.turntable.TurntableBlock;
@@ -1368,6 +1369,89 @@ public final class AllBlocks {
             .transform(stone(1.5F, 6.0F, 0))
             .simpleItem()
             .register());
+        return blocks;
+    }
+
+
+    /** The woods and metals Create cuts a window from, by the name its textures use. */
+    public static final String[] WINDOWS = {
+        "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "industrial_iron",
+        "ornate_iron", "weathered_iron" };
+
+    /** The copper roofing, by how far it has weathered. Create's waxed copies are left out. */
+    public static final String[] COPPER_AGES = {
+        "copper", "exposed_copper", "weathered_copper", "oxidized_copper" };
+
+    private static final List<BlockEntry<? extends net.minecraft.block.Block>> ROOFING_BLOCKS =
+        roofing();
+
+    private static final List<BlockEntry<? extends net.minecraft.block.Block>> WINDOW_BLOCKS =
+        windows();
+
+    public static Collection<BlockEntry<? extends net.minecraft.block.Block>> allRoofingBlocks() {
+        return ROOFING_BLOCKS;
+    }
+
+    public static Collection<BlockEntry<? extends net.minecraft.block.Block>> allWindowBlocks() {
+        return WINDOW_BLOCKS;
+    }
+
+    /** Copper shingles and tiles, each with a slab and a stair. */
+    private static List<BlockEntry<? extends net.minecraft.block.Block>> roofing() {
+        List<BlockEntry<? extends net.minecraft.block.Block>> blocks = new ArrayList<>();
+        for (String age : COPPER_AGES) {
+            for (String cover : new String[] { "shingle", "tile" }) {
+                BlockEntry<LayeredBlock> full = Prompt.REGISTRATE
+                    .block(age + "_" + cover + "s", LayeredBlock::new)
+                    .transform(metal())
+                    .simpleItem()
+                    .register();
+                blocks.add(full);
+                BlockEntry<PaletteSlabBlock.Half> slab = Prompt.REGISTRATE
+                    .block(age + "_" + cover + "_slab", PaletteSlabBlock.Half::new)
+                    .transform(metal())
+                    .simpleItem()
+                    .register();
+                blocks.add(slab);
+                blocks.add(Prompt.REGISTRATE
+                    .block(age + "_" + cover + "_slab_double",
+                        p -> new PaletteSlabBlock.Double(p, slab.get()))
+                    .transform(metal())
+                    .register());
+                blocks.add(Prompt.REGISTRATE
+                    .block(age + "_" + cover + "_stairs",
+                        p -> new PaletteStairsBlock(p, full.get().getDefaultState()))
+                    .transform(metal())
+                    .simpleItem()
+                    .register());
+            }
+        }
+        return blocks;
+    }
+
+    /** Each window and the pane cut from it, including the panes of the four glass blocks. */
+    private static List<BlockEntry<? extends net.minecraft.block.Block>> windows() {
+        List<BlockEntry<? extends net.minecraft.block.Block>> blocks = new ArrayList<>();
+        for (String window : WINDOWS) {
+            blocks.add(Prompt.REGISTRATE
+                .block(window + "_window", GlassBlock::new)
+                .transform(glass())
+                .simpleItem()
+                .register());
+            blocks.add(Prompt.REGISTRATE
+                .block(window + "_window_pane", WindowPaneBlock::new)
+                .transform(glass())
+                .simpleItem()
+                .register());
+        }
+        for (String glass : new String[] {
+            "framed_glass", "horizontal_framed_glass", "vertical_framed_glass", "tiled_glass" }) {
+            blocks.add(Prompt.REGISTRATE
+                .block(glass + "_pane", WindowPaneBlock::new)
+                .transform(glass())
+                .simpleItem()
+                .register());
+        }
         return blocks;
     }
 

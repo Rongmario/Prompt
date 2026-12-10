@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "create:oxidized_copper_shingles",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "create:oxidized_copper_shingles"
+    },
+    "axis=z": {
+      "model": "create:oxidized_copper_shingles",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "create:exposed_copper_tiles",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "create:exposed_copper_tiles"
+    },
+    "axis=z": {
+      "model": "create:exposed_copper_tiles",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "create:weathered_iron_window"
+    }
+  }
+}

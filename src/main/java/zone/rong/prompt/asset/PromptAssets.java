@@ -99,6 +99,7 @@ public final class PromptAssets {
         gauges();
         palettes();
         stonePalettes();
+        windowsAndRoofing();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -970,6 +971,34 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    /** Every stone Create cuts, with the textures of each shape it cuts them into. */
+    /** The windows and their panes, and the copper roofing. */
+    private static void windowsAndRoofing() {
+        for (String part : new String[] { "post", "side", "side_alt", "noside", "noside_alt" }) {
+            blockModel("connected_glass_pane/" + part);
+        }
+        for (String wood : new String[] {
+            "oak", "spruce", "birch", "jungle", "acacia", "dark_oak" }) {
+            blockTexture("palettes/" + wood + "_window");
+        }
+        for (String metal : new String[] { "industrial_iron", "ornate_iron", "weathered_iron" }) {
+            blockTexture("palettes/" + metal + "_window");
+            blockTexture("palettes/" + metal + "_window_pane_top");
+        }
+        blockTexture("palettes/industrial_iron_window_end");
+        blockTexture("palettes/ornate_iron_window_end");
+
+        // The weathered window's cap comes in four numbered forms, and the first is the one used.
+        blockTexture("palettes/weathered_iron_window_1_end");
+        blockTexture("palettes/framed_glass_pane_top");
+        for (String age : new String[] {
+            "copper", "exposed_copper", "weathered_copper", "oxidized_copper" }) {
+            blockTexture("copper/" + age + "_roof_top");
+            blockTexture("copper/" + age + "_shingles");
+            blockTexture("copper/" + age + "_tiles");
+        }
     }
 
     /** Every stone Create cuts, with the textures of each shape it cuts them into. */
