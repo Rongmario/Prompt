@@ -14,6 +14,7 @@ import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
+import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockEntity;
 import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlockEntity;
 import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlockEntity;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
@@ -423,6 +424,13 @@ public final class AllBlockEntityTypes {
         .blockEntity("package_postbox", PostboxBlockEntity.class, PostboxBlockEntity::new)
         .validBlocks(AllBlocks.allPostboxes().toArray(new BlockEntry[0]))
         .register();
+
+    public static final BlockEntityEntry<RedstoneRequesterBlockEntity> REDSTONE_REQUESTER =
+        Prompt.REGISTRATE
+            .blockEntity("redstone_requester", RedstoneRequesterBlockEntity.class,
+                RedstoneRequesterBlockEntity::new)
+            .validBlocks(AllBlocks.REDSTONE_REQUESTER)
+            .register();
 
     public static final BlockEntityEntry<PackagerLinkBlockEntity> STOCK_LINK = Prompt.REGISTRATE
         .blockEntity("stock_link", PackagerLinkBlockEntity.class, PackagerLinkBlockEntity::new)

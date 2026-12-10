@@ -31,6 +31,7 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
 import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlock;
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
 import zone.rong.prompt.content.logistics.packager.PackagerBlock;
+import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlock;
 import zone.rong.prompt.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlock;
 import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlock;
@@ -774,6 +775,15 @@ public final class AllBlocks {
             .harvestTool("axe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
+        .register();
+
+    public static final BlockEntry<RedstoneRequesterBlock> REDSTONE_REQUESTER = Prompt.REGISTRATE
+        .block("redstone_requester", RedstoneRequesterBlock::new)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
+            .harvestTool("axe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<PackagerLinkBlock> STOCK_LINK = Prompt.REGISTRATE
