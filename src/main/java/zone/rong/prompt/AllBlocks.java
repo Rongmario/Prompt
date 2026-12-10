@@ -67,6 +67,8 @@ import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterface
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlock;
 import zone.rong.prompt.content.kinetics.clock.CuckooClockBlock;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlock;
+import zone.rong.prompt.content.processing.burner.LitBlazeBurnerBlock;
+import zone.rong.prompt.content.schematics.SchematicTableBlock;
 import zone.rong.prompt.content.kinetics.flywheel.FlywheelBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlock;
@@ -1125,6 +1127,49 @@ public final class AllBlocks {
     public static final BlockEntry<EncasedFluidPipeBlock> ENCASED_FLUID_PIPE = Prompt.REGISTRATE
         .block("encased_fluid_pipe", EncasedFluidPipeBlock::new)
         .transform(casing())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<SchematicTableBlock> SCHEMATIC_TABLE = Prompt.REGISTRATE
+        .block("schematic_table", SchematicTableBlock::new)
+        .initialProperties(() -> Blocks.PLANKS)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
+            .harvestTool("axe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> SCHEMATICANNON = Prompt.REGISTRATE
+        .block("schematicannon", BaseBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<LitBlazeBurnerBlock> LIT_BLAZE_BURNER = Prompt.REGISTRATE
+        .block("lit_blaze_burner", LitBlazeBurnerBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<LayeredBlock> CARDBOARD_BLOCK = Prompt.REGISTRATE
+        .block("cardboard_block", LayeredBlock::new)
+        .initialProperties(() -> Blocks.WOOL)
+        .properties(properties -> properties.sound(SoundType.CLOTH).strength(0.8F))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<LayeredBlock> BOUND_CARDBOARD_BLOCK = Prompt.REGISTRATE
+        .block("bound_cardboard_block", LayeredBlock::new)
+        .initialProperties(() -> Blocks.WOOL)
+        .properties(properties -> properties.sound(SoundType.CLOTH).strength(1.2F))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 

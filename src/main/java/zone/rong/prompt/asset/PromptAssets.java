@@ -107,6 +107,7 @@ public final class PromptAssets {
         steamPower();
         copycatsAndClocks();
         controlsAndConveyor();
+        schematicsAndCardboard();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -996,6 +997,28 @@ private static void pistons() {
     /** The valve, the smart pipe, the hose pulley and the two portable interfaces. */
     /** The powered shaft, the steam engine, the flywheel and the whistle. */
     /** The copycats and the two cuckoo clocks. */
+    /** The schematic table, the cannon and the cardboard blocks. */
+    private static void schematicsAndCardboard() {
+        blockModel("schematic_table");
+        itemModel("schematic_table");
+        blockTexture("schematic_table_side");
+        blockTexture("schematic_table_top");
+
+        for (String part : new String[] { "block", "connector", "item", "pipe" }) {
+            blockModel("schematicannon/" + part);
+        }
+        itemModel("schematicannon");
+        blockTexture("schematicannon");
+
+        for (String name : new String[] { "cardboard_block", "bound_cardboard_block" }) {
+            blockModel(name);
+            itemModel(name);
+            blockTexture(name + "_front");
+            blockTexture(name + "_side");
+            blockTexture(name + "_top");
+        }
+    }
+
     /** The controls, the plough and the chain conveyor. */
     private static void controlsAndConveyor() {
         for (String part : new String[] {

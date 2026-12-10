@@ -13,8 +13,10 @@ import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
- * A table cloth. Create's doubles as a shop counter, which needs its offer screen and the
- * shopping list, so Prompt's is the cover alone. See {@code docs/divergences.md}.
+ * A table cloth.
+ *
+ * <p>Create lays goods out on it and sells them for a price, which needs its shop and its price
+ * tags. Prompt keeps the cloth. See {@code docs/divergences.md}.
  */
 public class TableClothBlock extends BaseBlock {
 

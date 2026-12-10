@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "create:bound_cardboard_block"
+    },
+    "axis=x": {
+      "model": "create:bound_cardboard_block",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "create:bound_cardboard_block",
+      "x": 90
+    }
+  }
+}
