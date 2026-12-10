@@ -37,6 +37,11 @@ import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.item.Item;
 import zone.rong.prompt.AllItems;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.util.EnumHand;
+import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
@@ -367,7 +372,45 @@ public final class WorldSelfCheck {
             expectRow(world, CHAIN.up(3), Part.END, "top of the chain row");
             readWaterWheel(world);
             checkWrench(world);
+            checkEquipment(world);
         });
+    }
+
+    /**
+     * An extendo grip should reach further, and tree fertilizer should leave a tree behind.
+     */
+    private static void checkEquipment(WorldServer world) {
+        EntityPlayerMP player = world.getMinecraftServer().getPlayerList().getPlayers().get(0);
+        IAttributeInstance reach = player.getAttributeMap()
+            .getAttributeInstance(EntityPlayer.REACH_DISTANCE);
+        double plain = reach.getAttributeValue();
+
+        player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(AllItems.EXTENDO_GRIP.get()));
+        ExtendoGripItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        double extended = reach.getAttributeValue();
+        LOGGER.info("the player reaches {} blocks, {} with the grip", plain, extended);
+        if (extended - plain != 3.0D) {
+            FAILURES.add("the extendo grip added " + (extended - plain) + " blocks of reach");
+        }
+
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        ExtendoGripItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        if (reach.getAttributeValue() != plain) {
+            FAILURES.add("the grip's reach stayed after it left the player's hand");
+        }
+
+        BlockPos sapling = MOTOR.north(4);
+        world.setBlockState(sapling.down(), Blocks.DIRT.getDefaultState());
+        world.setBlockState(sapling, Blocks.SAPLING.getDefaultState());
+        player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(AllItems.TREE_FERTILIZER.get()));
+        AllItems.TREE_FERTILIZER.get().onItemUse(player, world, sapling, EnumHand.MAIN_HAND,
+            EnumFacing.UP, 0.5F, 0.5F, 0.5F);
+        Block grown = world.getBlockState(sapling).getBlock();
+        LOGGER.info("the fertilized sapling turned into {}", grown.getRegistryName());
+        if (grown == Blocks.SAPLING) {
+            FAILURES.add("the tree fertilizer left the sapling standing");
+        }
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
     /**

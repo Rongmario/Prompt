@@ -407,6 +407,16 @@ public final class PromptAssets {
 
         itemModel("goggles");
         VERBATIM.add("assets/create/textures/item/goggles.png");
+
+        itemModel("extendo_grip");
+        itemModel("extendo_grip/item");
+        VERBATIM.add("assets/create/textures/item/extendo_grip.png");
+
+        itemModel("tree_fertilizer");
+        VERBATIM.add("assets/create/textures/item/tree_fertilizer.png");
+
+        itemModel("builders_tea");
+        VERBATIM.add("assets/create/textures/item/builders_tea.png");
     }
 
 private static void pistons() {

@@ -8,6 +8,9 @@ package zone.rong.prompt;
 import net.minecraft.entity.item.EntityMinecart;
 import zone.rong.prompt.backport.registrate.ItemEntry;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueItem;
+import zone.rong.prompt.content.equipment.BuildersTeaItem;
+import zone.rong.prompt.content.equipment.TreeFertilizerItem;
+import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import zone.rong.prompt.content.equipment.goggles.GogglesItem;
 import zone.rong.prompt.content.equipment.wrench.WrenchItem;
 import zone.rong.prompt.content.contraptions.minecart.MinecartCouplingItem;
@@ -32,6 +35,21 @@ public final class AllItems {
 
     public static final ItemEntry<GogglesItem> GOGGLES = Prompt.REGISTRATE
         .item("goggles", properties -> new GogglesItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<ExtendoGripItem> EXTENDO_GRIP = Prompt.REGISTRATE
+        .item("extendo_grip", properties -> new ExtendoGripItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<TreeFertilizerItem> TREE_FERTILIZER = Prompt.REGISTRATE
+        .item("tree_fertilizer", properties -> new TreeFertilizerItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
+
+    public static final ItemEntry<BuildersTeaItem> BUILDERS_TEA = Prompt.REGISTRATE
+        .item("builders_tea", properties -> new BuildersTeaItem())
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
