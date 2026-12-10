@@ -38,7 +38,10 @@ import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.content.contraptions.actors.seat.SeatBlock;
+import zone.rong.prompt.content.decoration.girder.BracketBlock;
+import zone.rong.prompt.content.decoration.girder.GirderBlock;
 import zone.rong.prompt.content.decoration.palettes.GlassBlock;
+import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.decoration.palettes.MetalBarsBlock;
 import zone.rong.prompt.content.decoration.palettes.MetalDoorBlock;
 import zone.rong.prompt.content.decoration.palettes.MetalDoorItem;
@@ -835,6 +838,41 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GirderBlock> METAL_GIRDER = Prompt.REGISTRATE
+        .block("metal_girder", GirderBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BracketBlock> METAL_BRACKET = Prompt.REGISTRATE
+        .block("metal_bracket", BracketBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BracketBlock> WOODEN_BRACKET = Prompt.REGISTRATE
+        .block("wooden_bracket", BracketBlock::new)
+        .initialProperties(() -> Blocks.OAK_FENCE)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(1.0F)
+            .harvestTool("axe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<PlacardBlock> PLACARD = Prompt.REGISTRATE
+        .block("placard", PlacardBlock::new)
+        .transform(metal())
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 

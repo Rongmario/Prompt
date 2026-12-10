@@ -21,6 +21,7 @@ import zone.rong.prompt.content.kinetics.fan.NozzleBlockEntity;
 import zone.rong.prompt.content.kinetics.gauge.SpeedGaugeBlockEntity;
 import zone.rong.prompt.content.kinetics.gauge.StressGaugeBlockEntity;
 import zone.rong.prompt.content.kinetics.turntable.TurntableBlockEntity;
+import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
 import zone.rong.prompt.content.fluids.pump.PumpBlockEntity;
 import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
@@ -475,6 +476,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<NozzleBlockEntity> NOZZLE = Prompt.REGISTRATE
         .blockEntity("nozzle", NozzleBlockEntity.class, NozzleBlockEntity::new)
         .validBlocks(AllBlocks.NOZZLE)
+        .register();
+
+    public static final BlockEntityEntry<PlacardBlockEntity> PLACARD = Prompt.REGISTRATE
+        .blockEntity("placard", PlacardBlockEntity.class, PlacardBlockEntity::new)
+        .validBlocks(AllBlocks.PLACARD)
         .register();
 
     public static final BlockEntityEntry<BlazeBurnerBlockEntity> BLAZE_BURNER = Prompt.REGISTRATE

@@ -102,6 +102,7 @@ public final class PromptAssets {
         windowsAndRoofing();
         seats();
         metalwork();
+        girdersAndPlacards();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -981,6 +982,33 @@ private static void pistons() {
 
     /** Every stone Create cuts, with the textures of each shape it cuts them into. */
     /** The windows and their panes, and the copper roofing. */
+    /** Bars, ladders, scaffolding, doors and trapdoors. */
+    private static void girdersAndPlacards() {
+        for (String part : new String[] {
+            "block_pole", "block_x", "block_z", "block_top", "block_bottom", "block_cross",
+            "item" }) {
+            blockModel("metal_girder/" + part);
+        }
+        itemModel("metal_girder");
+        blockTexture("girder");
+        blockTexture("girder_pole");
+        blockTexture("girder_pole_side");
+
+        blockModel("bracket/item");
+        for (String material : new String[] { "metal", "wooden" }) {
+            blockModel("bracket/cog/ground_" + material);
+            blockModel("bracket/cog/wall_" + material);
+            blockTexture("bracket_" + material);
+            blockTexture("bracket_plate_" + material);
+        }
+        itemModel("metal_bracket");
+        itemModel("wooden_bracket");
+
+        blockModel("placard");
+        itemModel("placard");
+        blockTexture("placard");
+    }
+
     /** Bars, ladders, scaffolding, doors and trapdoors. */
     private static void metalwork() {
         for (String part : new String[] {
