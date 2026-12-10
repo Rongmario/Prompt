@@ -16,6 +16,11 @@ import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
+import zone.rong.prompt.content.fluids.drain.ItemDrainBlockEntity;
+import zone.rong.prompt.content.fluids.pump.PumpBlockEntity;
+import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
+import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
+import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
 import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlockEntity;
@@ -445,6 +450,33 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<RepackagerBlockEntity> REPACKAGER = Prompt.REGISTRATE
         .blockEntity("repackager", RepackagerBlockEntity.class, RepackagerBlockEntity::new)
         .validBlocks(AllBlocks.REPACKAGER)
+        .register();
+
+    public static final BlockEntityEntry<PumpBlockEntity> MECHANICAL_PUMP = Prompt.REGISTRATE
+        .blockEntity("mechanical_pump", PumpBlockEntity.class, PumpBlockEntity::new)
+        .validBlocks(AllBlocks.MECHANICAL_PUMP)
+        .register();
+
+    public static final BlockEntityEntry<FluidTankBlockEntity> FLUID_TANK = Prompt.REGISTRATE
+        .blockEntity("fluid_tank", FluidTankBlockEntity.class, FluidTankBlockEntity::new)
+        .validBlocks(AllBlocks.FLUID_TANK)
+        .register();
+
+    public static final BlockEntityEntry<CreativeFluidTankBlockEntity> CREATIVE_FLUID_TANK =
+        Prompt.REGISTRATE
+            .blockEntity("creative_fluid_tank", CreativeFluidTankBlockEntity.class,
+                CreativeFluidTankBlockEntity::new)
+            .validBlocks(AllBlocks.CREATIVE_FLUID_TANK)
+            .register();
+
+    public static final BlockEntityEntry<SpoutBlockEntity> SPOUT = Prompt.REGISTRATE
+        .blockEntity("spout", SpoutBlockEntity.class, SpoutBlockEntity::new)
+        .validBlocks(AllBlocks.SPOUT)
+        .register();
+
+    public static final BlockEntityEntry<ItemDrainBlockEntity> ITEM_DRAIN = Prompt.REGISTRATE
+        .blockEntity("item_drain", ItemDrainBlockEntity.class, ItemDrainBlockEntity::new)
+        .validBlocks(AllBlocks.ITEM_DRAIN)
         .register();
 
     public static final BlockEntityEntry<FlapDisplayBlockEntity> DISPLAY_BOARD = Prompt.REGISTRATE

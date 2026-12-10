@@ -42,6 +42,10 @@ import zone.rong.prompt.content.logistics.tunnel.BrassTunnelBlockEntity;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
+import zone.rong.prompt.content.fluids.drain.ItemDrainBlockEntity;
+import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
+import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
+import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.logistics.depot.EjectorBlockEntity;
@@ -155,6 +159,10 @@ public final class PromptClient {
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
+        BlockEntityRenderers.register(FluidTankBlockEntity.class, new FluidTankRenderer());
+        BlockEntityRenderers.register(CreativeFluidTankBlockEntity.class, new FluidTankRenderer());
+        BlockEntityRenderers.register(SpoutBlockEntity.class, new SpoutRenderer());
+        BlockEntityRenderers.register(ItemDrainBlockEntity.class, new ItemDrainRenderer());
         BlockEntityRenderers.register(MechanicalCrafterBlockEntity.class,
             new MechanicalCrafterRenderer());
         BlockEntityRenderers.register(DepotBlockEntity.class, new DepotRenderer());

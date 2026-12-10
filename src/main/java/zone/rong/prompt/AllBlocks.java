@@ -35,6 +35,13 @@ import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
+import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
+import zone.rong.prompt.content.fluids.pipes.EncasedFluidPipeBlock;
+import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
+import zone.rong.prompt.content.fluids.pipes.GlassFluidPipeBlock;
+import zone.rong.prompt.content.fluids.pump.PumpBlock;
+import zone.rong.prompt.content.fluids.spout.SpoutBlock;
+import zone.rong.prompt.content.fluids.tank.FluidTankBlock;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlock;
 import zone.rong.prompt.content.logistics.packager.PackagerBlock;
 import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlock;
@@ -810,6 +817,82 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    /** Pipes and the pump are copper, so they take copper's own hardness. */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> pipe() {
+        return builder -> builder
+            .initialProperties(() -> Blocks.IRON_BLOCK)
+            .properties(p -> p.sound(SoundType.METAL)
+                .strength(3.0F, 6.0F)
+                .harvestTool("pickaxe", 1))
+            .properties(BlockProperties::noOcclusion)
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
+    }
+
+    public static final BlockEntry<FluidPipeBlock> FLUID_PIPE = Prompt.REGISTRATE
+        .block("fluid_pipe", FluidPipeBlock::new)
+        .transform(pipe())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<GlassFluidPipeBlock> GLASS_FLUID_PIPE = Prompt.REGISTRATE
+        .block("glass_fluid_pipe", GlassFluidPipeBlock::new)
+        .transform(pipe())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<EncasedFluidPipeBlock> ENCASED_FLUID_PIPE = Prompt.REGISTRATE
+        .block("encased_fluid_pipe", EncasedFluidPipeBlock::new)
+        .transform(casing())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<PumpBlock> MECHANICAL_PUMP = Prompt.REGISTRATE
+        .block("mechanical_pump", PumpBlock::new)
+        .transform(kinetic(SoundType.METAL, 2.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .transform(stressImpact(2.0D))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<FluidTankBlock> FLUID_TANK = Prompt.REGISTRATE
+        .block("fluid_tank", FluidTankBlock::new)
+        .initialProperties(() -> Blocks.IRON_BLOCK)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(3.0F, 6.0F)
+            .harvestTool("pickaxe", 1))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<FluidTankBlock> CREATIVE_FLUID_TANK = Prompt.REGISTRATE
+        .block("creative_fluid_tank", properties -> new FluidTankBlock(properties, true))
+        .initialProperties(() -> Blocks.IRON_BLOCK)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(3.0F, 6.0F)
+            .harvestTool("pickaxe", 1))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<SpoutBlock> SPOUT = Prompt.REGISTRATE
+        .block("spout", SpoutBlock::new)
+        .transform(pipe())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ItemDrainBlock> ITEM_DRAIN = Prompt.REGISTRATE
+        .block("item_drain", ItemDrainBlock::new)
+        .transform(pipe())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 

@@ -94,6 +94,7 @@ public final class PromptAssets {
         mechanicalCrafter();
         mechanicalArm();
         displayBoard();
+        fluids();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -965,6 +966,81 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    private static void fluids() {
+        blockModel("fluid_pipe/core_x");
+        blockModel("fluid_pipe/core_y");
+        blockModel("fluid_pipe/core_z");
+        blockModel("fluid_pipe/window");
+        blockModel("fluid_pipe/item");
+        blockModel("fluid_pipe/d_x");
+        blockModel("fluid_pipe/l_x");
+        blockModel("fluid_pipe/r_x");
+        blockModel("fluid_pipe/u_x");
+        blockModel("fluid_pipe/ld_x");
+        blockModel("fluid_pipe/lr_x");
+        blockModel("fluid_pipe/lu_x");
+        blockModel("fluid_pipe/rd_x");
+        blockModel("fluid_pipe/ru_x");
+        blockModel("fluid_pipe/ud_x");
+        blockModel("fluid_pipe/d_y");
+        blockModel("fluid_pipe/l_y");
+        blockModel("fluid_pipe/r_y");
+        blockModel("fluid_pipe/u_y");
+        blockModel("fluid_pipe/ld_y");
+        blockModel("fluid_pipe/lr_y");
+        blockModel("fluid_pipe/lu_y");
+        blockModel("fluid_pipe/rd_y");
+        blockModel("fluid_pipe/ru_y");
+        blockModel("fluid_pipe/ud_y");
+        blockModel("fluid_pipe/d_z");
+        blockModel("fluid_pipe/l_z");
+        blockModel("fluid_pipe/r_z");
+        blockModel("fluid_pipe/u_z");
+        blockModel("fluid_pipe/ld_z");
+        blockModel("fluid_pipe/lr_z");
+        blockModel("fluid_pipe/lu_z");
+        blockModel("fluid_pipe/rd_z");
+        blockModel("fluid_pipe/ru_z");
+        blockModel("fluid_pipe/ud_z");
+        itemModel("fluid_pipe");
+        blockModel("encased_fluid_pipe/block_flat");
+        blockModel("encased_fluid_pipe/block_open");
+        blockModel("mechanical_pump/block");
+        blockModel("mechanical_pump/item");
+        itemModel("mechanical_pump");
+        blockModel("spout/block");
+        itemModel("spout");
+        blockModel("item_drain");
+        itemModel("item_drain");
+        for (String part : new String[] {"single", "top", "middle", "bottom"}) {
+            blockModel("fluid_tank/block_" + part);
+            blockModel("fluid_tank/block_" + part + "_window");
+            blockModel("creative_" + part);
+            blockModel("creative_" + part + "_window");
+        }
+        itemModel("fluid_tank");
+        itemModel("creative_fluid_tank");
+        blockTexture("copper_casing");
+        blockTexture("copper_underside");
+        blockTexture("creative_casing");
+        blockTexture("creative_fluid_tank");
+        blockTexture("creative_fluid_tank_window");
+        blockTexture("creative_fluid_tank_window_single");
+        blockTexture("encased_pipe");
+        blockTexture("fluid_tank");
+        blockTexture("fluid_tank_inner");
+        blockTexture("fluid_tank_top");
+        blockTexture("fluid_tank_window");
+        blockTexture("fluid_tank_window_single");
+        blockTexture("glass_fluid_pipe");
+        blockTexture("item_drain_side");
+        blockTexture("item_drain_top");
+        blockTexture("pipes");
+        blockTexture("pipes_connected");
+        blockTexture("pump");
+        blockTexture("spout");
     }
 
     private static void displayBoard() {
