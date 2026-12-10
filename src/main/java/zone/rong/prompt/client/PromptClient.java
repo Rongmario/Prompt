@@ -28,6 +28,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
@@ -94,6 +95,10 @@ public final class PromptClient {
         // The model event is the one client-side hook Prompt has during pre-init, which is when a
         // key binding has to be in place.
         ClientRegistry.registerKeyBinding(TOOLBOX_MENU);
+
+        Item clipboard = Item.getItemFromBlock(AllBlocks.CLIPBOARD.get());
+        clipboard.addPropertyOverride(new ResourceLocation(Prompt.NAMESPACE, "written"),
+            (stack, world, holder) -> ClipboardEntry.isWritten(stack) ? 1.0F : 0.0F);
 
         // Every item takes the model named after it. The few that borrow a blockstate variant
         // override this below.

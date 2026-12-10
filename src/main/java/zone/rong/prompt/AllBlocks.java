@@ -30,6 +30,8 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockItem;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlock;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackBlockItem;
@@ -418,6 +420,14 @@ public final class AllBlocks {
         dyedValveHandles();
 
     private static final Map<EnumDyeColor, BlockEntry<ToolboxBlock>> TOOLBOXES = toolboxes();
+
+    public static final BlockEntry<ClipboardBlock> CLIPBOARD = Prompt.REGISTRATE
+        .block("clipboard", ClipboardBlock::new)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(0.5F))
+        .properties(BlockProperties::noOcclusion)
+        .item((block, properties) -> new ClipboardBlockItem(block))
+        .build()
+        .register();
 
     public static final BlockEntry<MechanicalPistonBlock> MECHANICAL_PISTON = Prompt.REGISTRATE
         .block("mechanical_piston", MechanicalPistonBlock::normal)

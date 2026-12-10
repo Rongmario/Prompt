@@ -50,9 +50,15 @@ import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
 import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 
 public final class AllBlockEntityTypes {
+
+    public static final BlockEntityEntry<ClipboardBlockEntity> CLIPBOARD = Prompt.REGISTRATE
+        .blockEntity("clipboard", ClipboardBlockEntity.class, ClipboardBlockEntity::new)
+        .validBlocks(AllBlocks.CLIPBOARD)
+        .register();
 
     public static final BlockEntityEntry<ToolboxBlockEntity> TOOLBOX = Prompt.REGISTRATE
         .blockEntity("toolbox", ToolboxBlockEntity.class, ToolboxBlockEntity::new)

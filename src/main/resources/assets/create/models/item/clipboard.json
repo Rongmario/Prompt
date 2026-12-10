@@ -1,0 +1,12 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "create:item/empty_clipboard"
+  },
+  "overrides": [
+    {
+      "predicate": { "create:written": 1 },
+      "model": "create:item/clipboard_written"
+    }
+  ]
+}

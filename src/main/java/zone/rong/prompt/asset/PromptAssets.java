@@ -84,6 +84,7 @@ public final class PromptAssets {
         minecartItems();
         partials();
         toolbox();
+        clipboard();
     }
 
     private PromptAssets() {}
@@ -592,6 +593,16 @@ private static void pistons() {
         blockModel("rope_pulley/rope_coil");
         blockModel("rope_pulley/rope_half");
         blockModel("rope_pulley/rope_half_magnet");
+    }
+
+    private static void clipboard() {
+        blockModel("clipboard/block_empty");
+        blockModel("clipboard/block_written");
+        blockTexture("clipboard_model_blank");
+        blockTexture("clipboard_model_filled");
+        VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
+        VERBATIM.add("assets/create/textures/item/clipboard.png");
+        VERBATIM.add("assets/create/textures/gui/clipboard.png");
     }
 
     private static void toolbox() {

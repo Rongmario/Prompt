@@ -43,7 +43,14 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumHand;
 import net.minecraft.item.EnumDyeColor;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
+import zone.rong.prompt.client.ClipboardScreen;
 import zone.rong.prompt.client.ToolboxScreen;
+import java.util.Arrays;
+import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockEntity;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardEditPacket;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxContainer;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxHandler;
@@ -95,6 +102,8 @@ public final class WorldSelfCheck {
 
     private static final BlockPos TOOLBOX = new BlockPos(0, 5, -8);
 
+    private static final BlockPos CLIPBOARD = new BlockPos(4, 5, -8);
+
     /** The start of the belt run, which is also where its driving shaft was. */
     private static final BlockPos BELT = new BlockPos(0, 5, -3);
 
@@ -124,7 +133,7 @@ public final class WorldSelfCheck {
     private static final double WHEEL_CAMERA_Z = 8.5D;
 
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
-        FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_GOGGLES, SHOOTING_TOOLBOX, DONE }
+        FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_GOGGLES, SHOOTING_TOOLBOX, SHOOTING_CLIPBOARD, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -164,6 +173,7 @@ public final class WorldSelfCheck {
             case SHOOTING_WHEEL -> shootingWheel(mc);
             case SHOOTING_GOGGLES -> shootingGoggles(mc);
             case SHOOTING_TOOLBOX -> shootingToolbox(mc);
+            case SHOOTING_CLIPBOARD -> shootingClipboard(mc);
             case DONE -> { }
         }
     }
@@ -382,7 +392,52 @@ public final class WorldSelfCheck {
             checkWrench(world);
             checkEquipment(world);
             checkToolbox(world);
+            checkClipboard(world);
         });
+    }
+
+    /**
+     * A clipboard should keep what is written on it through block and item, and say on its model
+     * whether anything is written at all.
+     */
+    private static void checkClipboard(WorldServer world) {
+        world.setBlockState(CLIPBOARD.north(), Blocks.STONE.getDefaultState());
+        world.setBlockState(CLIPBOARD, AllBlocks.CLIPBOARD.get().getDefaultState()
+            .withProperty(ClipboardBlock.FACE, ClipboardBlock.Face.WALL)
+            .withProperty(ClipboardBlock.FACING, EnumFacing.SOUTH));
+        if (!(world.getTileEntity(CLIPBOARD) instanceof ClipboardBlockEntity board)) {
+            FAILURES.add("no clipboard block entity at " + CLIPBOARD);
+            return;
+        }
+
+        List<List<ClipboardEntry>> pages = new ArrayList<>();
+        pages.add(new ArrayList<>(Arrays.asList(new ClipboardEntry(false, "haul andesite"),
+            new ClipboardEntry(true, "lay track"))));
+        NBTTagCompound data = new NBTTagCompound();
+        ClipboardEntry.writePages(data, pages);
+
+        EntityPlayerMP player = world.getMinecraftServer().getPlayerList().getPlayers().get(0);
+        player.setPositionAndUpdate(CLIPBOARD.getX() + 0.5D, CLIPBOARD.getY(),
+            CLIPBOARD.getZ() + 2.5D);
+        new ClipboardEditPacket(player.inventory.currentItem, CLIPBOARD, data).handle(player);
+
+        if (!world.getBlockState(CLIPBOARD).getActualState(world, CLIPBOARD)
+            .getValue(ClipboardBlock.WRITTEN)) {
+            FAILURES.add("the clipboard does not show as written after being written on");
+        }
+
+        ItemStack taken = board.toItem(new ItemStack(AllBlocks.CLIPBOARD.get()));
+        List<List<ClipboardEntry>> read = ClipboardEntry.readPages(taken);
+        if (read.size() != 1 || read.get(0).size() != 2) {
+            FAILURES.add("the clipboard item came back with " + read.size() + " pages");
+            return;
+        }
+        ClipboardEntry second = read.get(0).get(1);
+        LOGGER.info("the clipboard item reads '{}' and '{}', the second {}",
+            read.get(0).get(0).text, second.text, second.checked ? "ticked" : "unticked");
+        if (!second.checked || !"lay track".equals(second.text)) {
+            FAILURES.add("the clipboard lost what was written on it");
+        }
     }
 
     /**
@@ -672,6 +727,42 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-toolbox.png", mc.displayWidth,
             mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck-toolbox.png");
+        advance(Phase.SHOOTING_CLIPBOARD);
+    }
+
+    /**
+     * Opens the clipboard hung on the wall, so the shot says whether the page draws.
+     */
+    private static void shootingClipboard(Minecraft mc) {
+        if (ticksInPhase == 1) {
+            mc.displayGuiScreen(null);
+            aimAt(mc, CLIPBOARD.getX() + 0.5D, CLIPBOARD.getY(), CLIPBOARD.getZ() + 2.5D,
+                0.0F, 0.0F);
+        }
+        if (ticksInPhase == 20) {
+            mc.displayGuiScreen(new ClipboardScreen(mc.player.inventory.currentItem, CLIPBOARD));
+        }
+        if (ticksInPhase < 40) {
+            return;
+        }
+
+        if (!(mc.currentScreen instanceof ClipboardScreen)) {
+            FAILURES.add("the clipboard window did not open");
+        }
+
+        ItemStack blank = new ItemStack(AllBlocks.CLIPBOARD.get());
+        ItemStack written = blank.copy();
+        NBTTagCompound pages = new NBTTagCompound();
+        ClipboardEntry.writePages(pages, java.util.Collections.singletonList(
+            java.util.Collections.singletonList(new ClipboardEntry(false, "haul andesite"))));
+        written.setTagCompound(pages);
+        if (mc.getRenderItem().getItemModelWithOverrides(blank, mc.world, mc.player)
+            == mc.getRenderItem().getItemModelWithOverrides(written, mc.world, mc.player)) {
+            FAILURES.add("a written clipboard uses the same model as a blank one");
+        }
+        ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-clipboard.png",
+            mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
+        LOGGER.info("saved screenshots/prompt-worldcheck-clipboard.png");
 
         auditModels(mc);
         advance(Phase.DONE);
