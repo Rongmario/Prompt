@@ -33,6 +33,7 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
 import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlock;
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
+import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.logistics.packager.PackagerBlock;
 import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlock;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlock;
@@ -807,6 +808,12 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<MechanicalCrafterBlock> MECHANICAL_CRAFTER = Prompt.REGISTRATE
+        .block("mechanical_crafter", MechanicalCrafterBlock::new)
+        .transform(kinetic(SoundType.METAL, 2.0F))
         .simpleItem()
         .register();
 

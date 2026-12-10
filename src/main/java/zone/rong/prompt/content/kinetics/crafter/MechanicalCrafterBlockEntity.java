@@ -1,0 +1,324 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.kinetics.crafter;
+
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour.InterfaceProvider;
+import zone.rong.prompt.foundation.item.SmartInventory;
+import zone.rong.prompt.foundation.utility.BlockFace;
+import zone.rong.prompt.foundation.utility.Pointing;
+import zone.rong.prompt.foundation.utility.VecHelper;
+
+/**
+ * A mechanical crafter. It holds one ingredient, and a chain of them passes the grid along until
+ * the last one crafts it and inserts the result.
+ *
+ * <p>Create lets a wrench join neighbouring crafters into one wider input slot, has slot covers
+ * for the gaps, and recipes of up to five by five. Prompt keeps one slot per crafter and the
+ * vanilla three by three. See {@code docs/divergences.md}.
+ */
+public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
+
+    public enum Phase {
+        IDLE, ACCEPTING, ASSEMBLING, EXPORTING, WAITING, CRAFTING, INSERTING
+    }
+
+    public Phase phase = Phase.IDLE;
+
+    public int countDown;
+
+    public GroupedItems groupedItems = new GroupedItems();
+
+    private final SmartInventory inventory = new SmartInventory(1, this, 1)
+        .forbidExtraction()
+        .whenContentsChanged(slot -> {
+            if (!this.inventory.getStackInSlot(slot).isEmpty() && this.phase == Phase.IDLE) {
+                this.checkCompletedRecipe(false);
+            }
+        });
+
+    private InvManipulationBehaviour inserting;
+
+    private boolean wasPoweredBefore = true;
+
+    public MechanicalCrafterBlockEntity() {
+        this.setLazyTickRate(20);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        InterfaceProvider target = (world, pos, state) ->
+            new BlockFace(pos, MechanicalCrafterBlock.getTargetDirection(state));
+        behaviours.add(this.inserting = new InvManipulationBehaviour(this, target));
+    }
+
+    public SmartInventory getInventory() {
+        return this.inventory;
+    }
+
+    public boolean isIdle() {
+        return this.phase == Phase.IDLE;
+    }
+
+    public boolean craftingItemPresent() {
+        return !this.inventory.getStackInSlot(0).isEmpty();
+    }
+
+    private int getCountDownSpeed() {
+        float speed = this.getSpeed();
+        return speed == 0 ? 0 : MathHelper.clamp((int) Math.abs(speed), 4, 250);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        if (this.phase == Phase.ACCEPTING) {
+            return;
+        }
+        if (this.world.isRemote) {
+            return;
+        }
+
+        boolean powered = this.world.isBlockPowered(this.pos);
+        if (this.wasPoweredBefore != powered) {
+            this.wasPoweredBefore = powered;
+            if (powered) {
+                this.checkCompletedRecipe(true);
+            }
+        }
+
+        if (this.phase == Phase.ASSEMBLING) {
+            this.countDown -= this.getCountDownSpeed();
+            if (this.countDown < 0) {
+                this.countDown = 0;
+                if (RecipeGridHandler.getTargetingCrafter(this) != null) {
+                    this.phase = Phase.EXPORTING;
+                    this.countDown = this.groupedItems.onlyEmptyItems() ? 0 : 1000;
+                    this.sendData();
+                    return;
+                }
+                ItemStack result = RecipeGridHandler.tryToApplyRecipe(this.world,
+                    this.groupedItems);
+                if (result != null) {
+                    this.groupedItems = new GroupedItems(result);
+                    this.phase = Phase.CRAFTING;
+                    this.countDown = 2000;
+                    this.sendData();
+                    return;
+                }
+                this.ejectWholeGrid();
+                return;
+            }
+        }
+
+        if (this.phase == Phase.EXPORTING) {
+            this.countDown -= this.getCountDownSpeed();
+            if (this.countDown < 0) {
+                this.countDown = 0;
+                MechanicalCrafterBlockEntity target = RecipeGridHandler.getTargetingCrafter(this);
+                if (target == null) {
+                    this.ejectWholeGrid();
+                    return;
+                }
+                Pointing pointing = this.getBlockState()
+                    .getValue(MechanicalCrafterBlock.POINTING);
+                this.groupedItems.mergeOnto(target.groupedItems, pointing);
+                this.groupedItems = new GroupedItems();
+                this.phase = Phase.WAITING;
+                this.sendData();
+                target.continueIfAllPrecedingFinished();
+                target.sendData();
+                return;
+            }
+        }
+
+        if (this.phase == Phase.CRAFTING) {
+            this.countDown -= this.getCountDownSpeed();
+            if (this.countDown < 0) {
+                this.countDown = 0;
+                this.tryInsert();
+            }
+            return;
+        }
+
+        if (this.phase == Phase.INSERTING) {
+            this.tryInsert();
+        }
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (this.world.isRemote) {
+            return;
+        }
+        if (this.phase == Phase.IDLE && this.craftingItemPresent()) {
+            this.checkCompletedRecipe(false);
+        }
+        if (this.phase == Phase.INSERTING) {
+            this.tryInsert();
+        }
+    }
+
+    /** Pushes the finished result into whatever the crafter points at. */
+    public void tryInsert() {
+        IItemHandler target = this.inserting.getInventory();
+        if (target == null) {
+            this.ejectWholeGrid();
+            return;
+        }
+        boolean changedPhase = this.phase != Phase.INSERTING;
+        List<Long> inserted = new ArrayList<>();
+
+        this.groupedItems.grid.forEach((key, stack) -> {
+            ItemStack remainder = this.inserting.insert(stack.copy());
+            if (remainder.isEmpty()) {
+                inserted.add(key);
+            } else {
+                stack.setCount(remainder.getCount());
+            }
+        });
+
+        inserted.forEach(this.groupedItems.grid::remove);
+        if (this.groupedItems.grid.isEmpty()) {
+            this.ejectWholeGrid();
+        } else {
+            this.phase = Phase.INSERTING;
+        }
+        if (!inserted.isEmpty() || changedPhase) {
+            this.sendData();
+        }
+    }
+
+    public void ejectWholeGrid() {
+        List<MechanicalCrafterBlockEntity> chain = RecipeGridHandler.getAllCraftersOfChain(this);
+        if (chain == null) {
+            this.eject();
+            return;
+        }
+        chain.forEach(MechanicalCrafterBlockEntity::eject);
+    }
+
+    public void eject() {
+        IBlockState state = this.getBlockState();
+        Vec3d offset = state.getBlock() instanceof MechanicalCrafterBlock
+            ? new Vec3d(state.getValue(MechanicalCrafterBlock.HORIZONTAL_FACING)
+            .getDirectionVec()).scale(0.75D) : Vec3d.ZERO;
+        Vec3d ejectPos = VecHelper.getCenterOf(this.pos).add(offset);
+
+        this.groupedItems.grid.forEach((key, stack) -> this.dropItem(ejectPos, stack));
+        ItemStack held = this.inventory.getStackInSlot(0);
+        if (!held.isEmpty()) {
+            this.dropItem(ejectPos, held);
+        }
+        this.phase = Phase.IDLE;
+        this.countDown = 0;
+        this.groupedItems = new GroupedItems();
+        this.inventory.setStackInSlot(0, ItemStack.EMPTY);
+        this.sendData();
+    }
+
+    private void dropItem(Vec3d pos, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        EntityItem entity = new EntityItem(this.world, pos.x, pos.y, pos.z, stack.copy());
+        entity.setDefaultPickupDelay();
+        this.world.spawnEntity(entity);
+    }
+
+    /** Starts the whole chain once every crafter in it holds an ingredient. */
+    public void checkCompletedRecipe(boolean poweredStart) {
+        if (this.getSpeed() == 0 || this.world.isRemote) {
+            return;
+        }
+        List<MechanicalCrafterBlockEntity> chain = RecipeGridHandler.getAllCraftersOfChainIf(this,
+            MechanicalCrafterBlockEntity::craftingItemPresent, poweredStart);
+        if (chain == null) {
+            return;
+        }
+        chain.forEach(MechanicalCrafterBlockEntity::begin);
+    }
+
+    private void begin() {
+        this.phase = Phase.ACCEPTING;
+        this.groupedItems = new GroupedItems(this.inventory.getStackInSlot(0).copy());
+        this.inventory.setStackInSlot(0, ItemStack.EMPTY);
+        if (RecipeGridHandler.getPrecedingCrafters(this).isEmpty()) {
+            this.phase = Phase.ASSEMBLING;
+            this.countDown = 1;
+        }
+        this.sendData();
+    }
+
+    private void continueIfAllPrecedingFinished() {
+        List<MechanicalCrafterBlockEntity> preceding = RecipeGridHandler.getPrecedingCrafters(this);
+        for (MechanicalCrafterBlockEntity crafter : preceding) {
+            if (crafter.phase != Phase.WAITING) {
+                return;
+            }
+        }
+        this.phase = Phase.ASSEMBLING;
+        this.countDown = 1;
+    }
+
+    @Override
+    public boolean hasCapability(Capability<?> capability, @Nullable EnumFacing side) {
+        return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
+            || super.hasCapability(capability, side);
+    }
+
+    @Override
+    public <T> T getCapability(Capability<T> capability, @Nullable EnumFacing side) {
+        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
+            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.inventory);
+        }
+        return super.getCapability(capability, side);
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setTag("Inventory", this.inventory.serializeNBT());
+        NBTTagCompound items = new NBTTagCompound();
+        this.groupedItems.write(items);
+        tag.setTag("GroupedItems", items);
+        tag.setString("Phase", this.phase.name());
+        tag.setInteger("CountDown", this.countDown);
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
+        this.groupedItems = GroupedItems.read(tag.getCompoundTag("GroupedItems"));
+        this.phase = Phase.IDLE;
+        String name = tag.getString("Phase");
+        for (Phase phase : Phase.values()) {
+            if (phase.name().equals(name)) {
+                this.phase = phase;
+            }
+        }
+        this.countDown = tag.getInteger("CountDown");
+    }
+}

@@ -49,6 +49,10 @@ public final class AllPartialModels {
 
     public static final PartialModel EJECTOR_TOP = block("weighted_ejector/top");
 
+    public static final PartialModel MECHANICAL_CRAFTER_LID = block("mechanical_crafter/lid");
+    public static final PartialModel MECHANICAL_CRAFTER_ARROW = block("mechanical_crafter/arrow");
+    public static final PartialModel MECHANICAL_CRAFTER_BELT = block("mechanical_crafter/belt");
+
     /**
      * An OBJ, so it is loaded by file path and its materials are wired to textures here rather
      * than through a model JSON. {@code flip-v} matches the exporter's texture origin, and the
@@ -225,6 +229,8 @@ public final class AllPartialModels {
         texture("bogey/wheel"),
         new ResourceLocation("block/dark_oak_log"),
         new ResourceLocation("block/dark_oak_log_top"),
+        texture("crafter_thingies"),
+        texture("brass_casing"),
     };
 
     private AllPartialModels() {}

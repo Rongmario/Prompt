@@ -91,6 +91,7 @@ public final class PromptAssets {
         redstoneRequester();
         factoryGauge();
         tableCloths();
+        mechanicalCrafter();
         clipboard();
         vaultAndCrate();
         funnels();
@@ -962,6 +963,18 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
+    }
+
+    private static void mechanicalCrafter() {
+        blockModel("mechanical_crafter/block");
+        blockModel("mechanical_crafter/item");
+        blockModel("mechanical_crafter/lid");
+        blockModel("mechanical_crafter/arrow");
+        blockModel("mechanical_crafter/belt");
+        itemModel("mechanical_crafter");
+        blockTexture("crafter_side");
+        blockTexture("crafter_side_connected");
+        blockTexture("crafter_thingies");
     }
 
     private static void tableCloths() {
