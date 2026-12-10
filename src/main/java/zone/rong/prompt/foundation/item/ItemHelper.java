@@ -49,4 +49,15 @@ public final class ItemHelper {
             }
         }
     }
+
+    /**
+     * Whether two stacks are the same item and would still be one stack once combined.
+     */
+    public static boolean canItemStackAmountsStack(ItemStack first, ItemStack second) {
+        if (first.isEmpty() || second.isEmpty()) {
+            return true;
+        }
+        return ItemHandlerHelper.canItemStacksStack(first, second)
+            && first.getCount() + second.getCount() <= first.getMaxStackSize();
+    }
 }

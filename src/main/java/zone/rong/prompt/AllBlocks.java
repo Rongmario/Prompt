@@ -53,6 +53,9 @@ import zone.rong.prompt.content.trains.signal.SignalBlock;
 import zone.rong.prompt.content.trains.station.StationBlock;
 import zone.rong.prompt.content.trains.bogey.BogeySizes.BogeySize;
 import zone.rong.prompt.content.trains.bogey.StandardBogeyBlock;
+import zone.rong.prompt.content.logistics.crate.CreativeCrateBlock;
+import zone.rong.prompt.content.logistics.depot.DepotBlock;
+import zone.rong.prompt.content.logistics.vault.ItemVaultBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelBlock;
@@ -460,6 +463,34 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .item((block, properties) -> new ClipboardBlockItem(block))
         .build()
+        .register();
+
+    public static final BlockEntry<DepotBlock> DEPOT = Prompt.REGISTRATE
+        .block("depot", DepotBlock::new)
+        .initialProperties(() -> Blocks.STONE)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(1.5F, 6.0F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ItemVaultBlock> ITEM_VAULT = Prompt.REGISTRATE
+        .block("item_vault", ItemVaultBlock::new)
+        .initialProperties(() -> Blocks.IRON_BLOCK)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(3.0F, 8.0F)
+            .harvestTool("pickaxe", 1))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<CreativeCrateBlock> CREATIVE_CRATE = Prompt.REGISTRATE
+        .block("creative_crate", CreativeCrateBlock::new)
+        .initialProperties(() -> Blocks.STONE)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(1.0F, 6.0F))
+        .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
         .register();
 
     public static final BlockEntry<MechanicalPistonBlock> MECHANICAL_PISTON = Prompt.REGISTRATE

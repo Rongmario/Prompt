@@ -6,6 +6,9 @@
 package zone.rong.prompt;
 
 import zone.rong.prompt.backport.registrate.BlockEntityEntry;
+import zone.rong.prompt.content.logistics.crate.CreativeCrateBlockEntity;
+import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
+import zone.rong.prompt.content.logistics.vault.ItemVaultBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
@@ -338,6 +341,23 @@ public final class AllBlockEntityTypes {
                 TrackObserverBlockEntity::new)
             .validBlocks(AllBlocks.TRACK_OBSERVER)
             .register();
+
+    public static final BlockEntityEntry<ItemVaultBlockEntity> ITEM_VAULT = Prompt.REGISTRATE
+        .blockEntity("item_vault", ItemVaultBlockEntity.class, ItemVaultBlockEntity::new)
+        .validBlocks(AllBlocks.ITEM_VAULT)
+        .register();
+
+    public static final BlockEntityEntry<CreativeCrateBlockEntity> CREATIVE_CRATE =
+        Prompt.REGISTRATE
+            .blockEntity("creative_crate", CreativeCrateBlockEntity.class,
+                CreativeCrateBlockEntity::new)
+            .validBlocks(AllBlocks.CREATIVE_CRATE)
+            .register();
+
+    public static final BlockEntityEntry<DepotBlockEntity> DEPOT = Prompt.REGISTRATE
+        .blockEntity("depot", DepotBlockEntity.class, DepotBlockEntity::new)
+        .validBlocks(AllBlocks.DEPOT)
+        .register();
 
     private AllBlockEntityTypes() {}
 }

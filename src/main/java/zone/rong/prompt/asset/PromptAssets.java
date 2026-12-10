@@ -85,6 +85,7 @@ public final class PromptAssets {
         partials();
         toolbox();
         clipboard();
+        vaultAndCrate();
         backtanks();
         bells();
         ingredients();
@@ -710,6 +711,23 @@ private static void pistons() {
         for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
             blockModel("bell_base/block_" + mount);
         }
+    }
+
+    private static void vaultAndCrate() {
+        blockModel("item_vault");
+        itemModel("item_vault");
+        for (String size : new String[] {"small", "medium", "large"}) {
+            for (String face : new String[] {"bottom", "front", "side", "top"}) {
+                blockTexture("vault/vault_" + face + "_" + size);
+            }
+        }
+        blockModel("depot/block");
+        itemModel("depot");
+        blockModel("crate/single");
+        blockModel("crate/creative/single");
+        itemModel("creative_crate");
+        blockTexture("crate_creative");
+        blockTexture("crate_creative_side");
     }
 
     private static void clipboard() {
