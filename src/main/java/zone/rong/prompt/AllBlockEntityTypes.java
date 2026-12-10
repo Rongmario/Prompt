@@ -145,7 +145,8 @@ public final class AllBlockEntityTypes {
             AllBlocks.ANDESITE_ENCASED_SHAFT, AllBlocks.BRASS_ENCASED_SHAFT,
             AllBlocks.ANDESITE_ENCASED_COGWHEEL, AllBlocks.BRASS_ENCASED_COGWHEEL,
             AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL, AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL,
-            AllBlocks.FLYWHEEL, AllBlocks.CHAIN_CONVEYOR)
+            AllBlocks.FLYWHEEL, AllBlocks.CHAIN_CONVEYOR,
+            AllBlocks.METAL_GIRDER_ENCASED_SHAFT)
         .register();
 
     public static final BlockEntityEntry<CreativeMotorBlockEntity> CREATIVE_MOTOR = Prompt.REGISTRATE

@@ -45,6 +45,7 @@ import zone.rong.prompt.content.decoration.copycat.CopycatPanelBlock;
 import zone.rong.prompt.content.decoration.copycat.CopycatStepBlock;
 import zone.rong.prompt.content.decoration.girder.BracketBlock;
 import zone.rong.prompt.content.decoration.girder.GirderBlock;
+import zone.rong.prompt.content.decoration.girder.GirderEncasedShaftBlock;
 import zone.rong.prompt.content.decoration.palettes.GlassBlock;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.decoration.palettes.MetalBarsBlock;
@@ -913,6 +914,15 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<GirderEncasedShaftBlock> METAL_GIRDER_ENCASED_SHAFT =
+        Prompt.REGISTRATE
+            .block("metal_girder_encased_shaft", GirderEncasedShaftBlock::new)
+            .transform(kinetic(SoundType.METAL, 0.0F))
+            .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+            .simpleItem()
+            .register();
+
     public static final BlockEntry<BracketBlock> METAL_BRACKET = Prompt.REGISTRATE
         .block("metal_bracket", BracketBlock::new)
         .transform(metal())
@@ -1244,6 +1254,23 @@ public final class AllBlocks {
             .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
             .simpleItem()
             .register();
+
+    public static final BlockEntry<AllFluids.FluidBlock> HONEY = Prompt.REGISTRATE
+        .block("honey", properties -> new AllFluids.FluidBlock(properties, AllFluids.HONEY))
+        .initialProperties(() -> Blocks.WATER)
+        .properties(properties -> properties.strength(100.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.TRANSLUCENT)
+        .register();
+
+    public static final BlockEntry<AllFluids.FluidBlock> CHOCOLATE = Prompt.REGISTRATE
+        .block("chocolate", properties -> new AllFluids.FluidBlock(properties,
+            AllFluids.CHOCOLATE))
+        .initialProperties(() -> Blocks.WATER)
+        .properties(properties -> properties.strength(100.0F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.TRANSLUCENT)
+        .register();
 
     public static final BlockEntry<SmartFluidPipeBlock> SMART_FLUID_PIPE = Prompt.REGISTRATE
         .block("smart_fluid_pipe", SmartFluidPipeBlock::new)

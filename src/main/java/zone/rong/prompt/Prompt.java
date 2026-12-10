@@ -72,6 +72,7 @@ public final class Prompt {
         MinecraftForge.EVENT_BUS.register(LinkedControllerServerHandler.class);
         MinecraftForge.EVENT_BUS.register(ArmInteractionHandler.class);
         AllDataComponents.init();
+        AllFluids.HONEY.getName();
         REGISTRATE.load(AllBlocks.class, AllItems.class, AllBlockEntityTypes.class,
             AllEntityTypes.class, AllContraptionTypes.class);
     }

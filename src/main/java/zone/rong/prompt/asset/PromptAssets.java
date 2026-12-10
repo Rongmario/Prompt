@@ -109,6 +109,7 @@ public final class PromptAssets {
         controlsAndConveyor();
         schematicsAndCardboard();
         schematicItems();
+        fluidTextures();
         materials();
         clipboard();
         vaultAndCrate();
@@ -1020,6 +1021,20 @@ private static void pistons() {
         }
     }
 
+    /** Create's own fluids. */
+    private static void fluidTextures() {
+        for (String name : new String[] { "honey", "chocolate" }) {
+            for (String part : new String[] { "still", "flow" }) {
+                VERBATIM.add("assets/create/textures/fluid/" + name + "_" + part + ".png");
+            }
+        }
+
+        // Create ships no .mcmeta for honey's still frame, so only these three are animated.
+        VERBATIM.add("assets/create/textures/fluid/honey_flow.png.mcmeta");
+        VERBATIM.add("assets/create/textures/fluid/chocolate_still.png.mcmeta");
+        VERBATIM.add("assets/create/textures/fluid/chocolate_flow.png.mcmeta");
+    }
+
     /** The schematic items, the clipboard and the two backtank placeables. */
     private static void schematicItems() {
         for (String name : new String[] {
@@ -1177,6 +1192,11 @@ private static void pistons() {
         blockTexture("girder");
         blockTexture("girder_pole");
         blockTexture("girder_pole_side");
+
+        for (String part : new String[] { "block", "block_top", "block_bottom" }) {
+            blockModel("metal_girder_encased_shaft/" + part);
+        }
+
 
         blockModel("bracket/item");
         blockModel("bracket/cog/ground");
