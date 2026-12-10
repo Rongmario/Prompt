@@ -13,6 +13,7 @@ import javax.annotation.Nullable;
 import com.google.common.collect.ImmutableMap;
 
 import net.minecraft.item.EnumDyeColor;
+import java.util.EnumMap;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -129,6 +130,10 @@ public final class AllPartialModels {
     public static final PartialModel BOGEY_PIN = bogeyPart("bogey_drive_wheel_pin");
 
     public static final PartialModel STICKER_HEAD = block("sticker/head");
+
+    public static final PartialModel TOOLBOX_DRAWER = block("toolbox/drawer");
+
+    public static final Map<EnumDyeColor, PartialModel> TOOLBOX_LIDS = toolboxLids();
 
     public static final PartialModel BEARING_TOP = block("bearing/top");
     public static final PartialModel BEARING_TOP_WOODEN = block("bearing/top_wooden");
@@ -260,6 +265,14 @@ public final class AllPartialModels {
                     .put("#axis", "create:block/axis")
                     .put("#axis_top", "create:block/axis_top")
                     .build()));
+    }
+
+    private static Map<EnumDyeColor, PartialModel> toolboxLids() {
+        Map<EnumDyeColor, PartialModel> lids = new EnumMap<>(EnumDyeColor.class);
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            lids.put(color, block("toolbox/lid/" + DyeNames.of(color)));
+        }
+        return lids;
     }
 
     private static PartialModel block(String path) {

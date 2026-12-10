@@ -16,6 +16,10 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.obj.OBJLoader;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraftforge.fml.common.gameevent.InputEvent;
+import net.minecraftforge.fml.client.registry.ClientRegistry;
+import org.lwjgl.input.Keyboard;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
@@ -24,6 +28,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.EntityRenderers;
@@ -78,10 +83,18 @@ import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 @Mod.EventBusSubscriber(value = Side.CLIENT, modid = Prompt.ID)
 public final class PromptClient {
 
+    /** Opens the ring of compartments the nearest toolbox offers. */
+    public static final KeyBinding TOOLBOX_MENU = new KeyBinding("key.create.toolbox",
+        Keyboard.KEY_GRAVE, "key.categories.create");
+
     private PromptClient() {}
 
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
+        // The model event is the one client-side hook Prompt has during pre-init, which is when a
+        // key binding has to be in place.
+        ClientRegistry.registerKeyBinding(TOOLBOX_MENU);
+
         // Every item takes the model named after it. The few that borrow a blockstate variant
         // override this below.
         for (Item item : ForgeRegistries.ITEMS) {
@@ -115,6 +128,8 @@ public final class PromptClient {
 
         // The water wheel is an OBJ, which only loads once its domain is opted in.
         OBJLoader.INSTANCE.addDomain(Prompt.NAMESPACE);
+
+        BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
 
         KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
         BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);
@@ -203,6 +218,13 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onRenderWorldLast(RenderWorldLastEvent event) {
         BlockEntityRenderers.flush(0.0D, 0.0D, 0.0D);
+    }
+
+    @SubscribeEvent
+    public static void onKeyInput(InputEvent.KeyInputEvent event) {
+        if (TOOLBOX_MENU.isPressed()) {
+            ToolboxMenuScreen.open();
+        }
     }
 
     @SubscribeEvent

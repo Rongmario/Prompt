@@ -48,9 +48,16 @@ import zone.rong.prompt.content.trains.observer.TrackObserverBlockEntity;
 import zone.rong.prompt.content.trains.signal.SignalBlockEntity;
 import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
+import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 
 public final class AllBlockEntityTypes {
+
+    public static final BlockEntityEntry<ToolboxBlockEntity> TOOLBOX = Prompt.REGISTRATE
+        .blockEntity("toolbox", ToolboxBlockEntity.class, ToolboxBlockEntity::new)
+        .validBlocks(AllBlocks.allToolboxes().toArray(new BlockEntry[0]))
+        .register();
 
     /**
      * Shared by every component that only passes rotation along, which is why its name is not a

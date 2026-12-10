@@ -39,6 +39,10 @@ public final class PromptAssets {
     public static final String SHA256 = "448747263bd2c4916344916ac73d6ab015e4d9212982b51141471f67ccf5301e";
 
     private static final List<String> VERBATIM = new ArrayList<>();
+
+    private static final String[] DYE_NAMES = { "white", "orange", "magenta", "light_blue",
+        "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown",
+        "green", "red", "black" };
     private static final Map<String, String> RENAMED = new LinkedHashMap<>();
     private static final Map<String, List<String>> VANILLA = new LinkedHashMap<>();
 
@@ -79,6 +83,7 @@ public final class PromptAssets {
         contacts();
         minecartItems();
         partials();
+        toolbox();
     }
 
     private PromptAssets() {}
@@ -587,6 +592,20 @@ private static void pistons() {
         blockModel("rope_pulley/rope_coil");
         blockModel("rope_pulley/rope_half");
         blockModel("rope_pulley/rope_half_magnet");
+    }
+
+    private static void toolbox() {
+        blockModel("toolbox/block");
+        blockModel("toolbox/drawer");
+        blockModel("toolbox/item");
+        for (String color : DYE_NAMES) {
+            blockModel(color + "_toolbox");
+            blockModel("toolbox/lid/" + color);
+            itemModel(color + "_toolbox");
+            blockTexture("toolbox/" + color);
+        }
+        VERBATIM.add("assets/create/textures/gui/toolbox.png");
+        VERBATIM.add("assets/create/textures/gui/player_inventory.png");
     }
 
     private static void superGlue() {

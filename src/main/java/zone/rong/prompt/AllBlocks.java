@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -29,6 +30,7 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxBlock;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackBlockItem;
 import zone.rong.prompt.content.trains.track.TrackSwitchBlock;
@@ -415,6 +417,8 @@ public final class AllBlocks {
     private static final Map<EnumDyeColor, BlockEntry<ValveHandleBlock>> DYED_VALVE_HANDLES =
         dyedValveHandles();
 
+    private static final Map<EnumDyeColor, BlockEntry<ToolboxBlock>> TOOLBOXES = toolboxes();
+
     public static final BlockEntry<MechanicalPistonBlock> MECHANICAL_PISTON = Prompt.REGISTRATE
         .block("mechanical_piston", MechanicalPistonBlock::normal)
         .transform(kinetic(SoundType.WOOD, 2.0F))
@@ -642,6 +646,28 @@ public final class AllBlocks {
 
     public static BlockEntry<SailBlock> dyedSail(EnumDyeColor color) {
         return color == EnumDyeColor.WHITE ? SAIL : DYED_SAILS.get(color);
+    }
+
+    public static BlockEntry<ToolboxBlock> toolbox(EnumDyeColor color) {
+        return TOOLBOXES.get(color);
+    }
+
+    public static Collection<BlockEntry<ToolboxBlock>> allToolboxes() {
+        return TOOLBOXES.values();
+    }
+
+    private static Map<EnumDyeColor, BlockEntry<ToolboxBlock>> toolboxes() {
+        Map<EnumDyeColor, BlockEntry<ToolboxBlock>> boxes = new EnumMap<>(EnumDyeColor.class);
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            boxes.put(color, Prompt.REGISTRATE
+                .block(DyeNames.of(color) + "_toolbox", p -> new ToolboxBlock(p, color))
+                .properties(properties -> properties.sound(SoundType.WOOD).strength(1.0F)
+                    .harvestTool("axe", 0))
+                .properties(BlockProperties::noOcclusion)
+                .simpleItem()
+                .register());
+        }
+        return boxes;
     }
 
     private static Map<EnumDyeColor, BlockEntry<ValveHandleBlock>> dyedValveHandles() {

@@ -1,0 +1,165 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.equipment.toolbox;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import zone.rong.prompt.Prompt;
+
+/**
+ * Keeps track of which toolbox a player borrowed each hotbar slot from. The binding lives in the
+ * player's own data, so it survives a relog, and is checked against the world now and then.
+ */
+@Mod.EventBusSubscriber(modid = Prompt.ID)
+public final class ToolboxHandler {
+
+    public static final String DATA = "PromptToolboxData";
+
+    public static final double RANGE = 8.0D;
+
+    private static final Map<World, WeakHashMap<BlockPos, ToolboxBlockEntity>> TOOLBOXES =
+        new WeakHashMap<>();
+
+    private static final int VALIDATION_TIMER = 20;
+
+    private ToolboxHandler() {}
+
+    public static void onLoad(ToolboxBlockEntity toolbox) {
+        TOOLBOXES.computeIfAbsent(toolbox.getWorld(), world -> new WeakHashMap<>())
+            .put(toolbox.getPos(), toolbox);
+    }
+
+    public static void onUnload(ToolboxBlockEntity toolbox) {
+        WeakHashMap<BlockPos, ToolboxBlockEntity> known = TOOLBOXES.get(toolbox.getWorld());
+        if (known != null) {
+            known.remove(toolbox.getPos());
+        }
+    }
+
+    public static boolean withinRange(EntityPlayer player, ToolboxBlockEntity toolbox) {
+        if (player.world != toolbox.getWorld()) {
+            return false;
+        }
+        return player.getDistanceSq(toolbox.getPos()) < RANGE * RANGE;
+    }
+
+    public static List<ToolboxBlockEntity> getNearest(World world, EntityPlayer player, int limit) {
+        WeakHashMap<BlockPos, ToolboxBlockEntity> known = TOOLBOXES.get(world);
+        if (known == null) {
+            return new ArrayList<>();
+        }
+        List<ToolboxBlockEntity> nearby = new ArrayList<>();
+        known.values().forEach(toolbox -> {
+            if (withinRange(player, toolbox)) {
+                nearby.add(toolbox);
+            }
+        });
+        nearby.sort(Comparator.comparingDouble(toolbox ->
+            player.getDistanceSq(toolbox.getPos())));
+        return nearby.size() > limit ? nearby.subList(0, limit) : nearby;
+    }
+
+    public static NBTTagCompound data(EntityPlayer player) {
+        NBTTagCompound persisted = player.getEntityData()
+            .getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG);
+        if (!player.getEntityData().hasKey(EntityPlayer.PERSISTED_NBT_TAG)) {
+            player.getEntityData().setTag(EntityPlayer.PERSISTED_NBT_TAG, persisted);
+        }
+        if (!persisted.hasKey(DATA)) {
+            persisted.setTag(DATA, new NBTTagCompound());
+        }
+        return persisted.getCompoundTag(DATA);
+    }
+
+    public static void equip(EntityPlayer player, int hotbarSlot, BlockPos pos, int compartment) {
+        NBTTagCompound slot = new NBTTagCompound();
+        slot.setLong("Pos", pos.toLong());
+        slot.setInteger("Compartment", compartment);
+        data(player).setTag(String.valueOf(hotbarSlot), slot);
+    }
+
+    /**
+     * Drops the binding. The borrowed stack goes back to the toolbox unless the player is keeping
+     * what is in that slot.
+     */
+    public static void unequip(EntityPlayer player, int hotbarSlot, boolean keepItems) {
+        NBTTagCompound data = data(player);
+        String key = String.valueOf(hotbarSlot);
+        if (!data.hasKey(key)) {
+            return;
+        }
+
+        NBTTagCompound slot = data.getCompoundTag(key);
+        data.removeTag(key);
+
+        if (keepItems || player.world.isRemote) {
+            return;
+        }
+
+        BlockPos pos = BlockPos.fromLong(slot.getLong("Pos"));
+        TileEntity blockEntity = player.world.getTileEntity(pos);
+        if (!(blockEntity instanceof ToolboxBlockEntity toolbox)) {
+            return;
+        }
+
+        int compartment = slot.getInteger("Compartment");
+        toolbox.removePlayer(compartment, player);
+
+        ItemStack held = player.inventory.getStackInSlot(hotbarSlot);
+        if (held.isEmpty()) {
+            return;
+        }
+        ItemStack left = toolbox.inventory.distributeToCompartment(held, compartment, false);
+        player.inventory.setInventorySlotContents(hotbarSlot, left);
+    }
+
+    /**
+     * Re-attaches a player to the toolboxes their data names, and forgets the ones that are gone.
+     */
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        EntityPlayer player = event.player;
+        if (event.phase != TickEvent.Phase.END || player.world.isRemote) {
+            return;
+        }
+        if (player.ticksExisted % VALIDATION_TIMER != 0) {
+            return;
+        }
+
+        NBTTagCompound data = data(player);
+        for (int hotbarSlot = 0; hotbarSlot < 9; hotbarSlot++) {
+            String key = String.valueOf(hotbarSlot);
+            if (!data.hasKey(key)) {
+                continue;
+            }
+
+            NBTTagCompound slot = data.getCompoundTag(key);
+            BlockPos pos = BlockPos.fromLong(slot.getLong("Pos"));
+            if (!player.world.isBlockLoaded(pos)) {
+                continue;
+            }
+
+            TileEntity blockEntity = player.world.getTileEntity(pos);
+            if (blockEntity instanceof ToolboxBlockEntity toolbox) {
+                toolbox.connectPlayer(slot.getInteger("Compartment"), player, hotbarSlot);
+            } else {
+                data.removeTag(key);
+            }
+        }
+    }
+}

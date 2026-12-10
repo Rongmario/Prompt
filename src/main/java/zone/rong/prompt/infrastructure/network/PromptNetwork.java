@@ -24,6 +24,7 @@ import zone.rong.prompt.content.contraptions.sync.ContraptionStallPacket;
 import zone.rong.prompt.content.contraptions.sync.CouplingCreationPacket;
 import zone.rong.prompt.content.contraptions.sync.GantryContraptionUpdatePacket;
 import zone.rong.prompt.content.contraptions.sync.MinecartControllerUpdatePacket;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxEquipPacket;
 
 /**
  * Prompt's packet channel. Mirrors Create's {@code AllPackets}.
@@ -52,7 +53,8 @@ public final class PromptNetwork {
         toClient(MinecartControllerUpdatePacket.class, id++);
         toServer(ContraptionInteractionPacket.class, id++);
         toServer(ClientMotionPacket.class, id++);
-        toServer(CouplingCreationPacket.class, id);
+        toServer(CouplingCreationPacket.class, id++);
+        toServer(ToolboxEquipPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

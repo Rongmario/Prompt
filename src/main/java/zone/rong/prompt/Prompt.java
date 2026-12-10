@@ -10,6 +10,7 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -26,6 +27,7 @@ import net.minecraftforge.fml.common.registry.EntityEntry;
 import zone.rong.prompt.content.contraptions.ContraptionHandler;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueHandler;
 import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
+import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -38,6 +40,9 @@ import zone.rong.prompt.infrastructure.network.PromptNetwork;
 public final class Prompt {
 
     public static final String ID = "@{MOD_ID}";
+
+    @Mod.Instance(ID)
+    public static Prompt INSTANCE;
 
     public static final String NAMESPACE = "create";
 
@@ -71,6 +76,7 @@ public final class Prompt {
     public void preInit(FMLPreInitializationEvent event) {
         REGISTRATE.registerBlockEntities();
         PromptNetwork.register();
+        NetworkRegistry.INSTANCE.registerGuiHandler(this, new PromptGuiHandler());
         CapabilityMinecartController.register();
         AllMovementBehaviours.register();
         AllInteractionBehaviours.register();

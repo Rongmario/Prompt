@@ -1,0 +1,224 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.equipment.toolbox;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.items.CapabilityItemHandler;
+import zone.rong.prompt.backport.animation.LerpedFloat;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+
+/**
+ * Holds the eight compartments and keeps the players who borrowed from them stocked.
+ */
+public class ToolboxBlockEntity extends SmartBlockEntity {
+
+    public final LerpedFloat lid = LerpedFloat.linear().startWithValue(0);
+
+    public final ToolboxInventory inventory = new ToolboxInventory(this);
+
+    /** Compartment to the players drawing from it, and which hotbar slot each one uses. */
+    private final Map<Integer, WeakHashMap<EntityPlayer, Integer>> connectedPlayers = new HashMap<>();
+
+    private UUID uniqueId = UUID.randomUUID();
+
+    private int openCount;
+
+    public ToolboxBlockEntity() {
+        this.setLazyTickRate(10);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+
+    @Override
+    public void initialize() {
+        super.initialize();
+        ToolboxHandler.onLoad(this);
+    }
+
+    @Override
+    public void remove() {
+        super.remove();
+        ToolboxHandler.onUnload(this);
+    }
+
+    @Override
+    public void onChunkUnload() {
+        super.onChunkUnload();
+        ToolboxHandler.onUnload(this);
+    }
+
+    public UUID getUniqueId() {
+        return this.uniqueId;
+    }
+
+    public void setUniqueId(UUID uniqueId) {
+        this.uniqueId = uniqueId;
+    }
+
+    public EnumDyeColor getColor() {
+        return this.getBlockState().getBlock() instanceof ToolboxBlock toolbox
+            ? toolbox.getColor() : EnumDyeColor.BROWN;
+    }
+
+    public void onOpened() {
+        this.openCount++;
+        this.sendData();
+    }
+
+    public void onClosed() {
+        this.openCount = Math.max(0, this.openCount - 1);
+        this.sendData();
+    }
+
+    public boolean isOpen() {
+        return this.openCount > 0;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.world.isRemote) {
+            this.tickPlayers();
+        }
+        this.lid.chase(this.openCount > 0 ? 1 : 0, 0.2D, LerpedFloat.Chaser.LINEAR);
+        this.lid.tickChaser();
+    }
+
+    /**
+     * Tops up every borrowed hotbar slot to half a stack and takes back what the player gathered
+     * beyond it, as long as they stay in range.
+     */
+    private void tickPlayers() {
+        for (Iterator<Map.Entry<Integer, WeakHashMap<EntityPlayer, Integer>>> compartments =
+             this.connectedPlayers.entrySet().iterator(); compartments.hasNext();) {
+            Map.Entry<Integer, WeakHashMap<EntityPlayer, Integer>> entry = compartments.next();
+            int compartment = entry.getKey();
+            ItemStack filter = this.inventory.filters.get(compartment);
+            boolean emptied = filter.isEmpty();
+
+            for (Iterator<Map.Entry<EntityPlayer, Integer>> players =
+                 entry.getValue().entrySet().iterator(); players.hasNext();) {
+                Map.Entry<EntityPlayer, Integer> player = players.next();
+                EntityPlayer owner = player.getKey();
+                int hotbarSlot = player.getValue();
+
+                if (!emptied && !ToolboxHandler.withinRange(owner, this)) {
+                    continue;
+                }
+
+                ItemStack held = owner.inventory.getStackInSlot(hotbarSlot);
+                if (emptied || (!held.isEmpty()
+                    && !ToolboxInventory.canItemsShareCompartment(held, filter))) {
+                    ToolboxHandler.unequip(owner, hotbarSlot, false);
+                    players.remove();
+                    continue;
+                }
+
+                this.balance(owner, hotbarSlot, compartment, filter, held);
+            }
+
+            if (entry.getValue().isEmpty()) {
+                compartments.remove();
+            }
+        }
+    }
+
+    private void balance(EntityPlayer owner, int hotbarSlot, int compartment, ItemStack filter,
+                         ItemStack held) {
+        int target = (filter.getMaxStackSize() + 1) / 2;
+        int count = held.getCount();
+
+        if (count < target) {
+            ItemStack drawn = this.inventory.takeFromCompartment(target - count, compartment, false);
+            if (!drawn.isEmpty()) {
+                ItemStack replacement = (held.isEmpty() ? drawn : held).copy();
+                replacement.setCount(count + drawn.getCount());
+                owner.inventory.setInventorySlotContents(hotbarSlot, replacement);
+            }
+            return;
+        }
+
+        if (count > target) {
+            ItemStack surplus = held.copy();
+            surplus.setCount(count - target);
+            ItemStack left = this.inventory.distributeToCompartment(surplus, compartment, false);
+            ItemStack kept = held.copy();
+            kept.setCount(target + left.getCount());
+            owner.inventory.setInventorySlotContents(hotbarSlot, kept);
+        }
+    }
+
+    public void connectPlayer(int compartment, EntityPlayer player, int hotbarSlot) {
+        if (this.world.isRemote) {
+            return;
+        }
+        this.connectedPlayers.computeIfAbsent(compartment, slot -> new WeakHashMap<>())
+            .put(player, hotbarSlot);
+    }
+
+    public void removePlayer(int compartment, EntityPlayer player) {
+        WeakHashMap<EntityPlayer, Integer> players = this.connectedPlayers.get(compartment);
+        if (players != null) {
+            players.remove(player);
+        }
+    }
+
+    /** Hands everything back to whoever borrowed it, for a toolbox about to be broken. */
+    public void unequipTracked() {
+        this.connectedPlayers.forEach((compartment, players) ->
+            players.forEach((player, hotbarSlot) ->
+                ToolboxHandler.unequip(player, hotbarSlot, true)));
+        this.connectedPlayers.clear();
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        NBTTagCompound result = super.write(tag, clientPacket);
+        result.setTag("Inventory", this.inventory.serializeNBT());
+        result.setUniqueId("UniqueId", this.uniqueId);
+        result.setInteger("OpenCount", this.openCount);
+        return result;
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
+        if (tag.hasUniqueId("UniqueId")) {
+            this.uniqueId = tag.getUniqueId("UniqueId");
+        }
+        this.openCount = tag.getInteger("OpenCount");
+    }
+
+    @Override
+    public boolean hasCapability(Capability<?> capability, @Nullable EnumFacing facing) {
+        return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
+            || super.hasCapability(capability, facing);
+    }
+
+    @Nullable
+    @Override
+    public <T> T getCapability(Capability<T> capability, @Nullable EnumFacing facing) {
+        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
+            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.inventory);
+        }
+        return super.getCapability(capability, facing);
+    }
+}

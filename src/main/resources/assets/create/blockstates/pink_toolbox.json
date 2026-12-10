@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "create:pink_toolbox",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "create:pink_toolbox"
+    },
+    "facing=south": {
+      "model": "create:pink_toolbox",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create:pink_toolbox",
+      "y": 270
+    }
+  }
+}

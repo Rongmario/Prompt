@@ -41,7 +41,12 @@ import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumHand;
+import net.minecraft.item.EnumDyeColor;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
+import zone.rong.prompt.client.ToolboxScreen;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxContainer;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxHandler;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
@@ -88,6 +93,8 @@ public final class WorldSelfCheck {
 
     private static final BlockPos CHAIN = new BlockPos(4, 5, 2);
 
+    private static final BlockPos TOOLBOX = new BlockPos(0, 5, -8);
+
     /** The start of the belt run, which is also where its driving shaft was. */
     private static final BlockPos BELT = new BlockPos(0, 5, -3);
 
@@ -117,7 +124,7 @@ public final class WorldSelfCheck {
     private static final double WHEEL_CAMERA_Z = 8.5D;
 
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
-        FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_GOGGLES, DONE }
+        FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_GOGGLES, SHOOTING_TOOLBOX, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -156,6 +163,7 @@ public final class WorldSelfCheck {
             case SHOOTING_BELT -> shootingBelt(mc);
             case SHOOTING_WHEEL -> shootingWheel(mc);
             case SHOOTING_GOGGLES -> shootingGoggles(mc);
+            case SHOOTING_TOOLBOX -> shootingToolbox(mc);
             case DONE -> { }
         }
     }
@@ -373,7 +381,60 @@ public final class WorldSelfCheck {
             readWaterWheel(world);
             checkWrench(world);
             checkEquipment(world);
+            checkToolbox(world);
         });
+    }
+
+    /**
+     * A toolbox should take an item into one compartment, keep a borrowed hotbar slot stocked and
+     * take the rest back when the player gives it up.
+     */
+    private static void checkToolbox(WorldServer world) {
+        world.setBlockState(TOOLBOX, AllBlocks.toolbox(EnumDyeColor.RED).get().getDefaultState());
+        if (!(world.getTileEntity(TOOLBOX) instanceof ToolboxBlockEntity toolbox)) {
+            FAILURES.add("no toolbox block entity at " + TOOLBOX);
+            return;
+        }
+
+        ItemStack cobble = new ItemStack(Blocks.COBBLESTONE, 20);
+        ItemStack left = toolbox.inventory.distributeToCompartment(cobble, 0, false);
+        toolbox.inventory.settle(0);
+        LOGGER.info("the toolbox took {} cobblestone and filters on {}", 20 - left.getCount(),
+            toolbox.inventory.filters.get(0).getItem().getRegistryName());
+        if (!left.isEmpty()) {
+            FAILURES.add("the toolbox turned away " + left.getCount() + " cobblestone");
+        }
+
+        ItemStack dirt = new ItemStack(Blocks.DIRT, 1);
+        if (toolbox.inventory.distributeToCompartment(dirt, 0, true).isEmpty()) {
+            FAILURES.add("the toolbox let dirt into a compartment holding cobblestone");
+        }
+
+        EntityPlayerMP player = world.getMinecraftServer().getPlayerList().getPlayers().get(0);
+        player.setPositionAndUpdate(TOOLBOX.getX() + 0.5D, TOOLBOX.getY() + 1.0D,
+            TOOLBOX.getZ() + 1.5D);
+        player.inventory.currentItem = 0;
+        player.inventory.setInventorySlotContents(0, ItemStack.EMPTY);
+
+        ToolboxHandler.equip(player, 0, TOOLBOX, 0);
+        toolbox.connectPlayer(0, player, 0);
+        toolbox.tick();
+
+        ItemStack borrowed = player.inventory.getStackInSlot(0);
+        LOGGER.info("the player borrowed {} of {}", borrowed.getCount(),
+            borrowed.isEmpty() ? "nothing" : borrowed.getItem().getRegistryName());
+        if (borrowed.getCount() != 20) {
+            FAILURES.add("the toolbox lent " + borrowed.getCount() + " cobblestone, expected 20");
+        }
+
+        ToolboxHandler.unequip(player, 0, false);
+        LOGGER.info("after giving it back the toolbox holds {} and the player {}",
+            toolbox.inventory.getStackInSlot(0).getCount(),
+            player.inventory.getStackInSlot(0).getCount());
+        if (!player.inventory.getStackInSlot(0).isEmpty()) {
+            FAILURES.add("the player kept " + player.inventory.getStackInSlot(0).getCount()
+                + " cobblestone after giving the compartment back");
+        }
     }
 
     /**
@@ -580,6 +641,38 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-goggles.png", mc.displayWidth,
             mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck-goggles.png");
+        advance(Phase.SHOOTING_TOOLBOX);
+    }
+
+    /**
+     * Opens the toolbox window on the client, so the shot says whether it draws.
+     */
+    private static void shootingToolbox(Minecraft mc) {
+        if (ticksInPhase == 1) {
+            mc.player.setItemStackToSlot(EntityEquipmentSlot.HEAD, ItemStack.EMPTY);
+            aimAt(mc, TOOLBOX.getX() + 0.5D, TOOLBOX.getY() + 1.0D, TOOLBOX.getZ() + 2.5D,
+                180.0F, 25.0F);
+            mc.renderGlobal.loadRenderers();
+        }
+        if (ticksInPhase == 20) {
+            if (mc.world.getTileEntity(TOOLBOX) instanceof ToolboxBlockEntity toolbox) {
+                mc.displayGuiScreen(new ToolboxScreen(
+                    new ToolboxContainer(mc.player.inventory, toolbox), toolbox));
+            } else {
+                FAILURES.add("the client has no toolbox at " + TOOLBOX);
+            }
+        }
+        if (ticksInPhase < 40) {
+            return;
+        }
+
+        if (!(mc.currentScreen instanceof ToolboxScreen)) {
+            FAILURES.add("the toolbox window did not open");
+        }
+        ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-toolbox.png", mc.displayWidth,
+            mc.displayHeight, mc.getFramebuffer());
+        LOGGER.info("saved screenshots/prompt-worldcheck-toolbox.png");
+
         auditModels(mc);
         advance(Phase.DONE);
         if (FAILURES.isEmpty()) {
