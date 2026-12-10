@@ -85,6 +85,7 @@ public final class PromptAssets {
         partials();
         toolbox();
         clipboard();
+        ingredients();
     }
 
     private PromptAssets() {}
@@ -593,6 +594,65 @@ private static void pistons() {
         blockModel("rope_pulley/rope_coil");
         blockModel("rope_pulley/rope_half");
         blockModel("rope_pulley/rope_half_magnet");
+    }
+
+    private static void ingredients() {
+        ingredient("andesite_alloy");
+        ingredient("brass_hand");
+        ingredient("brass_ingot");
+        ingredient("brass_nugget");
+        ingredient("brass_sheet");
+        ingredient("cardboard");
+        ingredient("cinder_flour");
+        ingredient("copper_nugget");
+        ingredient("copper_sheet");
+        ingredient("crafter_slot_cover");
+        ingredient("dough");
+        ingredient("electron_tube");
+        ingredient("golden_sheet");
+        ingredient("incomplete_precision_mechanism");
+        ingredient("incomplete_track");
+        ingredient("iron_sheet");
+        ingredient("polished_rose_quartz");
+        ingredient("powdered_obsidian");
+        ingredient("precision_mechanism");
+        ingredient("propeller");
+        ingredient("pulp");
+        ingredient("raw_zinc");
+        ingredient("refined_radiance");
+        ingredient("rose_quartz");
+        ingredient("shadow_steel");
+        ingredient("sturdy_sheet");
+        ingredient("unprocessed_obsidian_sheet");
+        ingredient("wheat_flour");
+        ingredient("whisk");
+        ingredient("zinc_ingot");
+        ingredient("zinc_nugget");
+        ingredient("blaze_cake_base");
+        ingredient("empty_schematic");
+        ingredient("transmitter");
+        ingredient("bar_of_chocolate");
+        ingredient("sweet_roll");
+        ingredient("chocolate_glazed_berries");
+        ingredient("honeyed_apple");
+        ingredient("crushed_raw_aluminum");
+        ingredient("crushed_raw_copper");
+        ingredient("crushed_raw_gold");
+        ingredient("crushed_raw_iron");
+        ingredient("crushed_raw_lead");
+        ingredient("crushed_raw_nickel");
+        ingredient("crushed_raw_osmium");
+        ingredient("crushed_raw_platinum");
+        ingredient("crushed_raw_quicksilver");
+        ingredient("crushed_raw_silver");
+        ingredient("crushed_raw_tin");
+        ingredient("crushed_raw_uranium");
+        ingredient("crushed_raw_zinc");
+    }
+
+    private static void ingredient(String name) {
+        itemModel(name);
+        VERBATIM.add("assets/create/textures/item/" + name + ".png");
     }
 
     private static void clipboard() {
