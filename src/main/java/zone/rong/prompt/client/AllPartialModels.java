@@ -41,6 +41,10 @@ public final class AllPartialModels {
     public static final PartialModel BELT_DIAGONAL_END = block("belt/diagonal_end");
     public static final PartialModel BELT_PULLEY = block("belt_pulley");
 
+    public static final PartialModel FUNNEL_FLAP = block("funnel/flap");
+
+    public static final PartialModel BELT_FUNNEL_FLAP = block("belt_funnel/flap");
+
     /**
      * An OBJ, so it is loaded by file path and its materials are wired to textures here rather
      * than through a model JSON. {@code flip-v} matches the exporter's texture origin, and the
@@ -176,6 +180,8 @@ public final class AllPartialModels {
         texture("brass_block"),
         texture("rotation_speed_controller_bracket"),
         texture("funnel/brass_funnel_neutral"),
+        texture("funnel/brass_funnel"),
+        texture("funnel/andesite_funnel"),
         texture("roller_metal"),
         texture("roller_wheel"),
         texture("roller_casing"),

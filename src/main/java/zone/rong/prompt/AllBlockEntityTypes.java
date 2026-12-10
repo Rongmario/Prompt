@@ -8,6 +8,7 @@ package zone.rong.prompt;
 import zone.rong.prompt.backport.registrate.BlockEntityEntry;
 import zone.rong.prompt.content.logistics.crate.CreativeCrateBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
+import zone.rong.prompt.content.logistics.funnel.FunnelBlockEntity;
 import zone.rong.prompt.content.logistics.vault.ItemVaultBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
@@ -357,6 +358,12 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<DepotBlockEntity> DEPOT = Prompt.REGISTRATE
         .blockEntity("depot", DepotBlockEntity.class, DepotBlockEntity::new)
         .validBlocks(AllBlocks.DEPOT)
+        .register();
+
+    public static final BlockEntityEntry<FunnelBlockEntity> FUNNEL = Prompt.REGISTRATE
+        .blockEntity("funnel", FunnelBlockEntity.class, FunnelBlockEntity::new)
+        .validBlocks(AllBlocks.ANDESITE_FUNNEL, AllBlocks.ANDESITE_BELT_FUNNEL,
+            AllBlocks.BRASS_FUNNEL, AllBlocks.BRASS_BELT_FUNNEL)
         .register();
 
     private AllBlockEntityTypes() {}

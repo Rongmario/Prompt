@@ -127,6 +127,11 @@ public class BeltInventory {
                 ? Math.min(movement, diffToEnd)
                 : Math.max(movement, diffToEnd);
 
+            float nextOffset = currentPos + limitedMovement;
+            if (BeltFunnelInteractionHandler.checkForFunnels(this, currentItem, nextOffset)) {
+                continue;
+            }
+
             if (noMovement) {
                 continue;
             }

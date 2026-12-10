@@ -1,0 +1,90 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.logistics.funnel;
+
+import javax.annotation.Nullable;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import zone.rong.prompt.backport.block.BaseBlock;
+import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
+
+/**
+ * What the two funnel shapes share. The mouth faces one way and the back sits against the
+ * inventory the funnel works with.
+ *
+ * <p>Create keeps the redstone signal in a POWERED property. Six facings, two extraction states
+ * and powered would need more than the sixteen metadata values 1.12 allows, so the block entity
+ * reads the signal from the world instead.
+ */
+public abstract class AbstractFunnelBlock extends BaseBlock implements IWrenchable {
+
+    protected AbstractFunnelBlock(BlockProperties properties) {
+        super(properties);
+    }
+
+    protected abstract EnumFacing getFacing(IBlockState state);
+
+    @Nullable
+    public static EnumFacing getFunnelFacing(IBlockState state) {
+        return state.getBlock() instanceof AbstractFunnelBlock funnel
+            ? funnel.getFacing(state) : null;
+    }
+
+    public static boolean isFunnel(IBlockState state) {
+        return state.getBlock() instanceof AbstractFunnelBlock;
+    }
+
+    /**
+     * Hands an item to the inventory behind the funnel, and returns what would not fit.
+     */
+    public static ItemStack tryInsert(World world, BlockPos pos, ItemStack toInsert,
+                                      boolean simulate) {
+        FilteringBehaviour filtering =
+            BlockEntityBehaviour.get(world, pos, FilteringBehaviour.TYPE);
+        InvManipulationBehaviour inserter =
+            BlockEntityBehaviour.get(world, pos, InvManipulationBehaviour.TYPE);
+        if (inserter == null) {
+            return toInsert;
+        }
+        if (filtering != null && !filtering.test(toInsert)) {
+            return toInsert;
+        }
+        if (simulate) {
+            inserter.simulate();
+        }
+        ItemStack remainder = inserter.insert(toInsert);
+        if (!simulate && remainder.getCount() != toInsert.getCount()) {
+            TileEntity blockEntity = world.getTileEntity(pos);
+            if (blockEntity instanceof FunnelBlockEntity funnel) {
+                funnel.onTransfer(toInsert);
+            }
+        }
+        return remainder;
+    }
+
+    @Override
+    public boolean hasTileEntity(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new FunnelBlockEntity();
+    }
+
+    @Override
+    public boolean isPassable(net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        return false;
+    }
+}

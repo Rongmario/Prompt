@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=east,shape=extended": {
+      "model": "create:brass_belt_funnel_extended_unpowered",
+      "y": 90
+    },
+    "facing=east,shape=pulling": {
+      "model": "create:brass_belt_funnel_pulling_unpowered",
+      "y": 90
+    },
+    "facing=east,shape=pushing": {
+      "model": "create:brass_belt_funnel_pushing_unpowered",
+      "y": 90
+    },
+    "facing=east,shape=retracted": {
+      "model": "create:brass_belt_funnel_retracted_unpowered",
+      "y": 90
+    },
+    "facing=north,shape=extended": {
+      "model": "create:brass_belt_funnel_extended_unpowered"
+    },
+    "facing=north,shape=pulling": {
+      "model": "create:brass_belt_funnel_pulling_unpowered"
+    },
+    "facing=north,shape=pushing": {
+      "model": "create:brass_belt_funnel_pushing_unpowered"
+    },
+    "facing=north,shape=retracted": {
+      "model": "create:brass_belt_funnel_retracted_unpowered"
+    },
+    "facing=south,shape=extended": {
+      "model": "create:brass_belt_funnel_extended_unpowered",
+      "y": 180
+    },
+    "facing=south,shape=pulling": {
+      "model": "create:brass_belt_funnel_pulling_unpowered",
+      "y": 180
+    },
+    "facing=south,shape=pushing": {
+      "model": "create:brass_belt_funnel_pushing_unpowered",
+      "y": 180
+    },
+    "facing=south,shape=retracted": {
+      "model": "create:brass_belt_funnel_retracted_unpowered",
+      "y": 180
+    },
+    "facing=west,shape=extended": {
+      "model": "create:brass_belt_funnel_extended_unpowered",
+      "y": 270
+    },
+    "facing=west,shape=pulling": {
+      "model": "create:brass_belt_funnel_pulling_unpowered",
+      "y": 270
+    },
+    "facing=west,shape=pushing": {
+      "model": "create:brass_belt_funnel_pushing_unpowered",
+      "y": 270
+    },
+    "facing=west,shape=retracted": {
+      "model": "create:brass_belt_funnel_retracted_unpowered",
+      "y": 270
+    }
+  }
+}

@@ -55,6 +55,10 @@ import zone.rong.prompt.content.trains.bogey.BogeySizes.BogeySize;
 import zone.rong.prompt.content.trains.bogey.StandardBogeyBlock;
 import zone.rong.prompt.content.logistics.crate.CreativeCrateBlock;
 import zone.rong.prompt.content.logistics.depot.DepotBlock;
+import zone.rong.prompt.content.logistics.funnel.AndesiteFunnelBlock;
+import zone.rong.prompt.content.logistics.funnel.BeltFunnelBlock;
+import zone.rong.prompt.content.logistics.funnel.BrassFunnelBlock;
+import zone.rong.prompt.content.logistics.funnel.FunnelItem;
 import zone.rong.prompt.content.logistics.vault.ItemVaultBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
@@ -465,6 +469,32 @@ public final class AllBlocks {
         .build()
         .register();
 
+    public static final BlockEntry<AndesiteFunnelBlock> ANDESITE_FUNNEL = Prompt.REGISTRATE
+        .block("andesite_funnel", AndesiteFunnelBlock::new)
+        .transform(funnel())
+        .item((block, properties) -> new FunnelItem(block))
+        .build()
+        .register();
+
+    public static final BlockEntry<BeltFunnelBlock> ANDESITE_BELT_FUNNEL = Prompt.REGISTRATE
+        .block("andesite_belt_funnel",
+            properties -> new BeltFunnelBlock(() -> ANDESITE_FUNNEL.get(), properties))
+        .transform(funnel())
+        .register();
+
+    public static final BlockEntry<BrassFunnelBlock> BRASS_FUNNEL = Prompt.REGISTRATE
+        .block("brass_funnel", BrassFunnelBlock::new)
+        .transform(funnel())
+        .item((block, properties) -> new FunnelItem(block))
+        .build()
+        .register();
+
+    public static final BlockEntry<BeltFunnelBlock> BRASS_BELT_FUNNEL = Prompt.REGISTRATE
+        .block("brass_belt_funnel",
+            properties -> new BeltFunnelBlock(() -> BRASS_FUNNEL.get(), properties))
+        .transform(funnel())
+        .register();
+
     public static final BlockEntry<DepotBlock> DEPOT = Prompt.REGISTRATE
         .block("depot", DepotBlock::new)
         .initialProperties(() -> Blocks.STONE)
@@ -860,6 +890,17 @@ public final class AllBlocks {
                 .harvestTool("pickaxe", 1))
             .properties(BlockProperties::noOcclusion)
             .register();
+    }
+
+    /** Funnels take andesite's hardness and never occlude, since their mouth cuts into the block. */
+    private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> funnel() {
+        return builder -> builder
+            .initialProperties(() -> Blocks.STONE)
+            .properties(p -> p.sound(SoundType.STONE)
+                .strength(1.5F, 6.0F)
+                .harvestTool("pickaxe", 0))
+            .properties(BlockProperties::noOcclusion)
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB));
     }
 
     private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> casing() {

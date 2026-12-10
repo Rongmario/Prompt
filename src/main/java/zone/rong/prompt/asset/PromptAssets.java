@@ -86,6 +86,7 @@ public final class PromptAssets {
         toolbox();
         clipboard();
         vaultAndCrate();
+        funnels();
         backtanks();
         bells();
         ingredients();
@@ -711,6 +712,39 @@ private static void pistons() {
         for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
             blockModel("bell_base/block_" + mount);
         }
+    }
+
+    private static void funnels() {
+        blockModel("funnel/block_horizontal");
+        blockModel("funnel/block_vertical");
+        blockModel("funnel/block_vertical_filterless");
+        blockModel("funnel/flap");
+        blockModel("funnel/item");
+        blockModel("belt_funnel/block_extended");
+        blockModel("belt_funnel/block_pulling");
+        blockModel("belt_funnel/block_pushing");
+        blockModel("belt_funnel/block_retracted");
+        blockModel("belt_funnel/flap");
+        for (String tier : new String[] {"andesite", "brass"}) {
+            itemModel(tier + "_funnel");
+            itemModel(tier + "_belt_funnel");
+            for (String part : new String[] {"", "_frame", "_neutral", "_powered", "_pull",
+                "_push", "_unpowered"}) {
+                blockTexture("funnel/" + tier + "_funnel" + part);
+            }
+            for (String shape : new String[] {"horizontal_pull", "horizontal_push"}) {
+                blockModel(tier + "_funnel_" + shape + "_unpowered");
+            }
+            String vertical = tier.equals("andesite") ? "vertical_filterless" : "vertical";
+            blockModel(tier + "_funnel_" + vertical + "_pull_unpowered");
+            blockModel(tier + "_funnel_" + vertical + "_push_unpowered");
+            for (String shape : new String[] {"extended", "pulling", "pushing", "retracted"}) {
+                blockModel(tier + "_belt_funnel_" + shape + "_unpowered");
+            }
+        }
+        blockTexture("funnel/funnel_back");
+        blockTexture("funnel/funnel_closed");
+        blockTexture("funnel/funnel_open");
     }
 
     private static void vaultAndCrate() {
