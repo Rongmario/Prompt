@@ -742,6 +742,29 @@ private static void pistons() {
         itemModel("desk_bell");
         blockTexture("desk_bell");
 
+        for (String place : new String[] {"wall", "floor", "ceiling"}) {
+            blockModel("threshold_switch/block_" + place);
+            blockModel("threshold_switch/block_" + place + "_0");
+            blockModel("threshold_switch/block_" + place + "_5");
+        }
+        itemModel("stockpile_switch");
+        blockTexture("threshold_switch_front");
+        blockTexture("threshold_switch_back");
+        blockTexture("threshold_switch/level_0");
+        blockTexture("threshold_switch/level_5");
+
+        for (String model : new String[] {"receiver", "transmitter", "receiver_vertical",
+            "transmitter_vertical"}) {
+            blockModel("redstone_link/" + model);
+        }
+        itemModel("redstone_link");
+        blockTexture("redstone_antenna");
+        blockTexture("redstone_bridge");
+
+        blockModel("nixie_tube/item");
+        itemModel("nixie_tube");
+        blockTexture("nixie_tube");
+
         blockModel("rose_quartz_lamp");
         blockModel("rose_quartz_lamp_powered");
         itemModel("rose_quartz_lamp");

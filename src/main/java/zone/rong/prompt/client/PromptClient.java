@@ -86,6 +86,7 @@ import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
+import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlockEntity;
 
 /**
  * Client wiring. Renderers are bound here rather than from the registry declarations, because
@@ -207,6 +208,8 @@ public final class PromptClient {
         BlockEntityRenderers.register(WindmillBearingBlockEntity.class, bearings);
         BlockEntityRenderers.register(ClockworkBearingBlockEntity.class,
             new BearingRenderer<ClockworkBearingBlockEntity>());
+
+        BlockEntityRenderers.register(NixieTubeBlockEntity.class, new NixieTubeRenderer());
 
         BlockEntityRenderers.register(StandardBogeyBlockEntity.class,
             new BogeyBlockEntityRenderer());

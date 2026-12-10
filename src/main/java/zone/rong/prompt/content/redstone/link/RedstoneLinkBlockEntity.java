@@ -1,0 +1,145 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.redstone.link;
+
+import java.util.List;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.text.TextComponentString;
+import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
+import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.FrequencyPair;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+
+/**
+ * A link's own end of the wireless connection. A transmitter reads the redstone beside it and
+ * hands that strength to the network; a receiver takes the strongest strength on the network.
+ *
+ * <p>Create sets the two frequency slots through value boxes. Clicking the link with an item sets
+ * the first slot and sneak-clicking sets the second, which is what a click can express.
+ */
+public class RedstoneLinkBlockEntity extends SmartBlockEntity {
+
+    private ItemStack firstFrequency = ItemStack.EMPTY;
+
+    private ItemStack secondFrequency = ItemStack.EMPTY;
+
+    private int receivedSignal;
+
+    private int transmittedSignal;
+
+    private boolean registered;
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+
+    @Override
+    public void initialize() {
+        super.initialize();
+        if (!this.world.isRemote && !this.registered) {
+            this.registered = true;
+            RedstoneLinkNetworkHandler.addToNetwork(this.world, this);
+        }
+    }
+
+    @Override
+    public void remove() {
+        if (!this.world.isRemote && this.registered) {
+            this.registered = false;
+            RedstoneLinkNetworkHandler.removeFromNetwork(this.world, this);
+        }
+        super.remove();
+    }
+
+    public FrequencyPair getNetworkKey() {
+        return new FrequencyPair(Frequency.of(this.firstFrequency),
+            Frequency.of(this.secondFrequency));
+    }
+
+    public boolean isTransmitter() {
+        return !this.getBlockState().getValue(RedstoneLinkBlock.RECEIVER);
+    }
+
+    public int getTransmittedStrength() {
+        return this.isTransmitter() ? this.transmittedSignal : 0;
+    }
+
+    public int getReceivedSignal() {
+        return this.isTransmitter() ? 0 : this.receivedSignal;
+    }
+
+    public void setReceivedStrength(int power) {
+        if (this.receivedSignal == power) {
+            return;
+        }
+        this.receivedSignal = power;
+        this.markDirty();
+        this.sendData();
+        this.world.notifyNeighborsOfStateChange(this.pos, this.getBlockState().getBlock(), false);
+    }
+
+    public void transmit(int strength) {
+        if (this.transmittedSignal == strength) {
+            return;
+        }
+        this.transmittedSignal = strength;
+        this.markDirty();
+        RedstoneLinkNetworkHandler.updateNetworkOf(this.world, this);
+    }
+
+    /**
+     * Returns true when the click was consumed.
+     */
+    public boolean tuneTo(EntityPlayer player, ItemStack stack, boolean second) {
+        FrequencyPair previous = this.getNetworkKey();
+        ItemStack tuned = ItemStack.EMPTY;
+        if (!stack.isEmpty()) {
+            tuned = stack.copy();
+            tuned.setCount(1);
+        }
+        if (second) {
+            this.secondFrequency = tuned;
+        } else {
+            this.firstFrequency = tuned;
+        }
+        if (!previous.equals(this.getNetworkKey()) && this.registered) {
+            RedstoneLinkNetworkHandler.removeFromNetwork(this.world, this);
+            RedstoneLinkNetworkHandler.addToNetwork(this.world, this);
+        }
+        this.markDirty();
+        this.sendData();
+        player.sendStatusMessage(new TextComponentString("Frequency " + (second ? "2: " : "1: ")
+            + (tuned.isEmpty() ? "none" : tuned.getDisplayName())), true);
+        return true;
+    }
+
+    public void onFrequencyModeChanged() {
+        if (!this.registered) {
+            return;
+        }
+        RedstoneLinkNetworkHandler.removeFromNetwork(this.world, this);
+        RedstoneLinkNetworkHandler.addToNetwork(this.world, this);
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setTag("FrequencyFirst", this.firstFrequency.writeToNBT(new NBTTagCompound()));
+        tag.setTag("FrequencySecond", this.secondFrequency.writeToNBT(new NBTTagCompound()));
+        tag.setInteger("Receive", this.receivedSignal);
+        tag.setInteger("Transmit", this.transmittedSignal);
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.firstFrequency = new ItemStack(tag.getCompoundTag("FrequencyFirst"));
+        this.secondFrequency = new ItemStack(tag.getCompoundTag("FrequencySecond"));
+        this.receivedSignal = tag.getInteger("Receive");
+        this.transmittedSignal = tag.getInteger("Transmit");
+    }
+}

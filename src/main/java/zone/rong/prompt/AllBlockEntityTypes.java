@@ -12,10 +12,13 @@ import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
+import zone.rong.prompt.content.redstone.link.RedstoneLinkBlockEntity;
+import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseExtenderBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseRepeaterBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseTimerBlockEntity;
 import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlockEntity;
+import zone.rong.prompt.content.redstone.thresholdSwitch.ThresholdSwitchBlockEntity;
 import zone.rong.prompt.content.logistics.depot.EjectorBlockEntity;
 import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlockEntity;
 import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlockEntity;
@@ -398,6 +401,22 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<PulseTimerBlockEntity> PULSE_TIMER = Prompt.REGISTRATE
         .blockEntity("pulse_timer", PulseTimerBlockEntity.class, PulseTimerBlockEntity::new)
         .validBlocks(AllBlocks.PULSE_TIMER)
+        .register();
+
+    public static final BlockEntityEntry<NixieTubeBlockEntity> NIXIE_TUBE = Prompt.REGISTRATE
+        .blockEntity("nixie_tube", NixieTubeBlockEntity.class, NixieTubeBlockEntity::new)
+        .validBlocks(AllBlocks.ORANGE_NIXIE_TUBE)
+        .register();
+
+    public static final BlockEntityEntry<RedstoneLinkBlockEntity> REDSTONE_LINK = Prompt.REGISTRATE
+        .blockEntity("redstone_link", RedstoneLinkBlockEntity.class, RedstoneLinkBlockEntity::new)
+        .validBlocks(AllBlocks.REDSTONE_LINK)
+        .register();
+
+    public static final BlockEntityEntry<ThresholdSwitchBlockEntity> THRESHOLD_SWITCH = Prompt.REGISTRATE
+        .blockEntity("stockpile_switch", ThresholdSwitchBlockEntity.class,
+            ThresholdSwitchBlockEntity::new)
+        .validBlocks(AllBlocks.THRESHOLD_SWITCH)
         .register();
 
     public static final BlockEntityEntry<DeskBellBlockEntity> DESK_BELL = Prompt.REGISTRATE

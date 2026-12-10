@@ -32,6 +32,8 @@ import zone.rong.prompt.content.redstone.RoseQuartzLampBlock;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlock;
+import zone.rong.prompt.content.redstone.link.RedstoneLinkBlock;
+import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlock;
 import zone.rong.prompt.content.redstone.diodes.BrassDiodeBlock;
 import zone.rong.prompt.content.redstone.diodes.PoweredLatchBlock;
 import zone.rong.prompt.content.redstone.diodes.PulseExtenderBlockEntity;
@@ -39,6 +41,7 @@ import zone.rong.prompt.content.redstone.diodes.PulseRepeaterBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseTimerBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.ToggleLatchBlock;
 import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlock;
+import zone.rong.prompt.content.redstone.thresholdSwitch.ThresholdSwitchBlock;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
 import zone.rong.prompt.content.equipment.armor.BacktankBlock;
 import zone.rong.prompt.content.equipment.bell.HauntedBellBlock;
@@ -745,6 +748,30 @@ public final class AllBlocks {
     public static final BlockEntry<ToggleLatchBlock> POWERED_TOGGLE_LATCH = Prompt.REGISTRATE
         .block("powered_toggle_latch", ToggleLatchBlock::new)
         .transform(diode())
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<NixieTubeBlock> ORANGE_NIXIE_TUBE = Prompt.REGISTRATE
+        .block("nixie_tube", NixieTubeBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(1.0F)
+            .harvestTool("pickaxe", 0).noOcclusion().lightLevel(5))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<RedstoneLinkBlock> REDSTONE_LINK = Prompt.REGISTRATE
+        .block("redstone_link", RedstoneLinkBlock::new)
+        .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
+            .harvestTool("pickaxe", 0).noOcclusion())
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<ThresholdSwitchBlock> THRESHOLD_SWITCH = Prompt.REGISTRATE
+        .block("stockpile_switch", ThresholdSwitchBlock::new)
+        .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
+            .harvestTool("pickaxe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
