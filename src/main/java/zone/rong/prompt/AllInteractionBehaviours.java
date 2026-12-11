@@ -8,6 +8,7 @@ package zone.rong.prompt;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsMovingInteraction;
 import zone.rong.prompt.content.contraptions.behaviour.DoorMovingInteraction;
 import zone.rong.prompt.content.contraptions.behaviour.LeverMovingInteraction;
 import zone.rong.prompt.content.contraptions.behaviour.TrapdoorMovingInteraction;
@@ -35,6 +36,10 @@ public final class AllInteractionBehaviours {
 
     public static void register() {
         MovingInteractionBehaviour.register(Blocks.LEVER, new LeverMovingInteraction());
+
+        ControlsMovingInteraction controls = new ControlsMovingInteraction();
+        MovingInteractionBehaviour.register(AllBlocks.CONTROLS.get(), controls);
+        MovingInteractionBehaviour.register(AllBlocks.CONTRAPTION_CONTROLS.get(), controls);
 
         DoorMovingInteraction doors = new DoorMovingInteraction();
         for (Block door : WOODEN_DOORS) {

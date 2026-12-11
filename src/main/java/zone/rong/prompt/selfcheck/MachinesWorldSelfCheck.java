@@ -17,6 +17,22 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraft.world.WorldServer;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumHand;
+import net.minecraftforge.common.property.IExtendedBlockState;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
+import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsMovingInteraction;
+import zone.rong.prompt.content.decoration.copycat.CopycatBlock;
+import zone.rong.prompt.content.decoration.copycat.CopycatBlockEntity;
+import zone.rong.prompt.content.decoration.copycat.CopycatPanelBlock;
+import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
+import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorConnections;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.decoration.girder.GirderBlock;
@@ -58,6 +74,12 @@ public final class MachinesWorldSelfCheck {
 
     private static final BlockPos GIRDER = new BlockPos(-16, 5, -16);
 
+    private static final BlockPos COPYCAT = new BlockPos(-22, 5, 0);
+
+    private static final BlockPos CONVEYOR = new BlockPos(-22, 5, -8);
+
+    private static final BlockPos BEARING = new BlockPos(-22, 5, -16);
+
     private MachinesWorldSelfCheck() {}
 
     /** Puts every build in place. Read it back a few ticks later with {@link #read}. */
@@ -68,6 +90,9 @@ public final class MachinesWorldSelfCheck {
         buildPlacard(world);
         buildClock(world);
         buildGirder(world);
+        buildCopycat(world);
+        buildChainConveyor(world);
+        buildControls(world);
     }
 
     public static void read(WorldServer world, List<String> failures) {
@@ -77,6 +102,9 @@ public final class MachinesWorldSelfCheck {
         readPlacard(world, failures);
         readClock(world, failures);
         readGirder(world, failures);
+        readCopycat(world, failures);
+        readChainConveyor(world, failures);
+        readControls(world, failures);
     }
 
     /** A burner under a tank, an engine on the tank, and a powered shaft in front of it. */
@@ -218,7 +246,8 @@ public final class MachinesWorldSelfCheck {
 
     private static void readClock(WorldServer world, List<String> failures) {
         if (!(world.getTileEntity(CLOCK) instanceof CuckooClockBlockEntity clock)) {
-            failures.add("no cuckoo clock block entity at " + CLOCK);
+            failures.add("no cuckoo clock block entity at " + CLOCK + ", found "
+                + world.getBlockState(CLOCK));
             return;
         }
         if (clock.getSpeed() == 0) {
@@ -250,6 +279,151 @@ public final class MachinesWorldSelfCheck {
         if (!state.getValue(GirderBlock.TOP) || !state.getValue(GirderBlock.BOTTOM)) {
             failures.add("a girder standing alone in the vertical did not cap its run");
         }
+    }
+
+    /** A copycat panel, to be given a block to wear. */
+    private static void buildCopycat(WorldServer world) {
+        world.setBlockState(COPYCAT, AllBlocks.COPYCAT_PANEL.getDefaultState()
+            .withProperty(CopycatPanelBlock.FACING, EnumFacing.NORTH));
+    }
+
+    private static void readCopycat(WorldServer world, List<String> failures) {
+        if (!(world.getTileEntity(COPYCAT) instanceof CopycatBlockEntity copycat)) {
+            failures.add("no copycat block entity at " + COPYCAT);
+            return;
+        }
+
+        copycat.setMaterial(Blocks.STONE.getDefaultState());
+        if (!copycat.hasMaterial()) {
+            failures.add("a copycat given stone to wear kept nothing");
+            return;
+        }
+
+        IBlockState worn = AllBlocks.COPYCAT_PANEL.get().getExtendedState(
+            world.getBlockState(COPYCAT), world, COPYCAT);
+        if (!(worn instanceof IExtendedBlockState extended)
+            || extended.getValue(CopycatBlock.MATERIAL) != Blocks.STONE.getDefaultState()) {
+            failures.add("the copycat did not hand its material to the model");
+        }
+        if (CopycatBlock.materialOf(new ItemStack(Blocks.STONE)) == null) {
+            failures.add("a copycat would not wear stone");
+        }
+        if (CopycatBlock.materialOf(new ItemStack(Blocks.OAK_STAIRS)) != null) {
+            failures.add("a copycat offered to wear stairs, which do not fill their block");
+        }
+    }
+
+    /** Two wheels six blocks apart, a chain between them, and a chest under the far one. */
+    private static void buildChainConveyor(WorldServer world) {
+        world.setBlockState(CONVEYOR, AllBlocks.CHAIN_CONVEYOR.getDefaultState()
+            .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Z));
+        world.setBlockState(CONVEYOR.west(6), AllBlocks.CHAIN_CONVEYOR.getDefaultState()
+            .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Z));
+        world.setBlockState(CONVEYOR.north(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.SOUTH));
+        world.setBlockState(CONVEYOR.west(6).down(), Blocks.CHEST.getDefaultState());
+    }
+
+    private static void readChainConveyor(WorldServer world, List<String> failures) {
+        if (!(world.getTileEntity(CONVEYOR) instanceof ChainConveyorBlockEntity wheel)
+            || !(world.getTileEntity(CONVEYOR.west(6))
+                instanceof ChainConveyorBlockEntity far)) {
+            failures.add("no chain conveyor block entities at " + CONVEYOR);
+            return;
+        }
+        if (wheel.getSpeed() == 0) {
+            failures.add("the motor beside the chain conveyor turned it not at all");
+            return;
+        }
+
+        String problem = ChainConveyorConnections.validate(CONVEYOR, CONVEYOR.west(6));
+        if (problem != null) {
+            failures.add("a six block chain was refused: " + problem);
+            return;
+        }
+        if (ChainConveyorConnections.validate(CONVEYOR, CONVEYOR.east()) == null) {
+            failures.add("a one block chain was allowed, which is below the shortest run");
+        }
+
+        wheel.addConnection(CONVEYOR.west(6).subtract(CONVEYOR));
+        far.addConnection(CONVEYOR.subtract(CONVEYOR.west(6)));
+        if (!wheel.put(CONVEYOR.west(6).subtract(CONVEYOR), new ItemStack(Items.IRON_INGOT))) {
+            failures.add("the chain conveyor would not take a package onto its chain");
+            return;
+        }
+
+        // Long enough for a six block run at the speed a creative motor gives.
+        for (int i = 0; i < 600 && !wheel.getPackages().isEmpty(); i++) {
+            wheel.tick();
+        }
+        if (!wheel.getPackages().isEmpty()) {
+            failures.add("the package never reached the far end of the chain");
+            return;
+        }
+
+        TileEntity chest = world.getTileEntity(CONVEYOR.west(6).down());
+        IItemHandler handler = chest == null ? null
+            : chest.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
+        if (handler == null || !containsIron(handler)) {
+            failures.add("the chain conveyor did not hand its package to the chest below");
+        }
+    }
+
+    private static boolean containsIron(IItemHandler handler) {
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            if (handler.getStackInSlot(slot).getItem() == Items.IRON_INGOT) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A bearing with controls on the structure it swings, which a player can bind to. */
+    private static void buildControls(WorldServer world) {
+        world.setBlockState(BEARING, AllBlocks.MECHANICAL_BEARING.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.UP));
+        world.setBlockState(BEARING.down(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.UP));
+        world.setBlockState(BEARING.up(), AllBlocks.ANDESITE_CASING.getDefaultState());
+        world.setBlockState(BEARING.up(2), AllBlocks.CONTROLS.getDefaultState()
+            .withProperty(ControlsBlock.FACING, EnumFacing.NORTH));
+    }
+
+    private static void readControls(WorldServer world, List<String> failures) {
+        if (!(MovingInteractionBehaviour.get(AllBlocks.CONTROLS.getDefaultState())
+            instanceof ControlsMovingInteraction behaviour)) {
+            failures.add("the controls have no interaction behaviour on a moving structure");
+            return;
+        }
+
+        List<ControlledContraptionEntity> contraptions =
+            world.getEntities(ControlledContraptionEntity.class, entity -> true);
+        if (contraptions.isEmpty()) {
+            failures.add("the bearing assembled no contraption to put a rider on");
+            return;
+        }
+
+        ControlledContraptionEntity contraption = contraptions.get(0);
+        BlockPos localPos = new BlockPos(0, 2, 0);
+        EntityPlayer player = FakePlayerFactory.getMinecraft(world);
+
+        if (!behaviour.handlePlayerInteraction(player, EnumHand.MAIN_HAND, localPos,
+            contraption)) {
+            failures.add("clicking the controls on a contraption bound nobody to them");
+            return;
+        }
+        if (!localPos.equals(contraption.getControlsSeat())) {
+            failures.add("the contraption kept the controls seat at "
+                + contraption.getControlsSeat() + ", expected " + localPos);
+        }
+        if (player.getRidingEntity() != contraption) {
+            failures.add("the player at the controls is not riding the contraption");
+        }
+        if (contraption.getPassengerPosition(player, 1.0F) == null) {
+            failures.add("the contraption gave the rider at its controls no position");
+        }
+        // The rider is left on board. A fake player has no connection, so stepping off would
+        // teleport a player that is not there.
     }
 
     private static float speed(WorldServer world, BlockPos pos) {

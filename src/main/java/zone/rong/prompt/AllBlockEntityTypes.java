@@ -23,6 +23,8 @@ import zone.rong.prompt.content.kinetics.gauge.StressGaugeBlockEntity;
 import zone.rong.prompt.content.kinetics.turntable.TurntableBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableFluidInterfaceBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlockEntity;
+import zone.rong.prompt.content.decoration.copycat.CopycatBlockEntity;
+import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlockEntity;
 import zone.rong.prompt.content.kinetics.clock.CuckooClockBlockEntity;
@@ -145,7 +147,7 @@ public final class AllBlockEntityTypes {
             AllBlocks.ANDESITE_ENCASED_SHAFT, AllBlocks.BRASS_ENCASED_SHAFT,
             AllBlocks.ANDESITE_ENCASED_COGWHEEL, AllBlocks.BRASS_ENCASED_COGWHEEL,
             AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL, AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL,
-            AllBlocks.FLYWHEEL, AllBlocks.CHAIN_CONVEYOR,
+            AllBlocks.FLYWHEEL,
             AllBlocks.METAL_GIRDER_ENCASED_SHAFT)
         .register();
 
@@ -541,6 +543,18 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<PlacardBlockEntity> PLACARD = Prompt.REGISTRATE
         .blockEntity("placard", PlacardBlockEntity.class, PlacardBlockEntity::new)
         .validBlocks(AllBlocks.PLACARD)
+        .register();
+
+    public static final BlockEntityEntry<ChainConveyorBlockEntity> CHAIN_CONVEYOR =
+        Prompt.REGISTRATE
+            .blockEntity("chain_conveyor", ChainConveyorBlockEntity.class,
+                ChainConveyorBlockEntity::new)
+            .validBlocks(AllBlocks.CHAIN_CONVEYOR)
+            .register();
+
+    public static final BlockEntityEntry<CopycatBlockEntity> COPYCAT = Prompt.REGISTRATE
+        .blockEntity("copycat", CopycatBlockEntity.class, CopycatBlockEntity::new)
+        .validBlocks(AllBlocks.COPYCAT_PANEL, AllBlocks.COPYCAT_STEP, AllBlocks.COPYCAT_BARS)
         .register();
 
     public static final BlockEntityEntry<BlazeBurnerBlockEntity> BLAZE_BURNER = Prompt.REGISTRATE

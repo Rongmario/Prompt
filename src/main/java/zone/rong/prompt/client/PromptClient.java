@@ -9,6 +9,11 @@ import net.minecraft.block.Block;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
@@ -29,6 +34,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
+import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import zone.rong.prompt.content.equipment.bell.HauntedBellBlockEntity;
 import zone.rong.prompt.content.equipment.bell.PeculiarBellBlockEntity;
@@ -116,6 +122,9 @@ public final class PromptClient {
 
     private PromptClient() {}
 
+    private static final Set<String> COPYCATS =
+        new HashSet<>(Arrays.asList("copycat_panel", "copycat_step", "copycat_bars"));
+
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
         // The model event is the one client-side hook Prompt has during pre-init, which is when a
@@ -176,6 +185,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
         BlockEntityRenderers.register(PlacardBlockEntity.class, new PlacardRenderer());
+        BlockEntityRenderers.register(ChainConveyorBlockEntity.class, new ChainConveyorRenderer());
         BlockEntityRenderers.register(CuckooClockBlockEntity.class, new CuckooClockRenderer());
         BlockEntityRenderers.register(SpeedGaugeBlockEntity.class,
             new GaugeRenderer(AllPartialModels.GAUGE_HEAD_SPEED));
@@ -286,6 +296,23 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onModelBake(ModelBakeEvent event) {
         PartialModel.bakeAll();
+        wrapCopycats(event);
+    }
+
+    /**
+     * Wraps every copycat variant so it can be drawn in the block it wears.
+     */
+    private static void wrapCopycats(ModelBakeEvent event) {
+        for (ModelResourceLocation location : new ArrayList<>(event.getModelRegistry().getKeys())) {
+            if (!Prompt.NAMESPACE.equals(location.getNamespace())
+                || !COPYCATS.contains(location.getPath())) {
+                continue;
+            }
+            IBakedModel baked = event.getModelRegistry().getObject(location);
+            if (baked != null && !(baked instanceof CopycatModel)) {
+                event.getModelRegistry().putObject(location, new CopycatModel(baked));
+            }
+        }
     }
 
     /**

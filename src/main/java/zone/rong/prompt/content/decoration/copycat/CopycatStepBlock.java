@@ -17,13 +17,12 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
  * A copycat step. It is a quarter block along one wall, at the floor or at the ceiling.
  */
-public class CopycatStepBlock extends BaseBlock {
+public class CopycatStepBlock extends CopycatBlock {
 
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
 
@@ -42,7 +41,7 @@ public class CopycatStepBlock extends BaseBlock {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, TOP);
+        return this.extendedState(FACING, TOP);
     }
 
     @Override

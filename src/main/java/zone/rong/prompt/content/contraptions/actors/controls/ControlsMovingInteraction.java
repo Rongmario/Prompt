@@ -1,0 +1,45 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.content.contraptions.actors.controls;
+
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
+import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
+
+/**
+ * Clicking the controls on a moving structure binds the player to them: they ride the structure
+ * from that block and stay there until they sneak off.
+ *
+ * <p>Create steers a train from here. Prompt has no trains to steer, so the binding seats the
+ * player and no more. See {@code docs/divergences.md}.
+ */
+public class ControlsMovingInteraction extends MovingInteractionBehaviour {
+
+    @Override
+    public boolean handlePlayerInteraction(EntityPlayer player, EnumHand hand, BlockPos localPos,
+                                           AbstractContraptionEntity contraptionEntity) {
+        if (player.isSneaking() || player.isRiding()) {
+            return false;
+        }
+        if (contraptionEntity.world.isRemote) {
+            return true;
+        }
+
+        BlockPos taken = contraptionEntity.getControlsSeat();
+        if (taken != null && !taken.equals(localPos)) {
+            return false;
+        }
+
+        contraptionEntity.setControlsSeat(localPos);
+        if (!player.startRiding(contraptionEntity, true)) {
+            contraptionEntity.setControlsSeat(null);
+            return false;
+        }
+        return true;
+    }
+}

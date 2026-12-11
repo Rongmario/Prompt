@@ -13,6 +13,8 @@ import java.util.Map;
 
 import javax.annotation.Nullable;
 
+import com.google.common.base.Optional;
+
 import io.netty.buffer.ByteBuf;
 
 import net.minecraft.block.material.EnumPushReaction;
@@ -64,6 +66,13 @@ public abstract class AbstractContraptionEntity extends Entity
 
     private static final DataParameter<Boolean> STALLED =
         EntityDataManager.createKey(AbstractContraptionEntity.class, DataSerializers.BOOLEAN);
+
+    /**
+     * Where the rider at the controls sits, in the structure's own coordinates. Both sides place
+     * passengers themselves, so the seat has to be watched rather than kept on the server.
+     */
+    private static final DataParameter<Optional<BlockPos>> CONTROLS_SEAT = EntityDataManager
+        .createKey(AbstractContraptionEntity.class, DataSerializers.OPTIONAL_BLOCK_POS);
 
     protected @Nullable Contraption contraption;
 
@@ -168,6 +177,33 @@ public abstract class AbstractContraptionEntity extends Entity
     @Override
     protected void entityInit() {
         this.dataManager.register(STALLED, false);
+        this.dataManager.register(CONTROLS_SEAT, Optional.absent());
+    }
+
+    public @Nullable BlockPos getControlsSeat() {
+        return this.dataManager.get(CONTROLS_SEAT).orNull();
+    }
+
+    public void setControlsSeat(@Nullable BlockPos localPos) {
+        this.dataManager.set(CONTROLS_SEAT, Optional.fromNullable(localPos));
+    }
+
+    /**
+     * A stabilized sub-structure already rides the parent, so the seat at the controls needs room
+     * beside it.
+     */
+    @Override
+    public boolean canFitPassenger(Entity passenger) {
+        return this.getPassengers().size() < 3;
+    }
+
+    @Override
+    public void removePassenger(Entity passenger) {
+        BlockPos seat = this.getControlsSeat();
+        super.removePassenger(passenger);
+        if (seat != null && !(passenger instanceof AbstractContraptionEntity)) {
+            this.setControlsSeat(null);
+        }
     }
 
     @Override
@@ -221,8 +257,14 @@ public abstract class AbstractContraptionEntity extends Entity
     }
 
     public @Nullable Vec3d getPassengerPosition(Entity passenger, float partialTicks) {
-        if (this.contraption == null || !(passenger instanceof OrientedContraptionEntity)) {
+        if (this.contraption == null) {
             return null;
+        }
+        if (!(passenger instanceof OrientedContraptionEntity)) {
+            BlockPos seat = this.getControlsSeat();
+            return seat == null ? null
+                : this.toGlobalVector(VecHelper.getCenterOf(seat), partialTicks)
+                    .subtract(0.0D, 0.15D, 0.0D);
         }
         BlockPos localPos = this.contraption.getBearingPosOf(passenger.getUniqueID());
         if (localPos == null) {

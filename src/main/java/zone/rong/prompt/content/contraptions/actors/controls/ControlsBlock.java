@@ -24,8 +24,8 @@ import zone.rong.prompt.backport.block.BlockProperties;
 /**
  * Train controls, or the contraption controls that look like them. Clicking folds the lever away.
  *
- * <p>Create drives a train or a contraption from these, which needs a rider bound to the moving
- * structure. Prompt keeps the block and its lever. See {@code docs/divergences.md}.
+ * <p>On a moving structure a click binds the player to the controls and rides them along. Create
+ * steers a train from there, which Prompt has no trains for. See {@code docs/divergences.md}.
  */
 public class ControlsBlock extends BaseBlock {
 

@@ -16,17 +16,14 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
  * A copycat panel. It is a thin slice of a block, placed against the face you click.
  *
- * <p>Create's copycats take on the look of whatever block you put in them, through a model baked
- * per neighbour at render time. Prompt's keep their own copper look. See
- * {@code docs/divergences.md}.
+ * <p>Click it with a plain block and the slice wears that block's faces.
  */
-public class CopycatPanelBlock extends BaseBlock {
+public class CopycatPanelBlock extends CopycatBlock {
 
     public static final PropertyDirection FACING = BlockDirectional.FACING;
 
@@ -40,7 +37,7 @@ public class CopycatPanelBlock extends BaseBlock {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING);
+        return this.extendedState(FACING);
     }
 
     @Override

@@ -15,13 +15,12 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
  * Copycat bars. A grate across the face you click.
  */
-public class CopycatBarsBlock extends BaseBlock {
+public class CopycatBarsBlock extends CopycatBlock {
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
 
@@ -35,7 +34,7 @@ public class CopycatBarsBlock extends BaseBlock {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING);
+        return this.extendedState(FACING);
     }
 
     @Override
