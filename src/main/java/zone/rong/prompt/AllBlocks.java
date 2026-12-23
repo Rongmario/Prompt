@@ -171,6 +171,7 @@ import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedShaftBlock;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlock;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlock;
 import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlock;
+import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockItem;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlock;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelStructuralBlock;
 import zone.rong.prompt.foundation.utility.DyeNames;
@@ -323,7 +324,8 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.WOOD, 2.0F))
         .transform(generatorCapacity(128.0D))
         .properties(BlockProperties::noOcclusion)
-        .simpleItem()
+        .item((block, properties) -> new LargeWaterWheelBlockItem(block))
+        .build()
         .register();
 
     /**

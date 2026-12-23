@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.foundation.item;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.inventory.InventoryHelper;
@@ -18,18 +19,31 @@ import net.minecraftforge.items.ItemHandlerHelper;
 public final class ItemHelper {
 
     /**
-     * Merges into an existing stack where one will take it, so a saw's results do not need a slot
-     * each for every roll.
+     * Tops up the stacks already in the list and adds what is left over as a new one, so a
+     * machine's results do not need a slot each for every roll. Takes the given stack over.
      */
     public static void addToList(ItemStack stack, List<ItemStack> list) {
         for (ItemStack held : list) {
-            if (ItemHandlerHelper.canItemStacksStack(held, stack)
-                && held.getCount() + stack.getCount() <= held.getMaxStackSize()) {
-                held.grow(stack.getCount());
-                return;
+            if (ItemHandlerHelper.canItemStacksStack(held, stack)) {
+                int moved = Math.min(held.getMaxStackSize() - held.getCount(), stack.getCount());
+                held.grow(moved);
+                stack.shrink(moved);
             }
         }
-        list.add(stack.copy());
+        if (!stack.isEmpty()) {
+            list.add(stack);
+        }
+    }
+
+    /** What a whole stack turns into when each item in it turns into the given output. */
+    public static List<ItemStack> multipliedOutput(ItemStack input, ItemStack output) {
+        List<ItemStack> stacks = new ArrayList<>();
+        ItemStack result = output.copy();
+        result.setCount(input.getCount() * output.getCount());
+        while (!result.isEmpty()) {
+            stacks.add(result.splitStack(result.getMaxStackSize()));
+        }
+        return stacks;
     }
 
     private ItemHelper() {}
@@ -63,53 +77,46 @@ public final class ItemHelper {
 
     /**
      * Pulls one item type out of an inventory. Stacks are gathered across slots, so a chest
-     * holding ten of something in two slots still yields one stack of ten.
+     * holding ten of something in two slots still yields one stack of ten. The test sees the
+     * amount that would leave a slot rather than all the slot holds.
+     *
+     * <p>Asking for an exact amount moves on to the next item type where the first falls short.
      */
     public static ItemStack extract(IItemHandler inventory, Predicate<ItemStack> test,
                                     ExtractionCountMode mode, int amount, boolean simulate) {
-        ItemStack extracting = ItemStack.EMPTY;
-        int remaining = amount;
+        if (mode == ExtractionCountMode.UPTO) {
+            return gather(inventory, test, amount, simulate);
+        }
+        while (true) {
+            ItemStack found = gather(inventory, test, amount, true);
+            if (found.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+            if (found.getCount() >= amount) {
+                return simulate ? found : gather(inventory, test, amount, false);
+            }
+            test = test.and(stack -> !ItemHandlerHelper.canItemStacksStack(stack, found));
+        }
+    }
 
-        for (int slot = 0; slot < inventory.getSlots() && remaining > 0; slot++) {
-            ItemStack inSlot = inventory.getStackInSlot(slot);
-            if (inSlot.isEmpty()) {
+    private static ItemStack gather(IItemHandler inventory, Predicate<ItemStack> test, int amount,
+                                    boolean simulate) {
+        ItemStack gathered = ItemStack.EMPTY;
+        for (int slot = 0; slot < inventory.getSlots() && gathered.getCount() < amount; slot++) {
+            ItemStack taken = inventory.extractItem(slot, Math.min(amount - gathered.getCount(),
+                inventory.getStackInSlot(slot).getMaxStackSize()), true);
+            if (taken.isEmpty() || !test.test(taken) || !canItemStackAmountsStack(gathered, taken)) {
                 continue;
             }
-            if (extracting.isEmpty()) {
-                if (!test.test(inSlot)) {
-                    continue;
-                }
-            } else if (!ItemHandlerHelper.canItemStacksStack(extracting, inSlot)) {
-                continue;
-            }
-            ItemStack taken = inventory.extractItem(slot, remaining, true);
-            if (taken.isEmpty()) {
-                continue;
-            }
-            if (extracting.isEmpty()) {
-                extracting = taken.copy();
+            if (gathered.isEmpty()) {
+                gathered = taken.copy();
             } else {
-                extracting.grow(taken.getCount());
+                gathered.grow(taken.getCount());
             }
-            remaining -= taken.getCount();
-        }
-
-        if (extracting.isEmpty() || mode == ExtractionCountMode.EXACTLY && remaining > 0) {
-            return ItemStack.EMPTY;
-        }
-        if (simulate) {
-            return extracting;
-        }
-
-        // The simulation above decided what to take, so take exactly that much for real.
-        int toTake = extracting.getCount();
-        for (int slot = 0; slot < inventory.getSlots() && toTake > 0; slot++) {
-            ItemStack inSlot = inventory.getStackInSlot(slot);
-            if (inSlot.isEmpty() || !ItemHandlerHelper.canItemStacksStack(extracting, inSlot)) {
-                continue;
+            if (!simulate) {
+                inventory.extractItem(slot, taken.getCount(), false);
             }
-            toTake -= inventory.extractItem(slot, toTake, false).getCount();
         }
-        return extracting;
+        return gathered;
     }
 }

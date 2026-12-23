@@ -5,14 +5,20 @@
 
 package zone.rong.prompt.content.kinetics.gearbox;
 
+import java.util.Random;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 
@@ -32,18 +38,29 @@ public class GearboxBlock extends RotatedPillarKineticBlock {
         return face.getAxis() != state.getValue(AXIS);
     }
 
-    /**
-     * Upright unless placed while sneaking, which is Create's behaviour. Create reaches a
-     * horizontal gearbox through a separate item, which is not ported, so sneaking stands in.
-     */
+    /** Upright, unless it comes out of the vertical gearbox item. */
     @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
                                             float hitY, float hitZ, int meta, EntityLivingBase placer,
                                             EnumHand hand) {
-        if (placer != null && placer.isSneaking()) {
-            return this.getDefaultState().withProperty(AXIS, facing.getAxis());
-        }
-        return this.getDefaultState().withProperty(AXIS, EnumFacing.Axis.Y);
+        boolean sideways = placer != null
+            && placer.getHeldItem(hand).getItem() instanceof VerticalGearboxItem;
+        return this.getDefaultState().withProperty(AXIS, sideways
+            ? VerticalGearboxItem.getAxisForPlacement(world, pos, placer) : EnumFacing.Axis.Y);
+    }
+
+    @Override
+    public Item getItemDropped(IBlockState state, Random random, int fortune) {
+        return state.getValue(AXIS) == EnumFacing.Axis.Y
+            ? super.getItemDropped(state, random, fortune) : AllItems.VERTICAL_GEARBOX.get();
+    }
+
+    @Override
+    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos,
+                                  EntityPlayer player) {
+        return state.getValue(AXIS) == EnumFacing.Axis.Y
+            ? super.getPickBlock(state, target, world, pos, player)
+            : new ItemStack(AllItems.VERTICAL_GEARBOX.get());
     }
 
     @Override
