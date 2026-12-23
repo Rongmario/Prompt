@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.kinetics.crank;
 
 import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 
 /**
@@ -36,8 +37,8 @@ public class ValveHandleBlockEntity extends HandCrankBlockEntity {
     public float getIndependentAngle(float partialTicks) {
         // Driven by someone else, so it follows the network like any other kinetic model.
         if (this.inUse == 0 && this.hasSource() && this.getSpeed() != 0) {
-            float time = this.world.getTotalWorldTime() + partialTicks;
-            return (time * this.getSpeed() * 3.0F / 10.0F) % 360.0F;
+            return (float) (AnimationTickHolder.getRenderTime(partialTicks) * this.getSpeed()
+                * 3.0D / 10.0D % 360.0D);
         }
 
         int step = this.getBlockState().getValue(ValveHandleBlock.FACING).getAxisDirection().getOffset();

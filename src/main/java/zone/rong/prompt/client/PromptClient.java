@@ -26,6 +26,7 @@ import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import org.lwjgl.input.Keyboard;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -33,6 +34,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
@@ -339,11 +341,19 @@ public final class PromptClient {
         GoggleOverlayRenderer.render(event);
     }
 
-    /**
-     * Only wired when the world self-check is asked for, so a normal launch pays nothing.
-     */
+    @SubscribeEvent
+    public static void onClientWorldLoad(WorldEvent.Load event) {
+        if (event.getWorld().isRemote) {
+            AnimationTickHolder.reset();
+        }
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            AnimationTickHolder.tick();
+        }
+        // Only wired when a world self-check is asked for, so a normal launch pays nothing.
         if (TrainWorldSelfCheck.enabled()) {
             TrainWorldSelfCheck.onClientTick(event);
         }

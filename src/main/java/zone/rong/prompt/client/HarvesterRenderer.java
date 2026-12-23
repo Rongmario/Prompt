@@ -9,6 +9,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Quaternionf;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
@@ -30,8 +31,8 @@ public final class HarvesterRenderer extends BlockEntityRenderer<HarvesterBlockE
     public void render(HarvesterBlockEntity blockEntity, float partialTick, PoseStack pose,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
         EnumFacing facing = blockEntity.getBlockState().getValue(AttachedActorBlock.FACING);
-        float time = (blockEntity.getWorld().getTotalWorldTime() + partialTick) / 20.0F;
-        float angle = (time * blockEntity.getAnimatedSpeed()) % 360.0F;
+        double time = AnimationTickHolder.getRenderTime(partialTick) / 20.0D;
+        float angle = (float) (time * blockEntity.getAnimatedSpeed() % 360.0D);
 
         pose.pushPose();
         transform(pose, facing, angle, PIVOT_Y, PIVOT_Z);

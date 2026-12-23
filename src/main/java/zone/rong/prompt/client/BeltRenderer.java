@@ -23,6 +23,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Quaternionf;
 import org.lwjgl.BufferUtils;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
@@ -81,7 +82,7 @@ public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {
             end = swap;
         }
 
-        float renderTime = blockEntity.getWorld().getTotalWorldTime() + partialTick;
+        double renderTime = AnimationTickHolder.getRenderTime(partialTick);
 
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
