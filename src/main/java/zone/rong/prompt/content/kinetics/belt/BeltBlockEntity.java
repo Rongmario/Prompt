@@ -45,6 +45,9 @@ public class BeltBlockEntity extends KineticBlockEntity {
     protected BeltInventory inventory;
     protected IItemHandler itemHandler;
 
+    /** What this segment was, once it breaks. The world has already put something else there. */
+    IBlockState brokenState;
+
     public BeltBlockEntity() {
         this.controller = BlockPos.ORIGIN;
     }
@@ -55,6 +58,12 @@ public class BeltBlockEntity extends KineticBlockEntity {
             .onlyInsertWhen(this::canInsertFrom)
             .setInsertionHandler(this::tryInsertingFromSide)
             .considerOccupiedWhen(this::isOccupied));
+    }
+
+    /** Items thrown off a breaking run still have to be placed along it. */
+    @Override
+    public IBlockState getBlockState() {
+        return this.brokenState != null ? this.brokenState : super.getBlockState();
     }
 
     @Override

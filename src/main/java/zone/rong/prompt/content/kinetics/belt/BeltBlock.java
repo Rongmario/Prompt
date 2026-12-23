@@ -8,6 +8,7 @@ package zone.rong.prompt.content.kinetics.belt;
 import java.util.LinkedList;
 import java.util.List;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -211,11 +212,12 @@ public class BeltBlock extends HorizontalKineticBlock {
     }
 
     /**
-     * A pulley segment has a shaft through it, so breaking it gives that shaft back.
+     * Whichever segment is broken gives the connector back, and a pulley segment its shaft too.
      */
     @Override
     public void getDrops(net.minecraft.util.NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos,
                          IBlockState state, int fortune) {
+        drops.add(new ItemStack(AllItems.BELT_CONNECTOR.get()));
         if (state.getValue(PART) != BeltPart.MIDDLE) {
             drops.add(AllBlocks.SHAFT.asStack());
         }
@@ -305,10 +307,14 @@ public class BeltBlock extends HorizontalKineticBlock {
     }
 
     /**
-     * Breaking one segment takes the whole run with it, leaving the shafts that held it up.
+     * Breaking one segment takes the whole run with it, leaving the shafts that held it up. The
+     * run's items come off when the break reaches the segment that holds them.
      */
     @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        if (world.getTileEntity(pos) instanceof BeltBlockEntity belt) {
+            belt.brokenState = state;
+        }
         super.breakBlock(world, pos, state);
         if (world.isRemote) {
             return;
@@ -325,13 +331,13 @@ public class BeltBlock extends HorizontalKineticBlock {
             }
 
             boolean hasPulley = currentState.getValue(PART) != BeltPart.MIDDLE;
-            world.removeTileEntity(currentPos);
             IBlockState replacement = hasPulley
                 ? AllBlocks.SHAFT.getDefaultState()
                     .withProperty(zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock.AXIS,
                         getRotationAxisOf(currentState))
                 : Blocks.AIR.getDefaultState();
             world.setBlockState(currentPos, replacement, 3);
+            world.playEvent(2001, currentPos, Block.getStateId(currentState));
         }
     }
 
