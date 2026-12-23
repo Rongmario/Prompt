@@ -259,7 +259,8 @@ public final class KineticMachinesCheck implements WorldCheck {
 
         FakePlayer player = this.player();
         player.setSneaking(true);
-        use(player, new ItemStack(upright), this.world, pos.down(), EnumFacing.UP);
+        this.world.setBlockState(pos.west(), Blocks.STONE.getDefaultState());
+        use(player, new ItemStack(upright), this.world, pos.west(), EnumFacing.EAST);
         IBlockState placed = this.world.getBlockState(pos);
         if (placed != axis(AllBlocks.GEARBOX.getDefaultState(), EnumFacing.Axis.Y)) {
             failures.add("a sneaking player placed " + placed);
