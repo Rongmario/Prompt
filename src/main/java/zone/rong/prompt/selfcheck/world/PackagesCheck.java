@@ -65,7 +65,9 @@ public final class PackagesCheck implements WorldCheck {
 
         IItemHandler stock = world.getTileEntity(chest)
             .getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
-        stock.insertItem(0, new ItemStack(Items.IRON_INGOT, 64), false);
+        for (int slot = 0; slot < stock.getSlots(); slot++) {
+            stock.insertItem(slot, new ItemStack(Items.IRON_INGOT, 64), false);
+        }
 
         UUID network = UUID.randomUUID();
         ((PackagerLinkBlockEntity) world.getTileEntity(chest.up(2))).behaviour
