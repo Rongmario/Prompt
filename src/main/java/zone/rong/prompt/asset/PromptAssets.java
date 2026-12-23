@@ -1453,6 +1453,7 @@ private static void pistons() {
         blockModel("encased_fluid_pipe/block_flat");
         blockModel("encased_fluid_pipe/block_open");
         blockModel("mechanical_pump/block");
+        blockModel("mechanical_pump/cog");
         blockModel("mechanical_pump/item");
         itemModel("mechanical_pump");
         blockModel("spout/block");

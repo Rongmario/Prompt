@@ -53,6 +53,7 @@ import zone.rong.prompt.content.kinetics.clock.CuckooClockBlockEntity;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlockEntity;
 import zone.rong.prompt.content.kinetics.gauge.SpeedGaugeBlockEntity;
 import zone.rong.prompt.content.kinetics.gauge.StressGaugeBlockEntity;
+import zone.rong.prompt.content.fluids.pump.PumpBlockEntity;
 import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
 import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
@@ -183,6 +184,7 @@ public final class PromptClient {
 
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
+        BlockEntityRenderers.register(PumpBlockEntity.class, new PumpRenderer());
         BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
         BlockEntityRenderers.register(PlacardBlockEntity.class, new PlacardRenderer());
         BlockEntityRenderers.register(ChainConveyorBlockEntity.class, new ChainConveyorRenderer());

@@ -58,6 +58,8 @@ public final class AllPartialModels {
     public static final PartialModel ARM_CLAW_GRIP_LOWER =
         block("mechanical_arm/lower_claw_grip");
 
+    public static final PartialModel MECHANICAL_PUMP_COG = block("mechanical_pump/cog");
+
     public static final PartialModel MECHANICAL_CRAFTER_LID = block("mechanical_crafter/lid");
     public static final PartialModel MECHANICAL_CRAFTER_ARROW = block("mechanical_crafter/arrow");
     public static final PartialModel MECHANICAL_CRAFTER_BELT = block("mechanical_crafter/belt");
@@ -250,6 +252,7 @@ public final class AllPartialModels {
         new ResourceLocation("block/dark_oak_log_top"),
         texture("crafter_thingies"),
         texture("mechanical_arm"),
+        texture("pump"),
         texture("elevator_pulley"),
         texture("brass_casing"),
     };
