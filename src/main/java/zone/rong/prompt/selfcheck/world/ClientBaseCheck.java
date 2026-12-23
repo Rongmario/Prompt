@@ -204,10 +204,10 @@ public final class ClientBaseCheck implements WorldCheck {
         Recorder recorder = new Recorder();
         ModelBuffer.emit(cube, pose, recorder, 0, 0);
         if (recorder.shades.size() != 4) {
-            failures.add("an " + how + " cube is drawn in the shades " + recorder.shades);
+            failures.add("the " + how + " cube is drawn in the shades " + recorder.shades);
         }
         if (recorder.worstError > 1) {
-            failures.add("an " + how + " cube's shade is off its normal by " + recorder.worstError);
+            failures.add("the " + how + " cube's shade is off its normal by " + recorder.worstError);
         }
     }
 
