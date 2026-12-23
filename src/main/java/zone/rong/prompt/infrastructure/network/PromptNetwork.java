@@ -31,6 +31,7 @@ import zone.rong.prompt.content.equipment.symmetryWand.ConfigureSymmetryWandPack
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.ConfigureWorldshaperPacket;
 import zone.rong.prompt.content.logistics.filter.FilterSettingsPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxEquipPacket;
+import zone.rong.prompt.content.logistics.depot.EjectorTriggerPacket;
 import zone.rong.prompt.content.logistics.funnel.FunnelFlapPacket;
 import zone.rong.prompt.content.logistics.tunnel.TunnelFlapPacket;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerInputPacket;
@@ -70,7 +71,8 @@ public final class PromptNetwork {
         toServer(FilterSettingsPacket.class, id++);
         toServer(LinkedControllerInputPacket.class, id++);
         toClient(FunnelFlapPacket.class, id++);
-        toClient(TunnelFlapPacket.class, id);
+        toClient(TunnelFlapPacket.class, id++);
+        toServer(EjectorTriggerPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {
