@@ -213,10 +213,12 @@ public final class WorldSelfCheck {
             return;
         }
         if (ticksInPhase == 1) {
-            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
-                player.capabilities.isFlying = true;
-                player.setPositionAndUpdate(CAMERA_X, CAMERA_Y, CAMERA_Z);
-            }
+            server.addScheduledTask(() -> {
+                for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                    player.capabilities.isFlying = true;
+                    player.setPositionAndUpdate(CAMERA_X, CAMERA_Y, CAMERA_Z);
+                }
+            });
             return;
         }
         if (ticksInPhase >= 60) {
@@ -578,10 +580,12 @@ public final class WorldSelfCheck {
         }
         MinecraftServer server = server(mc);
         if (server != null) {
-            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
-                player.capabilities.isFlying = true;
-                player.setPositionAndUpdate(CAMERA_X, CAMERA_Y, CAMERA_Z);
-            }
+            server.addScheduledTask(() -> {
+                for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                    player.capabilities.isFlying = true;
+                    player.setPositionAndUpdate(CAMERA_X, CAMERA_Y, CAMERA_Z);
+                }
+            });
         }
         mc.player.capabilities.isFlying = true;
         mc.gameSettings.hideGUI = true;

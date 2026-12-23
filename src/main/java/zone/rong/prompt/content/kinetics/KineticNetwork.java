@@ -69,6 +69,13 @@ public class KineticNetwork {
         this.unloadedStress = Math.max(0.0F, this.unloadedStress);
     }
 
+    /** Tells a member whose saved capacity is out of date what the network has by now. */
+    public void correct(KineticBlockEntity be) {
+        if (be.getCapacity() != this.currentCapacity) {
+            this.updateFromNetwork(be);
+        }
+    }
+
     public void add(KineticBlockEntity be) {
         if (this.members.containsKey(be)) {
             return;

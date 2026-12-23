@@ -45,8 +45,11 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  */
 public class EjectorBlockEntity extends KineticBlockEntity {
 
-    /** How far ahead and how high a target scan looks. */
+    /** How far ahead a target scan looks. */
     private static final int SCAN_RANGE = 32;
+
+    /** How far down it looks. Create lets the player aim, and a scan that saw further would find cellars. */
+    private static final int SCAN_DEPTH = 10;
 
     private final List<LaunchedItem> launchedItems = new ArrayList<>();
 
@@ -113,7 +116,7 @@ public class EjectorBlockEntity extends KineticBlockEntity {
     public void scanForTarget() {
         EnumFacing facing = this.getFacing();
         for (int horizontal = 1; horizontal <= SCAN_RANGE; horizontal++) {
-            for (int vertical = 0; vertical >= -SCAN_RANGE; vertical--) {
+            for (int vertical = 0; vertical >= -SCAN_DEPTH; vertical--) {
                 BlockPos target = this.pos.offset(facing, horizontal).up(vertical);
                 if (BlockEntityBehaviour.get(this.world, target, DirectBeltInputBehaviour.TYPE)
                     != null) {

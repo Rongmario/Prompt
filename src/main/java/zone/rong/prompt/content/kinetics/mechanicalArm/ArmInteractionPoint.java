@@ -89,11 +89,14 @@ public class ArmInteractionPoint {
     /** Saved as an offset from the arm, so an arm set down elsewhere still reaches its neighbours. */
     public NBTTagCompound write(BlockPos armPos) {
         NBTTagCompound tag = new NBTTagCompound();
-        tag.setLong("Pos", this.pos.subtract(armPos).toLong());
+        tag.setLong("Offset", this.pos.subtract(armPos).toLong());
         return tag;
     }
 
     public static ArmInteractionPoint read(NBTTagCompound tag, BlockPos armPos) {
-        return new ArmInteractionPoint(armPos.add(BlockPos.fromLong(tag.getLong("Pos"))));
+        // Older saves hold the position itself.
+        return new ArmInteractionPoint(tag.hasKey("Offset")
+            ? armPos.add(BlockPos.fromLong(tag.getLong("Offset")))
+            : BlockPos.fromLong(tag.getLong("Pos")));
     }
 }

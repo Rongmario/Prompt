@@ -46,7 +46,9 @@ public class SteamEngineBlockEntity extends SmartBlockEntity {
         }
         FluidTankBlockEntity tank = this.findTank();
         if (tank == null) {
-            shaft.update(this.pos, 0, 0);
+            if (shaft.isPoweredBy(this.pos)) {
+                shaft.update(this.pos, 0, 0);
+            }
             return;
         }
         int efficiency = this.heatUnder(tank);

@@ -7,9 +7,11 @@ package zone.rong.prompt.content.kinetics.steamEngine;
 
 import java.util.Random;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -50,6 +52,14 @@ public class PoweredShaftBlock extends AbstractSimpleShaftBlock {
             }
         }
         return false;
+    }
+
+    /** The wrench may not turn the shaft out of its engine's reach. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        return stillValid(this.getRotatedBlockState(state, face), world, pos)
+            ? super.onWrenched(state, world, pos, face, player) : EnumActionResult.PASS;
     }
 
     @Override

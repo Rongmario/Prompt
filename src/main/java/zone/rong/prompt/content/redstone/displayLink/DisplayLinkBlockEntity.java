@@ -118,6 +118,9 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
         EnumFacing facing = this.getDirection();
         for (int distance = 1; distance <= SCAN_RANGE; distance++) {
             BlockPos candidate = this.pos.offset(facing, distance);
+            if (!this.world.isBlockLoaded(candidate)) {
+                break;
+            }
             DisplayLinkContext context =
                 new DisplayLinkContext(this.world, this.getSourcePosition(), candidate);
             DisplayTarget target = AllDisplayBehaviours.targetFor(context);

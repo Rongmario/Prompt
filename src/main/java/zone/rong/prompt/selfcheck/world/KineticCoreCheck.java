@@ -37,7 +37,10 @@ import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
+import zone.rong.prompt.content.kinetics.mechanicalArm.ArmInteractionPoint;
+import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlock;
+import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlockEntity;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
@@ -137,7 +140,8 @@ public final class KineticCoreCheck implements WorldCheck {
         this.checkEngines(world, plot, failures);
         this.checkEnginePlacement(world, plot.add(16, 0, 19), failures);
         this.checkStressValues(failures);
-        this.checkReload(world, plot.add(1, 0, 5), failures);
+        this.checkReload(world, plot.add(1, 0, 5), false, failures);
+        this.checkReload(world, plot.add(1, 0, 5), true, failures);
         this.checkBrokenCog(world, plot.add(6, 1, 5), failures);
         this.checkBrokenWheel(world, plot.add(12, 1, 5), failures);
         this.checkCogMachines(world, plot, failures);
@@ -172,6 +176,25 @@ public final class KineticCoreCheck implements WorldCheck {
         tick(world, 25, second);
         world.immediateBlockTick(shaft, world.getBlockState(shaft), world.rand);
         expect(failures, "speed of the shaft on its second engine", 32, speed(world, shaft));
+
+        AllBlocks.POWERED_SHAFT.get().onWrenched(world.getBlockState(shaft), world, shaft,
+            EnumFacing.UP, null);
+        if (world.getBlockState(shaft).getValue(PoweredShaftBlock.AXIS) != EnumFacing.Axis.Z) {
+            failures.add("a wrench turned a powered shaft towards its engine");
+            return;
+        }
+
+        // An engine with no tank must leave a fresh shaft to the one that has one.
+        engine(world, first, EnumFacing.EAST, null, 2);
+        world.setBlockToAir(first.west());
+        IBlockState powered = world.getBlockState(shaft);
+        world.setBlockToAir(shaft);
+        world.setBlockState(shaft, powered);
+        ((SteamEngineBlockEntity) world.getTileEntity(first)).lazyTick();
+        ((SteamEngineBlockEntity) world.getTileEntity(second)).lazyTick();
+        tick(world, 2, shaft);
+        expect(failures, "speed of the shaft beside an engine with no tank", 32, speed(world, shaft));
+        world.setBlockToAir(first);
 
         world.setBlockToAir(second);
         expect(failures, "speed of the shaft with no engine left", 0, speed(world, shaft));
@@ -215,10 +238,17 @@ public final class KineticCoreCheck implements WorldCheck {
             capacity.floatValue(), (float) BlockStressValues.getCapacity(block(name))));
     }
 
-    private void checkReload(WorldServer world, BlockPos motor, List<String> failures) {
+    private void checkReload(WorldServer world, BlockPos motor, boolean olderSave,
+                             List<String> failures) {
         BlockPos table = motor.up();
         IBlockState[] states = { world.getBlockState(motor), world.getBlockState(table) };
         NBTTagCompound[] saved = { save(world, motor), save(world, table) };
+        if (olderSave) {
+            for (NBTTagCompound tag : saved) {
+                tag.getCompoundTag("Network").setFloat("Capacity", Float.POSITIVE_INFINITY);
+            }
+            saved[0].getCompoundTag("Network").setFloat("AddedCapacity", Float.MAX_VALUE / 4);
+        }
         world.setBlockToAir(table);
         world.setBlockToAir(motor);
         for (int i = 0; i < 2; i++) {
@@ -341,6 +371,13 @@ public final class KineticCoreCheck implements WorldCheck {
         if (arm.inputs.size() != 1 || !arm.inputs.get(0).pos.equals(expected)) {
             failures.add("a moved arm aims at "
                 + (arm.inputs.isEmpty() ? "nothing" : arm.inputs.get(0).pos) + ", expected " + expected);
+        }
+
+        NBTTagCompound older = new NBTTagCompound();
+        older.setLong("Pos", chest.toLong());
+        BlockPos olderTarget = ArmInteractionPoint.read(older, pos).pos;
+        if (!olderTarget.equals(chest)) {
+            failures.add("an arm from an older save aims at " + olderTarget + ", expected " + chest);
         }
     }
 

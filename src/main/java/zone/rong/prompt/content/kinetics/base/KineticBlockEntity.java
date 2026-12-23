@@ -158,6 +158,9 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
             network.addSilently(this, this.lastCapacityProvided, this.lastStressApplied);
         }
         super.initialize();
+        if (this.hasNetwork() && !this.world.isRemote) {
+            this.getOrCreateNetwork().correct(this);
+        }
     }
 
     @Override
@@ -329,7 +332,9 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
             NBTTagCompound networkTag = tag.getCompoundTag("Network");
             this.network = networkTag.getLong("Id");
             this.stress = networkTag.getFloat("Stress");
-            this.capacity = networkTag.getFloat("Capacity");
+            // Motors once had no finite capacity, and a network seeded with infinity turns to NaN.
+            float savedCapacity = networkTag.getFloat("Capacity");
+            this.capacity = Float.isFinite(savedCapacity) ? savedCapacity : 0;
             this.networkSize = networkTag.getInteger("Size");
             this.lastStressApplied = networkTag.getFloat("AddedStress");
             this.lastCapacityProvided = networkTag.getFloat("AddedCapacity");
@@ -473,8 +478,7 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
             tooltip.add(" " + TextFormatting.AQUA + round(impact) + TextFormatting.DARK_GRAY
                 + " su of stress");
         }
-        // A creative motor hands out infinite capacity, which is no use on a readout.
-        if (!Float.isInfinite(this.capacity) && (this.capacity != 0 || this.stress != 0)) {
+        if (this.capacity != 0 || this.stress != 0) {
             tooltip.add(" " + TextFormatting.AQUA + round(this.stress) + TextFormatting.DARK_GRAY
                 + " of " + TextFormatting.AQUA + round(this.capacity) + TextFormatting.DARK_GRAY
                 + " su used on this network");
