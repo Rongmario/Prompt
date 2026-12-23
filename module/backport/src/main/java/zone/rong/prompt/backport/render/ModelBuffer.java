@@ -12,6 +12,7 @@ import java.util.List;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.util.EnumFacing;
+import net.minecraftforge.client.model.pipeline.LightUtil;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Vector3f;
@@ -23,6 +24,9 @@ import org.joml.Vector3f;
  * <p>A quad's vertex data is seven ints per vertex in the item format: three for the position,
  * one packed colour, two for the texture coordinates and one packed normal. Reading it directly
  * avoids rebuilding the model every frame, which is the whole point of baking it once.
+ *
+ * <p>A baked quad carries no shading, since Forge leaves that to whoever draws it. Each vertex is
+ * shaded here by the way its normal faces once transformed, with the factors chunk blocks use.
  */
 @SideOnly(Side.CLIENT)
 public final class ModelBuffer {
@@ -67,6 +71,7 @@ public final class ModelBuffer {
 
         VertexConsumer transformed = VertexConsumer.transformed(consumer, pose.last());
         Vector3f normal = new Vector3f();
+        Vector3f facing = new Vector3f();
         float[] uv = new float[2];
 
         for (BakedQuad quad : quadsOf(model)) {
@@ -90,15 +95,21 @@ public final class ModelBuffer {
                     v = uv[1];
                 }
 
-                // The packed colour is little endian ABGR, which is not the order a consumer wants.
-                int red = multiply(colour & 0xFF, tint >> 16 & 0xFF);
-                int green = multiply(colour >> 8 & 0xFF, tint >> 8 & 0xFF);
-                int blue = multiply(colour >> 16 & 0xFF, tint & 0xFF);
-                int alpha = multiply(colour >> 24 & 0xFF, tint >> 24 & 0xFF);
-
                 normal.set((byte) (packedNormal & 0xFF) / 127.0F,
                     (byte) (packedNormal >> 8 & 0xFF) / 127.0F,
                     (byte) (packedNormal >> 16 & 0xFF) / 127.0F);
+
+                float shade = 1.0F;
+                if (quad.shouldApplyDiffuseLighting()) {
+                    pose.last().normal().transform(normal, facing).normalize();
+                    shade = LightUtil.diffuseLight(facing.x, facing.y, facing.z);
+                }
+
+                // The packed colour is little endian ABGR, which is not the order a consumer wants.
+                int red = (int) (multiply(colour & 0xFF, tint >> 16 & 0xFF) * shade);
+                int green = (int) (multiply(colour >> 8 & 0xFF, tint >> 8 & 0xFF) * shade);
+                int blue = (int) (multiply(colour >> 16 & 0xFF, tint & 0xFF) * shade);
+                int alpha = multiply(colour >> 24 & 0xFF, tint >> 24 & 0xFF);
 
                 transformed.addVertex(x, y, z)
                     .setColor(red, green, blue, alpha)
