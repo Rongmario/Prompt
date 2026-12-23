@@ -306,8 +306,8 @@ public class ArmBlockEntity extends KineticBlockEntity {
     }
 
     @Override
-    public void remove() {
-        super.remove();
+    public void destroy() {
+        super.destroy();
         if (!this.heldItem.isEmpty()) {
             InventoryHelper.spawnItemStack(this.world, this.pos.getX() + 0.5,
                 this.pos.getY() + 0.5, this.pos.getZ() + 0.5, this.heldItem);

@@ -184,6 +184,14 @@ public final class BlockEntityLifecycleCheck implements WorldCheck {
         world.setBlockState(repackager, AllBlocks.REPACKAGER.getDefaultState());
         ((PackagerBlockEntity) world.getTileEntity(repackager)).unwrapBox(box, false);
         this.checkPickup(world, repackager, "repackager", Items.DIAMOND, 7, failures);
+
+        BlockPos arm = pos.east(12);
+        world.setBlockState(arm, AllBlocks.MECHANICAL_ARM.getDefaultState());
+        TileEntity armEntity = world.getTileEntity(arm);
+        NBTTagCompound tag = armEntity.writeToNBT(new NBTTagCompound());
+        tag.setTag("HeldItem", new ItemStack(Items.EMERALD, 3).writeToNBT(new NBTTagCompound()));
+        armEntity.readFromNBT(tag);
+        this.checkPickup(world, arm, "mechanical arm", Items.EMERALD, 3, failures);
     }
 
     /** Lifts one block onto a contraption, sets it back and breaks it, counting at every step. */

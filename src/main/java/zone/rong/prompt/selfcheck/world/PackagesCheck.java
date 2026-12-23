@@ -9,9 +9,11 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.block.BlockLever;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -50,6 +52,8 @@ public final class PackagesCheck implements WorldCheck {
 
     private static final BlockPos TICKER = new BlockPos(12, 0, 18);
 
+    private static final BlockPos FURNACE = new BlockPos(20, 0, 18);
+
     @Override
     public void build(WorldServer world, BlockPos plot) {
         buildWheels(world, plot.add(UNCHAINED));
@@ -62,6 +66,15 @@ public final class PackagesCheck implements WorldCheck {
         world.setBlockState(chest.up(2), AllBlocks.STOCK_LINK.getDefaultState()
             .withProperty(PackagerLinkBlock.FACING, EnumFacing.DOWN));
         world.setBlockState(plot.add(TICKER), AllBlocks.STOCK_TICKER.getDefaultState());
+
+        BlockPos furnace = plot.add(FURNACE);
+        world.setBlockState(furnace, Blocks.FURNACE.getDefaultState());
+        ((TileEntityFurnace) world.getTileEntity(furnace))
+            .setInventorySlotContents(1, new ItemStack(Items.COAL, 8));
+        world.setBlockState(furnace.west(), AllBlocks.PACKAGER.getDefaultState()
+            .withProperty(PackagerBlock.FACING, EnumFacing.WEST));
+        world.setBlockState(furnace.up(), Blocks.LEVER.getDefaultState()
+            .withProperty(BlockLever.FACING, BlockLever.EnumOrientation.UP_X));
 
         IItemHandler stock = world.getTileEntity(chest)
             .getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
@@ -83,6 +96,7 @@ public final class PackagesCheck implements WorldCheck {
         readEntity(world, plot, failures);
         readAddresses(failures);
         readTicker(world, plot, failures);
+        readPowerThroughTarget(world, plot.add(FURNACE), failures);
         readWheels(world, plot, failures);
         readPlacement(world, plot, failures);
     }
@@ -182,6 +196,16 @@ public final class PackagesCheck implements WorldCheck {
         expectBoxes(packager, 1, "taking the power away", failures);
         world.setBlockState(ticker.east(), Blocks.REDSTONE_BLOCK.getDefaultState());
         expectBoxes(packager, 2, "a second pulse", failures);
+    }
+
+    /** The lever sits on the furnace, so the packager is powered by its own target. */
+    private static void readPowerThroughTarget(WorldServer world, BlockPos furnace,
+                                               List<String> failures) {
+        BlockPos lever = furnace.up();
+        world.getBlockState(lever).getBlock().onBlockActivated(world, lever,
+            world.getBlockState(lever), null, EnumHand.MAIN_HAND, EnumFacing.UP, 0, 0, 0);
+        expectBoxes((PackagerBlockEntity) world.getTileEntity(furnace.west()), 1,
+            "a lever on its furnace", failures);
     }
 
     private static void expectBoxes(PackagerBlockEntity packager, int expected, String after,

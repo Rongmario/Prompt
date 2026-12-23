@@ -100,19 +100,18 @@ public class PackagerBlock extends BaseBlock implements IWrenchable {
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
                                 BlockPos fromPos) {
-        super.neighborChanged(state, world, pos, block, fromPos);
-        if (world.isRemote) {
-            return;
-        }
         boolean powered = world.isBlockPowered(pos);
-        if (state.getValue(POWERED) == powered) {
-            return;
+        if (!world.isRemote && state.getValue(POWERED) != powered) {
+            world.setBlockState(pos, state.withProperty(POWERED, powered), 2);
+            TileEntity blockEntity = world.getTileEntity(pos);
+            if (blockEntity instanceof PackagerBlockEntity packager) {
+                packager.onRedstonePowered(powered);
+            }
         }
-        world.setBlockState(pos, state.withProperty(POWERED, powered), 2);
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (blockEntity instanceof PackagerBlockEntity packager) {
-            packager.onRedstonePowered(powered);
-        }
+
+        // This forgets the target inventory until the next tick. Power that arrives through the
+        // target itself has to be answered first.
+        super.neighborChanged(state, world, pos, block, fromPos);
     }
 
     /** A box in hand is unpacked, an empty hand takes whatever box is held. */
