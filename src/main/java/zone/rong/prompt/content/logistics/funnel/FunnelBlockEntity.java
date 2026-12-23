@@ -14,7 +14,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.BeltHelper;
@@ -56,6 +58,11 @@ public class FunnelBlockEntity extends SmartBlockEntity {
         });
         behaviours.add(this.invManipulation);
         behaviours.add(this.filtering = new FilteringBehaviour(this));
+    }
+
+    @Override
+    public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState, IBlockState newState) {
+        return !AbstractFunnelBlock.isFunnel(newState) && super.shouldRefresh(world, pos, oldState, newState);
     }
 
     public Mode determineCurrentMode() {

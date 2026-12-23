@@ -14,7 +14,6 @@ import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
-import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 
 /**
  * A block whose block entity takes part in a kinetic network.
@@ -59,25 +58,6 @@ public abstract class KineticBlock extends BaseBlock implements IRotate, IWrench
         kinetic.warnOfMovement();
         kinetic.clearKineticInformation();
         kinetic.updateSpeed = true;
-    }
-
-    @Override
-    public void breakBlock(World world, BlockPos pos, IBlockState state) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (blockEntity instanceof SmartBlockEntity smart) {
-            smart.destroy();
-        }
-        super.breakBlock(world, pos, state);
-    }
-
-    @Override
-    public void neighborChanged(IBlockState state, World world, BlockPos pos, net.minecraft.block.Block block,
-                                BlockPos fromPos) {
-        super.neighborChanged(state, world, pos, block, fromPos);
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (blockEntity instanceof SmartBlockEntity smart) {
-            smart.onNeighborChanged(fromPos);
-        }
     }
 
     @Override

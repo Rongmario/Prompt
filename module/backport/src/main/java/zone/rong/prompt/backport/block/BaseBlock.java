@@ -11,6 +11,8 @@ import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
+import zone.rong.prompt.backport.blockentity.BlockEntityHooks;
 
 /**
  * A {@link Block} built from {@link BlockProperties}, so a ported block whose constructor reads
@@ -39,6 +41,21 @@ public class BaseBlock extends Block {
      */
     public BlockProperties properties() {
         return this.properties;
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        if (this.hasTileEntity(state) && world.getTileEntity(pos) instanceof BlockEntityHooks hooks) {
+            hooks.destroy();
+        }
+        super.breakBlock(world, pos, state);
+    }
+
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos) {
+        if (this.hasTileEntity(state) && world.getTileEntity(pos) instanceof BlockEntityHooks hooks) {
+            hooks.onNeighborChanged(fromPos);
+        }
     }
 
     // Every override below is called once from Block's constructor, before the field is assigned.

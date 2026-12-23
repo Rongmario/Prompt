@@ -78,6 +78,14 @@ public abstract class AbstractFunnelBlock extends BaseBlock implements IWrenchab
         return true;
     }
 
+    /** The two funnel shapes turn into each other and keep the block entity, filter and all. */
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        if (!isFunnel(world.getBlockState(pos))) {
+            super.breakBlock(world, pos, state);
+        }
+    }
+
     @Override
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new FunnelBlockEntity();

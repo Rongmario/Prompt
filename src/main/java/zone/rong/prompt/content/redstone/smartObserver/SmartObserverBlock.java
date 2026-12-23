@@ -24,7 +24,6 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
-import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
 
 /**
  * The content observer. It watches the inventory it faces and pulses while that holds what its
@@ -111,16 +110,6 @@ public class SmartObserverBlock extends BaseBlock implements IWrenchable {
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
         world.setBlockState(pos, state.withProperty(POWERED, false), 2);
         world.notifyNeighborsOfStateChange(pos, this, false);
-    }
-
-    @Override
-    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
-                                BlockPos fromPos) {
-        InvManipulationBehaviour behaviour =
-            BlockEntityBehaviour.get(world, pos, InvManipulationBehaviour.TYPE);
-        if (behaviour != null) {
-            behaviour.onNeighborChanged(fromPos);
-        }
     }
 
     @Override

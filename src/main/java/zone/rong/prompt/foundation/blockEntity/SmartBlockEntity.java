@@ -17,6 +17,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.backport.blockentity.BlockEntityHooks;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
@@ -31,7 +32,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  * <p>An array map rather than a hash map, because a block entity has two or three behaviours and
  * the keys are compared by identity.
  */
-public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITickable {
+public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITickable, BlockEntityHooks {
 
     private final Map<BehaviourType<?>, BlockEntityBehaviour> behaviours = new Reference2ObjectArrayMap<>();
 
@@ -135,18 +136,25 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
     public void onChunkUnload() {
         this.chunkUnloaded = true;
         super.onChunkUnload();
+        this.unload();
     }
 
     /**
-     * 1.12.2 calls this both when the block goes and when the chunk unloads, so the two are told
-     * apart by the flag. {@link #remove()} is only for the block actually leaving.
+     * 1.12.2 calls this when the block goes and {@link #onChunkUnload()} when its chunk does.
      */
     @Override
     public final void invalidate() {
         super.invalidate();
         if (!this.chunkUnloaded) {
             this.remove();
+            this.unload();
         }
+    }
+
+    /**
+     * The block is gone or its chunk was unloaded. Where anything held outside the world lets go.
+     */
+    public void unload() {
         this.forEachBehaviour(BlockEntityBehaviour::unload);
     }
 
@@ -158,6 +166,7 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
     /**
      * The block was broken. Where contents drop.
      */
+    @Override
     public void destroy() {
         this.forEachBehaviour(BlockEntityBehaviour::destroy);
     }
@@ -166,16 +175,25 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
      * Forge throws a modded block entity away on any state change unless it says otherwise, which
      * would lose a component's speed, source and network every time a clutch or a gearshift flips
      * its powered state. Only a different block warrants a new block entity.
+     *
+     * <p>Forge asks once the new state is in place, so a block that kept its entity is told here.
      */
     @Override
     public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState, IBlockState newState) {
-        return oldState.getBlock() != newState.getBlock();
+        if (oldState.getBlock() != newState.getBlock()) {
+            return true;
+        }
+        if (oldState != newState) {
+            this.onBlockChanged(oldState);
+        }
+        return false;
     }
 
     public void onBlockChanged(IBlockState oldState) {
         this.forEachBehaviour(behaviour -> behaviour.onBlockChanged(oldState));
     }
 
+    @Override
     public void onNeighborChanged(BlockPos neighborPos) {
         this.forEachBehaviour(behaviour -> behaviour.onNeighborChanged(neighborPos));
     }

@@ -166,6 +166,7 @@ public abstract class FunnelBlock extends AbstractFunnelBlock {
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos,
                                 net.minecraft.block.Block block, BlockPos fromPos) {
+        super.neighborChanged(state, world, pos, block, fromPos);
         if (world.isRemote || state.getValue(FACING).getAxis().isVertical()) {
             return;
         }
