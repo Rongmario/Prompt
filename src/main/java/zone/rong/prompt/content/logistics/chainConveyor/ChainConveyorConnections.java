@@ -84,11 +84,6 @@ public final class ChainConveyorConnections {
             if (other != null) {
                 other.removeConnection(new BlockPos(-offset.getX(), -offset.getY(),
                     -offset.getZ()));
-
-                // The broken wheel is already air, so nothing else tells this one it lost its drive.
-                if (pos.equals(other.source)) {
-                    other.removeSource();
-                }
             }
             if (!world.isRemote) {
                 net.minecraft.block.Block.spawnAsEntity(world, pos, new ItemStack(Items.LEAD));

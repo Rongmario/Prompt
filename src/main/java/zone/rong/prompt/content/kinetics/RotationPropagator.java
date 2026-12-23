@@ -70,7 +70,7 @@ public final class RotationPropagator {
             return;
         }
 
-        for (BlockPos neighbourPos : getPotentialNeighbourLocations(removed)) {
+        for (BlockPos neighbourPos : getFormerNeighbourLocations(removed)) {
             IBlockState neighbourState = world.getBlockState(neighbourPos);
             if (!(neighbourState.getBlock() instanceof IRotate)) {
                 continue;
@@ -445,6 +445,24 @@ public final class RotationPropagator {
             }
         }
         return neighbours;
+    }
+
+    /**
+     * Everywhere a component that is gone or turned may have reached. The world already holds what
+     * took its place, so its old axis is lost and every diagonal is asked. A component it never
+     * drove does not name it as its source, so asking too widely changes nothing.
+     */
+    private static List<BlockPos> getFormerNeighbourLocations(KineticBlockEntity removed) {
+        List<BlockPos> neighbours = new LinkedList<>();
+        BlockPos pos = removed.getPos();
+        for (BlockPos near : BlockPos.getAllInBox(pos.add(-1, -1, -1), pos.add(1, 1, 1))) {
+            if (removed.getWorld().isBlockLoaded(near)) {
+                neighbours.add(near);
+            }
+        }
+        IBlockState state = removed.getBlockState();
+        return removed.addPropagationLocations(
+            state.getBlock() instanceof IRotate block ? block : null, state, neighbours);
     }
 
     private static List<BlockPos> getPotentialNeighbourLocations(KineticBlockEntity be) {
