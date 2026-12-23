@@ -14,6 +14,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -26,6 +27,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.content.kinetics.base.IRotate;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 
 /**
@@ -59,15 +61,23 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
 
     public void addConnection(BlockPos offset) {
         if (this.connections.add(offset)) {
+            this.detachKinetics();
+            this.updateSpeed = true;
             this.markDirty();
             this.sendData();
         }
     }
 
     public void removeConnection(BlockPos offset) {
-        if (!this.connections.remove(offset)) {
+        if (!this.connections.contains(offset)) {
             return;
         }
+
+        // The wheels this one turns are found along its chains, so they are cut loose first.
+        this.detachKinetics();
+        this.connections.remove(offset);
+        this.updateSpeed = true;
+
         for (Iterator<TravellingPackage> iterator = this.packages.iterator(); iterator.hasNext();) {
             TravellingPackage riding = iterator.next();
             if (!riding.to.equals(offset)) {
@@ -185,6 +195,30 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
             }
         }
         return stack;
+    }
+
+    @Override
+    public List<BlockPos> addPropagationLocations(IRotate block, IBlockState state,
+                                                  List<BlockPos> neighbours) {
+        for (BlockPos offset : this.connections) {
+            BlockPos wheel = this.pos.add(offset);
+            if (this.world.isBlockLoaded(wheel)) {
+                neighbours.add(wheel);
+            }
+        }
+        return super.addPropagationLocations(block, state, neighbours);
+    }
+
+    /** Two wheels on one chain turn together, one to one. */
+    @Override
+    public float propagateRotationTo(KineticBlockEntity target, IBlockState stateFrom,
+                                     IBlockState stateTo, BlockPos diff, boolean connectedByAxis,
+                                     boolean connectedByGears) {
+        if (this.connections.contains(diff)) {
+            return target instanceof ChainConveyorBlockEntity ? 1 : 0;
+        }
+        return super.propagateRotationTo(target, stateFrom, stateTo, diff, connectedByAxis,
+            connectedByGears);
     }
 
     @Override
