@@ -16,6 +16,7 @@ import javax.annotation.Nullable;
 import com.google.common.base.Optional;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufInputStream;
 
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.state.IBlockState;
@@ -24,6 +25,8 @@ import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.IProjectile;
 import net.minecraft.entity.MoverType;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.datasync.DataParameter;
@@ -73,6 +76,9 @@ public abstract class AbstractContraptionEntity extends Entity
      */
     private static final DataParameter<Optional<BlockPos>> CONTROLS_SEAT = EntityDataManager
         .createKey(AbstractContraptionEntity.class, DataSerializers.OPTIONAL_BLOCK_POS);
+
+    /** The size of one custom payload packet, less some room for the rest of the spawn packet. */
+    private static final int SPAWN_DATA_LIMIT = 1_048_576 - 20_000;
 
     protected @Nullable Contraption contraption;
 
@@ -659,13 +665,28 @@ public abstract class AbstractContraptionEntity extends Entity
     public void writeSpawnData(ByteBuf buffer) {
         NBTTagCompound tag = new NBTTagCompound();
         this.writeAdditional(tag, true);
-        new PacketBuffer(buffer).writeCompoundTag(tag);
+
+        // A structure over the limit is sent as nothing, so the client drops the entity.
+        PacketBuffer packet = new PacketBuffer(buffer);
+        int start = packet.writerIndex();
+        packet.writeCompoundTag(tag);
+        if (packet.writerIndex() > SPAWN_DATA_LIMIT) {
+            packet.writerIndex(start);
+            packet.writeCompoundTag(null);
+        }
     }
 
     @Override
     public void readSpawnData(ByteBuf buffer) {
+        int start = buffer.readerIndex();
+        if (buffer.readByte() == 0) {
+            return;
+        }
+        buffer.readerIndex(start);
         try {
-            this.readAdditional(new PacketBuffer(buffer).readCompoundTag(), true);
+            // PacketBuffer's own reader gives up at 2 MiB of tag, which a large structure can pass.
+            this.readAdditional(CompressedStreamTools.read(new ByteBufInputStream(buffer),
+                NBTSizeTracker.INFINITE), true);
         } catch (IOException e) {
             throw new IllegalStateException("Malformed contraption spawn data", e);
         }

@@ -5,9 +5,14 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 
 import javax.annotation.Nullable;
+
+import io.netty.buffer.ByteBufInputStream;
+import io.netty.buffer.Unpooled;
 
 import net.minecraft.block.BlockRailBase;
 import net.minecraft.block.state.IBlockState;
@@ -15,11 +20,17 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.Style;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -43,6 +54,9 @@ import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
 public class MinecartContraptionItem extends BaseItem {
 
     private static final String CONTRAPTION_KEY = "Contraption";
+
+    /** The most tag data a client reads back off a stack, less some room for the packet's rest. */
+    private static final int PICKUP_LIMIT = 2_097_152 - 20_000;
 
     private final EntityMinecart.Type minecartType;
 
@@ -133,12 +147,19 @@ public class MinecartContraptionItem extends BaseItem {
             return;
         }
 
+        if (cart.hasCustomName()) {
+            stack.setStackDisplayName(cart.getCustomNameTag());
+        }
+        if (isTooLargeForPickup(stack)) {
+            player.sendStatusMessage(
+                new TextComponentTranslation("create.contraption.minecart_contraption_too_big")
+                    .setStyle(new Style().setColor(TextFormatting.RED)), true);
+            return;
+        }
+
         Contraption contraption = contraptionEntity.getContraption();
         if (contraption != null) {
             contraption.stop(event.getWorld());
-        }
-        if (cart.hasCustomName()) {
-            stack.setStackDisplayName(cart.getCustomNameTag());
         }
 
         if (!player.inventory.addItemStackToInventory(stack)) {
@@ -146,6 +167,24 @@ public class MinecartContraptionItem extends BaseItem {
         }
         contraptionEntity.setDead();
         cart.setDead();
+    }
+
+    /** Counts the stack the way a client does when it reads the tag, which is not its byte size. */
+    private static boolean isTooLargeForPickup(ItemStack stack) {
+        long[] bits = { 0 };
+        PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
+        buffer.writeCompoundTag(stack.writeToNBT(new NBTTagCompound()));
+        try {
+            CompressedStreamTools.read(new ByteBufInputStream(buffer), new NBTSizeTracker(0) {
+                @Override
+                public void read(long read) {
+                    bits[0] += read;
+                }
+            });
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return bits[0] / 8 > PICKUP_LIMIT;
     }
 
     /** Empty for a cart type that has no contraption item, which is every type but these three. */

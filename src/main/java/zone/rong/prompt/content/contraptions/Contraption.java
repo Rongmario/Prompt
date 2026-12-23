@@ -307,8 +307,13 @@ public abstract class Contraption {
         moveBogey(world, pos, state, frontier, visited);
         this.spreadThroughNeighbours(world, pos, state, forcedDirection, frontier, visited);
 
-        this.addBlock(pos, this.capture(world, pos));
-        this.storage.capture(this.toLocalPos(pos), world.getTileEntity(pos));
+        StructureBlockInfo captured = this.capture(world, pos);
+        this.addBlock(pos, captured);
+        TileEntity blockEntity = world.getTileEntity(pos);
+        if (blockEntity != null && captured.nbt() != null) {
+            this.updateTags.put(this.toLocalPos(pos), blockEntity.getUpdateTag());
+        }
+        this.storage.capture(this.toLocalPos(pos), blockEntity);
         if (this.blocks.size() > MAX_BLOCKS) {
             throw AssemblyException.structureTooLarge(MAX_BLOCKS);
         }
@@ -490,10 +495,6 @@ public abstract class Contraption {
         this.bounds = this.bounds.union(new AxisAlignedBB(localPos));
         this.revision++;
 
-        if (captured.nbt() != null) {
-            this.updateTags.put(localPos, captured.nbt().copy());
-        }
-
         if (MovementBehaviour.get(local.state()) != null) {
             this.actors.add(new Actor(local));
         }
@@ -666,7 +667,8 @@ public abstract class Contraption {
 
     /**
      * @param spawnPacket true when the tag is headed for a client, which only needs each block
-     *                    entity's update tag rather than its whole save data, and needs no glue
+     *                    entity's update tag rather than its whole save data, and needs neither the
+     *                    glue nor what the inventories hold
      */
     public NBTTagCompound writeNBT(NBTTagCompound tag, boolean spawnPacket) {
         tag.setString(TYPE_KEY, this.getType().id().toString());
@@ -723,9 +725,11 @@ public abstract class Contraption {
         }
         tag.setBoolean(STALLED_KEY, this.stalled);
 
-        NBTTagCompound storageTag = new NBTTagCompound();
-        this.storage.write(storageTag);
-        tag.setTag(STORAGE_KEY, storageTag);
+        if (!spawnPacket) {
+            NBTTagCompound storageTag = new NBTTagCompound();
+            this.storage.write(storageTag);
+            tag.setTag(STORAGE_KEY, storageTag);
+        }
 
         // Widened past the blocks at assembly, so the blocks alone cannot bring them back.
         NBTTagCompound boundsTag = new NBTTagCompound();
