@@ -328,17 +328,19 @@ public final class ItemTransportCheck implements WorldCheck {
         }
         player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
 
-        BlockPos overChute = this.at(13, 1, 6);
-        IBlockState wall = this.world.getBlockState(overChute);
-        if (wall.getBlock() != AllBlocks.ANDESITE_FUNNEL.get()) {
-            failures.add("a wall funnel over a chute turned into " + wall);
-        } else {
-            ((FunnelBlock) wall.getBlock()).onWrenched(wall, this.world, overChute, EnumFacing.UP,
-                player);
-            IBlockState wrenched = this.world.getBlockState(overChute);
-            if (wrenched != wall.cycleProperty(FunnelBlock.EXTRACTING)) {
-                failures.add("the wrench turned " + wall + " into " + wrenched);
-            }
+        BlockPos turned = this.at(3, 1, 6);
+        IBlockState extracting = this.world.getBlockState(turned);
+        ((FunnelBlock) extracting.getBlock()).onWrenched(extracting, this.world, turned,
+            EnumFacing.UP, player);
+        if (this.world.getBlockState(turned)
+            != extracting.withProperty(FunnelBlock.EXTRACTING, false)) {
+            failures.add("the wrench turned " + extracting + " into "
+                + this.world.getBlockState(turned));
+        }
+
+        IBlockState overChute = this.world.getBlockState(this.at(13, 1, 6));
+        if (overChute.getBlock() != AllBlocks.ANDESITE_FUNNEL.get()) {
+            failures.add("a wall funnel over a chute turned into " + overChute);
         }
 
         BlockPos overDepot = this.at(17, 1, 6);
