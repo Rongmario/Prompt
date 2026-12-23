@@ -7,6 +7,7 @@ package zone.rong.prompt.client;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import java.util.ArrayList;
@@ -14,6 +15,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
@@ -27,6 +30,7 @@ import net.minecraftforge.fml.client.registry.ClientRegistry;
 import org.lwjgl.input.Keyboard;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -318,7 +322,24 @@ public final class PromptClient {
     }
 
     /**
-     * Draws everything the frame's block entity renderers collected.
+     * Draws the frame's solid geometry ahead of water and glass, which would otherwise hide what
+     * stands behind them.
+     *
+     * <p>1.12.2 has no event between the block entity pass and the translucent one, but it does set
+     * the fog up again there, before the particles. The render pass still reads 0 at that point.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onSetupFog(EntityViewRenderEvent.FogDensity event) {
+        if (MinecraftForgeClient.getRenderPass() != 0) {
+            return;
+        }
+        BlockEntityRenderers.buffers().endSolidBatches();
+        // The particles are lit, and drawing a batch turns the lightmap off.
+        Minecraft.getMinecraft().entityRenderer.enableLightmap();
+    }
+
+    /**
+     * Draws what is left of the frame's block entity geometry, which is the part that blends.
      *
      * <p>Block entities render earlier in the same pass, and their geometry is written relative to
      * the camera, which is the space this event's matrix is also in. The sort origin is therefore
