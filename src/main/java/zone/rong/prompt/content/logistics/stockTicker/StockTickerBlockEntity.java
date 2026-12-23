@@ -29,6 +29,8 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
 
     private String address = "";
 
+    private boolean redstonePowered;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
@@ -49,6 +51,18 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
         player.sendStatusMessage(new TextComponentString(message), true);
     }
 
+    /** Only a rising edge sends a request, since a neighbour update arrives for any change. */
+    public void onRedstonePowerChanged(boolean powered) {
+        if (this.redstonePowered == powered) {
+            return;
+        }
+        this.redstonePowered = powered;
+        this.markDirty();
+        if (powered) {
+            this.requestFiltered();
+        }
+    }
+
     /** A pulse asks the network for the filtered item, addressed by any sign on the ticker. */
     public void requestFiltered() {
         ItemStack filter = this.filtering.getFilter();
@@ -64,10 +78,10 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
             this.address);
     }
 
-
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setString("Address", this.address);
+        tag.setBoolean("Powered", this.redstonePowered);
         return super.write(tag, clientPacket);
     }
 
@@ -75,5 +89,6 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.address = tag.getString("Address");
+        this.redstonePowered = tag.getBoolean("Powered");
     }
 }
