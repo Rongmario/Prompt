@@ -17,22 +17,23 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 import zone.rong.prompt.foundation.utility.Pointing;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
  * The mechanical crafter. Its facing is the side it is worked from, and POINTING says which
- * neighbour it passes its items to.
+ * neighbour it passes its items to. It is a cogwheel all round, so crafters side by side drive each
+ * other.
  */
-public class MechanicalCrafterBlock extends HorizontalKineticBlock implements IWrenchable {
+public class MechanicalCrafterBlock extends HorizontalKineticBlock implements ICogWheel, IWrenchable {
 
     public static final PropertyEnum<Pointing> POINTING =
         PropertyEnum.create("pointing", Pointing.class);
@@ -65,12 +66,6 @@ public class MechanicalCrafterBlock extends HorizontalKineticBlock implements IW
     @Override
     public EnumFacing.Axis getRotationAxis(IBlockState state) {
         return state.getValue(HORIZONTAL_FACING).getAxis();
-    }
-
-    @Override
-    public boolean hasShaftTowards(IBlockAccess world, BlockPos pos, IBlockState state,
-                                   EnumFacing face) {
-        return face.getAxis() == this.getRotationAxis(state);
     }
 
     @Override

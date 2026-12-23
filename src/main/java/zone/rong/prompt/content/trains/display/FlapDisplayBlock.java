@@ -19,19 +19,18 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
-import zone.rong.prompt.content.kinetics.base.IRotate;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
 
 /**
  * A display board. UP and DOWN say whether the board carries on that way, which is what hides the
  * frame between two of them.
  */
-public class FlapDisplayBlock extends HorizontalKineticBlock implements IRotate, IWrenchable {
+public class FlapDisplayBlock extends HorizontalKineticBlock implements ICogWheel, IWrenchable {
 
     public static final PropertyBool UP = PropertyBool.create("up");
 
@@ -67,13 +66,7 @@ public class FlapDisplayBlock extends HorizontalKineticBlock implements IRotate,
 
     @Override
     public EnumFacing.Axis getRotationAxis(IBlockState state) {
-        return state.getValue(HORIZONTAL_FACING).rotateY().getAxis();
-    }
-
-    @Override
-    public boolean hasShaftTowards(IBlockAccess world, BlockPos pos, IBlockState state,
-                                   EnumFacing face) {
-        return face.getAxis() == this.getRotationAxis(state);
+        return state.getValue(HORIZONTAL_FACING).getAxis();
     }
 
     @Override

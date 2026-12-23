@@ -19,12 +19,13 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.KineticBlock;
-import zone.rong.prompt.content.kinetics.base.IRotate;
+import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
 
 /**
- * The mechanical arm. It sits on the floor or hangs from a ceiling, and its cog turns underneath.
+ * The mechanical arm. It sits on the floor or hangs from a ceiling, and a cogwheel at its side turns
+ * it.
  */
-public class ArmBlock extends KineticBlock implements IRotate {
+public class ArmBlock extends KineticBlock implements ICogWheel {
 
     public static final PropertyBool CEILING = PropertyBool.create("ceiling");
 
@@ -57,12 +58,6 @@ public class ArmBlock extends KineticBlock implements IRotate {
     @Override
     public EnumFacing.Axis getRotationAxis(IBlockState state) {
         return EnumFacing.Axis.Y;
-    }
-
-    @Override
-    public boolean hasShaftTowards(IBlockAccess world, BlockPos pos, IBlockState state,
-                                   EnumFacing face) {
-        return face == (state.getValue(CEILING) ? EnumFacing.UP : EnumFacing.DOWN);
     }
 
     @Override
