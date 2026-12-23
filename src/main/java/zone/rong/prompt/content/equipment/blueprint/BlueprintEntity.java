@@ -28,7 +28,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.AllItems;
-import zone.rong.prompt.content.logistics.filter.FilterItem;
+import zone.rong.prompt.content.logistics.filter.FilterItemStack;
 
 /**
  * A recipe pinned to a wall. It holds nine ghost items, and crafts them from the player's own
@@ -163,7 +163,7 @@ public class BlueprintEntity extends EntityHanging implements IEntityAdditionalS
     private static int findIngredient(EntityPlayer player, ItemStack needed, int[] taken) {
         for (int slot = 0; slot < taken.length; slot++) {
             ItemStack stack = player.inventory.getStackInSlot(slot);
-            if (stack.getCount() > taken[slot] && FilterItem.test(needed, stack)) {
+            if (stack.getCount() > taken[slot] && FilterItemStack.of(needed).test(stack)) {
                 return slot;
             }
         }
