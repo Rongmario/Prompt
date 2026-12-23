@@ -40,7 +40,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 public class ChainConveyorBlockEntity extends KineticBlockEntity {
 
     /** Create's own limits on a chain, in blocks. */
-    public static final double MAX_LENGTH = 16.0D;
+    public static final double MAX_LENGTH = 32.0D;
 
     public static final double MIN_LENGTH = 2.5D;
 
