@@ -55,7 +55,11 @@ public final class ToolboxHandler {
         if (player.world != toolbox.getWorld()) {
             return false;
         }
-        return player.getDistanceSq(toolbox.getPos()) < RANGE * RANGE;
+        return withinRange(player, toolbox.getPos());
+    }
+
+    public static boolean withinRange(EntityPlayer player, BlockPos pos) {
+        return player.getDistanceSq(pos) < RANGE * RANGE;
     }
 
     public static List<ToolboxBlockEntity> getNearest(World world, EntityPlayer player, int limit) {

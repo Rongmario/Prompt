@@ -51,13 +51,13 @@ public class ToolboxEquipPacket extends PromptPacket {
         }
 
         ToolboxHandler.unequip(sender, this.hotbarSlot, false);
-        if (this.compartment < 0) {
+        if (this.compartment < 0 || this.compartment >= ToolboxInventory.COMPARTMENTS
+            || !ToolboxHandler.withinRange(sender, this.pos)) {
             return;
         }
 
         TileEntity blockEntity = sender.world.getTileEntity(this.pos);
-        if (!(blockEntity instanceof ToolboxBlockEntity toolbox)
-            || !ToolboxHandler.withinRange(sender, toolbox)) {
+        if (!(blockEntity instanceof ToolboxBlockEntity toolbox)) {
             return;
         }
         if (toolbox.inventory.filters.get(this.compartment).isEmpty()) {

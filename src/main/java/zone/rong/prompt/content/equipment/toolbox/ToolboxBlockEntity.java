@@ -53,14 +53,8 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
     }
 
     @Override
-    public void remove() {
-        super.remove();
-        ToolboxHandler.onUnload(this);
-    }
-
-    @Override
-    public void onChunkUnload() {
-        super.onChunkUnload();
+    public void unload() {
+        super.unload();
         ToolboxHandler.onUnload(this);
     }
 
@@ -126,7 +120,7 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
                 ItemStack held = owner.inventory.getStackInSlot(hotbarSlot);
                 if (emptied || (!held.isEmpty()
                     && !ToolboxInventory.canItemsShareCompartment(held, filter))) {
-                    ToolboxHandler.unequip(owner, hotbarSlot, false);
+                    ToolboxHandler.data(owner).removeTag(String.valueOf(hotbarSlot));
                     players.remove();
                     continue;
                 }
@@ -193,7 +187,9 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
         NBTTagCompound result = super.write(tag, clientPacket);
         result.setTag("Inventory", this.inventory.serializeNBT());
         result.setUniqueId("UniqueId", this.uniqueId);
-        result.setInteger("OpenCount", this.openCount);
+        if (clientPacket) {
+            result.setInteger("OpenCount", this.openCount);
+        }
         return result;
     }
 
@@ -204,7 +200,9 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
         if (tag.hasUniqueId("UniqueId")) {
             this.uniqueId = tag.getUniqueId("UniqueId");
         }
-        this.openCount = tag.getInteger("OpenCount");
+        if (clientPacket) {
+            this.openCount = tag.getInteger("OpenCount");
+        }
     }
 
     @Override
