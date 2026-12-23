@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.box;
 
+import io.netty.buffer.ByteBuf;
 import java.util.Collections;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
@@ -21,6 +22,8 @@ import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.common.network.ByteBufUtils;
+import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 
 /**
@@ -29,7 +32,7 @@ import zone.rong.prompt.foundation.utility.AngleHelper;
  * <p>It is a living entity for the same reason Create's is, namely that nothing else is pushed
  * about by its neighbours. Nothing drives it, so the equipment slots stay empty.
  */
-public class PackageEntity extends EntityLivingBase {
+public class PackageEntity extends EntityLivingBase implements IEntityAdditionalSpawnData {
 
     /** Ticks a package resists being pulled into an inventory after it appears. */
     private static final int INSERTION_DELAY = 30;
@@ -177,6 +180,16 @@ public class PackageEntity extends EntityLivingBase {
         super.writeEntityToNBT(tag);
         tag.setTag("Box", this.box.writeToNBT(new NBTTagCompound()));
         tag.setInteger("InsertionDelay", this.insertionDelay);
+    }
+
+    @Override
+    public void writeSpawnData(ByteBuf buffer) {
+        ByteBufUtils.writeItemStack(buffer, this.box);
+    }
+
+    @Override
+    public void readSpawnData(ByteBuf buffer) {
+        this.setBox(ByteBufUtils.readItemStack(buffer));
     }
 
     @Override

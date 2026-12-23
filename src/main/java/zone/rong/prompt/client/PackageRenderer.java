@@ -25,6 +25,7 @@ public class PackageRenderer extends Render<PackageEntity> {
 
     public PackageRenderer(RenderManager manager) {
         super(manager);
+        this.shadowSize = 0.5F;
     }
 
     @Override
@@ -38,12 +39,13 @@ public class PackageRenderer extends Render<PackageEntity> {
             + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks;
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x, y, z);
-        GlStateManager.rotate(-yaw, 0.0F, 1.0F, 0.0F);
+        // The item renderer centres the model, and the box stands on the model's floor.
+        GlStateManager.translate(x, y + 0.5D, z);
+        GlStateManager.rotate(-(yaw + 90.0F), 0.0F, 1.0F, 0.0F);
         GlStateManager.enableRescaleNormal();
         this.bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
         Minecraft.getMinecraft().getRenderItem()
-            .renderItem(box, ItemCameraTransforms.TransformType.FIXED);
+            .renderItem(box, ItemCameraTransforms.TransformType.NONE);
         GlStateManager.disableRescaleNormal();
         GlStateManager.popMatrix();
     }
