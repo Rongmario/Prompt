@@ -22,6 +22,7 @@ import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
  * Which sides of a tunnel are open, and the flap on each. Items are carried by the belt below, so
@@ -79,8 +80,14 @@ public class BeltTunnelBlockEntity extends SmartBlockEntity {
 
     public void flap(EnumFacing side, boolean inward) {
         LerpedFloat flap = this.flaps.get(side);
-        if (flap != null) {
+        if (flap == null) {
+            return;
+        }
+        if (this.world.isRemote) {
             flap.setValue(inward ? -1 : 1);
+        } else {
+            PromptNetwork.sendToClientsTracking(this.world, this.pos,
+                new TunnelFlapPacket(this.pos, side, inward));
         }
     }
 

@@ -169,9 +169,9 @@ public class EjectorBlockEntity extends KineticBlockEntity {
             this.launcher.applyMotion(entity, facing);
         }
 
-        this.lidProgress.chase(1, 0.8F, LerpedFloat.Chaser.EXP);
-        this.state = State.LAUNCHING;
         if (!this.world.isRemote) {
+            this.lidProgress.chase(1, 0.8F, LerpedFloat.Chaser.EXP);
+            this.state = State.LAUNCHING;
             this.world.playSound(null, this.pos, SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE,
                 SoundCategory.BLOCKS, 0.35F, 1.0F);
             this.world.playSound(null, this.pos, SoundEvents.BLOCK_CHEST_OPEN,

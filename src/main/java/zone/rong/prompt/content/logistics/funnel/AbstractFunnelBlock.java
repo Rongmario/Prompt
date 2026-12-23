@@ -68,6 +68,9 @@ public abstract class AbstractFunnelBlock extends BaseBlock implements IWrenchab
             TileEntity blockEntity = world.getTileEntity(pos);
             if (blockEntity instanceof FunnelBlockEntity funnel) {
                 funnel.onTransfer(toInsert);
+                if (funnel.hasFlap()) {
+                    funnel.flap(true);
+                }
             }
         }
         return remainder;
@@ -78,17 +81,20 @@ public abstract class AbstractFunnelBlock extends BaseBlock implements IWrenchab
         return true;
     }
 
-    /** The two funnel shapes turn into each other and keep the block entity, filter and all. */
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new FunnelBlockEntity();
+    }
+
+    /**
+     * Turning between the wall and belt shapes keeps the block entity, and with it the filter. The
+     * new state is already in the world by now.
+     */
     @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
         if (!isFunnel(world.getBlockState(pos))) {
             super.breakBlock(world, pos, state);
         }
-    }
-
-    @Override
-    public TileEntity createTileEntity(World world, IBlockState state) {
-        return new FunnelBlockEntity();
     }
 
     @Override

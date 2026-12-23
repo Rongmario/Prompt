@@ -217,7 +217,7 @@ public class ChuteBlockEntity extends SmartBlockEntity {
             return null;
         }
         BlockPos target = facing.getAxis().isHorizontal()
-            ? this.pos.down().offset(facing) : this.pos.down();
+            ? this.pos.down().offset(facing.getOpposite()) : this.pos.down();
         TileEntity blockEntity = this.world.getTileEntity(target);
         return blockEntity instanceof ChuteBlockEntity chute ? chute : null;
     }

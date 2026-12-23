@@ -88,6 +88,7 @@ public class DepotBehaviour extends BlockEntityBehaviour {
 
     public void addSubBehaviours(List<BlockEntityBehaviour> behaviours) {
         behaviours.add(new DirectBeltInputBehaviour(this.blockEntity)
+            .allowingBeltFunnels()
             .setInsertionHandler(this::tryInsertingFromSide)
             .considerOccupiedWhen(this::isOccupied));
     }

@@ -26,9 +26,15 @@ public class DirectBeltInputBehaviour extends BlockEntityBehaviour {
     private InsertionCallback tryInsert = this::defaultInsertionCallback;
     private AvailabilityPredicate canInsert = side -> true;
     private OccupiedPredicate isOccupied = side -> false;
+    private boolean supportsBeltFunnels;
 
     public DirectBeltInputBehaviour(SmartBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    public DirectBeltInputBehaviour allowingBeltFunnels() {
+        this.supportsBeltFunnels = true;
+        return this;
     }
 
     public DirectBeltInputBehaviour onlyInsertWhen(AvailabilityPredicate predicate) {
@@ -44,6 +50,11 @@ public class DirectBeltInputBehaviour extends BlockEntityBehaviour {
     public DirectBeltInputBehaviour setInsertionHandler(InsertionCallback callback) {
         this.tryInsert = callback;
         return this;
+    }
+
+    /** Whether a funnel standing on this block takes its belt shape. */
+    public boolean canSupportBeltFunnels() {
+        return this.supportsBeltFunnels;
     }
 
     public boolean canInsertFromSide(EnumFacing side) {

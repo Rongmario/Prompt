@@ -25,6 +25,7 @@ import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.IRotate;
 import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
  * The weighted ejector. It winds up under rotation and throws whatever sits on it along an arc to
@@ -151,7 +152,12 @@ public class EjectorBlock extends HorizontalKineticBlock implements IWrenchable 
             SharedDepotBlockMethods.onLanded(world, entity);
             return;
         }
-        if (world.isRemote || !entity.isEntityAlive()) {
+        if (!entity.isEntityAlive() || entity.isSneaking()) {
+            return;
+        }
+
+        // A player is moved by their own client, and everything else by the server.
+        if (entity instanceof EntityPlayer != world.isRemote) {
             return;
         }
         BlockPos pos = new BlockPos(entity.posX, entity.posY - 0.2, entity.posZ);
@@ -180,6 +186,9 @@ public class EjectorBlock extends HorizontalKineticBlock implements IWrenchable 
             }
         }
         ejector.activate();
+        if (world.isRemote) {
+            PromptNetwork.sendToServer(new EjectorTriggerPacket(pos));
+        }
     }
 
     @Override

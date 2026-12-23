@@ -78,7 +78,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
 
     private final Set<BrassTunnelBlockEntity> syncSet = new HashSet<>();
 
-    /** Unfiltered targets first, then filtered ones, so a filtered output is served last. */
+    /** Filtered targets first, then unfiltered ones, so a filtered output is served first. */
     private final List<List<Target>> distributionTargets =
         List.of(new ArrayList<>(), new ArrayList<>());
 
@@ -108,7 +108,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
     }
 
     public boolean canTakeItems() {
-        return this.stackToDistribute.isEmpty();
+        return this.stackToDistribute.isEmpty() && !this.syncedOutputActive;
     }
 
     public void cycleSelectionMode(EntityPlayer player) {
@@ -120,12 +120,14 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
 
     private void setSelectionMode(SelectionMode mode) {
         this.selectionMode = mode;
+        this.syncedOutputActive = false;
         this.sendData();
         this.markDirty();
         for (boolean left : new boolean[] {true, false}) {
             BrassTunnelBlockEntity adjacent = this.getAdjacent(left);
             while (adjacent != null && adjacent.selectionMode != mode) {
                 adjacent.selectionMode = mode;
+                adjacent.syncedOutputActive = false;
                 adjacent.sendData();
                 adjacent.markDirty();
                 adjacent = adjacent.getAdjacent(left);
@@ -178,7 +180,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
                     continue;
                 }
                 this.distributionTargets
-                    .get(target.tunnel.flapFilterEmpty(target.side) ? 0 : 1)
+                    .get(target.tunnel.flapFilterEmpty(target.side) ? 1 : 0)
                     .add(target);
             }
             if (this.distributionTargets.get(0).isEmpty()
@@ -631,14 +633,14 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         }
         tag.setFloat("DistributionProgress", this.distributionProgress);
         tag.setInteger("PreviousIndex", this.previousOutputIndex);
-        for (int filtered = 0; filtered < 2; filtered++) {
+        for (boolean filtered : new boolean[] {true, false}) {
             NBTTagList list = new NBTTagList();
-            for (Target target : this.distributionTargets.get(filtered)) {
+            for (Target target : this.distributionTargets.get(filtered ? 0 : 1)) {
                 BlockPos pos = target.tunnel.getPos();
                 list.appendTag(new NBTTagIntArray(
                     new int[] {pos.getX(), pos.getY(), pos.getZ(), target.side.getIndex()}));
             }
-            tag.setTag(filtered == 1 ? "FilteredTargets" : "Targets", list);
+            tag.setTag(filtered ? "FilteredTargets" : "Targets", list);
         }
         return super.write(tag, clientPacket);
     }
