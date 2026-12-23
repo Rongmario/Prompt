@@ -208,6 +208,7 @@ public final class AllBlocks {
     public static final BlockEntry<CreativeMotorBlock> CREATIVE_MOTOR = Prompt.REGISTRATE
         .block("creative_motor", CreativeMotorBlock::new)
         .transform(kinetic(SoundType.METAL, 0.8F))
+        .transform(generatorCapacity(16384.0D))
         .simpleItem()
         .register();
 
@@ -558,6 +559,7 @@ public final class AllBlocks {
     public static final BlockEntry<EjectorBlock> WEIGHTED_EJECTOR = Prompt.REGISTRATE
         .block("weighted_ejector", EjectorBlock::new)
         .transform(funnel())
+        .transform(stressImpact(2.0D))
         .simpleItem()
         .register();
 
@@ -895,6 +897,7 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.WOOD, 0.5F))
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .transform(stressImpact(1.0D))
         .simpleItem()
         .register();
 
@@ -903,6 +906,7 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.WOOD, 0.5F))
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .transform(stressImpact(1.0D))
         .simpleItem()
         .register();
 
@@ -1084,6 +1088,7 @@ public final class AllBlocks {
         .block("turntable", TurntableBlock::new)
         .transform(kinetic(SoundType.WOOD, 2.0F))
         .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(4.0D))
         .simpleItem()
         .register();
 
@@ -1212,6 +1217,7 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 1.0F))
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .transform(stressImpact(1.0D))
         .simpleItem()
         .register();
 
@@ -1227,6 +1233,7 @@ public final class AllBlocks {
         .transform(metal())
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .transform(generatorCapacity(1024.0D))
         .simpleItem()
         .register();
 
@@ -1320,7 +1327,7 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
-        .transform(stressImpact(2.0D))
+        .transform(stressImpact(4.0D))
         .simpleItem()
         .register();
 
@@ -1370,12 +1377,14 @@ public final class AllBlocks {
         .block("mechanical_arm", ArmBlock::new)
         .transform(kinetic(SoundType.METAL, 2.0F))
         .properties(BlockProperties::noOcclusion)
+        .transform(stressImpact(2.0D))
         .simpleItem()
         .register();
 
     public static final BlockEntry<MechanicalCrafterBlock> MECHANICAL_CRAFTER = Prompt.REGISTRATE
         .block("mechanical_crafter", MechanicalCrafterBlock::new)
         .transform(kinetic(SoundType.METAL, 2.0F))
+        .transform(stressImpact(2.0D))
         .simpleItem()
         .register();
 

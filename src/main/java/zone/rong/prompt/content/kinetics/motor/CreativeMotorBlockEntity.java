@@ -10,7 +10,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
 
 /**
- * Drives its network at a set speed, with unlimited capacity.
+ * Drives its network at a set speed.
  */
 public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
 
@@ -47,14 +47,6 @@ public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
         }
         this.generatedSpeed = generatedSpeed;
         this.updateGeneratedRotation();
-    }
-
-    @Override
-    public float calculateAddedStressCapacity() {
-        // Creative, so it never runs out. Recorded anyway, because the network reads it back when
-        // a member unloads.
-        this.lastCapacityProvided = Float.MAX_VALUE / 4.0F;
-        return this.lastCapacityProvided;
     }
 
     @Override
