@@ -108,13 +108,13 @@ public final class ItemHelper {
             if (taken.isEmpty() || !test.test(taken) || !canItemStackAmountsStack(gathered, taken)) {
                 continue;
             }
-            if (!simulate) {
-                inventory.extractItem(slot, taken.getCount(), false);
-            }
             if (gathered.isEmpty()) {
                 gathered = taken.copy();
             } else {
                 gathered.grow(taken.getCount());
+            }
+            if (!simulate) {
+                inventory.extractItem(slot, taken.getCount(), false);
             }
         }
         return gathered;
