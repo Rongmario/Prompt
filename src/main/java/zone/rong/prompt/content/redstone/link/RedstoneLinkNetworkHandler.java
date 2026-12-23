@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -22,7 +23,7 @@ import net.minecraft.world.World;
 public final class RedstoneLinkNetworkHandler {
 
     /** How far apart two links on the same frequency may be, in blocks. */
-    public static final int LINK_RANGE = 128;
+    public static final int LINK_RANGE = 256;
 
     private static final Map<Integer, Map<FrequencyPair, Set<IRedstoneLinkable>>> NETWORKS =
         new HashMap<>();
@@ -73,7 +74,7 @@ public final class RedstoneLinkNetworkHandler {
     }
 
     private static boolean withinRange(BlockPos from, BlockPos to) {
-        return from.distanceSq(to) <= LINK_RANGE * LINK_RANGE;
+        return from.distanceSq(to) < LINK_RANGE * LINK_RANGE;
     }
 
     private static Set<IRedstoneLinkable> networkOf(World world, FrequencyPair key) {
@@ -84,13 +85,22 @@ public final class RedstoneLinkNetworkHandler {
         return NETWORKS.computeIfAbsent(world.provider.getDimension(), $ -> new HashMap<>());
     }
 
-    /** One slot of a link's frequency: the item it is tuned to, ignoring stack size. */
-    public record Frequency(Item item, int metadata) {
+    /**
+     * One slot of a link's frequency. Dyed leather keeps its colour apart, and wear and stack size
+     * are left out.
+     */
+    public record Frequency(Item item, int metadata, int color) {
 
-        public static final Frequency EMPTY = new Frequency(null, 0);
+        public static final Frequency EMPTY = new Frequency(null, 0, -1);
 
         public static Frequency of(ItemStack stack) {
-            return stack.isEmpty() ? EMPTY : new Frequency(stack.getItem(), stack.getMetadata());
+            if (stack.isEmpty()) {
+                return EMPTY;
+            }
+            Item item = stack.getItem();
+            return new Frequency(item, item.isDamageable() ? 0 : stack.getMetadata(),
+                item instanceof ItemArmor armor && armor.hasColor(stack)
+                    ? armor.getColor(stack) : -1);
         }
     }
 

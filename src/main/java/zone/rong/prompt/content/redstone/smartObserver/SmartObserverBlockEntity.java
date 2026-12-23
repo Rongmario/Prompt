@@ -6,9 +6,7 @@
 package zone.rong.prompt.content.redstone.smartObserver;
 
 import java.util.List;
-import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
@@ -57,12 +55,11 @@ public class SmartObserverBlockEntity extends SmartBlockEntity {
         }
 
         BlockPos targetPos = this.pos.offset(SmartObserverBlock.getTargetDirection(state));
-        Block target = this.world.getBlockState(targetPos).getBlock();
+        IBlockState target = this.world.getBlockState(targetPos);
 
-        if (!this.filtering.getFilter().isEmpty()
-            && Item.getItemFromBlock(target) != net.minecraft.init.Items.AIR) {
-            ItemStack asStack = new ItemStack(target);
-            if (this.filtering.test(asStack)) {
+        if (!this.filtering.isEmpty()) {
+            ItemStack asStack = target.getBlock().getItem(this.world, targetPos, target);
+            if (!asStack.isEmpty() && this.filtering.test(asStack)) {
                 this.activate(3);
                 return;
             }
