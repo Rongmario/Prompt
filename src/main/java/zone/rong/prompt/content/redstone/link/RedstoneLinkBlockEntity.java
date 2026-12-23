@@ -48,12 +48,12 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
     }
 
     @Override
-    public void remove() {
+    public void unload() {
+        super.unload();
         if (!this.world.isRemote && this.registered) {
             this.registered = false;
             RedstoneLinkNetworkHandler.removeFromNetwork(this.world, this);
         }
-        super.remove();
     }
 
     @Override
@@ -74,7 +74,8 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
 
     @Override
     public boolean isAlive() {
-        return !this.isInvalid();
+        return !this.isInvalid() && !this.isChunkUnloaded() && this.world.isBlockLoaded(this.pos)
+            && this.world.getTileEntity(this.pos) == this;
     }
 
     public boolean isTransmitter() {
