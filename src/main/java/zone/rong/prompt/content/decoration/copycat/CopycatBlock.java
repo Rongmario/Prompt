@@ -63,7 +63,7 @@ public abstract class CopycatBlock extends BaseBlock {
         }
         TileEntity entity = world.getTileEntity(pos);
         IBlockState material = entity instanceof CopycatBlockEntity copycat
-            ? copycat.getMaterial() : null;
+            && copycat.hasMaterial() ? copycat.getMaterial() : null;
         return ((IExtendedBlockState) state).withProperty(MATERIAL, material);
     }
 

@@ -13,6 +13,7 @@ import java.util.Set;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -67,7 +68,16 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
         if (!this.connections.remove(offset)) {
             return;
         }
-        this.packages.removeIf(riding -> riding.to.equals(offset));
+        for (Iterator<TravellingPackage> iterator = this.packages.iterator(); iterator.hasNext();) {
+            TravellingPackage riding = iterator.next();
+            if (!riding.to.equals(offset)) {
+                continue;
+            }
+            iterator.remove();
+            if (!this.world.isRemote) {
+                Block.spawnAsEntity(this.world, this.pos, riding.stack);
+            }
+        }
         this.markDirty();
         this.sendData();
     }
@@ -100,29 +110,29 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
             return;
         }
 
-        for (Iterator<TravellingPackage> iterator = this.packages.iterator(); iterator.hasNext();) {
-            TravellingPackage riding = iterator.next();
-            double length = length(riding.to);
-            if (length < 1) {
-                iterator.remove();
-                continue;
-            }
-
-            riding.progress += (float) (speed * BLOCKS_PER_TICK_PER_RPM / length);
+        // The chain is a loop, so the way the wheel turns does not change which end a package
+        // reaches. Deliveries wait until the walk is over because they may put onto this list.
+        List<TravellingPackage> arrived = new ArrayList<>();
+        for (TravellingPackage riding : this.packages) {
+            riding.progress += (float) (Math.abs(speed) * BLOCKS_PER_TICK_PER_RPM
+                / length(riding.to));
             if (riding.progress >= 1.0F) {
-                iterator.remove();
-                if (!this.world.isRemote) {
-                    this.deliver(this.pos.add(riding.to), riding.stack, opposite(riding.to));
-                }
-                continue;
-            }
-            if (riding.progress < 0.0F) {
-                iterator.remove();
-                if (!this.world.isRemote) {
-                    this.deliver(this.pos, riding.stack, riding.to);
-                }
+                arrived.add(riding);
             }
         }
+        if (arrived.isEmpty()) {
+            return;
+        }
+
+        this.packages.removeAll(arrived);
+        if (this.world.isRemote) {
+            return;
+        }
+        for (TravellingPackage riding : arrived) {
+            this.deliver(this.pos.add(riding.to), riding.stack, opposite(riding.to));
+        }
+        this.markDirty();
+        this.sendData();
     }
 
     public static double length(BlockPos offset) {
@@ -139,7 +149,8 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
      * that wheel's chains, and falls out only when there is nowhere left for it.
      */
     private void deliver(BlockPos wheelPos, ItemStack stack, BlockPos cameFrom) {
-        if (insertNextTo(wheelPos, stack)) {
+        stack = this.insertNextTo(wheelPos, stack);
+        if (stack.isEmpty()) {
             return;
         }
 
@@ -156,7 +167,8 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
         this.world.spawnEntity(new EntityItem(this.world, drop.x, drop.y, drop.z, stack));
     }
 
-    private boolean insertNextTo(BlockPos wheelPos, ItemStack stack) {
+    /** Fills the inventories beside a wheel and returns what did not fit. */
+    private ItemStack insertNextTo(BlockPos wheelPos, ItemStack stack) {
         for (EnumFacing side : EnumFacing.values()) {
             TileEntity neighbour = this.world.getTileEntity(wheelPos.offset(side));
             if (neighbour == null || neighbour instanceof ChainConveyorBlockEntity) {
@@ -167,11 +179,12 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
             if (handler == null) {
                 continue;
             }
-            if (ItemHandlerHelper.insertItemStacked(handler, stack, false).isEmpty()) {
-                return true;
+            stack = ItemHandlerHelper.insertItemStacked(handler, stack, false);
+            if (stack.isEmpty()) {
+                break;
             }
         }
-        return false;
+        return stack;
     }
 
     @Override

@@ -18,7 +18,9 @@ import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraft.world.WorldServer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.EnumHand;
 import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.util.FakePlayerFactory;
@@ -293,6 +295,13 @@ public final class MachinesWorldSelfCheck {
             return;
         }
 
+        IBlockState bare = AllBlocks.COPYCAT_PANEL.get().getExtendedState(
+            world.getBlockState(COPYCAT), world, COPYCAT);
+        if (!(bare instanceof IExtendedBlockState unworn)
+            || unworn.getValue(CopycatBlock.MATERIAL) != null) {
+            failures.add("a copycat wearing nothing still handed the model a material");
+        }
+
         copycat.setMaterial(Blocks.STONE.getDefaultState());
         if (!copycat.hasMaterial()) {
             failures.add("a copycat given stone to wear kept nothing");
@@ -366,6 +375,35 @@ public final class MachinesWorldSelfCheck {
             : chest.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
         if (handler == null || !containsIron(handler)) {
             failures.add("the chain conveyor did not hand its package to the chest below");
+            return;
+        }
+
+        // Leave room for four ingots, send ten, and count what comes out the other end.
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            handler.extractItem(slot, 64, false);
+            handler.insertItem(slot, slot == 0 ? new ItemStack(Items.IRON_INGOT, 60)
+                : new ItemStack(Blocks.COBBLESTONE, 64), false);
+        }
+        wheel.put(CONVEYOR.west(6).subtract(CONVEYOR), new ItemStack(Items.IRON_INGOT, 10));
+        for (int i = 0; i < 600 && !wheel.getPackages().isEmpty(); i++) {
+            wheel.tick();
+        }
+        int loose = 0;
+        for (EntityItem item : world.getEntitiesWithinAABB(EntityItem.class,
+            new AxisAlignedBB(CONVEYOR.west(6)).grow(3))) {
+            loose += item.getItem().getItem() == Items.IRON_INGOT ? item.getItem().getCount() : 0;
+        }
+        int stored = handler.getStackInSlot(0).getCount();
+        if (stored != 64 || loose != 6) {
+            failures.add("ten ingots sent to a chest with room for four left " + (stored - 60)
+                + " inside and " + loose + " outside");
+        }
+
+        wheel.put(CONVEYOR.west(6).subtract(CONVEYOR), new ItemStack(Items.GOLD_INGOT));
+        wheel.removeConnection(CONVEYOR.west(6).subtract(CONVEYOR));
+        if (world.getEntitiesWithinAABB(EntityItem.class, new AxisAlignedBB(CONVEYOR).grow(3),
+            item -> item.getItem().getItem() == Items.GOLD_INGOT).isEmpty()) {
+            failures.add("cutting a chain destroyed the package riding it");
         }
     }
 
