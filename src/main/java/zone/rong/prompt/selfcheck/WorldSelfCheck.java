@@ -234,7 +234,7 @@ public final class WorldSelfCheck {
             return;
         }
         advance(Phase.SETTLING);
-        server.addScheduledTask(() -> {
+        server.addScheduledTask(() -> WorldChecks.guard("world self-check", FAILURES, () -> {
             WorldServer world = server.getWorld(0);
             world.setWorldTime(6000L);
             // A wandering animal is nothing to do with this check, and Vanillin's horse visual
@@ -302,10 +302,11 @@ public final class WorldSelfCheck {
             place(world, WHEEL.up().north(2), Blocks.FLOWING_WATER.getDefaultState());
 
             MachinesWorldSelfCheck.build(world);
+            WorldChecks.build(world, FAILURES);
 
             LOGGER.info("built the chain in dim {}, server sees {} at the motor",
                 world.provider.getDimension(), world.getBlockState(MOTOR));
-        });
+        }));
     }
 
     private static void settling() {
@@ -324,7 +325,7 @@ public final class WorldSelfCheck {
             return;
         }
         advance(Phase.RIDING);
-        server.addScheduledTask(() -> {
+        server.addScheduledTask(() -> WorldChecks.guard("world self-check", FAILURES, () -> {
             WorldServer world = server.getWorld(0);
             BlockPos middle = BELT.east(BELT_LENGTH / 2);
             TileEntity blockEntity = world.getTileEntity(middle);
@@ -344,7 +345,7 @@ public final class WorldSelfCheck {
                 return;
             }
             LOGGER.info("put an iron ingot onto belt segment {}", belt.index);
-        });
+        }));
     }
 
     private static void riding() {
@@ -359,7 +360,7 @@ public final class WorldSelfCheck {
             return;
         }
         advance(Phase.FRAMING);
-        server.addScheduledTask(() -> {
+        server.addScheduledTask(() -> WorldChecks.guard("world self-check", FAILURES, () -> {
             WorldServer world = server.getWorld(0);
             float motor = speed(world, MOTOR);
             LOGGER.info("motor speed {}", motor);
@@ -396,7 +397,8 @@ public final class WorldSelfCheck {
             checkToolbox(world);
             checkClipboard(world);
             MachinesWorldSelfCheck.read(world, FAILURES);
-        });
+            WorldChecks.read(world, FAILURES);
+        }));
     }
 
     /**

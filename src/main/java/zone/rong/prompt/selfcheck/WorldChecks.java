@@ -1,0 +1,94 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.selfcheck;
+
+import java.util.List;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import zone.rong.prompt.selfcheck.world.BlockEntityLifecycleCheck;
+import zone.rong.prompt.selfcheck.world.BurnersAndFluidsCheck;
+import zone.rong.prompt.selfcheck.world.CartsAndActorsCheck;
+import zone.rong.prompt.selfcheck.world.ClientBaseCheck;
+import zone.rong.prompt.selfcheck.world.ContraptionCoreCheck;
+import zone.rong.prompt.selfcheck.world.ContraptionMoversCheck;
+import zone.rong.prompt.selfcheck.world.DecorationCheck;
+import zone.rong.prompt.selfcheck.world.EquipmentCheck;
+import zone.rong.prompt.selfcheck.world.FiltersCheck;
+import zone.rong.prompt.selfcheck.world.ItemTransportCheck;
+import zone.rong.prompt.selfcheck.world.KineticCoreCheck;
+import zone.rong.prompt.selfcheck.world.KineticMachinesCheck;
+import zone.rong.prompt.selfcheck.world.PackagesCheck;
+import zone.rong.prompt.selfcheck.world.RedstoneCheck;
+import zone.rong.prompt.selfcheck.world.TrainsCheck;
+
+/** The plots and the checks that stand on them. */
+final class WorldChecks {
+
+    private static final Logger LOGGER = LogManager.getLogger("PromptWorldCheck");
+
+    private static final int COLUMNS = 5;
+
+    private static final int SPACING = 32;
+
+    /** Every row stays inside the player's view distance and clear of the builds at the origin. */
+    private static final int[] ROWS = { 48, 80, -56, -88 };
+
+    private static final List<WorldCheck> CHECKS = List.of(
+        new BlockEntityLifecycleCheck(),
+        new KineticCoreCheck(),
+        new KineticMachinesCheck(),
+        new ContraptionMoversCheck(),
+        new ContraptionCoreCheck(),
+        new CartsAndActorsCheck(),
+        new ItemTransportCheck(),
+        new PackagesCheck(),
+        new FiltersCheck(),
+        new RedstoneCheck(),
+        new EquipmentCheck(),
+        new BurnersAndFluidsCheck(),
+        new TrainsCheck(),
+        new DecorationCheck(),
+        new ClientBaseCheck());
+
+    private WorldChecks() {}
+
+    static void build(WorldServer world, List<String> failures) {
+        for (int i = 0; i < CHECKS.size(); i++) {
+            WorldCheck check = CHECKS.get(i);
+            BlockPos plot = plot(i);
+            guard(name(check) + " build", failures, () -> check.build(world, plot));
+        }
+    }
+
+    static void read(WorldServer world, List<String> failures) {
+        for (int i = 0; i < CHECKS.size(); i++) {
+            WorldCheck check = CHECKS.get(i);
+            BlockPos plot = plot(i);
+            guard(name(check) + " read", failures, () -> check.read(world, plot, failures));
+        }
+        LOGGER.info("read {} plots", CHECKS.size());
+    }
+
+    /** A check that throws has failed, and the ones after it still run. */
+    static void guard(String what, List<String> failures, Runnable body) {
+        try {
+            body.run();
+        } catch (RuntimeException | LinkageError | AssertionError error) {
+            LOGGER.error("{} threw", what, error);
+            failures.add(what + " threw " + error);
+        }
+    }
+
+    private static BlockPos plot(int index) {
+        return new BlockPos((index % COLUMNS - 2) * SPACING, 4, ROWS[index / COLUMNS]);
+    }
+
+    private static String name(WorldCheck check) {
+        return check.getClass().getSimpleName();
+    }
+}
