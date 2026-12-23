@@ -46,6 +46,13 @@ public final class PromptAssets {
     private static final String[] CLOTH_NAMES = { "white", "orange", "magenta", "light_blue",
         "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown",
         "green", "red", "black", "andesite", "brass", "copper" };
+    /** Create's translations into the languages 1.12.2 offers. */
+    private static final String[] LANGUAGES = { "af_za", "ar_sa", "be_by", "bg_bg", "ca_es",
+        "cs_cz", "cy_gb", "da_dk", "de_de", "el_gr", "en_gb", "en_pt", "en_ud", "en_us", "eo_uy",
+        "es_cl", "es_es", "es_mx", "et_ee", "eu_es", "fa_ir", "fi_fi", "fr_ca", "fr_fr", "he_il",
+        "hr_hr", "hu_hu", "hy_am", "id_id", "is_is", "it_it", "ja_jp", "ko_kr", "lol_us", "lt_lt",
+        "nl_nl", "no_no", "pl_pl", "pt_br", "pt_pt", "ro_ro", "ru_ru", "sv_se", "th_th", "tr_tr",
+        "uk_ua", "vi_vn", "zh_cn", "zh_tw" };
     private static final Map<String, String> RENAMED = new LinkedHashMap<>();
     private static final Map<String, List<String>> VANILLA = new LinkedHashMap<>();
 
@@ -122,6 +129,7 @@ public final class PromptAssets {
         backtanks();
         bells();
         ingredients();
+        languages();
     }
 
     private PromptAssets() {}
@@ -1843,5 +1851,11 @@ private static void pistons() {
 
         vanillaTexture("1.21.1", "block/dark_oak_log");
         vanillaTexture("1.21.1", "block/dark_oak_log_top");
+    }
+
+    private static void languages() {
+        for (String language : LANGUAGES) {
+            VERBATIM.add("assets/create/lang/" + language + ".json");
+        }
     }
 }

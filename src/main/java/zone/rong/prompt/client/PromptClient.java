@@ -8,6 +8,7 @@ package zone.rong.prompt.client;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import java.util.ArrayList;
@@ -39,6 +40,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
+import zone.rong.prompt.client.lang.CreateLangLoader;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
@@ -123,8 +125,8 @@ import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlockEntity;
 public final class PromptClient {
 
     /** Opens the ring of compartments the nearest toolbox offers. */
-    public static final KeyBinding TOOLBOX_MENU = new KeyBinding("key.create.toolbox",
-        Keyboard.KEY_GRAVE, "key.categories.create");
+    public static final KeyBinding TOOLBOX_MENU = new KeyBinding("create.keyinfo.toolbelt",
+        Keyboard.KEY_GRAVE, "Create");
 
     private PromptClient() {}
 
@@ -136,6 +138,8 @@ public final class PromptClient {
         // The model event is the one client-side hook Prompt has during pre-init, which is when a
         // key binding has to be in place.
         ClientRegistry.registerKeyBinding(TOOLBOX_MENU);
+        ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
+            .registerReloadListener(new CreateLangLoader());
 
         Item clipboard = Item.getItemFromBlock(AllBlocks.CLIPBOARD.get());
         clipboard.addPropertyOverride(new ResourceLocation(Prompt.NAMESPACE, "written"),
