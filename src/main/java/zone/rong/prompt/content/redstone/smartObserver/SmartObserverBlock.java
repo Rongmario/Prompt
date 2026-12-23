@@ -6,7 +6,6 @@
 package zone.rong.prompt.content.redstone.smartObserver;
 
 import java.util.Random;
-import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
