@@ -15,6 +15,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -47,7 +48,14 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
 
     public GroupedItems groupedItems = new GroupedItems();
 
-    private final SmartInventory inventory = new SmartInventory(1, this, 1)
+    private final SmartInventory inventory = new SmartInventory(1, this, 1) {
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return MechanicalCrafterBlockEntity.this.isIdle()
+                ? super.insertItem(slot, stack, simulate) : stack;
+        }
+    }
         .forbidExtraction()
         .whenContentsChanged(slot -> {
             if (!this.inventory.getStackInSlot(slot).isEmpty() && this.phase == Phase.IDLE) {
@@ -120,7 +128,18 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
                 ItemStack result = RecipeGridHandler.tryToApplyRecipe(this.world,
                     this.groupedItems);
                 if (result != null) {
+                    List<ItemStack> containers = new ArrayList<>();
+                    for (ItemStack ingredient : this.groupedItems.grid.values()) {
+                        ItemStack container = ForgeHooks.getContainerItem(ingredient);
+                        if (!container.isEmpty()) {
+                            containers.add(container);
+                        }
+                    }
                     this.groupedItems = new GroupedItems(result);
+                    for (ItemStack container : containers) {
+                        this.groupedItems.grid.put(
+                            GroupedItems.key(this.groupedItems.grid.size(), 0), container);
+                    }
                     this.phase = Phase.CRAFTING;
                     this.countDown = 2000;
                     this.sendData();
