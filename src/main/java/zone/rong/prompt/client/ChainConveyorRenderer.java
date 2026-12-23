@@ -137,6 +137,12 @@ public final class ChainConveyorRenderer extends BlockEntityRenderer<ChainConvey
             0.5D + offset.getZ() * progress);
     }
 
+    /** The chains leave the wheel's own chunk section, which may be out of sight. */
+    @Override
+    public boolean shouldRenderOffScreen(ChainConveyorBlockEntity blockEntity) {
+        return true;
+    }
+
     private void renderPackages(ChainConveyorBlockEntity blockEntity, float partialTick,
                                 PoseStack pose) {
         if (blockEntity.getPackages().isEmpty()) {

@@ -22,6 +22,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -219,6 +220,11 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
         }
         return super.propagateRotationTo(target, stateFrom, stateTo, diff, connectedByAxis,
             connectedByGears);
+    }
+
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        return new AxisAlignedBB(this.pos).grow(this.connections.isEmpty() ? 3 : 64);
     }
 
     @Override
