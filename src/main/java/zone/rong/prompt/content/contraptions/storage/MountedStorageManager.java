@@ -24,6 +24,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.CombinedInvWrapper;
+import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.foundation.fluid.CombinedTankWrapper;
 
 /**
@@ -51,7 +52,7 @@ public class MountedStorageManager {
     private @Nullable IItemHandlerModifiable itemView;
     private @Nullable IFluidHandler fluidView;
 
-    /** Picks up whichever handlers the block entity offers, if any. */
+    /** Picks up what the block itself holds, if it is a kind of storage that can ride along. */
     public void capture(BlockPos localPos, @Nullable TileEntity blockEntity) {
         if (blockEntity == null) {
             return;
@@ -60,8 +61,8 @@ public class MountedStorageManager {
             this.items.put(localPos, new MountedStorage(blockEntity));
             this.itemView = null;
         }
-        if (MountedFluidStorage.canUseAsStorage(blockEntity)) {
-            this.fluids.put(localPos, new MountedFluidStorage(blockEntity));
+        if (blockEntity instanceof FluidTankBlockEntity tank && tank.isController()) {
+            this.fluids.put(localPos, new MountedFluidStorage(tank));
             this.fluidView = null;
         }
     }
