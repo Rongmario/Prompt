@@ -302,6 +302,16 @@ public final class BlockEntityLifecycleCheck implements WorldCheck {
         expect(failures, "dirt left in the released slot", 3,
             player.inventory.getStackInSlot(1).getCount());
 
+        new ToolboxEquipPacket(pos, 0, 3).handle(player);
+        toolbox.tick();
+        toolbox.inventory.clearFilter(0);
+        toolbox.tick();
+        if (ToolboxHandler.data(player).hasKey("3")) {
+            failures.add("the toolbox held on to a slot of an emptied compartment");
+        }
+        expect(failures, "cobblestone left with the player", 32,
+            player.inventory.getStackInSlot(3).getCount());
+
         new ToolboxEquipPacket(pos, 99, 2).handle(player);
         BlockPos far = pos.add(100000, 0, 0);
         new ToolboxEquipPacket(far, 0, 2).handle(player);
