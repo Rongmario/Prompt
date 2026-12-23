@@ -50,6 +50,7 @@ import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.StabilizedContraption;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.storage.MountedStorageManager;
+import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
@@ -84,6 +85,9 @@ public abstract class Contraption {
 
     /** Neighbours told and clients told, which is what a block arriving in the world needs. */
     private static final int PLACE_FLAGS = 3;
+
+    /** Only the server thread takes blocks out of the world, so a plain flag is enough. */
+    private static boolean lifting;
 
     /** The entity carrying this contraption, set when the two are joined. */
     public @Nullable AbstractContraptionEntity entity;
@@ -131,6 +135,14 @@ public abstract class Contraption {
      * refuse if what it found is not valid for this mover.
      */
     public abstract boolean assemble(World world, BlockPos pos) throws AssemblyException;
+
+    /**
+     * Whether the block being broken right now is leaving on a contraption, which modern Minecraft
+     * tells a block through {@code isMoving}.
+     */
+    public static boolean isLifting() {
+        return lifting;
+    }
 
     /** Which subclass this is, so {@link #fromNBT} can rebuild it. */
     public abstract ContraptionType getType();
@@ -301,6 +313,7 @@ public abstract class Contraption {
             return false;
         }
 
+        moveBelt(pos, state, frontier, visited);
         this.moveBearing(pos, state, frontier, visited);
         this.moveSticker(world, pos, state, frontier, visited);
         this.moveChestHalf(world, pos, state, frontier, visited);
@@ -334,6 +347,20 @@ public abstract class Contraption {
             }
         }
         return true;
+    }
+
+    /** A belt run is one machine, so every segment brings the next one either way. */
+    private static void moveBelt(BlockPos pos, IBlockState state, Set<BlockPos> frontier,
+                                 Set<BlockPos> visited) {
+        if (!BeltBlock.isBelt(state)) {
+            return;
+        }
+        for (boolean forward : new boolean[] { true, false }) {
+            BlockPos segment = BeltBlock.nextSegmentPosition(state, pos, forward);
+            if (segment != null && !visited.contains(segment)) {
+                frontier.add(segment);
+            }
+        }
     }
 
     /** An extended sticker holds whatever is in front of it. */
@@ -877,7 +904,12 @@ public abstract class Contraption {
                     continue;
                 }
                 world.removeTileEntity(target);
-                world.setBlockState(target, Blocks.AIR.getDefaultState(), REMOVE_FLAGS);
+                lifting = true;
+                try {
+                    world.setBlockState(target, Blocks.AIR.getDefaultState(), REMOVE_FLAGS);
+                } finally {
+                    lifting = false;
+                }
             }
         }
 

@@ -31,6 +31,7 @@ import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
@@ -316,7 +317,7 @@ public class BeltBlock extends HorizontalKineticBlock {
             belt.brokenState = state;
         }
         super.breakBlock(world, pos, state);
-        if (world.isRemote) {
+        if (world.isRemote || Contraption.isLifting()) {
             return;
         }
 
