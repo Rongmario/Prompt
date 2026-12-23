@@ -38,9 +38,8 @@ public class BlueprintRenderer extends Render<BlueprintEntity> {
                          float partialTicks) {
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
-        GlStateManager.rotate(180.0F - entity.rotationYaw, 0.0F, 1.0F, 0.0F);
-        GlStateManager.rotate(entity.rotationPitch, 1.0F, 0.0F, 0.0F);
-        GlStateManager.translate(0.0D, 0.0D, -0.4375D);
+        GlStateManager.rotate(-entity.rotationYaw, 0.0F, 1.0F, 0.0F);
+        GlStateManager.translate(0.0D, 0.0D, 0.03125D);
 
         this.bindTexture(TEXTURE);
         Tessellator tessellator = Tessellator.getInstance();
@@ -53,9 +52,10 @@ public class BlueprintRenderer extends Render<BlueprintEntity> {
         tessellator.draw();
 
         GlStateManager.translate(0.0D, 0.0D, 0.01D);
-        GlStateManager.scale(0.25F, 0.25F, 0.25F);
+        // Squashed flat, so a block's icon does not poke through the sheet.
+        GlStateManager.scale(0.25F, 0.25F, 0.0009765625F);
         for (int slot = 0; slot < BlueprintEntity.SLOTS; slot++) {
-            ItemStack ghost = entity.getGhosts().get(slot);
+            ItemStack ghost = entity.getGhost(slot);
             if (ghost.isEmpty()) {
                 continue;
             }

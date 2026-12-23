@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.equipment.blueprint;
 
+import io.netty.buffer.ByteBuf;
+import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.InventoryCrafting;
@@ -12,23 +15,33 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.logistics.filter.FilterItem;
 
 /**
  * A recipe pinned to a wall. It holds nine ghost items, and crafts them from the player's own
  * inventory when clicked.
  */
-public class BlueprintEntity extends EntityHanging {
+public class BlueprintEntity extends EntityHanging implements IEntityAdditionalSpawnData {
 
     public static final int SLOTS = 9;
 
-    private final NonNullList<ItemStack> ghosts = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+    private static final List<DataParameter<ItemStack>> GHOSTS = Stream
+        .generate(() -> EntityDataManager.createKey(BlueprintEntity.class,
+            DataSerializers.ITEM_STACK))
+        .limit(SLOTS).toList();
 
     public BlueprintEntity(World world) {
         super(world);
@@ -39,12 +52,17 @@ public class BlueprintEntity extends EntityHanging {
         this.updateFacingWithBoundingBox(facing);
     }
 
-    public NonNullList<ItemStack> getGhosts() {
-        return this.ghosts;
+    @Override
+    protected void entityInit() {
+        GHOSTS.forEach(ghost -> this.dataManager.register(ghost, ItemStack.EMPTY));
+    }
+
+    public ItemStack getGhost(int slot) {
+        return this.dataManager.get(GHOSTS.get(slot));
     }
 
     public void setGhost(int slot, ItemStack stack) {
-        this.ghosts.set(slot, stack);
+        this.dataManager.set(GHOSTS.get(slot), stack);
     }
 
     @Override
@@ -85,17 +103,19 @@ public class BlueprintEntity extends EntityHanging {
     /** Sneaking with an item in hand fills the next free slot of the recipe. */
     private void write(ItemStack held) {
         for (int slot = 0; slot < SLOTS; slot++) {
-            if (this.ghosts.get(slot).isEmpty() && !held.isEmpty()) {
+            if (this.getGhost(slot).isEmpty() && !held.isEmpty()) {
                 ItemStack ghost = held.copy();
                 ghost.setCount(1);
-                this.ghosts.set(slot, ghost);
+                this.setGhost(slot, ghost);
                 return;
             }
         }
-        this.ghosts.clear();
+        for (int slot = 0; slot < SLOTS; slot++) {
+            this.setGhost(slot, ItemStack.EMPTY);
+        }
     }
 
-    /** Crafts the recipe once, out of what the player is carrying. */
+    /** Crafts the recipe once, out of what the player is carrying, or takes nothing at all. */
     private void craft(EntityPlayer player) {
         InventoryCrafting grid = new InventoryCrafting(
             new net.minecraft.inventory.Container() {
@@ -104,42 +124,68 @@ public class BlueprintEntity extends EntityHanging {
                     return true;
                 }
             }, 3, 3);
+        int[] taken = new int[player.inventory.getSizeInventory()];
         for (int slot = 0; slot < SLOTS; slot++) {
-            grid.setInventorySlotContents(slot, this.ghosts.get(slot).copy());
+            ItemStack needed = this.getGhost(slot);
+            if (needed.isEmpty()) {
+                continue;
+            }
+            int source = findIngredient(player, needed, taken);
+            if (source == -1) {
+                return;
+            }
+            taken[source]++;
+            grid.setInventorySlotContents(slot, ItemHandlerHelper.copyStackWithSize(
+                player.inventory.getStackInSlot(source), 1));
         }
 
+        ForgeHooks.setCraftingPlayer(player);
         ItemStack result = CraftingManager.findMatchingResult(grid, this.world);
+        NonNullList<ItemStack> remaining = CraftingManager.getRemainingItems(grid, this.world);
+        ForgeHooks.setCraftingPlayer(null);
         if (result.isEmpty()) {
             return;
         }
 
-        for (int slot = 0; slot < SLOTS; slot++) {
-            ItemStack needed = this.ghosts.get(slot);
-            if (!needed.isEmpty() && !take(player, needed)) {
-                return;
+        for (int slot = 0; slot < taken.length; slot++) {
+            player.inventory.decrStackSize(slot, taken[slot]);
+        }
+        result.onCrafting(this.world, player, result.getCount());
+        FMLCommonHandler.instance().firePlayerCraftingEvent(player, result, grid);
+        ItemHandlerHelper.giveItemToPlayer(player, result);
+        for (ItemStack left : remaining) {
+            if (!left.isEmpty()) {
+                ItemHandlerHelper.giveItemToPlayer(player, left);
             }
         }
-        ItemHandlerHelper.giveItemToPlayer(player, result.copy());
     }
 
-    private static boolean take(EntityPlayer player, ItemStack needed) {
-        for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
+    private static int findIngredient(EntityPlayer player, ItemStack needed, int[] taken) {
+        for (int slot = 0; slot < taken.length; slot++) {
             ItemStack stack = player.inventory.getStackInSlot(slot);
-            if (stack.getItem() == needed.getItem()
-                && stack.getMetadata() == needed.getMetadata()) {
-                stack.shrink(1);
-                return true;
+            if (stack.getCount() > taken[slot] && FilterItem.test(needed, stack)) {
+                return slot;
             }
         }
-        return false;
+        return -1;
+    }
+
+    @Override
+    public void writeSpawnData(ByteBuf buffer) {
+        buffer.writeByte(this.facingDirection.getIndex());
+    }
+
+    @Override
+    public void readSpawnData(ByteBuf buffer) {
+        this.updateFacingWithBoundingBox(EnumFacing.byIndex(buffer.readByte()));
     }
 
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         tag.setByte("Facing", (byte) this.facingDirection.getIndex());
         NBTTagList list = new NBTTagList();
-        for (ItemStack ghost : this.ghosts) {
-            list.appendTag(ghost.writeToNBT(new NBTTagCompound()));
+        for (int slot = 0; slot < SLOTS; slot++) {
+            list.appendTag(this.getGhost(slot).writeToNBT(new NBTTagCompound()));
         }
         tag.setTag("Ghosts", list);
         super.writeEntityToNBT(tag);
@@ -150,7 +196,7 @@ public class BlueprintEntity extends EntityHanging {
         this.facingDirection = EnumFacing.byIndex(tag.getByte("Facing"));
         NBTTagList list = tag.getTagList("Ghosts", 10);
         for (int slot = 0; slot < Math.min(SLOTS, list.tagCount()); slot++) {
-            this.ghosts.set(slot, new ItemStack(list.getCompoundTagAt(slot)));
+            this.setGhost(slot, new ItemStack(list.getCompoundTagAt(slot)));
         }
         super.readEntityFromNBT(tag);
         this.updateFacingWithBoundingBox(this.facingDirection);
