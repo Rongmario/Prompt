@@ -31,7 +31,8 @@ public final class AllFluids {
             new ResourceLocation(Prompt.NAMESPACE, "fluid/" + name + "_flow"))
             .setDensity(density)
             .setViscosity(viscosity)
-            .setColor(colour);
+            .setColor(colour)
+            .setUnlocalizedName(Prompt.NAMESPACE + "." + name);
         FluidRegistry.registerFluid(fluid);
         FluidRegistry.addBucketForFluid(fluid);
         return fluid;

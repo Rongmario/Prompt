@@ -46,7 +46,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 public class EjectorBlockEntity extends KineticBlockEntity {
 
     /** How far ahead and how high a target scan looks. */
-    private static final int SCAN_RANGE = 10;
+    private static final int SCAN_RANGE = 32;
 
     private final List<LaunchedItem> launchedItems = new ArrayList<>();
 

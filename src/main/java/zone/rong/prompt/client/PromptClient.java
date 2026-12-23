@@ -7,6 +7,8 @@ package zone.rong.prompt.client;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import java.util.ArrayList;
@@ -14,6 +16,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
@@ -26,6 +30,8 @@ import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import org.lwjgl.input.Keyboard;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -33,6 +39,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
+import zone.rong.prompt.client.lang.CreateLangLoader;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
@@ -118,8 +126,8 @@ import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlockEntity;
 public final class PromptClient {
 
     /** Opens the ring of compartments the nearest toolbox offers. */
-    public static final KeyBinding TOOLBOX_MENU = new KeyBinding("key.create.toolbox",
-        Keyboard.KEY_GRAVE, "key.categories.create");
+    public static final KeyBinding TOOLBOX_MENU = new KeyBinding("create.keyinfo.toolbelt",
+        Keyboard.KEY_GRAVE, "Create");
 
     private PromptClient() {}
 
@@ -131,6 +139,8 @@ public final class PromptClient {
         // The model event is the one client-side hook Prompt has during pre-init, which is when a
         // key binding has to be in place.
         ClientRegistry.registerKeyBinding(TOOLBOX_MENU);
+        ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
+            .registerReloadListener(new CreateLangLoader());
 
         Item clipboard = Item.getItemFromBlock(AllBlocks.CLIPBOARD.get());
         clipboard.addPropertyOverride(new ResourceLocation(Prompt.NAMESPACE, "written"),
@@ -318,7 +328,24 @@ public final class PromptClient {
     }
 
     /**
-     * Draws everything the frame's block entity renderers collected.
+     * Draws the frame's solid geometry ahead of water and glass, which would otherwise hide what
+     * stands behind them.
+     *
+     * <p>1.12.2 has no event between the block entity pass and the translucent one, but it does set
+     * the fog up again there, before the particles. The render pass still reads 0 at that point.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onSetupFog(EntityViewRenderEvent.FogDensity event) {
+        if (MinecraftForgeClient.getRenderPass() != 0) {
+            return;
+        }
+        BlockEntityRenderers.buffers().endSolidBatches();
+        // The particles are lit, and drawing a batch turns the lightmap off.
+        Minecraft.getMinecraft().entityRenderer.enableLightmap();
+    }
+
+    /**
+     * Draws what is left of the frame's block entity geometry, which is the part that blends.
      *
      * <p>Block entities render earlier in the same pass, and their geometry is written relative to
      * the camera, which is the space this event's matrix is also in. The sort origin is therefore
@@ -341,11 +368,19 @@ public final class PromptClient {
         GoggleOverlayRenderer.render(event);
     }
 
-    /**
-     * Only wired when the world self-check is asked for, so a normal launch pays nothing.
-     */
+    @SubscribeEvent
+    public static void onClientWorldLoad(WorldEvent.Load event) {
+        if (event.getWorld().isRemote) {
+            AnimationTickHolder.reset();
+        }
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            AnimationTickHolder.tick();
+        }
+        // Only wired when a world self-check is asked for, so a normal launch pays nothing.
         if (TrainWorldSelfCheck.enabled()) {
             TrainWorldSelfCheck.onClientTick(event);
         }

@@ -32,7 +32,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetSt
 public class DisplayLinkBlockEntity extends SmartBlockEntity {
 
     /** How far ahead the link looks for something to write to. */
-    private static final int SCAN_RANGE = 16;
+    private static final int SCAN_RANGE = 64;
 
     private final LerpedFloat glow = LerpedFloat.linear().startWithValue(0);
 

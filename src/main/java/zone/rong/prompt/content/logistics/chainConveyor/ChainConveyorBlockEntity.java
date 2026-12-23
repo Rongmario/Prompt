@@ -22,6 +22,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -39,7 +40,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 public class ChainConveyorBlockEntity extends KineticBlockEntity {
 
     /** Create's own limits on a chain, in blocks. */
-    public static final double MAX_LENGTH = 16.0D;
+    public static final double MAX_LENGTH = 32.0D;
 
     public static final double MIN_LENGTH = 2.5D;
 
@@ -219,6 +220,11 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
         }
         return super.propagateRotationTo(target, stateFrom, stateTo, diff, connectedByAxis,
             connectedByGears);
+    }
+
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        return new AxisAlignedBB(this.pos).grow(this.connections.isEmpty() ? 3 : 64);
     }
 
     @Override

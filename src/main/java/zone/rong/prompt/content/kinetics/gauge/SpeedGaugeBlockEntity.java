@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.gauge;
 
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
+
 /**
  * The speedometer. Its dial reads the rotation speed against the fastest a shaft runs at.
  */
@@ -28,10 +30,10 @@ public class SpeedGaugeBlockEntity extends GaugeBlockEntity {
         if (speed == 0) {
             return 0xFFFFFF;
         }
-        if (speed < 32) {
+        if (speed < KineticsConfig.MEDIUM_SPEED) {
             return 0x7FFF7F;
         }
-        if (speed < 128) {
+        if (speed < KineticsConfig.FAST_SPEED) {
             return 0xFFE75F;
         }
         return 0xFF5F5F;

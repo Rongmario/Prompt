@@ -30,7 +30,7 @@ public final class ToolboxHandler {
 
     public static final String DATA = "PromptToolboxData";
 
-    public static final double RANGE = 8.0D;
+    public static final double RANGE = 10.0D;
 
     private static final Map<World, WeakHashMap<BlockPos, ToolboxBlockEntity>> TOOLBOXES =
         new WeakHashMap<>();

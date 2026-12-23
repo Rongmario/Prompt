@@ -16,9 +16,9 @@ public final class KineticsConfig {
     /** A network faster than this breaks itself. */
     public static final float MAX_ROTATION_SPEED = 256.0F;
 
-    public static final float MEDIUM_SPEED = 32.0F;
+    public static final float MEDIUM_SPEED = 30.0F;
 
-    public static final float FAST_SPEED = 128.0F;
+    public static final float FAST_SPEED = 100.0F;
 
     /** How often a block entity rechecks that its source still exists, in ticks. */
     public static final int VALIDATION_FREQUENCY = 60;
@@ -29,10 +29,10 @@ public final class KineticsConfig {
     public static final int MAX_PISTON_POLES = 64;
 
     /** How far a rope pulley may lower its platform. */
-    public static final int MAX_ROPE_LENGTH = 256;
+    public static final int MAX_ROPE_LENGTH = 384;
 
     /** How far apart two carts may be and still be coupled. */
-    public static final int MAX_CART_COUPLING_LENGTH = 100;
+    public static final int MAX_CART_COUPLING_LENGTH = 32;
 
     /** A windmill below this many sails refuses to assemble. */
     public static final int MINIMUM_WINDMILL_SAILS = 8;

@@ -9,6 +9,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Quaternionf;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
@@ -55,8 +56,7 @@ public final class KineticBlockEntityRenderer extends BlockEntityRenderer<Kineti
      * Create's own conversion: three tenths of a degree per tick per unit of speed.
      */
     public static float angle(KineticBlockEntity blockEntity, float partialTick, float speed) {
-        float time = blockEntity.getWorld().getTotalWorldTime() + partialTick;
-        return (time * speed * 3.0F / 10.0F) % 360.0F;
+        return (float) (AnimationTickHolder.getRenderTime(partialTick) * speed * 3.0D / 10.0D % 360.0D);
     }
 
     public static Quaternionf spin(EnumFacing.Axis axis, float degrees) {

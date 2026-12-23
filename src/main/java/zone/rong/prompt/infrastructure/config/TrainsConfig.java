@@ -16,10 +16,10 @@ public final class TrainsConfig {
     /** Blocks per second on a straight. */
     public static final float TOP_SPEED = 28.0F;
 
-    public static final float ACCELERATION = 10.0F;
+    public static final float ACCELERATION = 3.0F;
 
     /** How long a train may be, which also bounds how far a collision is looked for. */
-    public static final int MAX_ASSEMBLY_LENGTH = 64;
+    public static final int MAX_ASSEMBLY_LENGTH = 128;
 
     /** The most bogeys one train may be built from. */
     public static final int MAX_BOGEY_COUNT = 20;

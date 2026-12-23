@@ -47,12 +47,12 @@ public class TrainStatus {
         if (!this.track) {
             return;
         }
-        this.say("track_back_on");
+        this.say("back_on_track");
         this.track = false;
     }
 
     public void crash() {
-        this.say("crash");
+        this.say("collision");
         this.track = true;
     }
 
@@ -60,7 +60,7 @@ public class TrainStatus {
         if (this.navigation) {
             return;
         }
-        this.say("failed_migration");
+        this.say("track_missing");
         this.navigation = true;
     }
 
@@ -68,7 +68,7 @@ public class TrainStatus {
         if (!this.navigation) {
             return;
         }
-        this.say("recovered");
+        this.say("back_on_track");
         this.navigation = false;
     }
 
@@ -93,13 +93,12 @@ public class TrainStatus {
         if (this.navigation) {
             return;
         }
-        this.say(new TextComponentTranslation("train.status.no_target", filter));
+        this.say(new TextComponentTranslation("create.train.status.no_match", filter));
         this.navigation = true;
     }
 
     public void newSchedule() {
         this.navigation = false;
-        this.say("schedule_added");
     }
 
     private void say(String key) {
@@ -107,7 +106,7 @@ public class TrainStatus {
         if (world == null || world.isRemote) {
             return;
         }
-        this.say(new TextComponentTranslation("train.status." + key));
+        this.say(new TextComponentTranslation("create.train.status." + key));
     }
 
     private void say(TextComponentTranslation message) {

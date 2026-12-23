@@ -80,6 +80,19 @@ public final class BufferSource implements MultiBufferSource {
     }
 
     /**
+     * Draws the types that do not blend and leaves the rest for {@link #endBatch()}. Solid geometry
+     * has to be down before the world's water and glass, which hide whatever is drawn behind them
+     * afterwards.
+     */
+    public void endSolidBatches() {
+        for (Batch batch : this.batches.values()) {
+            if (batch.type.blend() == RenderType.Blend.OFF) {
+                batch.draw();
+            }
+        }
+    }
+
+    /**
      * Draws one type now. Needed when a renderer has to interleave with something outside this
      * source, and otherwise a pessimisation.
      */

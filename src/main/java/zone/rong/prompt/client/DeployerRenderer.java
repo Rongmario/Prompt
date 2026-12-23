@@ -21,6 +21,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Quaternionf;
 import org.lwjgl.BufferUtils;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
@@ -65,7 +66,8 @@ public final class DeployerRenderer extends BlockEntityRenderer<DeployerBlockEnt
         this.part(handPose(blockEntity), state, facing, false, pose, buffer, packedLight, packedOverlay,
             offsetX, offsetY, offsetZ);
 
-        this.renderHeldItem(blockEntity, facing, offsetX, offsetY, offsetZ, pose, packedLight);
+        this.renderHeldItem(blockEntity, partialTick, facing, offsetX, offsetY, offsetZ, pose,
+            packedLight);
     }
 
     private static PartialModel handPose(DeployerBlockEntity blockEntity) {
@@ -100,8 +102,9 @@ public final class DeployerRenderer extends BlockEntityRenderer<DeployerBlockEnt
      * A resting deployer facing up holds the item above itself and turns it, which is how Create
      * shows what is loaded.
      */
-    private void renderHeldItem(DeployerBlockEntity blockEntity, EnumFacing facing, float offsetX,
-                                float offsetY, float offsetZ, PoseStack pose, int packedLight) {
+    private void renderHeldItem(DeployerBlockEntity blockEntity, float partialTick,
+                                EnumFacing facing, float offsetX, float offsetY, float offsetZ,
+                                PoseStack pose, int packedLight) {
         ItemStack stack = blockEntity.heldItem;
         if (stack.isEmpty()) {
             return;
@@ -137,7 +140,7 @@ public final class DeployerRenderer extends BlockEntityRenderer<DeployerBlockEnt
             float scale = blockItem ? 1.25F : 1.0F;
             pose.translate(0.0F, blockItem ? 9.0F / 16.0F : 11.0F / 16.0F, 0.0F);
             pose.scale(scale, scale, scale);
-            float spin = blockEntity.getWorld().getTotalWorldTime() % 360;
+            float spin = (float) (AnimationTickHolder.getRenderTime(partialTick) % 360.0D);
             pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(spin)));
         } else {
             float scale = punching ? 0.75F : blockItem ? 0.75F - 1.0F / 64.0F : 0.5F;

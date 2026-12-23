@@ -24,7 +24,7 @@ import zone.rong.prompt.Prompt;
 @Mod.EventBusSubscriber(modid = Prompt.ID)
 public class ExtendoGripItem extends Item {
 
-    public static final int MAX_DAMAGE = 200;
+    public static final int MAX_DAMAGE = 1000;
 
     private static final AttributeModifier SINGLE_RANGE = new AttributeModifier(
         UUID.fromString("7a1d5d42-9f09-4a1d-8d6c-0f0a2e0c7b11"), "create:extendo_grip", 3.0D, 0);
