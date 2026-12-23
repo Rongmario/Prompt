@@ -507,10 +507,10 @@ public abstract class Contraption {
         return this.storage;
     }
 
-    /** Where the bearing that carries a stabilized sub-structure sits, in this structure's space. */
+    /** The block a stabilized sub-structure starts from, which is the one its bearing faces. */
     public @Nullable BlockPos getBearingPosOf(UUID subContraptionEntityId) {
         BlockFace face = this.stabilizedSubContraptions.get(subContraptionEntityId);
-        return face == null ? null : face.pos();
+        return face == null ? null : face.connectedPos();
     }
 
     public Map<UUID, BlockFace> getStabilizedSubContraptions() {

@@ -188,13 +188,11 @@ public abstract class AbstractContraptionEntity extends Entity
         this.dataManager.set(CONTROLS_SEAT, Optional.fromNullable(localPos));
     }
 
-    /**
-     * A stabilized sub-structure already rides the parent, so the seat at the controls needs room
-     * beside it.
-     */
+    /** Any number of stabilized sub-structures fit, and one other rider at the controls. */
     @Override
     public boolean canFitPassenger(Entity passenger) {
-        return this.getPassengers().size() < 3;
+        return passenger instanceof OrientedContraptionEntity
+            || this.getPassengers().stream().allMatch(OrientedContraptionEntity.class::isInstance);
     }
 
     @Override
@@ -339,6 +337,15 @@ public abstract class AbstractContraptionEntity extends Entity
             return;
         }
         this.skipActorStop = false;
+
+        for (Entity passenger : this.getPassengers()) {
+            if (passenger instanceof OrientedContraptionEntity sub
+                && this.contraption.getBearingPosOf(sub.getUniqueID()) != null
+                && sub.contraption != null && sub.contraption.stalled) {
+                this.contraption.stalled = true;
+                break;
+            }
+        }
 
         if (this.world.isRemote) {
             this.contraption.stalled = this.isStalled();
