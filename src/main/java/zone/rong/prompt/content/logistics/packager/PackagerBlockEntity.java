@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockShulkerBox;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -22,6 +24,7 @@ import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxBlock;
 import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
@@ -149,10 +152,8 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         if (target == null || target instanceof PackagerItemHandler) {
             return false;
         }
-        for (ItemStack stack : items) {
-            if (!ItemHandlerHelper.insertItemStacked(target, stack.copy(), true).isEmpty()) {
-                return false;
-            }
+        if (!hasRoomFor(target, items)) {
+            return false;
         }
         if (simulate) {
             return true;
@@ -166,6 +167,47 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         this.markDirty();
         this.sendData();
         return true;
+    }
+
+    /**
+     * Whether every stack fits at once. Simulating each stack alone would promise the same free
+     * slot to several of them.
+     */
+    protected static boolean hasRoomFor(IItemHandler target, List<ItemStack> items) {
+        List<ItemStack> remaining = new ArrayList<>(items);
+        for (int slot = 0; slot < target.getSlots(); slot++) {
+            ItemStack inSlot = target.getStackInSlot(slot);
+            int count = inSlot.getCount();
+
+            for (int index = 0; index < remaining.size(); index++) {
+                ItemStack toInsert = remaining.get(index);
+                if (toInsert.isEmpty()
+                    || !inSlot.isEmpty() && !ItemHandlerHelper.canItemStacksStack(toInsert, inSlot)) {
+                    continue;
+                }
+                int accepted = toInsert.getCount()
+                    - target.insertItem(slot, toInsert.copy(), true).getCount();
+                int limit = Math.min(toInsert.getMaxStackSize(), target.getSlotLimit(slot));
+                int added = Math.min(accepted, limit - count);
+                if (added <= 0) {
+                    continue;
+                }
+                if (inSlot.isEmpty()) {
+                    inSlot = toInsert;
+                }
+                count += added;
+                remaining.set(index,
+                    ItemHandlerHelper.copyStackWithSize(toInsert, toInsert.getCount() - added));
+            }
+        }
+        return remaining.stream().allMatch(ItemStack::isEmpty);
+    }
+
+    /** Create keeps these out of other containers, so each one travels in a box of its own. */
+    private static boolean isBulky(ItemStack stack) {
+        Block block = Block.getBlockFromItem(stack.getItem());
+        return stack.getItem() instanceof PackageItem || block instanceof BlockShulkerBox
+            || block instanceof ToolboxBlock;
     }
 
     /**
@@ -208,6 +250,10 @@ public class PackagerBlockEntity extends SmartBlockEntity {
                     && !ItemHandlerHelper.canItemStacksStack(simulated, nextRequest.item)) {
                     continue;
                 }
+                boolean bulky = isBulky(simulated);
+                if (bulky && anyItemPresent) {
+                    continue;
+                }
                 int leftovers = ItemHandlerHelper
                     .insertItemStacked(extracted, simulated.copy(), false).getCount();
                 int transferred = simulated.getCount() - leftovers;
@@ -219,16 +265,19 @@ public class PackagerBlockEntity extends SmartBlockEntity {
                 if (simulated.getItem() instanceof PackageItem) {
                     extractedPackage = simulated;
                 }
-                if (nextRequest == null) {
-                    continue;
+                if (nextRequest != null) {
+                    nextRequest.subtract(transferred);
                 }
-                nextRequest.subtract(transferred);
-                if (!nextRequest.isEmpty()) {
+                if (nextRequest == null || !nextRequest.isEmpty()) {
+                    if (bulky) {
+                        boxSlot = PackageItem.SLOTS;
+                        break;
+                    }
                     continue;
                 }
                 queuedRequests.remove(0);
                 nextRequest = queuedRequests.isEmpty() ? null : queuedRequests.get(0);
-                if (nextRequest == null || !fixedAddress.equals(nextRequest.address)) {
+                if (bulky || nextRequest == null || !fixedAddress.equals(nextRequest.address)) {
                     boxSlot = PackageItem.SLOTS;
                     break;
                 }

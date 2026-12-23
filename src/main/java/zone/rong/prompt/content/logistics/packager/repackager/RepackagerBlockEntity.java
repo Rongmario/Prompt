@@ -15,6 +15,7 @@ import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
 import zone.rong.prompt.content.logistics.packager.PackagingRequest;
+import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
  * The repackager. It pours the packages it is fed into a buffer and sends out full ones.
@@ -38,10 +39,8 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
             return false;
         }
         List<ItemStack> items = PackageItem.getContentsAsList(box);
-        for (ItemStack stack : items) {
-            if (!ItemHandlerHelper.insertItemStacked(this.buffer, stack.copy(), true).isEmpty()) {
-                return false;
-            }
+        if (!hasRoomFor(this.buffer, items)) {
+            return false;
         }
         if (simulate) {
             return true;
@@ -121,15 +120,9 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
     }
 
     @Override
-    public void remove() {
-        super.remove();
-        for (int slot = 0; slot < this.buffer.getSlots(); slot++) {
-            ItemStack stack = this.buffer.getStackInSlot(slot);
-            if (!stack.isEmpty()) {
-                net.minecraft.inventory.InventoryHelper.spawnItemStack(this.world,
-                    this.pos.getX() + 0.5, this.pos.getY() + 0.5, this.pos.getZ() + 0.5, stack);
-            }
-        }
+    public void destroy() {
+        super.destroy();
+        ItemHelper.dropContents(this.world, this.pos, this.buffer);
     }
 
     @Override
