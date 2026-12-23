@@ -10,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import zone.rong.prompt.Prompt;
 
@@ -24,7 +25,8 @@ public final class SymmetryHandler {
 
     private SymmetryHandler() {}
 
-    @SubscribeEvent
+    /** Runs last, so a placement or a break that something else refuses is not mirrored. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBlockPlaced(BlockEvent.PlaceEvent event) {
         if (mirroring || event.getWorld().isRemote) {
             return;
@@ -44,7 +46,7 @@ public final class SymmetryHandler {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBlockBroken(BlockEvent.BreakEvent event) {
         if (mirroring || event.getWorld().isRemote) {
             return;
