@@ -57,7 +57,7 @@ public class AirCurrent {
         this.source = source;
     }
 
-    /** One stretch of the column with a single processing type, measured in blocks from the fan. */
+    /** A stretch of the column with one processing type, in blocks from the fan's face. */
     private static final class Segment {
 
         private float start;
@@ -226,7 +226,7 @@ public class AirCurrent {
             .add(this.direction.getXOffset() * distance, this.direction.getYOffset() * distance,
                 this.direction.getZOffset() * distance);
 
-        FanProcessingType type = this.typeAt(distance);
+        FanProcessingType type = this.typeAt(distance - 0.5F);
         EnumFacing flow = this.pushing ? this.direction : this.direction.getOpposite();
         double speed = 0.25D;
 
@@ -239,6 +239,7 @@ public class AirCurrent {
         float speed = Math.abs(this.source.getSpeed());
         BlockPos pos = this.source.getPos();
         Vec3d center = new Vec3d(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+        Vec3d face = center.add(new Vec3d(this.direction.getDirectionVec()).scale(0.5D));
         EnumFacing flow = this.pushing ? this.direction : this.direction.getOpposite();
 
         for (Iterator<Entity> iterator = this.caught.iterator(); iterator.hasNext();) {
@@ -252,7 +253,7 @@ public class AirCurrent {
             this.accelerate(entity, center, flow, speed);
 
             float distance = (float) Math.abs(
-                alignedDistance(entity.getPositionVector(), center, this.direction));
+                alignedDistance(entity.getPositionVector(), face, this.direction));
             FanProcessingType type = this.typeAt(distance);
             if (type == null) {
                 continue;
@@ -354,11 +355,11 @@ public class AirCurrent {
     }
 
     /** Distance along one axis only, so a wide column measures depth rather than diagonal. */
-    private static double alignedDistance(Vec3d position, Vec3d center, EnumFacing facing) {
+    private static double alignedDistance(Vec3d position, Vec3d from, EnumFacing facing) {
         return switch (facing.getAxis()) {
-            case X -> position.x - center.x;
-            case Y -> position.y - center.y;
-            case Z -> position.z - center.z;
+            case X -> position.x - from.x;
+            case Y -> position.y - from.y;
+            case Z -> position.z - from.z;
         };
     }
 

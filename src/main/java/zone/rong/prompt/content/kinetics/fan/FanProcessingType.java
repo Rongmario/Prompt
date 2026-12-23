@@ -5,7 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.fan;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -26,6 +26,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
+import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
  * What a block in the air current does to the items blown through it.
@@ -50,7 +51,7 @@ public enum FanProcessingType {
         @Override
         public @Nullable List<ItemStack> process(ItemStack stack, World world) {
             ItemStack result = FurnaceRecipes.instance().getSmeltingResult(stack);
-            return result.isEmpty() ? null : Collections.singletonList(result.copy());
+            return result.isEmpty() ? null : ItemHelper.multipliedOutput(stack, result);
         }
 
         @Override
@@ -75,7 +76,14 @@ public enum FanProcessingType {
         @Override
         public @Nullable List<ItemStack> process(ItemStack stack, World world) {
             ProcessingRecipe recipe = ProcessingRecipes.SPLASHING.find(stack);
-            return recipe == null ? null : recipe.rollResults(world.rand);
+            if (recipe == null) {
+                return null;
+            }
+            List<ItemStack> results = new ArrayList<>();
+            for (int roll = 0; roll < stack.getCount(); roll++) {
+                recipe.rollResults(world.rand).forEach(rolled -> ItemHelper.addToList(rolled, results));
+            }
+            return results;
         }
 
         @Override
@@ -107,6 +115,7 @@ public enum FanProcessingType {
 
     public abstract boolean isValidAt(World world, BlockPos pos);
 
+    /** What the whole stack turns into, or null where nothing happens to it. */
     public abstract @Nullable List<ItemStack> process(ItemStack stack, World world);
 
     public abstract void affectEntity(Entity entity, World world);
