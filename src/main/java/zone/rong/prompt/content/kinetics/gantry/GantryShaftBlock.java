@@ -122,6 +122,11 @@ public class GantryShaftBlock extends DirectionalKineticBlock {
     }
 
     @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new GantryShaftBlockEntity();
+    }
+
+    @Override
     public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
         super.onBlockAdded(world, pos, state);
         if (!world.isRemote && world.getTileEntity(pos) instanceof GantryShaftBlockEntity shaft) {

@@ -124,6 +124,30 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 
+    /**
+     * A turned component meets different neighbours, so it leaves its network and asks the
+     * propagator for a speed on its next tick.
+     */
+    @Override
+    public void onBlockChanged(IBlockState oldState) {
+        super.onBlockChanged(oldState);
+        IBlockState state = this.getBlockState();
+        if (this.world.isRemote || !(state.getBlock() instanceof KineticBlock block)
+            || block.areStatesKineticallyEquivalent(oldState, state)) {
+            return;
+        }
+        if (this.hasNetwork()) {
+            this.getOrCreateNetwork().remove(this);
+        }
+        this.detachKinetics();
+        this.warnOfMovement();
+        this.clearKineticInformation();
+        this.updateSpeed = true;
+        if (this instanceof GeneratingKineticBlockEntity generating) {
+            generating.reActivateSource = true;
+        }
+    }
+
     @Override
     public void initialize() {
         if (this.hasNetwork() && !this.world.isRemote) {

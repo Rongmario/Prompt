@@ -9,6 +9,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -39,6 +40,11 @@ public class GantryCarriageBlock extends DirectionalAxisKineticBlock {
             placer, hand);
         EnumFacing opposite = state.getValue(FACING).getOpposite();
         return cycleAxisIfNecessary(state, opposite, world.getBlockState(pos.offset(opposite)));
+    }
+
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new GantryCarriageBlockEntity();
     }
 
     /** A carriage with no shaft behind it has nothing to ride, so it breaks rather than float. */
