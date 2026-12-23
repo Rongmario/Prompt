@@ -19,14 +19,16 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 
 /**
- * Polishes what the other hand holds, or an item lying nearby. What is being polished rides along
+ * Polishes what the other hand holds, or an item lying where the player looks. What is being polished rides along
  * in the paper's own tag while the player holds the button down.
  */
 public class SandPaperItem extends Item {
@@ -78,7 +80,7 @@ public class SandPaperItem extends Item {
             return new ActionResult<>(EnumActionResult.SUCCESS, paper);
         }
 
-        EntityItem nearby = this.findNearby(world, player);
+        EntityItem nearby = this.findAimedAt(world, player);
         if (nearby == null) {
             return new ActionResult<>(EnumActionResult.FAIL, paper);
         }
@@ -96,9 +98,12 @@ public class SandPaperItem extends Item {
         return new ActionResult<>(EnumActionResult.SUCCESS, paper);
     }
 
-    private EntityItem findNearby(World world, EntityPlayer player) {
-        AxisAlignedBB box = new AxisAlignedBB(player.posX, player.posY, player.posZ,
-            player.posX, player.posY, player.posZ).grow(3.0D);
+    private EntityItem findAimedAt(World world, EntityPlayer player) {
+        RayTraceResult hit = this.rayTrace(world, player, false);
+        if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
+            return null;
+        }
+        AxisAlignedBB box = new AxisAlignedBB(hit.hitVec, hit.hitVec).grow(1.0D);
         List<EntityItem> items = world.getEntitiesWithinAABB(EntityItem.class, box);
         for (EntityItem item : items) {
             if (item.isEntityAlive() && canPolish(item.getItem())) {
@@ -123,16 +128,33 @@ public class SandPaperItem extends Item {
         ProcessingRecipe recipe = ProcessingRecipes.POLISHING.find(toPolish);
         if (recipe != null) {
             for (ItemStack result : recipe.rollResults(new Random())) {
-                if (!player.inventory.addItemStackToInventory(result)) {
-                    player.dropItem(result, false);
-                }
+                give(player, result);
             }
+            give(player, ForgeHooks.getContainerItem(toPolish));
         }
         setPolishing(paper, ItemStack.EMPTY);
         paper.damageItem(1, player);
         world.playSound(null, player.posX, player.posY, player.posZ,
             SoundEvents.BLOCK_SAND_BREAK, SoundCategory.PLAYERS, 0.6F, 1.6F);
         return paper;
+    }
+
+    /** Letting go early hands the item back unpolished. */
+    @Override
+    public void onPlayerStoppedUsing(ItemStack paper, World world, EntityLivingBase entity,
+                                     int timeLeft) {
+        ItemStack unfinished = polishing(paper);
+        if (world.isRemote || unfinished.isEmpty() || !(entity instanceof EntityPlayer player)) {
+            return;
+        }
+        setPolishing(paper, ItemStack.EMPTY);
+        give(player, unfinished);
+    }
+
+    private static void give(EntityPlayer player, ItemStack stack) {
+        if (!stack.isEmpty() && !player.inventory.addItemStackToInventory(stack)) {
+            player.dropItem(stack, false);
+        }
     }
 
     private static void spawnParticles(World world, EntityLivingBase entity, ItemStack polished) {
