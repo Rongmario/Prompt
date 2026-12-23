@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.logistics.chainConveyor;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -28,8 +29,9 @@ import zone.rong.prompt.content.logistics.box.PackageItem;
  */
 public class ChainConveyorBlock extends AbstractSimpleShaftBlock {
 
-    private static final AxisAlignedBB SHAPE =
-        new AxisAlignedBB(2 / 16.0D, 0, 2 / 16.0D, 14 / 16.0D, 1, 14 / 16.0D);
+    /** The rim overhangs the block by ten pixels on each side. */
+    private static final AxisAlignedBB OUTLINE =
+        new AxisAlignedBB(-10 / 16.0D, 0, -10 / 16.0D, 26 / 16.0D, 1, 26 / 16.0D);
 
     public ChainConveyorBlock(BlockProperties properties) {
         super(properties);
@@ -38,6 +40,32 @@ public class ChainConveyorBlock extends AbstractSimpleShaftBlock {
     @Override
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new ChainConveyorBlockEntity();
+    }
+
+    /** Two wheels cannot stand next to each other, because their rims would meet. */
+    @Override
+    public boolean canPlaceBlockAt(World world, BlockPos pos) {
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                if (world.getBlockState(pos.add(x, 0, z)).getBlock() == this) {
+                    return false;
+                }
+            }
+        }
+        return super.canPlaceBlockAt(world, pos);
+    }
+
+    /** A wheel always lies flat, whatever it is placed against. */
+    @Override
+    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
+                                            float hitY, float hitZ, int meta, EntityLivingBase placer,
+                                            EnumHand hand) {
+        return this.getDefaultState();
+    }
+
+    @Override
+    public IBlockState getRotatedBlockState(IBlockState state, EnumFacing face) {
+        return this.getDefaultState();
     }
 
     @Override
@@ -78,7 +106,12 @@ public class ChainConveyorBlock extends AbstractSimpleShaftBlock {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return SHAPE;
+        return FULL_BLOCK_AABB;
+    }
+
+    @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        return OUTLINE.offset(pos);
     }
 
     @Override

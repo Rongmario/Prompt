@@ -87,12 +87,12 @@ public class StockTickerBlock extends BaseBlock implements IWrenchable {
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
                                 BlockPos fromPos) {
-        if (world.isRemote || !world.isBlockPowered(pos)) {
+        if (world.isRemote) {
             return;
         }
         TileEntity blockEntity = world.getTileEntity(pos);
         if (blockEntity instanceof StockTickerBlockEntity ticker) {
-            ticker.requestFiltered();
+            ticker.onRedstonePowerChanged(world.isBlockPowered(pos));
         }
     }
 
