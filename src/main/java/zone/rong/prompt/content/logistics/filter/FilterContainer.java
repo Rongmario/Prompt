@@ -80,6 +80,12 @@ public class FilterContainer extends Container {
         return ItemStack.EMPTY;
     }
 
+    /** Gathering a stack by double-clicking would take the ghosts out as real items. */
+    @Override
+    public boolean canMergeSlot(ItemStack stack, Slot slot) {
+        return slot.inventory == this.player.inventory;
+    }
+
     @Override
     public ItemStack transferStackInSlot(EntityPlayer player, int index) {
         // Shift-clicking an item from the inventory copies it into the first free slot.

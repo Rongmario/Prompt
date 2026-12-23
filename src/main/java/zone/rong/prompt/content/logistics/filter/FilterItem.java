@@ -16,7 +16,9 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
 
 /**
@@ -70,8 +72,12 @@ public class FilterItem extends Item {
         for (ItemStack item : items) {
             list.appendTag(item.writeToNBT(new NBTTagCompound()));
         }
-        tag.setTag(ITEMS, list);
-        filter.setTagCompound(tag);
+        if (list.isEmpty()) {
+            tag.removeTag(ITEMS);
+        } else {
+            tag.setTag(ITEMS, list);
+        }
+        filter.setTagCompound(tag.isEmpty() ? null : tag);
     }
 
     public static boolean isBlacklist(ItemStack filter) {
@@ -96,30 +102,16 @@ public class FilterItem extends Item {
         filter.setTagCompound(tag);
     }
 
-    /** Whether a machine holding this filter should accept the stack. */
-    public static boolean test(ItemStack filter, ItemStack stack) {
-        if (filter.isEmpty()) {
+    /** Whether a stack is the item in a filter slot. Wear only counts when matching data. */
+    public static boolean testDirect(ItemStack filter, ItemStack stack, boolean matchNbt) {
+        if (matchNbt) {
+            return ItemHandlerHelper.canItemStacksStack(filter, stack);
+        }
+        if (PackageItem.isPackage(filter) && PackageItem.isPackage(stack)) {
             return true;
         }
-        if (!isFilter(filter)) {
-            return matches(filter, stack, false);
-        }
-
-        boolean listed = false;
-        for (ItemStack entry : getItems(filter)) {
-            if (matches(entry, stack, respectsNbt(filter))) {
-                listed = true;
-                break;
-            }
-        }
-        return isBlacklist(filter) != listed;
-    }
-
-    private static boolean matches(ItemStack filter, ItemStack stack, boolean matchNbt) {
-        if (filter.getItem() != stack.getItem() || filter.getMetadata() != stack.getMetadata()) {
-            return false;
-        }
-        return !matchNbt || ItemStack.areItemStackTagsEqual(filter, stack);
+        return !stack.isEmpty() && filter.getItem() == stack.getItem()
+            && (filter.getItem().isDamageable() || filter.getMetadata() == stack.getMetadata());
     }
 
     @Override

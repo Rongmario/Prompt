@@ -18,6 +18,7 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.content.logistics.filter.FilterItem;
+import zone.rong.prompt.content.logistics.filter.FilterItemStack;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -35,7 +36,7 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
 
     public static final BehaviourType<FilteringBehaviour> TYPE = new BehaviourType<>();
 
-    private ItemStack filter = ItemStack.EMPTY;
+    private FilterItemStack filter = FilterItemStack.EMPTY;
 
     private int count = 64;
 
@@ -67,7 +68,7 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
     }
 
     public ItemStack getFilter() {
-        return this.filter;
+        return this.filter.item();
     }
 
     public boolean isEmpty() {
@@ -94,7 +95,7 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
             }
             applied.setCount(1);
         }
-        this.filter = applied;
+        this.filter = FilterItemStack.of(applied);
         if (!this.upTo && !applied.isEmpty()) {
             this.count = Math.min(this.count, applied.getMaxStackSize());
         }
@@ -105,15 +106,7 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
     }
 
     public boolean test(ItemStack stack) {
-        if (!this.isActive() || this.filter.isEmpty()) {
-            return true;
-        }
-        if (FilterItem.isFilter(this.filter)) {
-            return FilterItem.test(this.filter, stack);
-        }
-        return ItemHandlerHelper.canItemStacksStack(this.filter, stack)
-            || this.filter.getItem() == stack.getItem()
-            && this.filter.getMetadata() == stack.getMetadata();
+        return !this.isActive() || this.filter.test(stack);
     }
 
     /**
@@ -128,15 +121,19 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
             return true;
         }
 
-        // A filter item in the slot is the player's, so it goes back when it is swapped out.
-        if (FilterItem.isFilter(this.filter) && !player.isCreative()) {
-            ItemHandlerHelper.giveItemToPlayer(player, this.filter.copy());
-        }
+        FilterItemStack previous = this.filter;
         if (!this.setFilter(held)) {
             return true;
         }
-        if (FilterItem.isFilter(held) && !player.isCreative()) {
-            held.shrink(1);
+        if (!player.isCreative()) {
+            if (FilterItem.isFilter(held)) {
+                held.shrink(1);
+            }
+
+            // A filter item in the slot is the player's, so it goes back when it is swapped out.
+            if (previous.isFilterItem()) {
+                ItemHandlerHelper.giveItemToPlayer(player, previous.item().copy());
+            }
         }
         this.getWorld().playSound(null, this.getPos(), SoundEvents.ENTITY_ITEMFRAME_ADD_ITEM,
             SoundCategory.BLOCKS, 0.25F, 0.1F);
@@ -145,29 +142,29 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
 
     @Override
     public void destroy() {
-        if (FilterItem.isFilter(this.filter)) {
+        if (this.filter.isFilterItem()) {
             Vec3d pos = VecHelper.getCenterOf(this.getPos());
             this.getWorld().spawnEntity(
-                new EntityItem(this.getWorld(), pos.x, pos.y, pos.z, this.filter.copy()));
+                new EntityItem(this.getWorld(), pos.x, pos.y, pos.z, this.getFilter().copy()));
         }
         super.destroy();
     }
 
     @Override
     public void write(NBTTagCompound tag, boolean clientPacket) {
-        tag.setTag("Filter", this.filter.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Filter", this.getFilter().writeToNBT(new NBTTagCompound()));
         tag.setInteger("FilterAmount", this.count);
         tag.setBoolean("UpTo", this.upTo);
     }
 
     @Override
     public void read(NBTTagCompound tag, boolean clientPacket) {
-        this.filter = new ItemStack(tag.getCompoundTag("Filter"));
+        this.filter = FilterItemStack.of(new ItemStack(tag.getCompoundTag("Filter")));
         this.count = tag.getInteger("FilterAmount");
         this.upTo = tag.getBoolean("UpTo");
         if (this.count == 0) {
             this.upTo = true;
-            this.count = this.filter.isEmpty() ? 64 : this.filter.getMaxStackSize();
+            this.count = this.filter.isEmpty() ? 64 : this.getFilter().getMaxStackSize();
         }
     }
 
