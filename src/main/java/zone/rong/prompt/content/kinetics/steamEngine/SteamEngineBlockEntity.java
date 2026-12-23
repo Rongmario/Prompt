@@ -11,6 +11,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.api.stress.BlockStressValues;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
@@ -25,9 +26,6 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  * water. See {@code docs/divergences.md}.
  */
 public class SteamEngineBlockEntity extends SmartBlockEntity {
-
-    /** How much stress capacity one engine adds for each block of tank it stands on. */
-    public static final float CAPACITY_PER_BLOCK = 1024.0F;
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
@@ -53,7 +51,8 @@ public class SteamEngineBlockEntity extends SmartBlockEntity {
         }
         int efficiency = this.heatUnder(tank);
         shaft.update(this.pos, efficiency,
-            efficiency == 0 ? 0 : tank.getColumnHeight() * CAPACITY_PER_BLOCK);
+            efficiency == 0 ? 0 : tank.getColumnHeight()
+                * (float) BlockStressValues.getCapacity(this.getBlockState().getBlock()));
     }
 
     /** How hot the burner below the tank column runs, as a multiplier on the engine's output. */
@@ -76,14 +75,9 @@ public class SteamEngineBlockEntity extends SmartBlockEntity {
         if (!(state.getBlock() instanceof SteamEngineBlock)) {
             return null;
         }
-        EnumFacing facing = state.getValue(SteamEngineBlock.FACING);
-        for (int distance = 1; distance <= 2; distance++) {
-            TileEntity blockEntity = this.world.getTileEntity(this.pos.offset(facing, distance));
-            if (blockEntity instanceof PoweredShaftBlockEntity shaft) {
-                return shaft;
-            }
-        }
-        return null;
+        TileEntity blockEntity = this.world.getTileEntity(SteamEngineBlock.getShaftPos(state, this.pos));
+        return blockEntity instanceof PoweredShaftBlockEntity shaft && shaft.canBePoweredBy(this.pos)
+            ? shaft : null;
     }
 
     private @Nullable FluidTankBlockEntity findTank() {
@@ -94,14 +88,5 @@ public class SteamEngineBlockEntity extends SmartBlockEntity {
         EnumFacing facing = state.getValue(SteamEngineBlock.FACING);
         TileEntity blockEntity = this.world.getTileEntity(this.pos.offset(facing.getOpposite()));
         return blockEntity instanceof FluidTankBlockEntity tank ? tank.getController() : null;
-    }
-
-    @Override
-    public void remove() {
-        PoweredShaftBlockEntity shaft = this.findShaft();
-        if (shaft != null && !this.world.isRemote) {
-            shaft.update(this.pos, 0, 0);
-        }
-        super.remove();
     }
 }

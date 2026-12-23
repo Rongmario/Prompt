@@ -5,86 +5,81 @@
 
 package zone.rong.prompt.content.kinetics.steamEngine;
 
-import java.util.HashMap;
-import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
 
 /**
- * The shaft a steam engine drives. Every engine against it adds speed and stress capacity.
+ * The shaft a steam engine drives. One engine at a time gives it speed and stress capacity, and
+ * another can only take over once that engine is gone.
  */
 public class PoweredShaftBlockEntity extends GeneratingKineticBlockEntity {
 
-    /** How fast one engine turns the shaft at full heat. */
-    public static final float SPEED_PER_ENGINE = 16.0F;
+    /** How fast an engine turns the shaft at its lowest heat. */
+    public static final float SPEED_PER_LEVEL = 16.0F;
 
-    private final Map<BlockPos, Engine> engines = new HashMap<>();
+    /** Where the engine stands, as an offset from the shaft so a contraption can carry both. */
+    private @Nullable BlockPos enginePos;
 
-    /** What one engine contributes: how hot it runs and how much stress it can carry. */
-    private record Engine(int efficiency, float capacity) {}
+    private int engineEfficiency;
 
-    /** An engine reports in with what it can give, or with nothing when it goes cold. */
-    public void update(BlockPos enginePos, int efficiency, float capacity) {
-        BlockPos local = enginePos.subtract(this.pos);
-        Engine previous = this.engines.get(local);
-        if (efficiency == 0) {
-            if (previous == null) {
-                return;
-            }
-            this.engines.remove(local);
-        } else {
-            if (previous != null && previous.efficiency() == efficiency
-                && previous.capacity() == capacity) {
-                return;
-            }
-            this.engines.put(local, new Engine(efficiency, capacity));
+    private float engineCapacity;
+
+    /** The engine reports in with what it can give, or with nothing when it goes cold. */
+    public void update(BlockPos engine, int efficiency, float capacity) {
+        this.enginePos = engine.subtract(this.pos);
+        if (this.engineEfficiency == efficiency && this.engineCapacity == capacity) {
+            return;
         }
+        this.engineEfficiency = efficiency;
+        this.engineCapacity = capacity;
         this.updateGeneratedRotation();
-        this.markDirty();
+    }
+
+    /** Lets go of an engine that is gone, if this is the one that drove the shaft. */
+    public void remove(BlockPos engine) {
+        if (!this.isPoweredBy(engine)) {
+            return;
+        }
+        this.update(engine, 0, 0);
+        this.enginePos = null;
+    }
+
+    public boolean canBePoweredBy(BlockPos engine) {
+        return this.enginePos == null || this.isPoweredBy(engine);
+    }
+
+    public boolean isPoweredBy(BlockPos engine) {
+        return engine.subtract(this.pos).equals(this.enginePos);
     }
 
     @Override
     public float getGeneratedSpeed() {
-        int efficiency = 0;
-        for (Engine engine : this.engines.values()) {
-            efficiency = Math.max(efficiency, engine.efficiency());
-        }
-        return efficiency == 0 ? 0 : SPEED_PER_ENGINE * efficiency;
+        return SPEED_PER_LEVEL * this.engineEfficiency;
     }
 
     @Override
     public float calculateAddedStressCapacity() {
-        float capacity = 0;
-        for (Engine engine : this.engines.values()) {
-            capacity += engine.capacity();
-        }
-        this.lastCapacityProvided = capacity;
-        return capacity;
+        this.lastCapacityProvided = this.engineCapacity;
+        return this.engineCapacity;
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
-        NBTTagCompound engineTag = new NBTTagCompound();
-        this.engines.forEach((local, engine) -> {
-            NBTTagCompound entry = new NBTTagCompound();
-            entry.setInteger("Efficiency", engine.efficiency());
-            entry.setFloat("Capacity", engine.capacity());
-            engineTag.setTag(local.toLong() + "", entry);
-        });
-        tag.setTag("Engines", engineTag);
+        if (this.enginePos != null) {
+            tag.setLong("EnginePos", this.enginePos.toLong());
+            tag.setInteger("Efficiency", this.engineEfficiency);
+            tag.setFloat("EngineCapacity", this.engineCapacity);
+        }
         return super.write(tag, clientPacket);
     }
 
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
-        this.engines.clear();
-        NBTTagCompound engineTag = tag.getCompoundTag("Engines");
-        for (String key : engineTag.getKeySet()) {
-            NBTTagCompound entry = engineTag.getCompoundTag(key);
-            this.engines.put(BlockPos.fromLong(Long.parseLong(key)),
-                new Engine(entry.getInteger("Efficiency"), entry.getFloat("Capacity")));
-        }
+        this.enginePos = tag.hasKey("EnginePos") ? BlockPos.fromLong(tag.getLong("EnginePos")) : null;
+        this.engineEfficiency = tag.getInteger("Efficiency");
+        this.engineCapacity = tag.getFloat("EngineCapacity");
     }
 }

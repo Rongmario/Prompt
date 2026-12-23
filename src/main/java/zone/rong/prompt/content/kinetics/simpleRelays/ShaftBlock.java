@@ -9,7 +9,9 @@ import java.util.List;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
@@ -20,6 +22,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
+import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
 
 public class ShaftBlock extends AbstractSimpleShaftBlock {
 
@@ -29,6 +32,17 @@ public class ShaftBlock extends AbstractSimpleShaftBlock {
 
     public ShaftBlock(BlockProperties properties) {
         super(properties);
+    }
+
+    /** A shaft set down in front of a steam engine is a powered one from the start. */
+    @Override
+    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
+                                            float hitY, float hitZ, int meta, EntityLivingBase placer,
+                                            EnumHand hand) {
+        IBlockState state =
+            super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer, hand);
+        return PoweredShaftBlock.stillValid(state, world, pos) ? PoweredShaftBlock.getEquivalent(state)
+            : state;
     }
 
     public static VoxelShape shapeFor(EnumFacing.Axis axis) {

@@ -109,29 +109,29 @@ public final class MachinesWorldSelfCheck {
         readControls(world, failures);
     }
 
-    /** A burner under a tank, an engine on the tank, and a powered shaft in front of it. */
+    /** A burner under a tank, an engine on the tank, and a powered shaft two blocks in front of it. */
     private static void buildSteamEngine(WorldServer world) {
         world.setBlockState(ENGINE.down(), AllBlocks.BLAZE_BURNER.get().getDefaultState()
             .withProperty(BlazeBurnerBlock.HEAT_LEVEL, HeatLevel.KINDLED));
         world.setBlockState(ENGINE, AllBlocks.FLUID_TANK.getDefaultState());
         world.setBlockState(ENGINE.up(), AllBlocks.STEAM_ENGINE.getDefaultState()
             .withProperty(SteamEngineBlock.FACING, EnumFacing.UP));
-        world.setBlockState(ENGINE.up(2), AllBlocks.POWERED_SHAFT.getDefaultState()
+        world.setBlockState(ENGINE.up(3), AllBlocks.POWERED_SHAFT.getDefaultState()
             .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.X));
-        world.setBlockState(ENGINE.up(2).east(), AllBlocks.SHAFT.getDefaultState()
+        world.setBlockState(ENGINE.up(3).east(), AllBlocks.SHAFT.getDefaultState()
             .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.X));
     }
 
     private static void readSteamEngine(WorldServer world, List<String> failures) {
-        if (!(world.getTileEntity(ENGINE.up(2)) instanceof PoweredShaftBlockEntity shaft)) {
-            failures.add("no powered shaft block entity at " + ENGINE.up(2));
+        if (!(world.getTileEntity(ENGINE.up(3)) instanceof PoweredShaftBlockEntity shaft)) {
+            failures.add("no powered shaft block entity at " + ENGINE.up(3));
             return;
         }
         if (shaft.getSpeed() == 0) {
             failures.add("the steam engine on a kindled tank turned the shaft not at all");
             return;
         }
-        float driven = speed(world, ENGINE.up(2).east());
+        float driven = speed(world, ENGINE.up(3).east());
         if (driven != shaft.getSpeed()) {
             failures.add("the shaft beside the powered shaft turned at " + driven
                 + ", expected " + shaft.getSpeed());
