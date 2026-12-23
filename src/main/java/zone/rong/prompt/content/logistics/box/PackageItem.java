@@ -15,6 +15,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 import zone.rong.prompt.content.logistics.box.PackageStyles.PackageStyle;
+import zone.rong.prompt.foundation.utility.Glob;
 
 /**
  * A sealed box of up to nine stacks, with an address it is routed by.
@@ -126,31 +127,21 @@ public class PackageItem extends Item {
 
     /**
      * Whether a box addressed one way should be taken by a port filtering on the other. Either
-     * side may use {@code *} for anything, and a trailing {@code *} matches a prefix.
+     * side may be a {@link Glob}.
      */
     public static boolean matchAddress(ItemStack box, String address) {
         return matchAddress(getAddress(box), address);
     }
 
     public static boolean matchAddress(String boxAddress, String address) {
-        if (address.isEmpty()) {
-            return boxAddress.isEmpty();
+        if (address.isBlank()) {
+            return boxAddress.isBlank();
         }
-        if (address.equals("*") || boxAddress.equals("*")) {
+        if (address.equals("*") || boxAddress.equals("*") || address.equals(boxAddress)) {
             return true;
         }
-        if (address.equalsIgnoreCase(boxAddress)) {
-            return true;
-        }
-        return matchesGlob(boxAddress, address) || matchesGlob(address, boxAddress);
-    }
-
-    private static boolean matchesGlob(String pattern, String text) {
-        int star = pattern.indexOf('*');
-        if (star < 0) {
-            return false;
-        }
-        return text.regionMatches(true, 0, pattern, 0, star);
+        return address.matches(Glob.toRegexPattern(boxAddress, ""))
+            || boxAddress.matches(Glob.toRegexPattern(address, ""));
     }
 
     public static float getWidth(ItemStack box) {
