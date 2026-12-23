@@ -15,10 +15,13 @@ import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentString;
 import zone.rong.prompt.backport.animation.LerpedFloat;
+import zone.rong.prompt.content.contraptions.StructureTransform;
+import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 
@@ -26,9 +29,9 @@ import zone.rong.prompt.foundation.utility.AngleHelper;
  * The mechanical arm. It takes items out of the blocks marked as inputs and puts them into the
  * blocks marked as outputs, one at a time.
  */
-public class ArmBlockEntity extends KineticBlockEntity {
+public class ArmBlockEntity extends KineticBlockEntity implements TransformableBlockEntity {
 
-    /** How far from the arm a block may be marked. */
+    /** A block has to be closer than this to be marked. */
     public static final int RANGE = 5;
 
     public enum Phase {
@@ -60,6 +63,9 @@ public class ArmBlockEntity extends KineticBlockEntity {
 
     private int lastOutputIndex = -1;
 
+    /** A powered arm puts down what it holds and takes nothing more. */
+    private boolean redstoneLocked;
+
     public ArmBlockEntity() {
         this.setLazyTickRate(10);
         this.baseAngle.startWithValue(this.previousTarget.baseAngle);
@@ -89,7 +95,7 @@ public class ArmBlockEntity extends KineticBlockEntity {
 
     /** Marks or unmarks a block. Returns false when it is out of reach. */
     public boolean toggleTarget(EntityPlayer player, BlockPos pos, boolean output) {
-        if (pos.distanceSq(this.pos) > RANGE * RANGE * 3) {
+        if (pos.distanceSq(this.pos) >= RANGE * RANGE) {
             player.sendStatusMessage(new TextComponentString("Too far away"), true);
             return false;
         }
@@ -115,6 +121,32 @@ public class ArmBlockEntity extends KineticBlockEntity {
         player.sendStatusMessage(new TextComponentString(
             output ? "Output added" : "Input added"), true);
         return true;
+    }
+
+    @Override
+    public void initialize() {
+        super.initialize();
+        this.redstoneUpdate();
+    }
+
+    @Override
+    public void onNeighborChanged(BlockPos neighborPos) {
+        super.onNeighborChanged(neighborPos);
+        this.redstoneUpdate();
+    }
+
+    private void redstoneUpdate() {
+        this.redstoneLocked = !this.world.isRemote && this.world.isBlockPowered(this.pos);
+    }
+
+    @Override
+    public void transform(TileEntity blockEntity, StructureTransform transform) {
+        for (List<ArmInteractionPoint> points : List.of(this.inputs, this.outputs)) {
+            points.replaceAll(point -> new ArmInteractionPoint(
+                this.pos.add(transform.applyWithoutOffset(point.pos.subtract(this.pos)))));
+        }
+        this.markDirty();
+        this.sendData();
     }
 
     @Override
@@ -201,6 +233,9 @@ public class ArmBlockEntity extends KineticBlockEntity {
 
     /** Looks for an input holding something an output would take. */
     private void searchForItem() {
+        if (this.redstoneLocked) {
+            return;
+        }
         for (int index = this.lastInputIndex + 1; index < this.inputs.size(); index++) {
             ArmInteractionPoint point = this.inputs.get(index);
             if (!point.isValid(this.world)) {
@@ -320,8 +355,8 @@ public class ArmBlockEntity extends KineticBlockEntity {
         tag.setString("Phase", this.phase.name());
         tag.setFloat("Progress", this.chasedPointProgress);
         tag.setInteger("TargetPointIndex", this.chasedPointIndex);
-        tag.setTag("Inputs", writePoints(this.inputs));
-        tag.setTag("Outputs", writePoints(this.outputs));
+        tag.setTag("Inputs", this.writePoints(this.inputs));
+        tag.setTag("Outputs", this.writePoints(this.outputs));
         return super.write(tag, clientPacket);
     }
 
@@ -337,8 +372,8 @@ public class ArmBlockEntity extends KineticBlockEntity {
         }
         float progress = MathHelper.clamp(tag.getFloat("Progress"), 0, 1);
         int index = tag.getInteger("TargetPointIndex");
-        readPoints(tag.getTagList("Inputs", 10), this.inputs);
-        readPoints(tag.getTagList("Outputs", 10), this.outputs);
+        this.readPoints(tag.getTagList("Inputs", 10), this.inputs);
+        this.readPoints(tag.getTagList("Outputs", 10), this.outputs);
 
         if (clientPacket && (index != this.chasedPointIndex || progress < this.chasedPointProgress)) {
             ArmInteractionPoint previous = this.getTargetedInteractionPoint();
@@ -350,18 +385,18 @@ public class ArmBlockEntity extends KineticBlockEntity {
         this.chasedPointIndex = index;
     }
 
-    private static NBTTagList writePoints(List<ArmInteractionPoint> points) {
+    private NBTTagList writePoints(List<ArmInteractionPoint> points) {
         NBTTagList list = new NBTTagList();
         for (ArmInteractionPoint point : points) {
-            list.appendTag(point.write());
+            list.appendTag(point.write(this.pos));
         }
         return list;
     }
 
-    private static void readPoints(NBTTagList list, List<ArmInteractionPoint> points) {
+    private void readPoints(NBTTagList list, List<ArmInteractionPoint> points) {
         points.clear();
         for (int index = 0; index < list.tagCount(); index++) {
-            points.add(ArmInteractionPoint.read(list.getCompoundTagAt(index)));
+            points.add(ArmInteractionPoint.read(list.getCompoundTagAt(index), this.pos));
         }
     }
 }
