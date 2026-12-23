@@ -7,6 +7,8 @@ package zone.rong.prompt.infrastructure.network;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
@@ -29,6 +31,8 @@ import zone.rong.prompt.content.equipment.symmetryWand.ConfigureSymmetryWandPack
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.ConfigureWorldshaperPacket;
 import zone.rong.prompt.content.logistics.filter.FilterSettingsPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxEquipPacket;
+import zone.rong.prompt.content.logistics.funnel.FunnelFlapPacket;
+import zone.rong.prompt.content.logistics.tunnel.TunnelFlapPacket;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerInputPacket;
 
 /**
@@ -64,7 +68,9 @@ public final class PromptNetwork {
         toServer(ConfigureSymmetryWandPacket.class, id++);
         toServer(ConfigureWorldshaperPacket.class, id++);
         toServer(FilterSettingsPacket.class, id++);
-        toServer(LinkedControllerInputPacket.class, id);
+        toServer(LinkedControllerInputPacket.class, id++);
+        toClient(FunnelFlapPacket.class, id++);
+        toClient(TunnelFlapPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {
@@ -80,6 +86,12 @@ public final class PromptNetwork {
         if (entity.world instanceof WorldServer server) {
             server.getEntityTracker().sendToTracking(entity, CHANNEL.getPacketFrom(packet));
         }
+    }
+
+    /** Every client that has the block's chunk loaded. */
+    public static void sendToClientsTracking(World world, BlockPos pos, PromptPacket packet) {
+        CHANNEL.sendToAllTracking(packet, new NetworkRegistry.TargetPoint(
+            world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), 0));
     }
 
     // Raw, because one handler serves every packet type and the signature wants the handler's

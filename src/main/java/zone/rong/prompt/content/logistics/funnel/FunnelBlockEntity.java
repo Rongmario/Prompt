@@ -11,9 +11,11 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -31,6 +33,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulati
 import zone.rong.prompt.foundation.item.ExtractionCountMode;
 import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
  * Drives both funnel shapes. What it does each tick comes from the block state and from whether
@@ -232,11 +235,19 @@ public class FunnelBlockEntity extends SmartBlockEntity {
     }
 
     public void flap(boolean inward) {
-        if (this.world.isRemote) {
-            this.flap.setValue(inward ? -1 : 1);
+        if (!this.world.isRemote) {
+            PromptNetwork.sendToClientsTracking(this.world, this.pos,
+                new FunnelFlapPacket(this.pos, inward));
             return;
         }
-        this.sendData();
+        this.flap.setValue(inward ? -1 : 1);
+        this.playFlapSound(SoundEvents.ENTITY_ITEMFRAME_ROTATE_ITEM, 0.125F, 1.5F);
+        this.playFlapSound(SoundEvents.BLOCK_CLOTH_BREAK, 0.0425F, 0.75F);
+    }
+
+    private void playFlapSound(SoundEvent sound, float volume, float pitch) {
+        this.world.playSound(this.pos.getX() + 0.5, this.pos.getY() + 0.5, this.pos.getZ() + 0.5,
+            sound, SoundCategory.BLOCKS, volume, pitch, true);
     }
 
     public void onTransfer(ItemStack stack) {
@@ -268,13 +279,5 @@ public class FunnelBlockEntity extends SmartBlockEntity {
 
     public enum Mode {
         INVALID, PAUSED, COLLECT, PUSHING_TO_BELT, TAKING_FROM_BELT, EXTRACT
-    }
-
-    @Override
-    protected void read(NBTTagCompound tag, boolean clientPacket) {
-        super.read(tag, clientPacket);
-        if (clientPacket) {
-            this.flap.setValue(1);
-        }
     }
 }
