@@ -20,6 +20,7 @@ import net.minecraftforge.items.ItemStackHandler;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
+import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
  * An item drain. A container put on it is emptied into its tank, and the empty container comes
@@ -86,15 +87,9 @@ public class ItemDrainBlockEntity extends SmartBlockEntity {
     }
 
     @Override
-    public void remove() {
-        if (this.world != null && !this.world.isRemote) {
-            ItemStack held = this.inventory.getStackInSlot(0);
-            if (!held.isEmpty()) {
-                net.minecraft.inventory.InventoryHelper.spawnItemStack(this.world,
-                    this.pos.getX() + 0.5, this.pos.getY() + 1.0, this.pos.getZ() + 0.5, held);
-            }
-        }
-        super.remove();
+    public void destroy() {
+        super.destroy();
+        ItemHelper.dropContents(this.world, this.pos, this.inventory);
     }
 
     @Override

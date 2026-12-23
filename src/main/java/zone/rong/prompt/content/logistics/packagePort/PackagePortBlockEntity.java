@@ -18,6 +18,7 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.item.ItemHelper;
 import zone.rong.prompt.foundation.item.SmartInventory;
 
 /**
@@ -149,14 +150,8 @@ public abstract class PackagePortBlockEntity extends SmartBlockEntity {
     }
 
     @Override
-    public void remove() {
-        super.remove();
-        for (int slot = 0; slot < this.inventory.getSlots(); slot++) {
-            ItemStack stack = this.inventory.getStackInSlot(slot);
-            if (!stack.isEmpty()) {
-                net.minecraft.inventory.InventoryHelper.spawnItemStack(this.world,
-                    this.pos.getX() + 0.5, this.pos.getY() + 0.5, this.pos.getZ() + 0.5, stack);
-            }
-        }
+    public void destroy() {
+        super.destroy();
+        ItemHelper.dropContents(this.world, this.pos, this.inventory);
     }
 }
