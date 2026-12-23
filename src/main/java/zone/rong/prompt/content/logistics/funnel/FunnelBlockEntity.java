@@ -7,6 +7,7 @@ package zone.rong.prompt.content.logistics.funnel;
 
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
@@ -14,7 +15,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.BeltHelper;
@@ -55,7 +60,41 @@ public class FunnelBlockEntity extends SmartBlockEntity {
             return new BlockFace(pos, facing == null ? EnumFacing.UP : facing.getOpposite());
         });
         behaviours.add(this.invManipulation);
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.filtering = new FilteringBehaviour(this)
+            .onlyActiveWhen(this::supportsFiltering));
+    }
+
+    private boolean supportsFiltering() {
+        Block block = this.getBlockState().getBlock();
+        return block == AllBlocks.BRASS_FUNNEL.get() || block == AllBlocks.BRASS_BELT_FUNNEL.get();
+    }
+
+    private boolean supportsAmountOnFilter() {
+        IBlockState state = this.getBlockState();
+        if (state.getBlock() instanceof BeltFunnelBlock) {
+            return state.getValue(BeltFunnelBlock.SHAPE) == BeltFunnelBlock.Shape.PUSHING
+                || BeltHelper.getSegmentBE(this.world, this.pos.down()) != null;
+        }
+        return state.getBlock() instanceof FunnelBlock && state.getValue(FunnelBlock.EXTRACTING);
+    }
+
+    public int getAmountToExtract() {
+        if (!this.supportsAmountOnFilter()) {
+            return 64;
+        }
+        return this.filtering.isActive() ? this.filtering.getAmount() : 1;
+    }
+
+    public ExtractionCountMode getModeToExtract() {
+        return !this.supportsAmountOnFilter() || !this.filtering.isActive()
+            || this.filtering.isUpTo() ? ExtractionCountMode.UPTO : ExtractionCountMode.EXACTLY;
+    }
+
+    /** The wall and belt shapes are different blocks that share one block entity. */
+    @Override
+    public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState,
+                                 IBlockState newState) {
+        return !AbstractFunnelBlock.isFunnel(oldState) || !AbstractFunnelBlock.isFunnel(newState);
     }
 
     public Mode determineCurrentMode() {
@@ -129,8 +168,9 @@ public class FunnelBlockEntity extends SmartBlockEntity {
             this.lastObserved = null;
         }
 
-        ItemStack stack = this.invManipulation.simulate()
-            .extract(ExtractionCountMode.UPTO, 64);
+        int amount = this.getAmountToExtract();
+        ExtractionCountMode mode = this.getModeToExtract();
+        ItemStack stack = this.invManipulation.simulate().extract(mode, amount);
         if (stack.isEmpty()) {
             return;
         }
@@ -140,7 +180,7 @@ public class FunnelBlockEntity extends SmartBlockEntity {
             return;
         }
 
-        stack = this.invManipulation.extract(ExtractionCountMode.UPTO, 64);
+        stack = this.invManipulation.extract(mode, amount);
         if (stack.isEmpty()) {
             return;
         }
@@ -178,8 +218,10 @@ public class FunnelBlockEntity extends SmartBlockEntity {
         if (input == null || !input.canInsertFromSide(facing) || input.isOccupied(facing)) {
             return;
         }
-        ItemStack stack = this.invManipulation.extract(ExtractionCountMode.UPTO, 64,
-            candidate -> input.handleInsertion(candidate, facing, true).isEmpty());
+        int amount = this.getAmountToExtract();
+        ItemStack stack = this.invManipulation.extract(this.getModeToExtract(), amount,
+            candidate -> input.handleInsertion(ItemHandlerHelper.copyStackWithSize(candidate,
+                Math.min(candidate.getCount(), amount)), facing, true).isEmpty());
         if (stack.isEmpty()) {
             return;
         }
@@ -187,28 +229,6 @@ public class FunnelBlockEntity extends SmartBlockEntity {
         this.onTransfer(stack);
         input.handleInsertion(stack, facing, false);
         this.extractionCooldown = EXTRACTION_COOLDOWN;
-    }
-
-    /**
-     * Takes an item on behalf of something else, such as a belt handing one over.
-     */
-    public ItemStack tryInsert(ItemStack inserted, boolean simulate) {
-        if (this.determineCurrentMode() != Mode.TAKING_FROM_BELT
-            && this.determineCurrentMode() != Mode.COLLECT) {
-            return inserted;
-        }
-        if (!this.filtering.test(inserted)) {
-            return inserted;
-        }
-        if (simulate) {
-            this.invManipulation.simulate();
-        }
-        ItemStack remainder = this.invManipulation.insert(inserted);
-        if (!simulate && remainder.getCount() != inserted.getCount()) {
-            this.flap(true);
-            this.onTransfer(inserted);
-        }
-        return remainder;
     }
 
     public void flap(boolean inward) {

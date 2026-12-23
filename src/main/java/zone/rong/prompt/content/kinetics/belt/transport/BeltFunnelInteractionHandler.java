@@ -12,9 +12,13 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.content.kinetics.belt.BeltHelper;
 import zone.rong.prompt.content.logistics.funnel.BeltFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.FunnelBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
+import zone.rong.prompt.foundation.item.ExtractionCountMode;
 
 /**
  * Hands items off a belt into the funnels sitting on it. A funnel facing back against the belt's
@@ -75,19 +79,49 @@ public final class BeltFunnelInteractionHandler {
             if (!(blockEntity instanceof FunnelBlockEntity funnel)) {
                 return true;
             }
-            ItemStack remainder = funnel.tryInsert(item.stack.copy(), false);
-            if (ItemStack.areItemStacksEqual(remainder, item.stack)) {
+            int accepted = insertIntoFunnel(funnel, item.stack);
+            if (accepted == 0) {
                 if (blocking) {
                     return true;
                 }
                 continue;
             }
-            item.stack = remainder;
+            item.stack = ItemHandlerHelper.copyStackWithSize(item.stack,
+                item.stack.getCount() - accepted);
             inventory.belt.notifyUpdate();
             if (blocking) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Hands the funnel what its filter's amount asks for, and returns how many items it took. A
+     * funnel set to an exact amount takes that many or none.
+     */
+    private static int insertIntoFunnel(FunnelBlockEntity funnel, ItemStack stack) {
+        InvManipulationBehaviour inserter = funnel.getBehaviour(InvManipulationBehaviour.TYPE);
+        FilteringBehaviour filtering = funnel.getBehaviour(FilteringBehaviour.TYPE);
+        if (!filtering.test(stack)) {
+            return 0;
+        }
+        ItemStack toInsert = stack.copy();
+        if (funnel.getModeToExtract() == ExtractionCountMode.EXACTLY) {
+            int amount = funnel.getAmountToExtract();
+            if (amount > stack.getCount()) {
+                return 0;
+            }
+            toInsert.setCount(amount);
+            if (!inserter.simulate().insert(toInsert).isEmpty()) {
+                return 0;
+            }
+        }
+        int accepted = toInsert.getCount() - inserter.insert(toInsert).getCount();
+        if (accepted > 0) {
+            funnel.flap(true);
+            funnel.onTransfer(toInsert);
+        }
+        return accepted;
     }
 }

@@ -102,9 +102,11 @@ public class BeltFunnelBlock extends AbstractFunnelBlock {
     public static boolean isOnValidBelt(IBlockAccess world, BlockPos pos) {
         IBlockState below = world.getBlockState(pos.down());
         if (below.getBlock() instanceof BeltBlock) {
-            return BeltBlock.getSlope(below) != BeltSlope.VERTICAL;
+            return BeltBlock.canTransportObjects(below);
         }
-        return BlockEntityBehaviour.get(world, pos.down(), DirectBeltInputBehaviour.TYPE) != null;
+        DirectBeltInputBehaviour input =
+            BlockEntityBehaviour.get(world, pos.down(), DirectBeltInputBehaviour.TYPE);
+        return input != null && input.canSupportBeltFunnels();
     }
 
     @Override

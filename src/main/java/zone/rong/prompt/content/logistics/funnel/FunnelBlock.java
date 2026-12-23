@@ -14,6 +14,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -112,7 +113,8 @@ public abstract class FunnelBlock extends AbstractFunnelBlock {
         if (facing != state.getValue(FACING) || !this.canInsertIntoFunnel(world, pos, state)) {
             FilteringBehaviour filtering =
                 BlockEntityBehaviour.get(world, pos, FilteringBehaviour.TYPE);
-            return filtering != null && filtering.handleInteraction(player, hand);
+            return filtering != null && filtering.isActive()
+                && filtering.handleInteraction(player, hand);
         }
         if (held.isEmpty()) {
             return false;
@@ -122,6 +124,15 @@ public abstract class FunnelBlock extends AbstractFunnelBlock {
             player.setHeldItem(hand, remainder);
         }
         return true;
+    }
+
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
+                                       EnumFacing face, EntityPlayer player) {
+        if (!world.isRemote) {
+            world.setBlockState(pos, state.cycleProperty(EXTRACTING));
+        }
+        return EnumActionResult.SUCCESS;
     }
 
     @Override
