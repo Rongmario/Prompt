@@ -17,13 +17,19 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.world.BlockEvent;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.CrossPlaneMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.EmptyMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.PlaneMirror;
@@ -150,16 +156,35 @@ public class SymmetryWandItem extends Item {
                 .isReplaceable(world, target)) {
                 continue;
             }
-            if (!player.capabilities.isCreativeMode && !take(player, entry.getValue())) {
+            IBlockState copy = entry.getValue();
+            AxisAlignedBB box = copy.getCollisionBoundingBox(world, target);
+            if (box != Block.NULL_AABB && !world.checkNoEntityCollision(box.offset(target))) {
                 continue;
             }
-            world.setBlockState(target, entry.getValue(), 3);
+            int source = player.capabilities.isCreativeMode ? -1 : findItem(player, copy);
+            if (source == -1 && !player.capabilities.isCreativeMode) {
+                continue;
+            }
+
+            BlockSnapshot before = BlockSnapshot.getBlockSnapshot(world, target);
+            world.setBlockState(target, copy, 3);
+            if (ForgeEventFactory.onPlayerBlockPlace(player, before, EnumFacing.UP,
+                EnumHand.MAIN_HAND).isCanceled()) {
+                before.restore(true, false);
+                continue;
+            }
+            if (source != -1) {
+                player.inventory.decrStackSize(source, 1);
+            }
             placed.add(target);
         }
         return placed;
     }
 
-    /** Removes the mirrored copies of a block a player just broke. */
+    /**
+     * Removes the mirrored copies of a block a player is breaking. In survival a copy has to be the
+     * same block, and it is harvested with the tool in hand.
+     */
     public static List<BlockPos> remove(World world, ItemStack wand, EntityPlayer player,
                                         BlockPos pos) {
         List<BlockPos> removed = new ArrayList<>();
@@ -176,32 +201,46 @@ public class SymmetryWandItem extends Item {
         blocks.put(pos, Blocks.AIR.getDefaultState());
         mirror.process(blocks);
 
+        boolean creative = player.capabilities.isCreativeMode;
+        Block broken = world.getBlockState(pos).getBlock();
         for (BlockPos target : blocks.keySet()) {
-            if (target.equals(pos) || world.isAirBlock(target)) {
+            IBlockState state = world.getBlockState(target);
+            Block block = state.getBlock();
+            if (target.equals(pos) || world.isAirBlock(target) || !creative && block != broken
+                || MinecraftForge.EVENT_BUS.post(
+                    new BlockEvent.BreakEvent(world, target, state, player))) {
                 continue;
             }
-            if (!player.capabilities.isCreativeMode) {
-                world.getBlockState(target).getBlock()
-                    .dropBlockAsItem(world, target, world.getBlockState(target), 0);
+
+            TileEntity blockEntity = world.getTileEntity(target);
+            boolean harvest = !creative && block.canHarvestBlock(world, target, player);
+            if (!block.removedByPlayer(state, world, target, player, harvest)) {
+                continue;
             }
-            world.setBlockToAir(target);
+            block.onPlayerDestroy(world, target, state);
+            if (harvest) {
+                block.harvestBlock(world, player, target, state, blockEntity,
+                    player.getHeldItemMainhand().copy());
+            }
             removed.add(target);
         }
         return removed;
     }
 
-    private static boolean take(EntityPlayer player, IBlockState state) {
+    /** The inventory slot holding the item that places this exact state, or -1. */
+    private static int findItem(EntityPlayer player, IBlockState state) {
         Item item = Item.getItemFromBlock(state.getBlock());
         if (item == Items.AIR) {
-            return false;
+            return -1;
         }
+        int damage = state.getBlock().damageDropped(state);
         for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
             ItemStack stack = player.inventory.getStackInSlot(slot);
-            if (stack.getItem() == item) {
-                stack.shrink(1);
-                return true;
+            if (stack.getItem() == item
+                && (!item.getHasSubtypes() || stack.getMetadata() == damage)) {
+                return slot;
             }
         }
-        return false;
+        return -1;
     }
 }

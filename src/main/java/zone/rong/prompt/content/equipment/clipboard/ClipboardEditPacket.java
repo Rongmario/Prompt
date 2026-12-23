@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.clipboard;
 
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -18,6 +19,12 @@ import zone.rong.prompt.infrastructure.network.PromptPacket;
  * What a player wrote, on its way to the item in their hand or to the board on the wall.
  */
 public class ClipboardEditPacket extends PromptPacket {
+
+    private static final int MAX_PAGES = 64;
+
+    private static final int MAX_LINES = 64;
+
+    private static final int MAX_LINE_LENGTH = 256;
 
     private int hotbarSlot;
 
@@ -57,7 +64,7 @@ public class ClipboardEditPacket extends PromptPacket {
 
     @Override
     public void handle(@Nullable EntityPlayer sender) {
-        if (sender == null) {
+        if (sender == null || this.data == null) {
             return;
         }
 
@@ -66,7 +73,7 @@ public class ClipboardEditPacket extends PromptPacket {
                 || !(sender.world.getTileEntity(this.pos) instanceof ClipboardBlockEntity board)) {
                 return;
             }
-            board.setData(this.data);
+            board.setData(this.writeOnto(board.getData().copy()));
             return;
         }
 
@@ -77,6 +84,25 @@ public class ClipboardEditPacket extends PromptPacket {
         if (held.getItem() != net.minecraft.item.Item.getItemFromBlock(AllBlocks.CLIPBOARD.get())) {
             return;
         }
-        held.setTagCompound(this.data);
+        held.setTagCompound(this.writeOnto(
+            held.hasTagCompound() ? held.getTagCompound() : new NBTTagCompound()));
+    }
+
+    /** Copies the pages alone, cut to size, so a client cannot set any other tag on the item. */
+    private NBTTagCompound writeOnto(NBTTagCompound tag) {
+        List<List<ClipboardEntry>> pages = ClipboardEntry.readPages(this.data).stream()
+            .limit(MAX_PAGES)
+            .map(page -> page.stream().limit(MAX_LINES).toList())
+            .toList();
+        for (List<ClipboardEntry> page : pages) {
+            for (ClipboardEntry entry : page) {
+                entry.text = entry.text.substring(0, Math.min(entry.text.length(), MAX_LINE_LENGTH));
+                if (!entry.icon.isEmpty()) {
+                    entry.icon = new ItemStack(entry.icon.getItem(), 1, entry.icon.getMetadata());
+                }
+            }
+        }
+        ClipboardEntry.writePages(tag, pages);
+        return tag;
     }
 }

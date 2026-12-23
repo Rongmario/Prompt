@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.armor;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 
@@ -16,6 +17,24 @@ public class BacktankBlockEntity extends KineticBlockEntity {
     public int airLevel;
 
     private int airLevelTimer;
+
+    /** The stack this was placed from, for its name, enchantments and wear. */
+    private ItemStack item = ItemStack.EMPTY;
+
+    public void setItem(ItemStack stack) {
+        this.item = stack.copy();
+        this.item.setCount(1);
+        this.airLevel = BacktankUtil.getAir(stack);
+        this.sendData();
+    }
+
+    public ItemStack getItem() {
+        return this.item;
+    }
+
+    public int getComparatorOutput() {
+        return this.airLevel == 0 ? 0 : 1 + this.airLevel * 14 / BacktankUtil.MAX_AIR;
+    }
 
     @Override
     public void tick() {
@@ -31,9 +50,13 @@ public class BacktankBlockEntity extends KineticBlockEntity {
             return;
         }
 
+        int previousOutput = this.getComparatorOutput();
         float speed = Math.abs(this.getSpeed());
         int increment = Math.max(1, Math.min(5, ((int) speed - 100) / 20));
         this.airLevel = Math.min(BacktankUtil.MAX_AIR, this.airLevel + increment);
+        if (this.getComparatorOutput() != previousOutput) {
+            this.world.updateComparatorOutputLevel(this.pos, this.getBlockType());
+        }
         if (this.airLevel == BacktankUtil.MAX_AIR) {
             this.sendData();
         }
@@ -46,6 +69,7 @@ public class BacktankBlockEntity extends KineticBlockEntity {
         NBTTagCompound result = super.write(tag, clientPacket);
         result.setInteger("Air", this.airLevel);
         result.setInteger("Timer", this.airLevelTimer);
+        result.setTag("Item", this.item.writeToNBT(new NBTTagCompound()));
         return result;
     }
 
@@ -54,5 +78,6 @@ public class BacktankBlockEntity extends KineticBlockEntity {
         super.read(tag, clientPacket);
         this.airLevel = tag.getInteger("Air");
         this.airLevelTimer = tag.getInteger("Timer");
+        this.item = new ItemStack(tag.getCompoundTag("Item"));
     }
 }

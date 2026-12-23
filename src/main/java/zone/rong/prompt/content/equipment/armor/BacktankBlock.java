@@ -5,16 +5,30 @@
 
 package zone.rong.prompt.content.equipment.armor;
 
+import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.item.Item;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraftforge.common.util.FakePlayer;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 
@@ -24,6 +38,15 @@ import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
  */
 public class BacktankBlock extends HorizontalKineticBlock {
 
+    private static final AxisAlignedBB SHAPE =
+        new AxisAlignedBB(0.1875D, 0.0D, 0.1875D, 0.8125D, 1.0D, 0.8125D);
+
+    private static final AxisAlignedBB BODY =
+        new AxisAlignedBB(0.1875D, 0.0D, 0.1875D, 0.8125D, 0.75D, 0.8125D);
+
+    private static final AxisAlignedBB SHAFT =
+        new AxisAlignedBB(0.3125D, 0.75D, 0.3125D, 0.6875D, 1.0D, 0.6875D);
+
     private final boolean netherite;
 
     public BacktankBlock(BlockProperties properties, boolean netherite) {
@@ -32,8 +55,8 @@ public class BacktankBlock extends HorizontalKineticBlock {
     }
 
     @Override
-    protected net.minecraft.block.state.BlockStateContainer createBlockState() {
-        return new net.minecraft.block.state.BlockStateContainer(this, HORIZONTAL_FACING);
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, HORIZONTAL_FACING);
     }
 
     @Override
@@ -50,8 +73,8 @@ public class BacktankBlock extends HorizontalKineticBlock {
     @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
                                             float hitX, float hitY, float hitZ, int meta,
-                                            net.minecraft.entity.EntityLivingBase placer,
-                                            net.minecraft.util.EnumHand hand) {
+                                            EntityLivingBase placer,
+                                            EnumHand hand) {
         return this.getDefaultState()
             .withProperty(HORIZONTAL_FACING, placer.getHorizontalFacing().getOpposite());
     }
@@ -73,39 +96,80 @@ public class BacktankBlock extends HorizontalKineticBlock {
     }
 
     @Override
-    public boolean hasShaftTowards(net.minecraft.world.IBlockAccess world, BlockPos pos,
+    public boolean hasShaftTowards(IBlockAccess world, BlockPos pos,
                                    IBlockState state, EnumFacing face) {
-        return face == EnumFacing.DOWN;
+        return face == EnumFacing.UP;
     }
 
-    /** The item form, carrying whatever air the block had pumped. */
-    public ItemStack asItem(World world, BlockPos pos) {
-        ItemStack stack = new ItemStack(this.item());
-        if (world.getTileEntity(pos) instanceof BacktankBlockEntity tank && tank.airLevel > 0) {
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
+                                EntityLivingBase placer, ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        if (!world.isRemote && stack.getItem() instanceof BacktankItem
+            && world.getTileEntity(pos) instanceof BacktankBlockEntity tank) {
+            tank.setItem(stack);
+        }
+    }
+
+    /** Puts the tank straight on, for a player with a free back and no block to place. */
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
+                                    float hitX, float hitY, float hitZ) {
+        if (player instanceof FakePlayer || player.isSneaking()
+            || player.getHeldItemMainhand().getItem() instanceof ItemBlock
+            || !player.getItemStackFromSlot(EntityEquipmentSlot.CHEST).isEmpty()) {
+            return false;
+        }
+        if (!world.isRemote) {
+            world.playSound(null, pos, SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS,
+                0.75F, 1.0F);
+            player.setItemStackToSlot(EntityEquipmentSlot.CHEST, this.asItem(world, pos));
+            world.destroyBlock(pos, false);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof BacktankBlockEntity tank
+            ? tank.getComparatorOutput() : 0;
+    }
+
+    @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return SHAPE;
+    }
+
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos,
+                                      AxisAlignedBB mask, List<AxisAlignedBB> boxes,
+                                      @Nullable Entity entity, boolean actualState) {
+        addCollisionBoxToList(pos, mask, boxes, BODY);
+        addCollisionBoxToList(pos, mask, boxes, SHAFT);
+    }
+
+    /** The item form, as it was placed but with the air the block holds now. */
+    public ItemStack asItem(IBlockAccess world, BlockPos pos) {
+        ItemStack stack = new ItemStack(this.netherite ? AllItems.NETHERITE_BACKTANK.get()
+            : AllItems.COPPER_BACKTANK.get());
+        if (world.getTileEntity(pos) instanceof BacktankBlockEntity tank) {
+            if (!tank.getItem().isEmpty()) {
+                stack = tank.getItem().copy();
+            }
             BacktankUtil.setAir(stack, tank.airLevel);
         }
         return stack;
     }
 
-    private Item item() {
-        return this.netherite ? zone.rong.prompt.AllItems.NETHERITE_BACKTANK.get()
-            : zone.rong.prompt.AllItems.COPPER_BACKTANK.get();
-    }
-
+    /** The wearable item is the one the creative tab lists. */
     @Override
-    public void breakBlock(World world, BlockPos pos, IBlockState state) {
-        if (!world.isRemote) {
-            spawnAsEntity(world, pos, this.asItem(world, pos));
-        }
-        super.breakBlock(world, pos, state);
-    }
-
-    @Override
-    public boolean removedByPlayer(IBlockState state, World world, BlockPos pos,
-                                   EntityPlayer player, boolean willHarvest) {
-        // The air is in the block entity, so the drop has to be made before the block goes.
-        return super.removedByPlayer(state, world, pos, player, willHarvest);
-    }
+    public void getSubBlocks(CreativeTabs tab, NonNullList<ItemStack> items) {}
 
     @Override
     public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world,
@@ -114,9 +178,22 @@ public class BacktankBlock extends HorizontalKineticBlock {
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(net.minecraft.world.IBlockAccess world, BlockPos pos,
-                                              IBlockState state, int fortune) {
-        // The drop is spawned in breakBlock, where the block entity is still there to read.
-        return java.util.Collections.emptyList();
+    public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos,
+                         IBlockState state, int fortune) {
+        drops.add(this.asItem(world, pos));
+    }
+
+    /** The drop is read off the block entity, so a harvested block goes only after dropping. */
+    @Override
+    public boolean removedByPlayer(IBlockState state, World world, BlockPos pos,
+                                   EntityPlayer player, boolean willHarvest) {
+        return willHarvest || super.removedByPlayer(state, world, pos, player, false);
+    }
+
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, BlockPos pos, IBlockState state,
+                             @Nullable TileEntity blockEntity, ItemStack tool) {
+        super.harvestBlock(world, player, pos, state, blockEntity, tool);
+        world.setBlockToAir(pos);
     }
 }

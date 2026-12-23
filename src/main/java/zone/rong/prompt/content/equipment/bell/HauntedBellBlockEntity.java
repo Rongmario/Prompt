@@ -25,6 +25,9 @@ public class HauntedBellBlockEntity extends AbstractBellBlockEntity {
 
     public static final int EFFECT_TICKS = 200;
 
+    /** How long after one pulse the bell can give another. */
+    private static final int RECHARGE_TICKS = 65;
+
     public int effectTicks;
 
     @Override
@@ -37,7 +40,7 @@ public class HauntedBellBlockEntity extends AbstractBellBlockEntity {
 
     @Override
     public boolean ring(World world, BlockPos pos, EnumFacing direction) {
-        if (this.isRinging && this.ringingTicks < RING_TICKS) {
+        if (this.effectTicks > EFFECT_TICKS - RECHARGE_TICKS) {
             return false;
         }
         if (!world.isRemote) {

@@ -7,9 +7,13 @@ package zone.rong.prompt.content.equipment.toolbox;
 
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.wrapper.InvWrapper;
+import net.minecraftforge.items.wrapper.RangedWrapper;
 import zone.rong.prompt.infrastructure.network.PromptPacket;
 
 /**
@@ -60,11 +64,32 @@ public class ToolboxEquipPacket extends PromptPacket {
         if (!(blockEntity instanceof ToolboxBlockEntity toolbox)) {
             return;
         }
-        if (toolbox.inventory.filters.get(this.compartment).isEmpty()) {
+        ItemStack filter = toolbox.inventory.filters.get(this.compartment);
+        if (filter.isEmpty()) {
+            return;
+        }
+
+        ItemStack held = sender.inventory.getStackInSlot(this.hotbarSlot);
+        if (!held.isEmpty() && !ToolboxInventory.canItemsShareCompartment(held, filter)
+            && !this.stow(sender, toolbox, held)) {
             return;
         }
 
         ToolboxHandler.equip(sender, this.hotbarSlot, this.pos, this.compartment);
         toolbox.connectPlayer(this.compartment, sender, this.hotbarSlot);
+    }
+
+    /**
+     * Clears the hotbar slot into the compartments that already hold the same item, then into the
+     * rest of the player's inventory. What fits in neither stays, and the slot is not borrowed.
+     */
+    private boolean stow(EntityPlayer player, ToolboxBlockEntity toolbox, ItemStack held) {
+        toolbox.inventory.inLimitedMode(inventory -> {
+            ItemStack left = ItemHandlerHelper.insertItem(inventory, held, false);
+            left = ItemHandlerHelper.insertItemStacked(new RangedWrapper(
+                new InvWrapper(player.inventory), 9, 36), left, false);
+            player.inventory.setInventorySlotContents(this.hotbarSlot, left);
+        });
+        return player.inventory.getStackInSlot(this.hotbarSlot).isEmpty();
     }
 }

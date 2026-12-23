@@ -19,6 +19,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.IStringSerializable;
+import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -189,10 +190,7 @@ public class ClipboardBlock extends BaseBlock {
 
     /** Takes the board down with what it says still on it. */
     private void breakAndCollect(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
-        ItemStack stack = new ItemStack(AllBlocks.CLIPBOARD.get());
-        if (world.getTileEntity(pos) instanceof ClipboardBlockEntity clipboard) {
-            stack = clipboard.toItem(stack);
-        }
+        ItemStack stack = asItem(world, pos);
         world.setBlockToAir(pos);
         if (!player.inventory.addItemStackToInventory(stack)) {
             spawnAsEntity(world, pos, stack);
@@ -202,6 +200,30 @@ public class ClipboardBlock extends BaseBlock {
     @Override
     public ItemStack getPickBlock(IBlockState state, net.minecraft.util.math.RayTraceResult target,
                                   World world, BlockPos pos, EntityPlayer player) {
+        return asItem(world, pos);
+    }
+
+    @Override
+    public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos,
+                         IBlockState state, int fortune) {
+        drops.add(asItem(world, pos));
+    }
+
+    /** The drop is read off the block entity, so a harvested board goes only after dropping. */
+    @Override
+    public boolean removedByPlayer(IBlockState state, World world, BlockPos pos,
+                                   EntityPlayer player, boolean willHarvest) {
+        return willHarvest || super.removedByPlayer(state, world, pos, player, false);
+    }
+
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, BlockPos pos, IBlockState state,
+                             @Nullable TileEntity blockEntity, ItemStack tool) {
+        super.harvestBlock(world, player, pos, state, blockEntity, tool);
+        world.setBlockToAir(pos);
+    }
+
+    private static ItemStack asItem(IBlockAccess world, BlockPos pos) {
         ItemStack stack = new ItemStack(AllBlocks.CLIPBOARD.get());
         return world.getTileEntity(pos) instanceof ClipboardBlockEntity clipboard
             ? clipboard.toItem(stack) : stack;

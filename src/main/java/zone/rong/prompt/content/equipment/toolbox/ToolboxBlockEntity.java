@@ -163,8 +163,13 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
         if (this.world.isRemote) {
             return;
         }
-        this.connectedPlayers.computeIfAbsent(compartment, slot -> new WeakHashMap<>())
-            .put(player, hotbarSlot);
+        WeakHashMap<EntityPlayer, Integer> players = this.connectedPlayers
+            .computeIfAbsent(compartment, slot -> new WeakHashMap<>());
+        Integer earlier = players.get(player);
+        if (earlier != null && earlier != hotbarSlot) {
+            ToolboxHandler.unequip(player, earlier, false);
+        }
+        players.put(player, hotbarSlot);
     }
 
     public void removePlayer(int compartment, EntityPlayer player) {
@@ -174,11 +179,13 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
         }
     }
 
-    /** Hands everything back to whoever borrowed it, for a toolbox about to be broken. */
+    /** Takes back what is on loan to players in range, for a toolbox about to be broken. */
     public void unequipTracked() {
-        this.connectedPlayers.forEach((compartment, players) ->
-            players.forEach((player, hotbarSlot) ->
-                ToolboxHandler.unequip(player, hotbarSlot, true)));
+        // Unequipping takes the player out of the map it came from.
+        for (WeakHashMap<EntityPlayer, Integer> players : this.connectedPlayers.values()) {
+            new HashMap<>(players).forEach((player, hotbarSlot) ->
+                ToolboxHandler.unequip(player, hotbarSlot, false));
+        }
         this.connectedPlayers.clear();
     }
 

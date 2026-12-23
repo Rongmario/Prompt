@@ -28,6 +28,19 @@ public abstract class AbstractBellBlockEntity extends SmartBlockEntity {
 
     public EnumFacing ringDirection = EnumFacing.NORTH;
 
+    /** Kept here because the mount and the facing already fill the metadata. */
+    private boolean powered;
+
+    /** Remembers the signal, and says whether it has just come on. */
+    public boolean setPowered(boolean powered) {
+        boolean rising = powered && !this.powered;
+        if (powered != this.powered) {
+            this.powered = powered;
+            this.markDirty();
+        }
+        return rising;
+    }
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 
@@ -57,6 +70,7 @@ public abstract class AbstractBellBlockEntity extends SmartBlockEntity {
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         NBTTagCompound result = super.write(tag, clientPacket);
         result.setBoolean("Ringing", this.isRinging);
+        result.setBoolean("Powered", this.powered);
         result.setInteger("Ticks", this.ringingTicks);
         result.setInteger("Direction", this.ringDirection.getIndex());
         return result;
@@ -66,6 +80,7 @@ public abstract class AbstractBellBlockEntity extends SmartBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.isRinging = tag.getBoolean("Ringing");
+        this.powered = tag.getBoolean("Powered");
         this.ringingTicks = tag.getInteger("Ticks");
         this.ringDirection = EnumFacing.byIndex(tag.getInteger("Direction"));
     }

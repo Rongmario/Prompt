@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.equipment.armor;
 
+import java.util.List;
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -12,14 +14,15 @@ import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.init.MobEffects;
-import net.minecraft.potion.PotionEffect;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import zone.rong.prompt.Prompt;
 
 /**
- * Breathes from a worn backtank while the head is under water, and keeps the view clear.
+ * Breathes from a worn backtank while the head is under water. Netherite helmet, tank and boots
+ * together keep fire off for as long as the tank holds air.
  */
 @Mod.EventBusSubscriber(modid = Prompt.ID)
 public class DivingHelmetItem extends ItemArmor {
@@ -47,6 +50,7 @@ public class DivingHelmetItem extends ItemArmor {
         return !getWornItem(entity).isEmpty();
     }
 
+    /** Refills the breath before the entity's own tick would drown it. */
     @SubscribeEvent
     public static void breatheUnderwater(LivingUpdateEvent event) {
         EntityLivingBase entity = event.getEntityLiving();
@@ -60,25 +64,47 @@ public class DivingHelmetItem extends ItemArmor {
         }
 
         boolean lava = entity.isInLava();
-        if (lava && !((DivingHelmetItem) helmet.getItem()).fireResistant) {
-            return;
-        }
-        if (!entity.isInsideOfMaterial(net.minecraft.block.material.Material.WATER) && !lava) {
+        if (lava ? !isFireResistant(helmet) : canBreathe(entity)) {
             return;
         }
 
-        if (entity.ticksExisted % AIR_INTERVAL == 0 && !BacktankUtil.consumeAir(entity, 1)) {
+        List<ItemStack> tanks = BacktankUtil.getAllWithAir(entity);
+        if (tanks.isEmpty() || lava && !hasFireResistantTank(tanks)) {
             return;
         }
 
-        entity.setAir(300);
-        if (entity instanceof EntityPlayer) {
-            entity.addPotionEffect(new PotionEffect(MobEffects.WATER_BREATHING, 30, 0, true, false));
-            entity.addPotionEffect(new PotionEffect(MobEffects.NIGHT_VISION, 30, 0, true, false));
-            if (lava) {
-                entity.addPotionEffect(
-                    new PotionEffect(MobEffects.FIRE_RESISTANCE, 30, 0, true, false));
-            }
+        if (entity.ticksExisted % AIR_INTERVAL == 0) {
+            BacktankUtil.consumeAir(entity, 1);
         }
+        if (!lava) {
+            entity.setAir(300);
+        }
+    }
+
+    private static boolean canBreathe(EntityLivingBase entity) {
+        return !entity.isInsideOfMaterial(Material.WATER)
+            || entity.canBreatheUnderwater()
+            || entity.isPotionActive(MobEffects.WATER_BREATHING)
+            || entity instanceof EntityPlayer player && player.capabilities.disableDamage;
+    }
+
+    @SubscribeEvent
+    public static void resistFire(LivingAttackEvent event) {
+        EntityLivingBase entity = event.getEntityLiving();
+        if (event.getSource().isFireDamage()
+            && isFireResistant(getWornItem(entity))
+            && DivingBootsItem.getWornItem(entity).getItem() instanceof DivingBootsItem boots
+            && boots.getArmorMaterial() == AllArmorMaterials.NETHERITE
+            && hasFireResistantTank(BacktankUtil.getAllWithAir(entity))) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean isFireResistant(ItemStack helmet) {
+        return helmet.getItem() instanceof DivingHelmetItem item && item.fireResistant;
+    }
+
+    private static boolean hasFireResistantTank(List<ItemStack> tanks) {
+        return tanks.stream().anyMatch(tank -> ((BacktankItem) tank.getItem()).isFireResistant());
     }
 }

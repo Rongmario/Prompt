@@ -7,6 +7,7 @@ package zone.rong.prompt;
 
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemFood;
 import java.util.ArrayList;
 import java.util.List;
@@ -333,11 +334,15 @@ public final class AllItems {
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
-    public static final ItemEntry<Item> COPPER_BACKTANK_PLACEABLE =
-        ingredient("copper_backtank_placeable");
+    public static final ItemEntry<ItemBlock> COPPER_BACKTANK_PLACEABLE = Prompt.REGISTRATE
+        .item("copper_backtank_placeable",
+            properties -> new ItemBlock(AllBlocks.COPPER_BACKTANK.get()))
+        .register();
 
-    public static final ItemEntry<Item> NETHERITE_BACKTANK_PLACEABLE =
-        ingredient("netherite_backtank_placeable");
+    public static final ItemEntry<ItemBlock> NETHERITE_BACKTANK_PLACEABLE = Prompt.REGISTRATE
+        .item("netherite_backtank_placeable",
+            properties -> new ItemBlock(AllBlocks.NETHERITE_BACKTANK.get()))
+        .register();
 
     public static final ItemEntry<Item> EMPTY_SCHEMATIC = ingredient("empty_schematic");
 

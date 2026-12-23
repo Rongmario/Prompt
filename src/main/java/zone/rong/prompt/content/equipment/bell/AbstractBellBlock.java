@@ -5,9 +5,11 @@
 
 package zone.rong.prompt.content.equipment.bell;
 
+import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
@@ -67,7 +69,7 @@ public abstract class AbstractBellBlock extends BaseBlock {
         Attachment attachment = switch (facing) {
             case UP -> Attachment.FLOOR;
             case DOWN -> Attachment.CEILING;
-            default -> world.getBlockState(pos.offset(facing)).isFullBlock()
+            default -> canHangFrom(world, pos, facing)
                 ? Attachment.DOUBLE_WALL : Attachment.SINGLE_WALL;
         };
         EnumFacing horizontal = facing.getAxis().isHorizontal()
@@ -104,16 +106,71 @@ public abstract class AbstractBellBlock extends BaseBlock {
         if (!(world.getTileEntity(pos) instanceof AbstractBellBlockEntity bell)) {
             return false;
         }
-        return bell.ring(world, pos, state.getValue(FACING));
+        return isProperHit(state, facing, hitY) && bell.ring(world, pos, facing);
+    }
+
+    /** The clapper only swings one way, and the bar it hangs from does not ring. */
+    private static boolean isProperHit(IBlockState state, EnumFacing side, float hitY) {
+        if (side.getAxis() == EnumFacing.Axis.Y || hitY > 0.8124F) {
+            return false;
+        }
+        boolean alongFacing = side.getAxis() == state.getValue(FACING).getAxis();
+        return switch (state.getValue(ATTACHMENT)) {
+            case FLOOR -> alongFacing;
+            case SINGLE_WALL, DOUBLE_WALL -> !alongFacing;
+            case CEILING -> true;
+        };
+    }
+
+    @Override
+    public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
+        return super.canPlaceBlockOnSide(world, pos, side)
+            && canHangFrom(world, pos, side.getOpposite());
+    }
+
+    private static boolean canHangFrom(World world, BlockPos pos, EnumFacing direction) {
+        BlockPos support = pos.offset(direction);
+        BlockFaceShape shape = world.getBlockState(support)
+            .getBlockFaceShape(world, support, direction.getOpposite());
+        return direction.getAxis() == EnumFacing.Axis.Y
+            ? shape != BlockFaceShape.UNDEFINED : shape == BlockFaceShape.SOLID;
+    }
+
+    /** The state left once a neighbour has changed, or null when nothing holds the bell up. */
+    @Nullable
+    private static IBlockState supported(World world, BlockPos pos, IBlockState state) {
+        EnumFacing facing = state.getValue(FACING);
+        return switch (state.getValue(ATTACHMENT)) {
+            case FLOOR -> canHangFrom(world, pos, EnumFacing.DOWN) ? state : null;
+            case CEILING -> canHangFrom(world, pos, EnumFacing.UP) ? state : null;
+            case SINGLE_WALL -> canHangFrom(world, pos, facing.getOpposite()) ? state : null;
+            case DOUBLE_WALL -> {
+                boolean behind = canHangFrom(world, pos, facing.getOpposite());
+                boolean ahead = canHangFrom(world, pos, facing);
+                IBlockState single = state.withProperty(ATTACHMENT, Attachment.SINGLE_WALL);
+                yield behind && ahead ? state : behind ? single
+                    : ahead ? single.withProperty(FACING, facing.getOpposite()) : null;
+            }
+        };
     }
 
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos,
                                 net.minecraft.block.Block block, BlockPos from) {
-        if (world.isRemote || !world.isBlockPowered(pos)) {
+        if (world.isRemote) {
             return;
         }
-        if (world.getTileEntity(pos) instanceof AbstractBellBlockEntity bell) {
+        IBlockState supported = supported(world, pos, state);
+        if (supported == null) {
+            this.dropBlockAsItem(world, pos, state, 0);
+            world.setBlockToAir(pos);
+            return;
+        }
+        if (supported != state) {
+            world.setBlockState(pos, supported, 3);
+        }
+        if (world.getTileEntity(pos) instanceof AbstractBellBlockEntity bell
+            && bell.setPowered(world.isBlockPowered(pos))) {
             bell.ring(world, pos, state.getValue(FACING));
         }
     }
