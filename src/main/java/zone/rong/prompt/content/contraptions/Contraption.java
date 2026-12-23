@@ -77,6 +77,7 @@ public abstract class Contraption {
     private static final String ACTORS_KEY = "Actors";
     private static final String STORAGE_KEY = "Storage";
     private static final String SUB_CONTRAPTIONS_KEY = "SubContraptions";
+    private static final String BOUNDS_KEY = "Bounds";
 
     /** Clients told, neighbours not. A block leaving the world must not run its break logic. */
     private static final int REMOVE_FLAGS = 2;
@@ -726,6 +727,11 @@ public abstract class Contraption {
         this.storage.write(storageTag);
         tag.setTag(STORAGE_KEY, storageTag);
 
+        // Widened past the blocks at assembly, so the blocks alone cannot bring them back.
+        NBTTagCompound boundsTag = new NBTTagCompound();
+        SuperGlueEntity.writeBox(boundsTag, this.bounds);
+        tag.setTag(BOUNDS_KEY, boundsTag);
+
         NBTTagList subList = new NBTTagList();
         for (Map.Entry<UUID, BlockFace> entry : this.stabilizedSubContraptions.entrySet()) {
             NBTTagCompound subEntry = new NBTTagCompound();
@@ -763,6 +769,9 @@ public abstract class Contraption {
                 this.updateTags.put(pos, entry.getCompoundTag("Update"));
             }
             this.bounds = this.bounds.union(new AxisAlignedBB(pos));
+        }
+        if (tag.hasKey(BOUNDS_KEY)) {
+            this.bounds = SuperGlueEntity.readBox(tag.getCompoundTag(BOUNDS_KEY));
         }
 
         NBTTagList glueList = tag.getTagList(GLUE_KEY, 10);
