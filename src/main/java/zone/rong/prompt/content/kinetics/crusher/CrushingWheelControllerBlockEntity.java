@@ -26,6 +26,7 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import zone.rong.prompt.content.processing.recipe.ProcessingInventory;
@@ -33,6 +34,7 @@ import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.item.ItemHelper;
 
 public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 
@@ -249,8 +251,9 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
         this.inventory.clear();
         List<ItemStack> results = new ArrayList<>();
         for (int roll = 0; roll < rolls; roll++) {
-            results.addAll(recipe.rollResults(this.world.rand));
+            recipe.rollResults(this.world.rand).forEach(stack -> ItemHelper.addToList(stack, results));
         }
+        ItemHelper.addToList(ForgeHooks.getContainerItem(input), results);
         for (int slot = 0; slot < results.size() && slot + 1 < this.inventory.getSlots(); slot++) {
             this.inventory.setStackInSlot(slot + 1, results.get(slot));
         }
