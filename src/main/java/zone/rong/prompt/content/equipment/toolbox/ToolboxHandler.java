@@ -99,7 +99,7 @@ public final class ToolboxHandler {
 
     /**
      * Drops the binding. The borrowed stack goes back to the toolbox unless the player is keeping
-     * what is in that slot.
+     * what is in that slot, or is too far away to hand it over.
      */
     public static void unequip(EntityPlayer player, int hotbarSlot, boolean keepItems) {
         NBTTagCompound data = data(player);
@@ -111,7 +111,7 @@ public final class ToolboxHandler {
         NBTTagCompound slot = data.getCompoundTag(key);
         data.removeTag(key);
 
-        if (keepItems || player.world.isRemote) {
+        if (player.world.isRemote) {
             return;
         }
 
@@ -123,6 +123,9 @@ public final class ToolboxHandler {
 
         int compartment = slot.getInteger("Compartment");
         toolbox.removePlayer(compartment, player);
+        if (keepItems || !withinRange(player, toolbox)) {
+            return;
+        }
 
         ItemStack held = player.inventory.getStackInSlot(hotbarSlot);
         if (held.isEmpty()) {
