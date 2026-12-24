@@ -314,12 +314,15 @@ public final class DecorationCheck implements WorldCheck {
         expect(failures, "left in the off hand", this.player.getHeldItemOffhand().getCount(), 1);
         this.player.setHeldItem(EnumHand.OFF_HAND, ItemStack.EMPTY);
 
+        BlockPos clicked = pos.south(2);
+        this.placeStep(clicked);
+        this.use(new ItemStack(Blocks.LAPIS_BLOCK), clicked, EnumFacing.EAST, 0.5F);
+        IBlockState state = this.world.getBlockState(clicked);
         this.player.capabilities.isCreativeMode = true;
-        IBlockState state = this.world.getBlockState(pos);
-        state.getBlock().removedByPlayer(state, this.world, pos, this.player, false);
+        state.getBlock().removedByPlayer(state, this.world, clicked, this.player, false);
         this.player.capabilities.isCreativeMode = false;
-        expect(failures, "diamond blocks dropped by a creative break",
-            this.dropped(pos, new ItemStack(Blocks.DIAMOND_BLOCK)), 0);
+        expect(failures, "lapis blocks dropped by a creative break",
+            this.dropped(clicked, new ItemStack(Blocks.LAPIS_BLOCK)), 0);
     }
 
     private void readTrapdoor(List<String> failures) {
