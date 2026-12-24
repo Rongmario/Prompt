@@ -5,8 +5,6 @@
 
 package zone.rong.prompt.client;
 
-import java.lang.ref.WeakReference;
-
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -27,7 +25,6 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.Contraption;
-import zone.rong.prompt.content.contraptions.ContraptionHandler;
 import zone.rong.prompt.content.contraptions.ContraptionWorld;
 import zone.rong.prompt.content.contraptions.StructureBlockInfo;
 import zone.rong.prompt.content.contraptions.sync.ContraptionInteractionPacket;
@@ -92,14 +89,9 @@ public final class ContraptionHandlerClient {
             : inWorld.hitVec.distanceTo(origin);
         Click best = null;
 
-        for (WeakReference<AbstractContraptionEntity> reference
-            : ContraptionHandler.loadedIn(client.world)) {
-            AbstractContraptionEntity contraptionEntity = reference.get();
-            if (contraptionEntity == null
-                || !contraptionEntity.getEntityBoundingBox().intersects(searched)) {
-                continue;
-            }
-
+        for (AbstractContraptionEntity contraptionEntity : client.world.getEntities(
+            AbstractContraptionEntity.class,
+            entity -> entity.getEntityBoundingBox().intersects(searched))) {
             RayTraceResult result = rayTraceContraption(origin, target, contraptionEntity);
             if (result == null) {
                 continue;
