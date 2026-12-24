@@ -119,6 +119,10 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
         }
 
         if (present && this.moveContraption()) {
+            // A fast structure can be most of a block short of what it ran into.
+            this.movedContraption.setContraptionMotion(Vec3d.ZERO);
+            this.offset = this.getGridOffset(this.offset);
+            this.resetContraptionToOffset();
             this.collided();
             return;
         }
