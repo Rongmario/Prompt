@@ -604,9 +604,9 @@ public final class KineticMachinesCheck implements WorldCheck {
             this.world.setBlockState(pos, Blocks.NETHER_BRICK.getDefaultState());
             expect(failures, "a fan blasting through nether brick" + when, named,
                 FanProcessingType.BLASTING.isValidAt(this.world, pos) ? 1 : 0);
-            // A lit lamp has no item of its own.
-            this.world.setBlockState(pos, Blocks.LIT_REDSTONE_LAMP.getDefaultState(), 2);
-            expect(failures, "a fan washing through a lit lamp" + when, named,
+            // No item is a repeater's block, so it is known by what it drops.
+            this.world.setBlockState(pos, Blocks.UNPOWERED_REPEATER.getDefaultState());
+            expect(failures, "a fan washing through a repeater" + when, named,
                 FanProcessingType.SPLASHING.isValidAt(this.world, pos) ? 1 : 0);
             this.world.setBlockToAir(pos);
 
@@ -616,7 +616,7 @@ public final class KineticMachinesCheck implements WorldCheck {
             OreDictionary.registerOre("createCopycatAllow", stairs);
             OreDictionary.registerOre("createCopycatDeny", bricks);
             OreDictionary.registerOre("createFanProcessingCatalystsBlasting", Blocks.NETHER_BRICK);
-            OreDictionary.registerOre("createFanProcessingCatalystsSplashing", Blocks.REDSTONE_LAMP);
+            OreDictionary.registerOre("createFanProcessingCatalystsSplashing", Items.REPEATER);
         }
     }
 
