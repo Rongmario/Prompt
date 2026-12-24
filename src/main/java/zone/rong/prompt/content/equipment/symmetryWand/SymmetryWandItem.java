@@ -10,10 +10,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBanner;
+import net.minecraft.block.BlockBed;
+import net.minecraft.block.BlockDoor;
+import net.minecraft.block.BlockDoublePlant;
+import net.minecraft.block.BlockSkull;
+import net.minecraft.block.BlockSlab;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -26,10 +32,12 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.world.BlockEvent;
+import zone.rong.prompt.content.contraptions.mounted.CartAssembleRailType;
+import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.CrossPlaneMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.EmptyMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.PlaneMirror;
@@ -80,7 +88,10 @@ public class SymmetryWandItem extends Item {
     public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
                                       EnumFacing facing, float hitX, float hitY, float hitZ) {
         ItemStack wand = player.getHeldItem(hand);
-        player.getCooldownTracker().setCooldown(this, 5);
+        // The server tells the client of a cooldown, and a deployer has no client.
+        if (!(player instanceof FakePlayer)) {
+            player.getCooldownTracker().setCooldown(this, 5);
+        }
         if (player.isSneaking()) {
             if (world.isRemote) {
                 SymmetryWandScreens.open(player, hand);
@@ -133,11 +144,15 @@ public class SymmetryWandItem extends Item {
         return new ActionResult<>(EnumActionResult.SUCCESS, wand);
     }
 
-    /** Mirrors a block a player just placed, taking the copies out of their inventory. */
+    /**
+     * Mirrors a block a player just placed. In creative the copies replace whatever is there. In
+     * survival they only go where the block could be placed, and come out of the inventory.
+     */
     public static List<BlockPos> apply(World world, ItemStack wand, EntityPlayer player,
                                        BlockPos pos, IBlockState state) {
         List<BlockPos> placed = new ArrayList<>();
-        if (!isEnabled(wand)) {
+        ItemStack required = requiredItem(world, pos, state);
+        if (!isEnabled(wand) || required.isEmpty()) {
             return placed;
         }
 
@@ -152,8 +167,7 @@ public class SymmetryWandItem extends Item {
 
         for (Map.Entry<BlockPos, IBlockState> entry : blocks.entrySet()) {
             BlockPos target = entry.getKey();
-            if (target.equals(pos) || !world.getBlockState(target).getBlock()
-                .isReplaceable(world, target)) {
+            if (target.equals(pos)) {
                 continue;
             }
             IBlockState copy = entry.getValue();
@@ -161,8 +175,27 @@ public class SymmetryWandItem extends Item {
             if (box != Block.NULL_AABB && !world.checkNoEntityCollision(box.offset(target))) {
                 continue;
             }
-            int source = player.capabilities.isCreativeMode ? -1 : findItem(player, copy);
-            if (source == -1 && !player.capabilities.isCreativeMode) {
+            if (player.capabilities.isCreativeMode) {
+                world.setBlockState(target, copy, 3);
+                placed.add(target);
+                continue;
+            }
+
+            Block block = copy.getBlock();
+            if (!world.getBlockState(target).getBlock().isReplaceable(world, target)
+                || !block.canPlaceBlockAt(world, target)) {
+                continue;
+            }
+            if (block instanceof CartAssemblerBlock) {
+                CartAssembleRailType rail = copy.getValue(CartAssemblerBlock.RAIL_TYPE);
+                if (!take(player, new ItemStack(rail.getItem()), 1)) {
+                    continue;
+                }
+                if (!take(player, required, 1)) {
+                    copy = rail.getRailState(copy.getValue(CartAssemblerBlock.RAIL_SHAPE));
+                }
+            } else if (!take(player, required,
+                block instanceof BlockSlab slab && slab.isDouble() ? 2 : 1)) {
                 continue;
             }
 
@@ -173,9 +206,6 @@ public class SymmetryWandItem extends Item {
                 before.restore(true, false);
                 continue;
             }
-            if (source != -1) {
-                player.inventory.decrStackSize(source, 1);
-            }
             placed.add(target);
         }
         return placed;
@@ -183,7 +213,8 @@ public class SymmetryWandItem extends Item {
 
     /**
      * Removes the mirrored copies of a block a player is breaking. In survival a copy has to be the
-     * same block, and it is harvested with the tool in hand.
+     * same block. It wears the tool in hand and, as in Create, drops whether or not that tool suits
+     * it.
      */
     public static List<BlockPos> remove(World world, ItemStack wand, EntityPlayer player,
                                         BlockPos pos) {
@@ -201,46 +232,76 @@ public class SymmetryWandItem extends Item {
         blocks.put(pos, Blocks.AIR.getDefaultState());
         mirror.process(blocks);
 
-        boolean creative = player.capabilities.isCreativeMode;
+        boolean survival = !player.capabilities.isCreativeMode;
         Block broken = world.getBlockState(pos).getBlock();
         for (BlockPos target : blocks.keySet()) {
             IBlockState state = world.getBlockState(target);
             Block block = state.getBlock();
-            if (target.equals(pos) || world.isAirBlock(target) || !creative && block != broken
-                || MinecraftForge.EVENT_BUS.post(
-                    new BlockEvent.BreakEvent(world, target, state, player))) {
+            if (target.equals(pos) || world.isAirBlock(target) || survival && block != broken) {
                 continue;
             }
 
+            // The event is only built for the experience it works out. It is not posted.
+            int experience =
+                new BlockEvent.BreakEvent(world, target, state, player).getExpToDrop();
             TileEntity blockEntity = world.getTileEntity(target);
-            boolean harvest = !creative && block.canHarvestBlock(world, target, player);
-            if (!block.removedByPlayer(state, world, target, player, harvest)) {
+            world.playEvent(2001, target, Block.getStateId(state));
+            if (!block.removedByPlayer(state, world, target, player, survival)) {
                 continue;
             }
             block.onPlayerDestroy(world, target, state);
-            if (harvest) {
-                block.harvestBlock(world, player, target, state, blockEntity,
-                    player.getHeldItemMainhand().copy());
+            if (survival) {
+                ItemStack tool = player.getHeldItemMainhand();
+                ItemStack used = tool.copy();
+                if (!tool.isEmpty()) {
+                    tool.onBlockDestroyed(world, state, target, player);
+                }
+                block.harvestBlock(world, player, target, state, blockEntity, used);
+                block.dropXpOnBlockBreak(world, target, experience);
             }
             removed.add(target);
         }
         return removed;
     }
 
-    /** The inventory slot holding the item that places this exact state, or -1. */
-    private static int findItem(EntityPlayer player, IBlockState state) {
-        Item item = Item.getItemFromBlock(state.getBlock());
-        if (item == Items.AIR) {
-            return -1;
+    /**
+     * What a player has to carry to place a state, or nothing when the wand cannot copy it. A door,
+     * a bed or a tall plant is more than one block, and skulls and banners keep what they look like
+     * in their block entities.
+     */
+    static ItemStack requiredItem(World world, BlockPos pos, IBlockState state) {
+        Block block = state.getBlock();
+        if (block instanceof BlockDoor || block instanceof BlockBed
+            || block instanceof BlockDoublePlant || block instanceof BlockSkull
+            || block instanceof BlockBanner) {
+            return ItemStack.EMPTY;
         }
-        int damage = state.getBlock().damageDropped(state);
-        for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
-            ItemStack stack = player.inventory.getStackInSlot(slot);
-            if (stack.getItem() == item
-                && (!item.getHasSubtypes() || stack.getMetadata() == damage)) {
-                return slot;
+        return block == Blocks.FARMLAND || block == Blocks.GRASS_PATH ? new ItemStack(Blocks.DIRT)
+            : block.getItem(world, pos, state);
+    }
+
+    static boolean isRequired(ItemStack required, ItemStack stack) {
+        return stack.getItem() == required.getItem()
+            && (!required.getHasSubtypes() || stack.getMetadata() == required.getMetadata());
+    }
+
+    /** Takes an item out of the inventory, the selected stack first, or takes nothing at all. */
+    private static boolean take(EntityPlayer player, ItemStack required, int amount) {
+        InventoryPlayer inventory = player.inventory;
+        int carried = 0;
+        for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            carried += isRequired(required, stack) ? stack.getCount() : 0;
+        }
+        if (carried < amount) {
+            return false;
+        }
+        for (int slot = -1; amount > 0; slot++) {
+            int source = slot == -1 ? inventory.currentItem : slot;
+            if (isRequired(required, inventory.getStackInSlot(source))) {
+                amount -= inventory.decrStackSize(source, amount).getCount();
             }
         }
-        return -1;
+        return true;
     }
 }
