@@ -18,6 +18,7 @@ import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SpriteShift;
 import zone.rong.prompt.backport.render.VertexConsumer;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
@@ -44,7 +45,7 @@ public final class PulleyRenderer extends BlockEntityRenderer<PulleyBlockEntity>
         float offset = blockEntity.getInterpolatedOffset(partialTick);
         VertexConsumer consumer = buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT);
 
-        this.renderCoil(blockEntity, axis, offset, pose, consumer, packedLight, packedOverlay);
+        this.renderCoil(axis, offset, pose, buffer, packedLight, packedOverlay);
 
         if (!blockEntity.running && offset != 0) {
             return;
@@ -71,9 +72,8 @@ public final class PulleyRenderer extends BlockEntityRenderer<PulleyBlockEntity>
         }
     }
 
-    private void renderCoil(PulleyBlockEntity blockEntity, EnumFacing.Axis axis, float offset,
-                            PoseStack pose, VertexConsumer consumer, int packedLight,
-                            int packedOverlay) {
+    private void renderCoil(EnumFacing.Axis axis, float offset, PoseStack pose,
+                            MultiBufferSource buffer, int packedLight, int packedOverlay) {
         EnumFacing facing = EnumFacing.getFacingFromAxis(EnumFacing.AxisDirection.POSITIVE, axis);
 
         pose.pushPose();
@@ -82,8 +82,10 @@ public final class PulleyRenderer extends BlockEntityRenderer<PulleyBlockEntity>
             .rotateY(AngleHelper.rad(AngleHelper.horizontalAngle(facing)))
             .rotateX(AngleHelper.rad(AngleHelper.verticalAngle(facing) + 90.0F)));
         pose.translate(-0.5F, -0.5F, -0.5F);
+        SpriteShift shift = AllSpriteShifts.ROPE_PULLEY_COIL;
+        VertexConsumer consumer = buffer.getBuffer(PromptRenderTypes.sheet(shift.sheetTexture()));
         ModelBuffer.emit(AllPartialModels.ROPE_COIL.get(), pose, consumer, packedLight,
-            packedOverlay, 0xFFFFFFFF, AllSpriteShifts.ROPE_PULLEY_COIL.scrolling(coilScroll(offset)));
+            packedOverlay, 0xFFFFFFFF, shift.scrolling(coilScroll(offset)));
         pose.popPose();
     }
 
