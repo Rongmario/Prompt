@@ -5,18 +5,27 @@
 
 package zone.rong.prompt;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
+import net.minecraft.init.Blocks;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fluids.BlockFluidClassic;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.UniversalBucket;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
  * Create's own fluids. Honey and chocolate are thick and slow, and both pour from the spout and
  * ride the pipes like any other fluid.
  */
+@Mod.EventBusSubscriber(modid = Prompt.ID)
 public final class AllFluids {
 
     public static final Fluid HONEY = fluid("honey", 0xFFF2A317, 1400, 2000);
@@ -36,6 +45,30 @@ public final class AllFluids {
         FluidRegistry.registerFluid(fluid);
         FluidRegistry.addBucketForFluid(fluid);
         return fluid;
+    }
+
+    /** Honey turns flowing lava to limestone and chocolate turns it to scoria. */
+    @SubscribeEvent
+    public static void onLavaMixes(BlockEvent.FluidPlaceBlockEvent event) {
+        World world = event.getWorld();
+        BlockPos pos = event.getPos();
+        Block made = event.getNewState().getBlock();
+        FluidBlock mixed = null;
+        if (made == Blocks.STONE) {
+            // Lava that falls onto the fluid takes its place.
+            mixed = world.getBlockState(pos).getBlock() instanceof FluidBlock block ? block : null;
+        } else if (made == Blocks.COBBLESTONE) {
+            for (EnumFacing side : EnumFacing.VALUES) {
+                if (side != EnumFacing.DOWN
+                    && world.getBlockState(pos.offset(side)).getBlock() instanceof FluidBlock block) {
+                    mixed = block;
+                }
+            }
+        }
+        if (mixed != null) {
+            event.setNewState(Block.REGISTRY.getObject(new ResourceLocation(Prompt.NAMESPACE,
+                mixed.getFluid() == HONEY ? "limestone" : "scoria")).getDefaultState());
+        }
     }
 
     /** The flowing block for a fluid, registered alongside Prompt's blocks. */
