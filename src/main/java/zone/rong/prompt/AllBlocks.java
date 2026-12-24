@@ -1174,7 +1174,6 @@ public final class AllBlocks {
         .transform(metal())
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
-        .simpleItem()
         .register();
 
     public static final BlockEntry<LayeredBlock> CARDBOARD_BLOCK = Prompt.REGISTRATE

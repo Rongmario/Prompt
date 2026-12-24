@@ -47,7 +47,7 @@ public class BlazeBurnerBlock extends BaseBlock {
         PropertyEnum.create("blaze", HeatLevel.class);
 
     private static final AxisAlignedBB SHAPE =
-        new AxisAlignedBB(1 / 16.0D, 0, 1 / 16.0D, 15 / 16.0D, 12 / 16.0D, 15 / 16.0D);
+        new AxisAlignedBB(1 / 16.0D, 0, 1 / 16.0D, 15 / 16.0D, 14 / 16.0D, 15 / 16.0D);
 
     public BlazeBurnerBlock(BlockProperties properties) {
         super(properties);

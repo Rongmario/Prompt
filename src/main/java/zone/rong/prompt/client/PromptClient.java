@@ -172,10 +172,6 @@ public final class PromptClient {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(handle), 0,
                 new ModelResourceLocation(handle.getRegistryName(), "facing=up"));
         }
-        // The burner's item model is an OBJ wrapper too, so the item takes the unlit variant.
-        ModelLoader.setCustomModelResourceLocation(
-            Item.getItemFromBlock(AllBlocks.LIT_BLAZE_BURNER.get()), 0,
-            new ModelResourceLocation(AllBlocks.LIT_BLAZE_BURNER.getId(), "flame_type=regular"));
         ModelLoader.setCustomModelResourceLocation(
             Item.getItemFromBlock(AllBlocks.FLYWHEEL.get()), 0,
             new ModelResourceLocation(AllBlocks.FLYWHEEL.getId(), "axis=y"));

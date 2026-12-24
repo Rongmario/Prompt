@@ -282,10 +282,6 @@ public final class BurnersAndFluidsCheck implements WorldCheck {
         this.expect("a lit burner after a shovel", this.world.getBlockState(pos),
             AllBlocks.BLAZE_BURNER.getDefaultState());
         this.expect("wear on the shovel", this.held().getItemDamage(), 1);
-
-        this.put(pos, AIR);
-        this.use(pos.down(), new ItemStack(AllBlocks.LIT_BLAZE_BURNER.get()));
-        this.expectFlame("placing it", pos, FlameType.REGULAR, 12);
     }
 
     private void expectFlame(String after, BlockPos pos, FlameType flame, int light) {
