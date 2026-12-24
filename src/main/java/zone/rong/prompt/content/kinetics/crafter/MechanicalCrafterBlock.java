@@ -168,8 +168,9 @@ public class MechanicalCrafterBlock extends HorizontalKineticBlock implements IC
         }
         if (held.isEmpty()) {
             if (!world.isRemote) {
-                ItemStack taken = crafter.getInventory().extractItem(0, 1, false);
+                ItemStack taken = crafter.getInventory().getStackInSlot(0);
                 if (!taken.isEmpty()) {
+                    crafter.getInventory().setStackInSlot(0, ItemStack.EMPTY);
                     ItemHandlerHelper.giveItemToPlayer(player, taken);
                 }
             }
