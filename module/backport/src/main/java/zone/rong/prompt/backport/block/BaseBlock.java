@@ -10,9 +10,11 @@ import net.minecraft.block.SoundType;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
+import net.minecraft.util.NonNullList;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -60,6 +62,16 @@ public class BaseBlock extends Block {
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos) {
         if (this.hasTileEntity(state) && world.getTileEntity(pos) instanceof BlockEntityHooks hooks) {
             hooks.onNeighborChanged(fromPos);
+        }
+    }
+
+    @Override
+    public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state,
+                         int fortune) {
+        if (this.properties.dropsValue() == null) {
+            super.getDrops(drops, world, pos, state, fortune);
+        } else {
+            drops.addAll(this.properties.dropsValue().apply(fortune));
         }
     }
 

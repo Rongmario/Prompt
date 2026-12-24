@@ -10,17 +10,24 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
 
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemSlab;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.registrate.BlockBuilder;
 import zone.rong.prompt.backport.registrate.BlockEntry;
+import zone.rong.prompt.backport.registrate.ItemEntry;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.contraptions.chassis.LinearChassisBlock;
 import zone.rong.prompt.content.contraptions.chassis.RadialChassisBlock;
@@ -258,36 +265,42 @@ public final class AllBlocks {
     public static final BlockEntry<EncasedShaftBlock> ANDESITE_ENCASED_SHAFT = Prompt.REGISTRATE
         .block("andesite_encased_shaft", p -> new EncasedShaftBlock(p, ANDESITE_CASING::get))
         .transform(encased())
+        .properties(properties -> properties.drops(only(() -> List.of(SHAFT.asStack()))))
         .simpleItem()
         .register();
 
     public static final BlockEntry<EncasedShaftBlock> BRASS_ENCASED_SHAFT = Prompt.REGISTRATE
         .block("brass_encased_shaft", p -> new EncasedShaftBlock(p, BRASS_CASING::get))
         .transform(encased())
+        .properties(properties -> properties.drops(only(() -> List.of(SHAFT.asStack()))))
         .simpleItem()
         .register();
 
     public static final BlockEntry<EncasedCogwheelBlock> ANDESITE_ENCASED_COGWHEEL = Prompt.REGISTRATE
         .block("andesite_encased_cogwheel", p -> new EncasedCogwheelBlock(p, false, ANDESITE_CASING::get))
         .transform(encasedCogwheel())
+        .properties(properties -> properties.drops(only(() -> List.of(COGWHEEL.asStack()))))
         .simpleItem()
         .register();
 
     public static final BlockEntry<EncasedCogwheelBlock> BRASS_ENCASED_COGWHEEL = Prompt.REGISTRATE
         .block("brass_encased_cogwheel", p -> new EncasedCogwheelBlock(p, false, BRASS_CASING::get))
         .transform(encasedCogwheel())
+        .properties(properties -> properties.drops(only(() -> List.of(COGWHEEL.asStack()))))
         .simpleItem()
         .register();
 
     public static final BlockEntry<EncasedCogwheelBlock> ANDESITE_ENCASED_LARGE_COGWHEEL = Prompt.REGISTRATE
         .block("andesite_encased_large_cogwheel", p -> new EncasedCogwheelBlock(p, true, ANDESITE_CASING::get))
         .transform(encasedCogwheel())
+        .properties(properties -> properties.drops(only(() -> List.of(LARGE_COGWHEEL.asStack()))))
         .simpleItem()
         .register();
 
     public static final BlockEntry<EncasedCogwheelBlock> BRASS_ENCASED_LARGE_COGWHEEL = Prompt.REGISTRATE
         .block("brass_encased_large_cogwheel", p -> new EncasedCogwheelBlock(p, true, BRASS_CASING::get))
         .transform(encasedCogwheel())
+        .properties(properties -> properties.drops(only(() -> List.of(LARGE_COGWHEEL.asStack()))))
         .simpleItem()
         .register();
 
@@ -883,6 +896,7 @@ public final class AllBlocks {
     public static final BlockEntry<BaseBlock> COPYCAT_BASE = Prompt.REGISTRATE
         .block("copycat_base", BaseBlock::new)
         .transform(metal())
+        .properties(properties -> properties.drops(only(List::of)))
         .simpleItem()
         .register();
 
@@ -907,6 +921,7 @@ public final class AllBlocks {
         .transform(metal())
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .properties(properties -> properties.drops(only(List::of)))
         .simpleItem()
         .register();
 
@@ -942,6 +957,7 @@ public final class AllBlocks {
             .transform(kinetic(SoundType.METAL, 0.0F))
             .properties(BlockProperties::noOcclusion)
             .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+            .properties(properties -> properties.drops(only(() -> List.of(METAL_GIRDER.asStack(), SHAFT.asStack()))))
             .simpleItem()
             .register();
 
@@ -1014,15 +1030,30 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
+    public static final BlockEntry<BaseBlock> COPPER_ORE = Prompt.REGISTRATE
+        .block("copper_ore", BaseBlock::new)
+        .transform(stone(3.0F, 3.0F, 1))
+        .properties(properties -> properties.drops(fortune -> ore(AllItems.RAW_COPPER, 3, fortune)))
+        .simpleItem()
+        .register();
+
+    public static final BlockEntry<BaseBlock> COPPER_BLOCK = Prompt.REGISTRATE
+        .block("copper_block", BaseBlock::new)
+        .transform(metal())
+        .simpleItem()
+        .register();
+
     public static final BlockEntry<BaseBlock> ZINC_ORE = Prompt.REGISTRATE
         .block("zinc_ore", BaseBlock::new)
         .transform(stone(3.0F, 3.0F, 1))
+        .properties(properties -> properties.drops(fortune -> ore(AllItems.RAW_ZINC, 1, fortune)))
         .simpleItem()
         .register();
 
     public static final BlockEntry<BaseBlock> DEEPSLATE_ZINC_ORE = Prompt.REGISTRATE
         .block("deepslate_zinc_ore", BaseBlock::new)
         .transform(stone(4.5F, 3.0F, 1))
+        .properties(properties -> properties.drops(fortune -> ore(AllItems.RAW_ZINC, 1, fortune)))
         .simpleItem()
         .register();
 
@@ -1154,12 +1185,14 @@ public final class AllBlocks {
         .block("glass_fluid_pipe", GlassFluidPipeBlock::new)
         .transform(pipe())
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .properties(properties -> properties.drops(only(() -> List.of(FLUID_PIPE.asStack()))))
         .simpleItem()
         .register();
 
     public static final BlockEntry<EncasedFluidPipeBlock> ENCASED_FLUID_PIPE = Prompt.REGISTRATE
         .block("encased_fluid_pipe", EncasedFluidPipeBlock::new)
         .transform(casing())
+        .properties(properties -> properties.drops(only(() -> List.of(FLUID_PIPE.asStack()))))
         .simpleItem()
         .register();
 
@@ -1202,6 +1235,7 @@ public final class AllBlocks {
         .initialProperties(() -> Blocks.WOOL)
         .properties(properties -> properties.sound(SoundType.CLOTH).strength(1.2F))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .properties(properties -> properties.drops(only(() -> List.of(CARDBOARD_BLOCK.asStack(), new ItemStack(Items.STRING)))))
         .simpleItem()
         .register();
 
@@ -1276,6 +1310,7 @@ public final class AllBlocks {
             .transform(metal())
             .properties(BlockProperties::noOcclusion)
             .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+            .properties(properties -> properties.drops(only(List::of)))
             .simpleItem()
             .register();
 
@@ -1616,12 +1651,17 @@ public final class AllBlocks {
         "andesite", "asurine", "calcite", "crimsite", "deepslate", "diorite", "dripstone",
         "granite", "limestone", "ochrum", "scorchia", "scoria", "tuff", "veridium" };
 
-    /** The seven stones that are Create's own, and so need the raw block too. */
-    public static final String[] CREATE_STONES = {
-        "asurine", "crimsite", "limestone", "ochrum", "scorchia", "scoria", "veridium" };
+    /** The stones of those that 1.12.2 lacks, and so need the raw block too. */
+    public static final String[] RAW_STONES = {
+        "asurine", "calcite", "crimsite", "deepslate", "dripstone_block", "limestone", "ochrum",
+        "scorchia", "scoria", "tuff", "veridium" };
 
     private static final List<BlockEntry<? extends net.minecraft.block.Block>> PALETTE_BLOCKS =
         palettes();
+
+    public static BlockEntry<?> rawStone(String name) {
+        return PALETTE_BLOCKS.stream().filter(block -> block.getName().equals(name)).findFirst().orElseThrow();
+    }
 
     public static Collection<BlockEntry<? extends net.minecraft.block.Block>> allPaletteBlocks() {
         return PALETTE_BLOCKS;
@@ -1633,7 +1673,7 @@ public final class AllBlocks {
      */
     private static List<BlockEntry<? extends net.minecraft.block.Block>> palettes() {
         List<BlockEntry<? extends net.minecraft.block.Block>> blocks = new ArrayList<>();
-        for (String stone : CREATE_STONES) {
+        for (String stone : RAW_STONES) {
             blocks.add(Prompt.REGISTRATE
                 .block(stone, BaseBlock::new)
                 .transform(stone(1.5F, 6.0F, 0))
@@ -2076,6 +2116,16 @@ public final class AllBlocks {
             .properties(BlockProperties::noOcclusion)
             .addLayer(() -> BlockRenderLayer.CUTOUT)
             .onRegister(block -> block.setCreativeTab(Prompt.TAB));
+    }
+
+    private static IntFunction<List<ItemStack>> only(Supplier<List<ItemStack>> drops) {
+        return fortune -> drops.get();
+    }
+
+    /** Vanilla's ore formula. Each level of fortune adds a chance of one more multiple. */
+    private static List<ItemStack> ore(ItemEntry<Item> raw, int count, int fortune) {
+        int multiplier = Math.max(1, ThreadLocalRandom.current().nextInt(fortune + 2));
+        return List.of(raw.asStack(count * multiplier));
     }
 
     private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> metal() {

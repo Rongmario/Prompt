@@ -6,13 +6,18 @@
 package zone.rong.prompt.backport.block;
 
 import java.lang.reflect.Field;
+import java.util.List;
+import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
+
+import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
 import zone.rong.prompt.backport.util.Fields;
 
@@ -43,6 +48,7 @@ public final class BlockProperties {
     private String harvestTool;
     private int harvestLevel = -1;
     private BlockRenderLayer renderLayer = BlockRenderLayer.SOLID;
+    private IntFunction<List<ItemStack>> drops;
 
     private static final Field HARDNESS = Fields.find(Block.class, "blockHardness", "field_149782_v");
     private static final Field RESISTANCE = Fields.find(Block.class, "blockResistance", "field_149781_w");
@@ -164,6 +170,19 @@ public final class BlockProperties {
     public BlockProperties requiresCorrectToolForDrops() {
         this.requiresCorrectToolForDrops = true;
         return this;
+    }
+
+    /**
+     * What the block leaves instead of itself, by the level of fortune. Silk touch goes by
+     * {@link Block#canSilkHarvest} as ever.
+     */
+    public BlockProperties drops(IntFunction<List<ItemStack>> drops) {
+        this.drops = drops;
+        return this;
+    }
+
+    @Nullable IntFunction<List<ItemStack>> dropsValue() {
+        return this.drops;
     }
 
     public BlockProperties friction(float friction) {

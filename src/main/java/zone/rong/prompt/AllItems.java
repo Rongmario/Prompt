@@ -258,6 +258,8 @@ public final class AllItems {
 
     public static final ItemEntry<Item> CINDER_FLOUR = ingredient("cinder_flour");
 
+    public static final ItemEntry<Item> COPPER_INGOT = ingredient("copper_ingot");
+
     public static final ItemEntry<Item> COPPER_NUGGET = ingredient("copper_nugget");
 
     public static final ItemEntry<Item> COPPER_SHEET = ingredient("copper_sheet");
@@ -285,6 +287,8 @@ public final class AllItems {
     public static final ItemEntry<Item> PROPELLER = ingredient("propeller");
 
     public static final ItemEntry<Item> PULP = ingredient("pulp");
+
+    public static final ItemEntry<Item> RAW_COPPER = ingredient("raw_copper");
 
     public static final ItemEntry<Item> RAW_ZINC = ingredient("raw_zinc");
 

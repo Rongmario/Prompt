@@ -1072,11 +1072,15 @@ private static void pistons() {
             itemModel(name);
             itemTexture(name);
         }
+        for (String copper : new String[] {
+            "block/copper_ore", "block/copper_block", "item/copper_ingot", "item/raw_copper" }) {
+            vanillaTexture("1.21.1", copper);
+        }
     }
 
     /** Create's own fluids. */
     private static void fluidTextures() {
-        for (String name : new String[] { "honey", "chocolate" }) {
+        for (String name : new String[] { "honey", "chocolate", "tea", "milk" }) {
             for (String part : new String[] { "still", "flow" }) {
                 VERBATIM.add("assets/create/textures/fluid/" + name + "_" + part + ".png");
             }
@@ -1087,10 +1091,12 @@ private static void pistons() {
             itemTexture(name);
         }
 
-        // Create ships no .mcmeta for honey's still frame, so only these three are animated.
+        // Create ships no .mcmeta for honey's still frame.
         VERBATIM.add("assets/create/textures/fluid/honey_flow.png.mcmeta");
-        VERBATIM.add("assets/create/textures/fluid/chocolate_still.png.mcmeta");
-        VERBATIM.add("assets/create/textures/fluid/chocolate_flow.png.mcmeta");
+        for (String name : new String[] { "chocolate", "tea", "milk" }) {
+            VERBATIM.add("assets/create/textures/fluid/" + name + "_still.png.mcmeta");
+            VERBATIM.add("assets/create/textures/fluid/" + name + "_flow.png.mcmeta");
+        }
     }
 
     /** The schematic items, the clipboard and the two backtank placeables. */
@@ -1406,6 +1412,10 @@ private static void pistons() {
         }
         for (String stone : new String[] { "limestone", "scorchia", "scoria" }) {
             paletteTexture(stone);
+        }
+        for (String stone : new String[] {
+            "calcite", "deepslate", "deepslate_top", "dripstone_block", "tuff" }) {
+            vanillaTexture("1.21.1", "block/" + stone);
         }
     }
 

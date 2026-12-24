@@ -22,15 +22,20 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
- * Create's own fluids. Honey and chocolate are thick and slow, and both pour from the spout and
- * ride the pipes like any other fluid.
+ * Create's own fluids. Honey and chocolate are thick and slow, and can be poured into the world.
+ * Tea and milk only ever sit in tanks and pipes.
  */
 @Mod.EventBusSubscriber(modid = Prompt.ID)
 public final class AllFluids {
 
-    public static final Fluid HONEY = fluid("honey", 0xFFF2A317, 1400, 2000);
+    public static final Fluid HONEY = withBucket(fluid("honey", 0xFFF2A317, 1400, 2000));
 
-    public static final Fluid CHOCOLATE = fluid("chocolate", 0xFF68300D, 1400, 1500);
+    public static final Fluid CHOCOLATE = withBucket(fluid("chocolate", 0xFF68300D, 1400, 1500));
+
+    public static final Fluid TEA = fluid("tea", 0xFFFFFFFF, 1000, 1000);
+
+    /** Forge empties and fills the vanilla milk bucket once a fluid of this name exists. */
+    public static final Fluid MILK = fluid("milk", 0xFFFFFFFF, 1024, 1024);
 
     private AllFluids() {}
 
@@ -43,6 +48,10 @@ public final class AllFluids {
             .setColor(colour)
             .setUnlocalizedName(Prompt.ID + "." + name);
         FluidRegistry.registerFluid(fluid);
+        return fluid;
+    }
+
+    private static Fluid withBucket(Fluid fluid) {
         FluidRegistry.addBucketForFluid(fluid);
         return fluid;
     }

@@ -76,6 +76,7 @@ public enum AllOreDictionary {
     /** Runs once every item is registered, because the dictionary keeps them by id. */
     static void register() {
         ore(AllItems.BRASS_INGOT.asStack(), "ingotBrass");
+        ore(AllItems.COPPER_INGOT.asStack(), "ingotCopper");
         ore(AllItems.ZINC_INGOT.asStack(), "ingotZinc");
 
         ore(AllItems.BRASS_NUGGET.asStack(), "nuggetBrass");
@@ -90,13 +91,16 @@ public enum AllOreDictionary {
         ore(AllItems.STURDY_SHEET.asStack(), "plateObsidian");
 
         ore(AllItems.POWDERED_OBSIDIAN.asStack(), "dustObsidian");
+        ore(AllItems.RAW_COPPER.asStack(), "rawCopper");
         ore(AllItems.RAW_ZINC.asStack(), "rawZinc");
+        ore(AllBlocks.COPPER_ORE.asStack(), "oreCopper");
         ore(AllBlocks.ZINC_ORE.asStack(), "oreZinc");
         ore(AllBlocks.DEEPSLATE_ZINC_ORE.asStack(), "oreZinc");
 
         ore(AllBlocks.ANDESITE_ALLOY_BLOCK.asStack(), "blockAndesiteAlloy");
         ore(AllBlocks.BRASS_BLOCK.asStack(), "blockBrass");
         ore(AllBlocks.CARDBOARD_BLOCK.asStack(), "blockCardboard");
+        ore(AllBlocks.COPPER_BLOCK.asStack(), "blockCopper");
         ore(AllBlocks.RAW_ZINC_BLOCK.asStack(), "blockRawZinc");
         ore(AllBlocks.ZINC_BLOCK.asStack(), "blockZinc");
 

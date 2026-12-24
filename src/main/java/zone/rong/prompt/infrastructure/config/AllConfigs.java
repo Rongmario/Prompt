@@ -52,6 +52,7 @@ public final class AllConfigs {
         EquipmentConfig.load(config);
         RecipesConfig.load(config);
         TrainsConfig.load(config);
+        WorldgenConfig.load(config);
     }
 
     @SubscribeEvent

@@ -31,6 +31,7 @@ import zone.rong.prompt.backport.registrate.Registrate;
 import zone.rong.prompt.content.kinetics.TorquePropagator;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 import zone.rong.prompt.content.contraptions.ContraptionHandler;
@@ -40,6 +41,7 @@ import zone.rong.prompt.content.contraptions.glue.SuperGlueHandler;
 import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
 import zone.rong.prompt.infrastructure.config.AllConfigs;
 import zone.rong.prompt.infrastructure.config.RecipesConfig;
+import zone.rong.prompt.infrastructure.worldgen.PromptWorldGenerator;
 import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
@@ -90,6 +92,7 @@ public final class Prompt {
         PromptNetwork.register();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new PromptGuiHandler());
         CapabilityMinecartController.register();
+        GameRegistry.registerWorldGenerator(new PromptWorldGenerator(), 0);
         AllMovementBehaviours.register();
         AllInteractionBehaviours.register();
     }
