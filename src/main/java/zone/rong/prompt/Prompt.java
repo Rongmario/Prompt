@@ -19,6 +19,7 @@ import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipeLoader;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -94,13 +95,14 @@ public final class Prompt {
 
     /**
      * The mixer's recipes are derived from the vanilla shapeless ones, so they can only be read
-     * once every mod has registered its own.
+     * once every mod has registered its own. The files come after, so a pack can take one out.
      */
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         if (RecipesConfig.ALLOW_SHAPELESS_IN_MIXER) {
             ProcessingRecipes.loadShapelessMixing();
         }
+        ProcessingRecipeLoader.loadAll();
     }
 
     @Mod.EventHandler
@@ -132,6 +134,7 @@ public final class Prompt {
         @SubscribeEvent
         public static void onRegisterItems(RegistryEvent.Register<Item> event) {
             REGISTRATE.registerItems(event.getRegistry());
+            AllOreDictionary.register();
         }
 
         /** The lit burner had an item once, and Forge stops a server to ask about one that is gone. */

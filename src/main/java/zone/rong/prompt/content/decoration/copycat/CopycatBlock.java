@@ -40,6 +40,7 @@ import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.level.block.PropertyLookup;
+import zone.rong.prompt.AllOreDictionary;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
@@ -213,7 +214,8 @@ public abstract class CopycatBlock extends BaseBlock implements IWrenchable {
 
     /**
      * The state an item stands for, unless no copycat could wear it. Anything with a block entity
-     * of its own is out, and so are stairs, whose bounding box claims a full block.
+     * of its own is out, and so are stairs, whose bounding box claims a full block, except when
+     * the ore dictionary allows them.
      */
     public static @Nullable IBlockState materialOf(ItemStack stack) {
         if (!(stack.getItem() instanceof ItemBlock item)) {
@@ -221,8 +223,8 @@ public abstract class CopycatBlock extends BaseBlock implements IWrenchable {
         }
         Block block = item.getBlock();
         IBlockState state = block.getStateFromMeta(item.getMetadata(stack.getMetadata()));
-        return block instanceof CopycatBlock || block instanceof BlockStairs
-            || block.hasTileEntity(state) ? null : state;
+        return block instanceof CopycatBlock || !AllOreDictionary.COPYCAT_ALLOW.matches(stack)
+            && (block instanceof BlockStairs || block.hasTileEntity(state)) ? null : state;
     }
 
     /**
@@ -236,8 +238,9 @@ public abstract class CopycatBlock extends BaseBlock implements IWrenchable {
         if (material == null) {
             return null;
         }
-        if (!this.isAcceptedRegardless(material)
-            && (material.getBlock() instanceof BlockCauldron
+        if (!this.isAcceptedRegardless(material) && !AllOreDictionary.COPYCAT_ALLOW.matches(stack)
+            && (AllOreDictionary.COPYCAT_DENY.matches(stack)
+                || material.getBlock() instanceof BlockCauldron
                 || material.getBlock() instanceof BlockCactus
                 || material.getBlock().isLadder(material, world, pos, null)
                 || !material.getBoundingBox(world, pos).equals(FULL_BLOCK_AABB)

@@ -10,6 +10,7 @@ import java.util.List;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.Ingredient;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
@@ -37,15 +38,14 @@ public final class BasinRecipe {
         return run(basin, recipe, false);
     }
 
-    /** A basin is heated by a blaze burner under it that does more than smoulder. */
-    private static boolean isHeated(BasinBlockEntity basin) {
+    private static HeatLevel heatUnder(BasinBlockEntity basin) {
         IBlockState below = basin.getWorld().getBlockState(basin.getPos().down());
         return below.getBlock() instanceof BlazeBurnerBlock
-            && below.getValue(BlazeBurnerBlock.HEAT_LEVEL).isAtLeast(HeatLevel.FADING);
+            ? below.getValue(BlazeBurnerBlock.HEAT_LEVEL) : HeatLevel.NONE;
     }
 
     private static boolean run(BasinBlockEntity basin, ProcessingRecipe recipe, boolean test) {
-        if (recipe.requiresHeat() && !isHeated(basin)) {
+        if (!recipe.getRequiredHeat().testBlazeBurner(heatUnder(basin))) {
             return false;
         }
 
@@ -86,34 +86,23 @@ public final class BasinRecipe {
     }
 
     /**
-     * Create lists an ingredient once per item wanted. Prompt reads the stack's count instead, and
-     * spreads the take over as many slots as it needs. The simulated pass cannot extract, so it
-     * counts what it has already claimed from every slot.
+     * Each ingredient takes one item. The simulated pass cannot extract, so it counts what it has
+     * already claimed from every slot.
      */
     private static boolean takeItems(ProcessingRecipe recipe, IItemHandler items, int[] takenFromSlot,
                                      boolean simulate) {
         ingredients:
-        for (ItemStack ingredient : recipe.getItemIngredients()) {
-            int required = ingredient.getCount();
-
+        for (Ingredient ingredient : recipe.getItemIngredients()) {
             for (int slot = 0; slot < items.getSlots(); slot++) {
                 ItemStack held = items.getStackInSlot(slot);
-                if (!ProcessingRecipe.matches(ingredient, held)) {
+                if (held.getCount() <= (simulate ? takenFromSlot[slot] : 0) || !ingredient.apply(held)) {
                     continue;
                 }
-                int available = held.getCount() - (simulate ? takenFromSlot[slot] : 0);
-                if (available <= 0) {
-                    continue;
-                }
-                int taken = Math.min(required, available);
                 if (!simulate) {
-                    items.extractItem(slot, taken, false);
+                    items.extractItem(slot, 1, false);
                 }
-                takenFromSlot[slot] += taken;
-                required -= taken;
-                if (required == 0) {
-                    continue ingredients;
-                }
+                takenFromSlot[slot]++;
+                continue ingredients;
             }
             return false;
         }

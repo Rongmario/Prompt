@@ -6,13 +6,13 @@
 package zone.rong.prompt.content.processing.recipe;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.annotation.Nullable;
 
 import net.minecraft.init.Blocks;
-import zone.rong.prompt.AllItems;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
@@ -20,28 +20,45 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.item.crafting.ShapelessRecipes;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.ShapelessOreRecipe;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.Prompt;
 
 /**
- * Every processing recipe Prompt knows, grouped by the machine that runs it.
+ * Every processing recipe, grouped by the machine that runs it.
  *
- * <p>Create reads these from datapacks. Prompt holds a subset by hand, nearly all of it made of
- * 1.12.2 vanilla items. See {@code docs/divergences.md}.
+ * <p>Prompt's own come from this class and from the files {@link ProcessingRecipeLoader} reads.
+ * Another mod can add to a group or take a recipe out by its name at any time.
  */
 public final class ProcessingRecipes {
 
-    public static final ProcessingRecipes PRESSING = new ProcessingRecipes();
-    public static final ProcessingRecipes MILLING = new ProcessingRecipes();
-    public static final ProcessingRecipes CRUSHING = new ProcessingRecipes();
-    public static final ProcessingRecipes MIXING = new ProcessingRecipes();
-    public static final ProcessingRecipes COMPACTING = new ProcessingRecipes();
-    public static final ProcessingRecipes CUTTING = new ProcessingRecipes();
-    public static final ProcessingRecipes SPLASHING = new ProcessingRecipes();
-    public static final ProcessingRecipes POLISHING = new ProcessingRecipes();
+    private static final Map<ResourceLocation, ProcessingRecipes> TYPES = new LinkedHashMap<>();
+
+    public static final ProcessingRecipes PRESSING = new ProcessingRecipes("pressing", 1, 2);
+    public static final ProcessingRecipes MILLING = new ProcessingRecipes("milling", 1, 4).timed();
+    public static final ProcessingRecipes CRUSHING = new ProcessingRecipes("crushing", 1, 7).timed();
+    public static final ProcessingRecipes MIXING = basin("mixing");
+    public static final ProcessingRecipes COMPACTING = basin("compacting");
+    public static final ProcessingRecipes CUTTING = new ProcessingRecipes("cutting", 1, 4).timed();
+    public static final ProcessingRecipes SPLASHING = new ProcessingRecipes("splashing", 1, 12);
+    public static final ProcessingRecipes HAUNTING = new ProcessingRecipes("haunting", 1, 12);
+    public static final ProcessingRecipes POLISHING = new ProcessingRecipes("sandpaper_polishing", 1, 1);
+    public static final ProcessingRecipes FILLING = new ProcessingRecipes("filling", 1, 1).fluids(1, 0);
+    public static final ProcessingRecipes EMPTYING = new ProcessingRecipes("emptying", 1, 1).fluids(0, 1);
+
+    /** The item worked on comes first and the one applied to it second. */
+    public static final ProcessingRecipes DEPLOYING = new ProcessingRecipes("deploying", 2, 4);
+    public static final ProcessingRecipes ITEM_APPLICATION =
+        new ProcessingRecipes("item_application", 2, 4);
+
+    /** Holds nothing but {@link SequencedAssemblyRecipe}. */
+    public static final ProcessingRecipes SEQUENCED_ASSEMBLY =
+        new ProcessingRecipes("sequenced_assembly", 1, Integer.MAX_VALUE);
 
     static {
         pressing();
@@ -59,11 +76,123 @@ public final class ProcessingRecipes {
     }
 
     private final List<ProcessingRecipe> recipes = new ArrayList<>();
+    private final ResourceLocation name;
+    private final int itemInputs;
+    private final int itemOutputs;
 
-    private ProcessingRecipes() {}
+    private int fluidInputs;
+    private int fluidOutputs;
+    private boolean timed;
+    private boolean basin;
 
+    private ProcessingRecipes(String name, int itemInputs, int itemOutputs) {
+        this.name = new ResourceLocation(Prompt.NAMESPACE, name);
+        this.itemInputs = itemInputs;
+        this.itemOutputs = itemOutputs;
+        TYPES.put(this.name, this);
+    }
+
+    /** A basin takes up to its limits, in any mix, and is the only place that can be heated. */
+    private static ProcessingRecipes basin(String name) {
+        ProcessingRecipes type = new ProcessingRecipes(name, 64, 4).fluids(2, 2).timed();
+        type.basin = true;
+        return type;
+    }
+
+    private ProcessingRecipes fluids(int inputs, int outputs) {
+        this.fluidInputs = inputs;
+        this.fluidOutputs = outputs;
+        return this;
+    }
+
+    private ProcessingRecipes timed() {
+        this.timed = true;
+        return this;
+    }
+
+    public static @Nullable ProcessingRecipes byName(ResourceLocation name) {
+        return TYPES.get(name);
+    }
+
+    /** The recipe of that name, whichever machine it is for. */
+    public static @Nullable ProcessingRecipe get(ResourceLocation id) {
+        for (ProcessingRecipes type : TYPES.values()) {
+            for (ProcessingRecipe recipe : type.recipes) {
+                if (id.equals(recipe.id)) {
+                    return recipe;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Takes out the recipe of that name, whichever machine it is for. */
+    public static boolean remove(ResourceLocation id) {
+        boolean removed = false;
+        for (ProcessingRecipes type : TYPES.values()) {
+            removed |= type.recipes.removeIf(recipe -> id.equals(recipe.id));
+        }
+        return removed;
+    }
+
+    /**
+     * Adds a recipe under a name of its own. That is the machine's and then the ingredient's, as in
+     * {@code create:pressing/reeds}, or the result's for a basin. Metadata follows when there is
+     * any, and a number when the name is taken.
+     */
     public void add(ProcessingRecipe recipe) {
+        this.validate(recipe);
+        ItemStack stack = ItemStack.EMPTY;
+        if (!this.basin) {
+            ItemStack[] inputs = recipe.getItemIngredients().get(0).getMatchingStacks();
+            stack = inputs.length == 0 ? stack : inputs[0];
+        } else if (!recipe.getResults().isEmpty()) {
+            stack = recipe.getResults().get(0).stack();
+        }
+        String path = this.name.getPath() + "/" + (stack.isEmpty() ? "recipe"
+            : stack.getItem().getRegistryName().getPath()
+                + (stack.getMetadata() == 0 ? "" : "_" + stack.getMetadata()));
+
+        ResourceLocation id = new ResourceLocation(this.name.getNamespace(), path);
+        for (int copy = 2; get(id) != null; copy++) {
+            id = new ResourceLocation(this.name.getNamespace(), path + "_" + copy);
+        }
+        this.add(id, recipe);
+    }
+
+    /** Adds a recipe in place of any other of that name. */
+    public void add(ResourceLocation id, ProcessingRecipe recipe) {
+        this.validate(recipe);
+        remove(id);
+        recipe.id = id;
         this.recipes.add(recipe);
+    }
+
+    void validate(ProcessingRecipe recipe) {
+        int itemInputs = recipe.getItemIngredients().size();
+        int fluidInputs = recipe.getFluidIngredients().size();
+        int fluidOutputs = recipe.getFluidResults().size();
+        boolean fits = this.basin
+            ? itemInputs <= this.itemInputs && fluidInputs <= this.fluidInputs
+                && fluidOutputs <= this.fluidOutputs && itemInputs + fluidInputs > 0
+            : itemInputs == this.itemInputs && fluidInputs == this.fluidInputs
+                && fluidOutputs == this.fluidOutputs;
+        if (!fits || recipe.getResults().size() > this.itemOutputs) {
+            throw new IllegalArgumentException(this + " cannot turn " + itemInputs + " items and "
+                + fluidInputs + " fluids into " + recipe.getResults().size() + " items and "
+                + fluidOutputs + " fluids");
+        }
+        if (recipe.getProcessingDuration() > 0 && !this.timed) {
+            throw new IllegalArgumentException(this + " takes no processing time");
+        }
+        if (recipe.getRequiredHeat() != HeatCondition.NONE && !this.basin) {
+            throw new IllegalArgumentException(this + " takes no heat requirement");
+        }
+    }
+
+    @Override
+    public String toString() {
+        return this.name.toString();
     }
 
     public List<ProcessingRecipe> all() {
@@ -94,69 +223,46 @@ public final class ProcessingRecipes {
     }
 
     /**
-     * The press working on a basin. Create's own set is mostly its alloys and its cakes, so what
-     * is left is the handful whose ingredients all exist in 1.12.2.
-     */
-    /**
-     * Create turns every shapeless crafting recipe into a mixing recipe when its config allows it,
-     * and that is the only way a 1.12.2 world has mixing recipes at all: Create's own are for its
-     * alloys and its fluids. Each ingredient is reduced to the first stack it matches, so an ore
-     * dictionary ingredient narrows to one item here. See {@code docs/divergences.md}.
+     * Create turns every shapeless crafting recipe into a mixing recipe when its config allows it.
+     * Each keeps the name of the crafting recipe.
      */
     public static void loadShapelessMixing() {
-        if (!MIXING.recipes.isEmpty()) {
-            return;
-        }
-
         for (IRecipe recipe : ForgeRegistries.RECIPES) {
             if (!(recipe instanceof ShapelessRecipes) && !(recipe instanceof ShapelessOreRecipe)) {
                 continue;
             }
             ItemStack output = recipe.getRecipeOutput();
-            if (output.isEmpty()) {
+            List<Ingredient> inputs = recipe.getIngredients();
+            if (output.isEmpty() || inputs.size() < 2 || inputs.size() > 9 || !canMix(inputs)) {
                 continue;
             }
 
-            List<ItemStack> inputs = representativeStacks(recipe.getIngredients());
-            if (inputs == null || inputs.size() < 2 || inputs.size() > 9 || allTheSameItem(inputs)) {
-                continue;
-            }
-
-            MIXING.add(new ProcessingRecipe(inputs, Collections.emptyList(),
-                Collections.singletonList(new ProcessingOutput(output.copy())), Collections.emptyList(),
-                100, false));
+            ProcessingRecipe.Builder mixing = ProcessingRecipe.builder().output(output.copy());
+            inputs.forEach(mixing::require);
+            ProcessingRecipe converted = mixing.build();
+            converted.id = recipe.getRegistryName();
+            MIXING.recipes.add(converted);
         }
     }
 
-    private static @Nullable List<ItemStack> representativeStacks(List<Ingredient> ingredients) {
-        List<ItemStack> stacks = new ArrayList<>(ingredients.size());
+    /**
+     * Every ingredient has to exist. A recipe of nothing but one repeated item is the press's work,
+     * not the mixer's.
+     */
+    private static boolean canMix(List<Ingredient> ingredients) {
+        Item first = null;
+        boolean mixed = false;
         for (Ingredient ingredient : ingredients) {
             ItemStack[] matching = ingredient.getMatchingStacks();
             if (matching.length == 0) {
-                return null;
-            }
-            stacks.add(matching[0].copy());
-        }
-        return stacks;
-    }
-
-    /**
-     * A recipe of nothing but one repeated item is the press's work, not the mixer's.
-     */
-    private static boolean allTheSameItem(List<ItemStack> stacks) {
-        for (ItemStack stack : stacks) {
-            if (stack.getItem() != stacks.get(0).getItem()) {
                 return false;
             }
+            first = first == null ? matching[0].getItem() : first;
+            mixed |= matching[0].getItem() != first;
         }
-        return true;
+        return mixed;
     }
 
-    /**
-     * The saw. Create's own cutting recipes are for its own woods, and it otherwise runs the
-     * vanilla stonecutter's recipes, which 1.12.2 has no equivalent of. These mirror what the
-     * stonecutter does in later versions, plus the saw's better yield on logs.
-     */
     private static void splashing() {
         SPLASHING.add(ProcessingRecipe.builder()
             .require(new ItemStack(Blocks.GRAVEL))
@@ -194,6 +300,11 @@ public final class ProcessingRecipes {
             new ProcessingOutput(new ItemStack(Blocks.WOOL, 1, 0))));
     }
 
+    /**
+     * The saw. Create's own cutting recipes are for its own woods, and it otherwise runs the
+     * vanilla stonecutter's recipes, which 1.12.2 has no equivalent of. These mirror what the
+     * stonecutter does in later versions, plus the saw's better yield on logs.
+     */
     private static void cutting() {
         for (int meta = 0; meta < 4; meta++) {
             CUTTING.add(new ProcessingRecipe(new ItemStack(Blocks.LOG, 1, meta), 50,
@@ -219,6 +330,10 @@ public final class ProcessingRecipes {
             new ProcessingOutput(new ItemStack(Blocks.STONE_SLAB, 2, slabMeta)));
     }
 
+    /**
+     * The press working on a basin. Create's own set is mostly its alloys and its cakes, so what
+     * is left is the handful whose ingredients all exist in 1.12.2.
+     */
     private static void compacting() {
         COMPACTING.add(ProcessingRecipe.builder()
             .require(new ItemStack(Blocks.SNOW, 9))

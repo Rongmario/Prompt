@@ -10,10 +10,8 @@ import java.util.Random;
 import net.minecraft.item.ItemStack;
 
 /**
- * One result of a processing recipe, with the chance it appears at all.
- *
- * <p>A chance above one means the stack is guaranteed and the remainder is rolled again, which is
- * how Create writes an output of 1.5 on average.
+ * One result of a processing recipe. Every item in the stack has the same chance to appear, and
+ * each is rolled on its own.
  */
 public record ProcessingOutput(ItemStack stack, float chance) {
 
@@ -22,9 +20,14 @@ public record ProcessingOutput(ItemStack stack, float chance) {
     }
 
     public ItemStack roll(Random random) {
-        if (this.chance >= 1.0F) {
-            return this.stack.copy();
+        ItemStack rolled = this.stack.copy();
+        if (this.chance < 1.0F) {
+            for (int item = 0; item < this.stack.getCount(); item++) {
+                if (random.nextFloat() > this.chance) {
+                    rolled.shrink(1);
+                }
+            }
         }
-        return random.nextFloat() < this.chance ? this.stack.copy() : ItemStack.EMPTY;
+        return rolled;
     }
 }
