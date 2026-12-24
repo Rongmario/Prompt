@@ -13,7 +13,9 @@ import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraftforge.client.MinecraftForgeClient;
@@ -143,6 +145,10 @@ public final class PromptClient {
     private static final Set<String> COPYCATS =
         new HashSet<>(Arrays.asList("copycat_panel", "copycat_step", "copycat_bars"));
 
+    /** The slots Create's OBJ materials name, which the blockstates fill with real textures. */
+    private static final String[] OBJ_TEXTURE_SLOTS = { "#0", "#1", "#2", "#3", "#axis",
+        "#axis_top", "#insert", "#plates", "#spruce_log_top" };
+
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
         // The model event is the one client-side hook Prompt has during pre-init, which is when a
@@ -155,45 +161,39 @@ public final class PromptClient {
         clipboard.addPropertyOverride(new ResourceLocation(Prompt.ID, "written"),
             (stack, world, holder) -> ClipboardEntry.isWritten(stack) ? 1.0F : 0.0F);
 
-        // Every item takes the model named after it. The few that borrow a blockstate variant
-        // override this below.
-        for (Item item : ForgeRegistries.ITEMS) {
-            ResourceLocation name = item.getRegistryName();
-            if (name != null && Prompt.ID.equals(name.getNamespace())) {
-                ModelLoader.setCustomModelResourceLocation(item, 0,
-                    new ModelResourceLocation(name, "inventory"));
-            }
-        }
-
+        Map<Item, ModelResourceLocation> borrowed = new HashMap<>();
         // The water wheel's own item model is an OBJ Create generates at build time. Pointing the
         // item at a blockstate variant draws the housing instead and needs no new JSON.
-        ModelLoader.setCustomModelResourceLocation(
-            Item.getItemFromBlock(AllBlocks.WATER_WHEEL.get()), 0,
+        borrowed.put(Item.getItemFromBlock(AllBlocks.WATER_WHEEL.get()),
             new ModelResourceLocation(AllBlocks.WATER_WHEEL.get().getRegistryName(), "facing=up"));
-        ModelLoader.setCustomModelResourceLocation(
-            Item.getItemFromBlock(AllBlocks.LARGE_WATER_WHEEL.get()), 0,
+        borrowed.put(Item.getItemFromBlock(AllBlocks.LARGE_WATER_WHEEL.get()),
             new ModelResourceLocation(AllBlocks.LARGE_WATER_WHEEL.get().getRegistryName(),
                 "axis=y,extension=false"));
         // Every valve handle's item model is the same OBJ wrapper Create's loader reads and
         // 1.12.2's does not, so the item takes the blockstate's upright variant instead.
         for (net.minecraft.block.Block handle : AllBlocks.valveHandles()) {
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(handle), 0,
+            borrowed.put(Item.getItemFromBlock(handle),
                 new ModelResourceLocation(handle.getRegistryName(), "facing=up"));
         }
-        ModelLoader.setCustomModelResourceLocation(
-            Item.getItemFromBlock(AllBlocks.FLYWHEEL.get()), 0,
+        borrowed.put(Item.getItemFromBlock(AllBlocks.FLYWHEEL.get()),
             new ModelResourceLocation(AllBlocks.FLYWHEEL.getId(), "axis=y"));
-        ModelLoader.setCustomModelResourceLocation(
-            Item.getItemFromBlock(AllBlocks.BLAZE_BURNER.get()), 0,
-            new ModelResourceLocation(AllBlocks.BLAZE_BURNER.getId(), "inventory"));
-        ModelLoader.setCustomModelResourceLocation(AllItems.EMPTY_BLAZE_BURNER.get(), 0,
+        borrowed.put(AllItems.EMPTY_BLAZE_BURNER.get(),
             new ModelResourceLocation(AllBlocks.BLAZE_BURNER.getId(), "blaze=none"));
-
         // The wheel's own item model is another OBJ wrapper, so the item takes the blockstate's
         // upright variant.
-        ModelLoader.setCustomModelResourceLocation(
-            Item.getItemFromBlock(AllBlocks.CRUSHING_WHEEL.get()), 0,
+        borrowed.put(Item.getItemFromBlock(AllBlocks.CRUSHING_WHEEL.get()),
             new ModelResourceLocation(AllBlocks.CRUSHING_WHEEL.get().getRegistryName(), "axis=y"));
+
+        // Every other item takes the model named after it. Forge loads every location an item was
+        // ever given, so each item is registered once.
+        for (Item item : ForgeRegistries.ITEMS) {
+            ResourceLocation name = item.getRegistryName();
+            if (name != null && Prompt.ID.equals(name.getNamespace())) {
+                ModelResourceLocation model = borrowed.get(item);
+                ModelLoader.setCustomModelResourceLocation(item, 0,
+                    model != null ? model : new ModelResourceLocation(name, "inventory"));
+            }
+        }
 
         // The water wheel is an OBJ, which only loads once its domain is opted in.
         OBJLoader.INSTANCE.addDomain(Prompt.ID);
@@ -313,6 +313,9 @@ public final class PromptClient {
         AllSpriteShifts.invalidateAll();
         for (ResourceLocation texture : AllPartialModels.textures()) {
             event.getMap().registerSprite(texture);
+        }
+        for (String slot : OBJ_TEXTURE_SLOTS) {
+            event.getMap().setTextureEntry(new UnfilledSlotSprite(slot));
         }
     }
 

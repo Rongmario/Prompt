@@ -705,10 +705,12 @@ private static void pistons() {
         ingredient("potato_cannon");
         ingredient("wand_of_symmetry");
         ingredient("crafting_blueprint");
-        ingredient("cardboard_helmet");
-        ingredient("cardboard_chestplate");
-        ingredient("cardboard_leggings");
-        ingredient("cardboard_boots");
+        // Create's own models for these list armour trims, which 1.12.2 does not have, so Prompt
+        // ships the models itself.
+        itemTexture("cardboard_helmet");
+        itemTexture("cardboard_chestplate");
+        itemTexture("cardboard_leggings");
+        itemTexture("cardboard_boots");
         ingredient("cardboard_sword");
         ingredient("handheld_worldshaper");
         for (String name : new String[] { "potato_cannon", "wand_of_symmetry", "cardboard_sword",

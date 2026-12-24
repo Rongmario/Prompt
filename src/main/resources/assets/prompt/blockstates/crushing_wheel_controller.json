@@ -1,39 +1,39 @@
 {
   "variants": {
-    "valid=false,facing=down": {
+    "facing=down,valid=false": {
       "model": "prompt:empty"
     },
-    "valid=false,facing=up": {
+    "facing=up,valid=false": {
       "model": "prompt:empty"
     },
-    "valid=false,facing=north": {
+    "facing=north,valid=false": {
       "model": "prompt:empty"
     },
-    "valid=false,facing=south": {
+    "facing=south,valid=false": {
       "model": "prompt:empty"
     },
-    "valid=false,facing=east": {
+    "facing=east,valid=false": {
       "model": "prompt:empty"
     },
-    "valid=false,facing=west": {
+    "facing=west,valid=false": {
       "model": "prompt:empty"
     },
-    "valid=true,facing=down": {
+    "facing=down,valid=true": {
       "model": "prompt:empty"
     },
-    "valid=true,facing=up": {
+    "facing=up,valid=true": {
       "model": "prompt:empty"
     },
-    "valid=true,facing=north": {
+    "facing=north,valid=true": {
       "model": "prompt:empty"
     },
-    "valid=true,facing=south": {
+    "facing=south,valid=true": {
       "model": "prompt:empty"
     },
-    "valid=true,facing=east": {
+    "facing=east,valid=true": {
       "model": "prompt:empty"
     },
-    "valid=true,facing=west": {
+    "facing=west,valid=true": {
       "model": "prompt:empty"
     }
   }
