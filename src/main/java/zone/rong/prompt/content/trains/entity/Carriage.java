@@ -5,7 +5,6 @@
 
 package zone.rong.prompt.content.trains.entity;
 
-import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
@@ -55,7 +54,8 @@ public class Carriage {
     public @Nullable Vec3d leadingAnchor;
     public @Nullable Vec3d trailingAnchor;
 
-    private WeakReference<CarriageContraptionEntity> entity = new WeakReference<>(null);
+    /** Held until it is saved, because the world drops an unloaded entity without a copy. */
+    private @Nullable CarriageContraptionEntity entity;
 
     private NBTTagCompound serialisedEntity = new NBTTagCompound();
 
@@ -98,7 +98,7 @@ public class Carriage {
     }
 
     public @Nullable CarriageContraptionEntity getEntity() {
-        return this.entity.get();
+        return this.entity;
     }
 
     /** Hands the freshly assembled structure to the carriage, which then owns the entity. */
@@ -227,7 +227,7 @@ public class Carriage {
         if (world.isRemote) {
             return;
         }
-        CarriageContraptionEntity present = this.entity.get();
+        CarriageContraptionEntity present = this.entity;
 
         if (present == null) {
             if (this.positionAnchor != null && isChunkLoaded(world, this.positionAnchor)) {
@@ -236,7 +236,7 @@ public class Carriage {
             return;
         }
 
-        if (present.isDead || !isChunkLoaded(world, present.getPositionVector())) {
+        if (present.isDead || !present.isAddedToWorld() || !isChunkLoaded(world, present.getPositionVector())) {
             this.removeAndSaveEntity(present);
             return;
         }
@@ -260,16 +260,17 @@ public class Carriage {
             created.setPosition(this.positionAnchor.x, this.positionAnchor.y,
                 this.positionAnchor.z);
         }
-        this.entity = new WeakReference<>(created);
         this.alignEntity(created);
-        world.spawnEntity(created);
+        if (world.spawnEntity(created)) {
+            this.entity = created;
+        }
     }
 
     private void removeAndSaveEntity(CarriageContraptionEntity present) {
         this.serialisedEntity = new NBTTagCompound();
         present.writeToNBT(this.serialisedEntity);
         present.setDead();
-        this.entity.clear();
+        this.entity = null;
     }
 
     /** Puts the entity where the carriage's two ends say it should be, and turns it to match. */
@@ -310,7 +311,7 @@ public class Carriage {
         tag.setInteger("Spacing", this.bogeySpacing);
         tag.setBoolean("Stalled", this.stalled);
 
-        CarriageContraptionEntity present = this.entity.get();
+        CarriageContraptionEntity present = this.entity;
         if (present != null) {
             this.serialisedEntity = new NBTTagCompound();
             present.writeToNBT(this.serialisedEntity);
