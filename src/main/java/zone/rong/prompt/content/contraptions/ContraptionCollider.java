@@ -14,6 +14,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.SoundCategory;
@@ -83,6 +84,13 @@ public final class ContraptionCollider {
                 continue;
             }
             if (world.isRemote && ContraptionClientHooks.isOtherPlayer(entity)) {
+                continue;
+            }
+            if (entity instanceof EntityPlayerMP player) {
+                // A player's own client moves them. The server only has to know they are not flying.
+                if (player.connection != null) {
+                    player.connection.floatingTickCount = 0;
+                }
                 continue;
             }
 

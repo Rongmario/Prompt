@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.contraptions.minecart.capability;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -68,10 +69,14 @@ public final class CapabilityMinecartController {
     private static final ResourceLocation KEY =
         new ResourceLocation(Prompt.NAMESPACE, "minecart_controller");
 
-    private static final Map<World, Map<UUID, MinecartController>> LOADED = new WeakHashMap<>();
-    private static final Map<World, Set<UUID>> WITH_COUPLING = new WeakHashMap<>();
-    private static final Map<World, Queue<EntityMinecart>> QUEUED_ADDITIONS = new WeakHashMap<>();
-    private static final Map<World, Queue<UUID>> QUEUED_UNLOADS = new WeakHashMap<>();
+    private static final Map<World, Map<UUID, MinecartController>> LOADED =
+        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<World, Set<UUID>> WITH_COUPLING =
+        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<World, Queue<EntityMinecart>> QUEUED_ADDITIONS =
+        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<World, Queue<UUID>> QUEUED_UNLOADS =
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     private CapabilityMinecartController() {}
 
@@ -153,21 +158,25 @@ public final class CapabilityMinecartController {
 
     /**
      * Create ticks each controller from an entity tick event, which 1.12.2 has no equivalent of,
-     * so the world tick walks the index instead. The coupling physics runs from the same place,
-     * after the index is current.
+     * so the world tick walks the index instead. Only the server's worlds send that event, and
+     * {@code PromptClient} ticks the client's.
      */
     @SubscribeEvent
     public static void onWorldTick(TickEvent.WorldTickEvent event) {
-        if (event.phase != TickEvent.Phase.START) {
-            return;
+        if (event.phase == TickEvent.Phase.START) {
+            tickCarts(event.world);
         }
-        tick(event.world);
-        for (MinecartController controller : new ArrayList<>(loaded(event.world).values())) {
+    }
+
+    /** The coupling physics comes last, once the index is current. */
+    public static void tickCarts(World world) {
+        tick(world);
+        for (MinecartController controller : new ArrayList<>(loaded(world).values())) {
             if (controller.isPresent()) {
                 controller.tick();
             }
         }
-        CouplingPhysics.tick(event.world);
+        CouplingPhysics.tick(world);
     }
 
     public static void tick(World world) {

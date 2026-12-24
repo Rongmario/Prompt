@@ -74,6 +74,7 @@ import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.EntityRenderers;
 import zone.rong.prompt.backport.render.PartialModel;
+import zone.rong.prompt.content.contraptions.ContraptionHandler;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.trains.bogey.StandardBogeyBlockEntity;
 import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
@@ -112,6 +113,7 @@ import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlockEntity
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
+import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlockEntity;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
@@ -378,6 +380,14 @@ public final class PromptClient {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
             AnimationTickHolder.tick();
+        }
+        Minecraft client = Minecraft.getMinecraft();
+        if (client.world != null && !client.isGamePaused()) {
+            if (event.phase == TickEvent.Phase.START) {
+                CapabilityMinecartController.tickCarts(client.world);
+            } else {
+                ContraptionHandler.tick(client.world);
+            }
         }
         // Only wired when a world self-check is asked for, so a normal launch pays nothing.
         if (TrainWorldSelfCheck.enabled()) {

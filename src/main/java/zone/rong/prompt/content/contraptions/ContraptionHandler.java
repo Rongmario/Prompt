@@ -8,6 +8,7 @@ package zone.rong.prompt.content.contraptions;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -29,17 +30,20 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * structures move on their own tick and everything collides afterwards.
  *
  * <p>The references are weak, because this is a cache of what the world already owns. A contraption
- * that is unloaded or removed must not be kept alive by being listed here.
+ * that is unloaded or removed must not be kept alive by being listed here. The client and the server
+ * thread both look their worlds up, so the outer maps are synchronized.
  */
 public final class ContraptionHandler {
 
     private static final Map<World, Map<Integer, WeakReference<AbstractContraptionEntity>>> LOADED =
-        new WeakHashMap<>();
+        Collections.synchronizedMap(new WeakHashMap<>());
 
-    private static final Map<World, List<AbstractContraptionEntity>> QUEUED = new WeakHashMap<>();
+    private static final Map<World, List<AbstractContraptionEntity>> QUEUED =
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     private ContraptionHandler() {}
 
+    /** Only the server's worlds send this. {@code PromptClient} ticks the client's. */
     @SubscribeEvent
     public static void onWorldTick(TickEvent.WorldTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
@@ -75,11 +79,6 @@ public final class ContraptionHandler {
             }
             ContraptionCollider.collideEntities(contraptionEntity);
         }
-    }
-
-    /** Every contraption currently loaded in the world, for a client that has to find one. */
-    public static Collection<WeakReference<AbstractContraptionEntity>> loadedIn(World world) {
-        return loaded(world).values();
     }
 
     private static Map<Integer, WeakReference<AbstractContraptionEntity>> loaded(World world) {
