@@ -113,6 +113,25 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
         }
     }
 
+    /** This block is going, so what no longer fits below it moves to the tanks above. */
+    void splitColumn() {
+        FluidTankBlockEntity controller = this.getController();
+        int kept = (this.pos.getY() - controller.pos.getY()) * CAPACITY_PER_BLOCK;
+        int excess = controller.tank.getFluidAmount() - kept;
+        if (excess <= 0
+            || !(this.world.getTileEntity(this.pos.up()) instanceof FluidTankBlockEntity above)
+            || above.getClass() != controller.getClass()) {
+            return;
+        }
+        int height = 1;
+        while (height < MAX_HEIGHT
+            && this.world.getTileEntity(this.pos.up(height + 1)) instanceof FluidTankBlockEntity) {
+            height++;
+        }
+        above.tank.setCapacity(height * CAPACITY_PER_BLOCK);
+        above.tank.fill(controller.tank.drain(excess, true), true);
+    }
+
     public SmartFluidTank getTank() {
         return this.tank;
     }

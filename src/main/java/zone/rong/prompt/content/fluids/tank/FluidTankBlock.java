@@ -24,6 +24,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
@@ -120,6 +121,15 @@ public class FluidTankBlock extends BaseBlock implements IWrenchable {
                 tank.lazyTick();
             }
         }
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        if (!world.isRemote && !Contraption.isLifting()
+            && world.getTileEntity(pos) instanceof FluidTankBlockEntity tank) {
+            tank.splitColumn();
+        }
+        super.breakBlock(world, pos, state);
     }
 
     /** A bucket or a tank item fills or drains the column, an empty hand reports what is in it. */
