@@ -20,6 +20,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import zone.rong.prompt.Prompt;
+import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 
 /**
  * Keeps track of which toolbox a player borrowed each hotbar slot from. The binding lives in the
@@ -29,8 +30,6 @@ import zone.rong.prompt.Prompt;
 public final class ToolboxHandler {
 
     public static final String DATA = "PromptToolboxData";
-
-    public static final double RANGE = 10.0D;
 
     private static final Map<World, WeakHashMap<BlockPos, ToolboxBlockEntity>> TOOLBOXES =
         new WeakHashMap<>();
@@ -59,7 +58,7 @@ public final class ToolboxHandler {
     }
 
     public static boolean withinRange(EntityPlayer player, BlockPos pos) {
-        return distanceSq(player, pos) < RANGE * RANGE;
+        return distanceSq(player, pos) < (double) EquipmentConfig.TOOLBOX_RANGE * EquipmentConfig.TOOLBOX_RANGE;
     }
 
     private static double distanceSq(EntityPlayer player, BlockPos pos) {

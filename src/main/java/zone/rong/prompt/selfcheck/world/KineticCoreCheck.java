@@ -6,6 +6,11 @@
 package zone.rong.prompt.selfcheck.world;
 
 import com.mojang.authlib.GameProfile;
+import io.netty.buffer.Unpooled;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -16,15 +21,22 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.EnumPacketDirection;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.api.stress.BlockStressValues;
@@ -46,6 +58,9 @@ import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.infrastructure.config.AllConfigs;
+import zone.rong.prompt.infrastructure.config.ConfigSyncPacket;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 /**
@@ -141,6 +156,8 @@ public final class KineticCoreCheck implements WorldCheck {
         this.checkEngines(world, plot, failures);
         this.checkEnginePlacement(world, plot.add(16, 0, 19), failures);
         this.checkStressValues(failures);
+        this.checkConfigFile(failures);
+        this.checkConfigSync(failures);
         this.checkReload(world, plot.add(1, 0, 5), false, failures);
         this.checkReload(world, plot.add(1, 0, 5), true, failures);
         this.checkBrokenCog(world, plot.add(6, 1, 5), failures);
@@ -237,6 +254,50 @@ public final class KineticCoreCheck implements WorldCheck {
             impact.floatValue(), (float) BlockStressValues.getImpact(block(name))));
         CAPACITIES.forEach((name, capacity) -> expect(failures, "stress capacity of " + name,
             capacity.floatValue(), (float) BlockStressValues.getCapacity(block(name))));
+    }
+
+    /** Edits the file the way a player would, then has it read again. */
+    private void checkConfigFile(List<String> failures) {
+        Path file = Loader.instance().getConfigDir().toPath().resolve("prompt/server.cfg");
+        try {
+            String before = Files.readString(file);
+            try {
+                Configuration edited = new Configuration(file.toFile());
+                edited.getCategory("kinetics").get("maxRotationSpeed").set(128);
+                edited.getCategory("kinetics.stressValues.impact").get("shaft").set(3.0D);
+                edited.save();
+                AllConfigs.load();
+                expectSettings(failures, "after an edit of the file", 128, 3);
+            } finally {
+                Files.writeString(file, before);
+                AllConfigs.load();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        expectSettings(failures, "after the edit was undone", 256, 0);
+    }
+
+    /** A client plays by the server's settings until it leaves. */
+    private void checkConfigSync(List<String> failures) {
+        Configuration remote = new Configuration();
+        remote.get("kinetics", "maxRotationSpeed", 128);
+        remote.get("kinetics.stressValues.impact", "shaft", 3.0D);
+        PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
+        new ConfigSyncPacket(remote).write(buffer);
+        ConfigSyncPacket received = new ConfigSyncPacket();
+        received.read(buffer);
+        received.handle(null);
+        expectSettings(failures, "after joining a server", 128, 3);
+        MinecraftForge.EVENT_BUS.post(new FMLNetworkEvent.ClientDisconnectionFromServerEvent(
+            new NetworkManager(EnumPacketDirection.CLIENTBOUND)));
+        expectSettings(failures, "after leaving the server", 256, 0);
+    }
+
+    private static void expectSettings(List<String> failures, String when, float speed, float impact) {
+        expect(failures, "highest speed " + when, speed, KineticsConfig.MAX_ROTATION_SPEED);
+        expect(failures, "impact of a shaft " + when, impact,
+            (float) BlockStressValues.getImpact(AllBlocks.SHAFT.get()));
     }
 
     private void checkReload(WorldServer world, BlockPos motor, boolean olderSave,

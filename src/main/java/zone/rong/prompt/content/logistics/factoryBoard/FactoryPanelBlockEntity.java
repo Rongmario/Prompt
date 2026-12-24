@@ -21,6 +21,7 @@ import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.stockTicker.StockCheckingBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
  * A factory gauge. It watches the inventory it is stuck to and asks its logistics network to top
@@ -32,9 +33,6 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBeha
  * {@code docs/divergences.md}.
  */
 public class FactoryPanelBlockEntity extends StockCheckingBlockEntity {
-
-    /** How long the panel waits after an order before counting the storage again. */
-    private static final int REQUEST_COOLDOWN = 100;
 
     public boolean satisfied;
 
@@ -96,7 +94,7 @@ public class FactoryPanelBlockEntity extends StockCheckingBlockEntity {
             Collections.singletonList(new BigItemStack(single, missing)), this.address);
         this.waitingForNetwork = !sent;
         if (sent) {
-            this.cooldown = REQUEST_COOLDOWN;
+            this.cooldown = LogisticsConfig.FACTORY_GAUGE_TIMER;
         }
         if (wasSatisfied || wasWaiting != this.waitingForNetwork) {
             this.sendData();

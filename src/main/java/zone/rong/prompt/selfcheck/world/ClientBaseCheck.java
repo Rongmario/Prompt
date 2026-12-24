@@ -60,10 +60,10 @@ import zone.rong.prompt.client.PromptRenderTypes;
 import zone.rong.prompt.client.lang.CreateLangLoader;
 import zone.rong.prompt.content.contraptions.minecart.CouplingHandler;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
-import zone.rong.prompt.content.equipment.toolbox.ToolboxHandler;
 import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
+import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 import zone.rong.prompt.infrastructure.config.TrainsConfig;
 import zone.rong.prompt.selfcheck.WorldCheck;
@@ -163,8 +163,8 @@ public final class ClientBaseCheck implements WorldCheck {
         values.put("train acceleration", new double[] { TrainsConfig.ACCELERATION, 3 });
         values.put("assembly length", new double[] { TrainsConfig.MAX_ASSEMBLY_LENGTH, 128 });
         values.put("bogey count", new double[] { TrainsConfig.MAX_BOGEY_COUNT, 20 });
-        values.put("toolbox range", new double[] { ToolboxHandler.RANGE, 10 });
-        values.put("chain length", new double[] { ChainConveyorBlockEntity.MAX_LENGTH, 32 });
+        values.put("toolbox range", new double[] { EquipmentConfig.TOOLBOX_RANGE, 10 });
+        values.put("chain length", new double[] { KineticsConfig.MAX_CHAIN_CONVEYOR_LENGTH, 32 });
         values.put("extendo grip durability", new double[] { ExtendoGripItem.MAX_DAMAGE, 1000 });
         values.forEach((name, pair) -> {
             if (pair[0] != pair[1]) {

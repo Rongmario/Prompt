@@ -33,6 +33,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * The ejector's wind-up and launch. Items sit on its depot until the lid snaps open, then they fly
@@ -44,9 +45,6 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  * {@code docs/divergences.md}.
  */
 public class EjectorBlockEntity extends KineticBlockEntity {
-
-    /** How far ahead a target scan looks. */
-    private static final int SCAN_RANGE = 32;
 
     /** How far down it looks. Create lets the player aim, and a scan that saw further would find cellars. */
     private static final int SCAN_DEPTH = 10;
@@ -115,7 +113,7 @@ public class EjectorBlockEntity extends KineticBlockEntity {
      */
     public void scanForTarget() {
         EnumFacing facing = this.getFacing();
-        for (int horizontal = 1; horizontal <= SCAN_RANGE; horizontal++) {
+        for (int horizontal = 1; horizontal <= KineticsConfig.MAX_EJECTOR_DISTANCE; horizontal++) {
             for (int vertical = 0; vertical >= -SCAN_DEPTH; vertical--) {
                 BlockPos target = this.pos.offset(facing, horizontal).up(vertical);
                 if (BlockEntityBehaviour.get(this.world, target, DirectBeltInputBehaviour.TYPE)
@@ -416,7 +414,7 @@ public class EjectorBlockEntity extends KineticBlockEntity {
 
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
-        return new AxisAlignedBB(this.pos).grow(SCAN_RANGE);
+        return new AxisAlignedBB(this.pos).grow(KineticsConfig.MAX_EJECTOR_DISTANCE);
     }
 
     @Override
@@ -450,6 +448,7 @@ public class EjectorBlockEntity extends KineticBlockEntity {
         super.read(tag, clientPacket);
         this.launcher.set(tag.getInteger("HorizontalDistance"),
             tag.getInteger("VerticalDistance"));
+        this.launcher.clamp(KineticsConfig.MAX_EJECTOR_DISTANCE);
         this.powered = tag.getBoolean("Powered");
         this.state = State.values()[tag.getInteger("State")];
         this.lidProgress.readNBT(tag.getCompoundTag("Lid"), clientPacket);

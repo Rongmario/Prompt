@@ -20,6 +20,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkCont
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplaySource;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTarget;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
  * The link's own end: which source it reads, which target it writes to, and the bulb that pulses
@@ -30,9 +31,6 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetSt
  * one it finds in front, and clicking cycles through the sources that fit.
  */
 public class DisplayLinkBlockEntity extends SmartBlockEntity {
-
-    /** How far ahead the link looks for something to write to. */
-    private static final int SCAN_RANGE = 64;
 
     private final LerpedFloat glow = LerpedFloat.linear().startWithValue(0);
 
@@ -120,7 +118,7 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
     /** Looks along the link's facing for the first block a target accepts. */
     public void scanForTarget() {
         EnumFacing facing = this.getDirection();
-        for (int distance = 1; distance <= SCAN_RANGE; distance++) {
+        for (int distance = 1; distance <= LogisticsConfig.DISPLAY_LINK_RANGE; distance++) {
             BlockPos candidate = this.pos.offset(facing, distance);
             if (!this.world.isBlockLoaded(candidate)) {
                 break;

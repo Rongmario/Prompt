@@ -82,8 +82,6 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  */
 public abstract class Contraption {
 
-    public static final int MAX_BLOCKS = 2048;
-
     private static final int SEARCH_LIMIT = 100000;
     private static final String BLOCKS_KEY = "Blocks";
     private static final String GLUE_KEY = "Superglue";
@@ -262,7 +260,7 @@ public abstract class Contraption {
                 return false;
             }
         }
-        throw AssemblyException.structureTooLarge(MAX_BLOCKS);
+        throw AssemblyException.structureTooLarge(KineticsConfig.MAX_BLOCKS_MOVED);
     }
 
     /**
@@ -362,8 +360,8 @@ public abstract class Contraption {
             }
         }
         this.storage.capture(this.toLocalPos(pos), blockEntity);
-        if (this.blocks.size() > MAX_BLOCKS) {
-            throw AssemblyException.structureTooLarge(MAX_BLOCKS);
+        if (this.blocks.size() > KineticsConfig.MAX_BLOCKS_MOVED) {
+            throw AssemblyException.structureTooLarge(KineticsConfig.MAX_BLOCKS_MOVED);
         }
         return true;
     }
@@ -786,7 +784,7 @@ public abstract class Contraption {
      *
      * <p>Rebuilt when a block changes and not before. Create falls back to scanning the blocks
      * around the entity for a structure too big to keep this for; a contraption here is capped at
-     * {@link #MAX_BLOCKS}, so one list always fits.
+     * {@link KineticsConfig#MAX_BLOCKS_MOVED}, so one list always fits.
      */
     public BoxList getEntityColliders(World world) {
         if (this.colliderRevision == this.revision) {
@@ -1136,6 +1134,7 @@ public abstract class Contraption {
             return;
         }
         this.disassembled = true;
+        boolean shouldDropBlocks = !KineticsConfig.NO_DROP_WHEN_CONTRAPTION_REPLACE_BLOCKS;
 
         boolean verticalRotation = transform.rotation != Rotation.NONE
             && (transform.rotationAxis == null || transform.rotationAxis.isHorizontal());
@@ -1157,12 +1156,14 @@ public abstract class Contraption {
                 }
 
                 if (world.getBlockState(target).getBlockHardness(world, target) == -1.0F) {
-                    Block.spawnAsEntity(world, target, new ItemStack(state.getBlock(), 1,
-                        state.getBlock().getMetaFromState(state)));
+                    if (shouldDropBlocks) {
+                        Block.spawnAsEntity(world, target, new ItemStack(state.getBlock(), 1,
+                            state.getBlock().getMetaFromState(state)));
+                    }
                     continue;
                 }
 
-                world.destroyBlock(target, true);
+                world.destroyBlock(target, shouldDropBlocks);
                 // A door missing its other half breaks when it hears of a neighbour, so what hangs
                 // off something stays quiet until all of it stands.
                 world.setBlockState(target, state, stage == FIRM ? PLACE_FLAGS : REMOVE_FLAGS);
@@ -1170,7 +1171,7 @@ public abstract class Contraption {
                 // A door or a rope would point somewhere it cannot exist, so it drops instead.
                 if (verticalRotation && (state.getBlock() instanceof BlockDoor
                     || PulleyBlock.isRope(state.getBlock()))) {
-                    world.destroyBlock(target, true);
+                    world.destroyBlock(target, shouldDropBlocks);
                     continue;
                 }
 

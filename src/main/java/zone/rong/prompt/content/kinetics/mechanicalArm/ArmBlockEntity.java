@@ -24,15 +24,13 @@ import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
  * The mechanical arm. It takes items out of the blocks marked as inputs and puts them into the
  * blocks marked as outputs, one at a time.
  */
 public class ArmBlockEntity extends KineticBlockEntity implements TransformableBlockEntity {
-
-    /** A block has to be closer than this to be marked. */
-    public static final int RANGE = 5;
 
     public enum Phase {
         SEARCH_INPUTS, MOVE_TO_INPUT, SEARCH_OUTPUTS, MOVE_TO_OUTPUT
@@ -95,7 +93,8 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
 
     /** Marks or unmarks a block. Returns false when it is out of reach. */
     public boolean toggleTarget(EntityPlayer player, BlockPos pos, boolean output) {
-        if (pos.distanceSq(this.pos) >= RANGE * RANGE) {
+        if (pos.distanceSq(this.pos)
+            >= (double) LogisticsConfig.MECHANICAL_ARM_RANGE * LogisticsConfig.MECHANICAL_ARM_RANGE) {
             player.sendStatusMessage(new TextComponentString("Too far away"), true);
             return false;
         }

@@ -39,9 +39,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
  */
 public class ChainConveyorBlockEntity extends KineticBlockEntity {
 
-    /** Create's own limits on a chain, in blocks. */
-    public static final double MAX_LENGTH = 32.0D;
-
+    /** Create's own limit on a chain, in blocks. */
     public static final double MIN_LENGTH = 2.5D;
 
     /** Chain travel in blocks per tick at one rotation unit, matching the belt's own feel. */

@@ -20,6 +20,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.infrastructure.config.RecipesConfig;
 
 /**
  * How a chain of crafters is walked, and how the grid it has gathered becomes a result.
@@ -157,7 +158,7 @@ public final class RecipeGridHandler {
     @Nullable
     public static ItemStack tryToApplyRecipe(World world, GroupedItems items) {
         items.calcStats();
-        if (items.width > 3 || items.height > 3) {
+        if (!RecipesConfig.ALLOW_REGULAR_CRAFTING_IN_CRAFTER || items.width > 3 || items.height > 3) {
             return null;
         }
         InventoryCrafting crafting = new InventoryCrafting(DUMMY_CONTAINER, 3, 3);

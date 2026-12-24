@@ -36,6 +36,7 @@ import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.BeltFunnelBlock;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
  * The brass tunnel's distribution. An item that enters is held back, every output the tunnel's
@@ -47,9 +48,6 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBeha
  * the wrench cycles the selection mode. See {@code docs/divergences.md}.
  */
 public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
-
-    /** Ticks an item waits before it is distributed, matching Create's default config value. */
-    private static final int DISTRIBUTION_TIMER = 10;
 
     private static final Map<Target, ItemStack> DISTRIBUTED = new IdentityHashMap<>();
 
@@ -193,7 +191,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
                 this.distributionProgress = 2;
             } else {
                 if (this.selectionMode != SelectionMode.SYNCHRONIZE || this.syncedOutputActive) {
-                    this.distributionProgress = DISTRIBUTION_TIMER;
+                    this.distributionProgress = LogisticsConfig.BRASS_TUNNEL_TIMER;
                     this.sendData();
                 }
                 return;

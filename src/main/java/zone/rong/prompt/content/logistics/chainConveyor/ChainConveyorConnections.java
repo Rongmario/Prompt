@@ -20,6 +20,7 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * Stringing a chain between two wheels. The player picks one wheel, then the other, and the chain
@@ -99,7 +100,7 @@ public final class ChainConveyorConnections {
     /** Create's own rules: not too far, not too close, not straight up, and not too steep. */
     public static @Nullable String validate(BlockPos from, BlockPos to) {
         double length = ChainConveyorBlockEntity.length(to.subtract(from));
-        if (length > ChainConveyorBlockEntity.MAX_LENGTH) {
+        if (length > KineticsConfig.MAX_CHAIN_CONVEYOR_LENGTH) {
             return "That chain would be too long";
         }
         if (length < ChainConveyorBlockEntity.MIN_LENGTH) {

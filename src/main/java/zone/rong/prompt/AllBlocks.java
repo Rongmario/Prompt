@@ -18,7 +18,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemSlab;
 import net.minecraft.util.BlockRenderLayer;
-import zone.rong.prompt.api.stress.BlockStressValues;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.registrate.BlockBuilder;
 import zone.rong.prompt.backport.registrate.BlockEntry;
@@ -178,6 +177,7 @@ import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockItem;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlock;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelStructuralBlock;
 import zone.rong.prompt.foundation.utility.DyeNames;
+import zone.rong.prompt.infrastructure.config.StressConfig;
 
 /**
  * Every block Prompt registers. Mirrors Create's own {@code AllBlocks}, which is where the
@@ -1993,12 +1993,12 @@ public final class AllBlocks {
      */
     private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> stressImpact(
         double impact) {
-        return builder -> builder.onRegister(block -> BlockStressValues.setImpact(block, impact));
+        return builder -> builder.onRegister(block -> StressConfig.setDefaultImpact(block, impact));
     }
 
     private static <T extends net.minecraft.block.Block> Function<BlockBuilder<T>, BlockBuilder<T>> generatorCapacity(
         double capacity) {
-        return builder -> builder.onRegister(block -> BlockStressValues.setCapacity(block, capacity));
+        return builder -> builder.onRegister(block -> StressConfig.setDefaultCapacity(block, capacity));
     }
 
     /**

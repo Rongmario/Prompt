@@ -109,9 +109,6 @@ public enum FanProcessingType {
         }
     };
 
-    /** How long an item takes to be processed, before the stack size modifier. */
-    public static final int PROCESSING_TIME = 300;
-
     private final EnumParticleTypes particle;
 
     FanProcessingType(EnumParticleTypes particle) {

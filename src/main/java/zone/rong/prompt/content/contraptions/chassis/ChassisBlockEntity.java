@@ -24,6 +24,7 @@ import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * Holds a chassis block's range and its sticky faces, and answers which blocks the chassis drags
@@ -34,12 +35,10 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  */
 public class ChassisBlockEntity extends SmartBlockEntity implements TransformableBlockEntity {
 
-    public static final int MAX_RANGE = 16;
-
     private static final String RANGE_KEY = "Range";
     private static final String STICKY_KEY = "Sticky";
 
-    private int range = MAX_RANGE / 2;
+    private int range = KineticsConfig.MAX_CHASSIS_RANGE / 2;
 
     /** One bit per {@link EnumFacing#ordinal()}. */
     private int sticky;
@@ -69,7 +68,7 @@ public class ChassisBlockEntity extends SmartBlockEntity implements Transformabl
      * Create scrolls the range in a value box. Clicking steps it up and wraps at the maximum.
      */
     public int cycleRange() {
-        this.range = this.range % MAX_RANGE + 1;
+        this.range = this.range % KineticsConfig.MAX_CHASSIS_RANGE + 1;
         this.notifyUpdate();
         return this.range;
     }
@@ -269,7 +268,7 @@ public class ChassisBlockEntity extends SmartBlockEntity implements Transformabl
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
-        this.range = tag.hasKey(RANGE_KEY) ? tag.getInteger(RANGE_KEY) : MAX_RANGE / 2;
+        this.range = tag.hasKey(RANGE_KEY) ? tag.getInteger(RANGE_KEY) : KineticsConfig.MAX_CHASSIS_RANGE / 2;
         this.sticky = tag.getInteger(STICKY_KEY);
     }
 

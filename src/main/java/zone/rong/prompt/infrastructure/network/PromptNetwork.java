@@ -36,6 +36,7 @@ import zone.rong.prompt.content.logistics.depot.EjectorTriggerPacket;
 import zone.rong.prompt.content.logistics.funnel.FunnelFlapPacket;
 import zone.rong.prompt.content.logistics.tunnel.TunnelFlapPacket;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerInputPacket;
+import zone.rong.prompt.infrastructure.config.ConfigSyncPacket;
 
 /**
  * Prompt's packet channel. Mirrors Create's {@code AllPackets}.
@@ -74,7 +75,8 @@ public final class PromptNetwork {
         toClient(FunnelFlapPacket.class, id++);
         toClient(TunnelFlapPacket.class, id++);
         toServer(EjectorTriggerPacket.class, id++);
-        toClient(SymmetryEffectPacket.class, id);
+        toClient(SymmetryEffectPacket.class, id++);
+        toClient(ConfigSyncPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

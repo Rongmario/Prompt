@@ -18,6 +18,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * Which blocks a harvester cuts and what it leaves behind.
@@ -26,10 +27,6 @@ import net.minecraft.world.World;
  * plumbing that decides when a moving actor visits a position.
  */
 public final class HarvesterLogic {
-
-    /** Create's config defaults: the harvester replants and does not cut unripe crops. */
-    public static final boolean REPLANTS = true;
-    public static final boolean HARVEST_PARTIALLY_GROWN = false;
 
     private HarvesterLogic() {}
 
@@ -41,8 +38,8 @@ public final class HarvesterLogic {
 
     public static boolean isValidCrop(World world, BlockPos pos, IBlockState state) {
         if (state.getBlock() instanceof BlockCrops crops) {
-            if (HARVEST_PARTIALLY_GROWN) {
-                return state != crops.withAge(0) || !REPLANTS;
+            if (KineticsConfig.HARVEST_PARTIALLY_GROWN) {
+                return state != crops.withAge(0) || !KineticsConfig.HARVESTER_REPLANTS;
             }
             return crops.isMaxAge(state);
         }
@@ -56,10 +53,10 @@ public final class HarvesterLogic {
             return false;
         }
         int value = state.getValue(age);
-        if (value == 0 && REPLANTS) {
+        if (value == 0 && KineticsConfig.HARVESTER_REPLANTS) {
             return false;
         }
-        return HARVEST_PARTIALLY_GROWN || maxOf(age) == value;
+        return KineticsConfig.HARVEST_PARTIALLY_GROWN || maxOf(age) == value;
     }
 
     /**
@@ -90,7 +87,7 @@ public final class HarvesterLogic {
      * What replaces the block once it is cut. Air unless the plant regrows from a stub.
      */
     public static IBlockState cutCrop(World world, BlockPos pos, IBlockState state) {
-        if (!REPLANTS) {
+        if (!KineticsConfig.HARVESTER_REPLANTS) {
             return Blocks.AIR.getDefaultState();
         }
 

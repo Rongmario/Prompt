@@ -16,6 +16,7 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import org.apache.logging.log4j.LogManager;
@@ -29,6 +30,8 @@ import zone.rong.prompt.content.kinetics.mechanicalArm.ArmInteractionHandler;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerServerHandler;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueHandler;
 import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
+import zone.rong.prompt.infrastructure.config.AllConfigs;
+import zone.rong.prompt.infrastructure.config.RecipesConfig;
 import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
@@ -71,6 +74,7 @@ public final class Prompt {
         MinecraftForge.EVENT_BUS.register(ContraptionHandler.class);
         MinecraftForge.EVENT_BUS.register(LinkedControllerServerHandler.class);
         MinecraftForge.EVENT_BUS.register(ArmInteractionHandler.class);
+        MinecraftForge.EVENT_BUS.register(AllConfigs.class);
         AllDataComponents.init();
         AllFluids.HONEY.getName();
         REGISTRATE.load(AllBlocks.class, AllItems.class, AllBlockEntityTypes.class,
@@ -93,7 +97,14 @@ public final class Prompt {
      */
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
-        ProcessingRecipes.loadShapelessMixing();
+        if (RecipesConfig.ALLOW_SHAPELESS_IN_MIXER) {
+            ProcessingRecipes.loadShapelessMixing();
+        }
+    }
+
+    @Mod.EventHandler
+    public void serverAboutToStart(FMLServerAboutToStartEvent event) {
+        AllConfigs.load();
     }
 
     @SubscribeEvent
@@ -114,6 +125,7 @@ public final class Prompt {
         @SubscribeEvent
         public static void onRegisterBlocks(RegistryEvent.Register<Block> event) {
             REGISTRATE.registerBlocks(event.getRegistry());
+            AllConfigs.load();
         }
 
         @SubscribeEvent

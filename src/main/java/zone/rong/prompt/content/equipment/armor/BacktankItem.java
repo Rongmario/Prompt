@@ -20,6 +20,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 
 /**
  * Worn on the back and filled by its block form. Diving gear breathes from it.
@@ -52,16 +53,16 @@ public class BacktankItem extends ItemArmor {
     @SideOnly(Side.CLIENT)
     public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip,
                                ITooltipFlag flag) {
-        tooltip.add("Air: " + BacktankUtil.getAir(stack) + " / " + BacktankUtil.MAX_AIR);
+        tooltip.add("Air: " + BacktankUtil.getAir(stack) + " / " + EquipmentConfig.AIR_IN_BACKTANK);
     }
 
     @Override
     public boolean showDurabilityBar(ItemStack stack) {
-        return BacktankUtil.getAir(stack) < BacktankUtil.MAX_AIR;
+        return BacktankUtil.getAir(stack) < EquipmentConfig.AIR_IN_BACKTANK;
     }
 
     @Override
     public double getDurabilityForDisplay(ItemStack stack) {
-        return 1.0D - BacktankUtil.getAir(stack) / (double) BacktankUtil.MAX_AIR;
+        return 1.0D - BacktankUtil.getAir(stack) / (double) EquipmentConfig.AIR_IN_BACKTANK;
     }
 }

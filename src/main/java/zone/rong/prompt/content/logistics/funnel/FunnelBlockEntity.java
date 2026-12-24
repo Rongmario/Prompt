@@ -33,6 +33,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulati
 import zone.rong.prompt.foundation.item.ExtractionCountMode;
 import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -40,8 +41,6 @@ import zone.rong.prompt.infrastructure.network.PromptNetwork;
  * the funnel is powered.
  */
 public class FunnelBlockEntity extends SmartBlockEntity {
-
-    private static final int EXTRACTION_COOLDOWN = 8;
 
     private FilteringBehaviour filtering;
 
@@ -206,7 +205,7 @@ public class FunnelBlockEntity extends SmartBlockEntity {
         item.motionZ = 0;
         this.world.spawnEntity(item);
         this.lastObserved = item;
-        this.extractionCooldown = EXTRACTION_COOLDOWN;
+        this.extractionCooldown = LogisticsConfig.DEFAULT_EXTRACTION_TIMER;
     }
 
     private AxisAlignedBB overflowArea(EnumFacing facing) {
@@ -231,7 +230,7 @@ public class FunnelBlockEntity extends SmartBlockEntity {
         this.flap(false);
         this.onTransfer(stack);
         input.handleInsertion(stack, facing, false);
-        this.extractionCooldown = EXTRACTION_COOLDOWN;
+        this.extractionCooldown = LogisticsConfig.DEFAULT_EXTRACTION_TIMER;
     }
 
     public void flap(boolean inward) {
