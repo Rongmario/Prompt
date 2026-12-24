@@ -21,6 +21,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlockEntity;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.FrequencyPair;
@@ -73,7 +74,10 @@ public class LinkedControllerItem extends Item {
         if (world.isRemote) {
             LinkedControllerClientHandler.toggleActive();
         }
-        player.getCooldownTracker().setCooldown(this, 2);
+        // The server tells the client of a cooldown, and a deployer has no client.
+        if (!(player instanceof FakePlayer)) {
+            player.getCooldownTracker().setCooldown(this, 2);
+        }
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
     }
 
