@@ -20,6 +20,8 @@ import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity.Mode;
+import zone.rong.prompt.foundation.item.ExtractionCountMode;
+import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
  * A deployer riding a contraption, which clicks or punches two blocks ahead of itself.
@@ -61,27 +63,26 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
         context.stall = player.breakingPos != null;
     }
 
-    /** A hand that ran empty takes the next item out of whatever the structure is carrying. */
+    /** A hand that ran empty takes the next item the filter lets through off the structure. */
     private void refill(MovementContext context, DeployerFakePlayer player) {
         if (!player.getHeldItemMainhand().isEmpty()) {
             return;
         }
-        IItemHandlerModifiable items = context.contraption.getStorage().getItems();
-        for (int slot = 0; slot < items.getSlots(); slot++) {
-            ItemStack extracted = items.extractItem(slot, 1, false);
-            if (!extracted.isEmpty()) {
-                player.setHeldItem(EnumHand.MAIN_HAND, extracted);
-                return;
-            }
-        }
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemHelper.extract(
+            context.contraption.getStorage().getItems(), context.getFilterFromBE()::test,
+            ExtractionCountMode.UPTO, 1, false));
     }
 
-    /** Whatever the deployer picked up goes into the structure's inventories, or on the floor. */
+    /**
+     * Whatever the deployer picked up goes into the structure's inventories, or on the floor. The
+     * hand keeps what the filter lets through.
+     */
     private void disposeOfExcess(MovementContext context, DeployerFakePlayer player) {
         IItemHandlerModifiable items = context.contraption.getStorage().getItems();
         for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
             ItemStack stack = player.inventory.getStackInSlot(slot);
-            if (stack.isEmpty()) {
+            if (stack.isEmpty() || slot == player.inventory.currentItem
+                && context.getFilterFromBE().test(stack)) {
                 continue;
             }
             player.inventory.setInventorySlotContents(slot, ItemStack.EMPTY);

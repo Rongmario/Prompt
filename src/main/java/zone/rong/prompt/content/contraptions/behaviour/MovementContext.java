@@ -10,6 +10,7 @@ import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagDouble;
 import net.minecraft.nbt.NBTTagList;
@@ -18,6 +19,9 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.contraptions.storage.MountedFluidStorage;
+import zone.rong.prompt.content.contraptions.storage.MountedStorage;
+import zone.rong.prompt.content.logistics.filter.FilterItemStack;
 
 /**
  * One actor's state while its structure moves: where the block is in the world right now, how fast
@@ -26,9 +30,6 @@ import zone.rong.prompt.content.contraptions.StructureBlockInfo;
  * <p>{@link #data} is saved with the contraption, so a behaviour's progress survives a reload.
  * {@link #temporaryData} is not, and is for things that cannot be written down, such as a
  * deployer's fake player.
- *
- * <p>Create also carries the block's mounted storage and its filter. Prompt has neither, so an
- * actor's items go into the world. See {@code docs/divergences.md}.
  */
 public class MovementContext {
 
@@ -59,6 +60,8 @@ public class MovementContext {
 
     public @Nullable Object temporaryData;
 
+    private @Nullable FilterItemStack filter;
+
     public MovementContext(World world, StructureBlockInfo info, Contraption contraption) {
         this.world = world;
         this.contraption = contraption;
@@ -83,6 +86,24 @@ public class MovementContext {
             return 0;
         }
         return (((int) (length * 1000 + 100 * Math.signum(length))) / 100) * 100;
+    }
+
+    /** What the captured block entity's filter slot holds, which lets everything through when empty. */
+    public FilterItemStack getFilterFromBE() {
+        if (this.filter == null) {
+            this.filter = this.blockEntityData == null ? FilterItemStack.EMPTY
+                : FilterItemStack.of(new ItemStack(this.blockEntityData.getCompoundTag("Filter")));
+        }
+        return this.filter;
+    }
+
+    /** The actor's own mounted inventory, for a block that carries one. */
+    public @Nullable MountedStorage getItemStorage() {
+        return this.contraption.getStorage().getItemsAt(this.localPos);
+    }
+
+    public @Nullable MountedFluidStorage getFluidStorage() {
+        return this.contraption.getStorage().getFluidsAt(this.localPos);
     }
 
     public static MovementContext readNBT(World world, StructureBlockInfo info, NBTTagCompound tag,

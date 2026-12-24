@@ -41,6 +41,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.collision.BoxList;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
@@ -92,6 +93,7 @@ public abstract class Contraption {
     private static final String STALLED_KEY = "Stalled";
     private static final String TYPE_KEY = "Type";
     private static final String ACTORS_KEY = "Actors";
+    private static final String DISABLED_ACTORS_KEY = "DisabledActors";
     private static final String STORAGE_KEY = "Storage";
     private static final String SUB_CONTRAPTIONS_KEY = "SubContraptions";
     private static final String BOUNDS_KEY = "Bounds";
@@ -130,6 +132,9 @@ public abstract class Contraption {
 
     /** The blocks that do something while the structure moves, in capture order. */
     protected final List<Actor> actors = new ArrayList<>();
+
+    /** The items naming the kinds of actor that are switched off. */
+    protected final List<ItemStack> disabledActors = new ArrayList<>();
 
     protected final Map<BlockPos, MovingInteractionBehaviour> interactors = new HashMap<>();
 
@@ -848,6 +853,7 @@ public abstract class Contraption {
      * the last moment the blocks are still where they were captured from.
      */
     public void startMoving(World world) {
+        this.disabledActors.clear();
         for (Actor actor : this.actors) {
             actor.context = new MovementContext(world, actor.info, this);
             MovementBehaviour behaviour = MovementBehaviour.get(actor.info.state());
@@ -855,6 +861,37 @@ public abstract class Contraption {
                 behaviour.startMoving(actor.context);
             }
         }
+    }
+
+    /**
+     * Switches every actor of one kind on or off.
+     *
+     * @param reference the item naming the kind, or empty for all of them
+     */
+    public void setActorsActive(ItemStack reference, boolean enable) {
+        this.forEachActor((behaviour, context) -> {
+            ItemStack kind = behaviour.canBeDisabledVia(context);
+            if (kind == null || !reference.isEmpty() && !isSameKind(kind, reference)) {
+                return;
+            }
+            context.disabled = !enable;
+            if (!enable) {
+                behaviour.onDisabledByControls(context);
+            }
+        });
+    }
+
+    public boolean isActorTypeDisabled(ItemStack reference) {
+        return this.disabledActors.stream().anyMatch(kind -> isSameKind(kind, reference));
+    }
+
+    private static boolean isSameKind(ItemStack kind, ItemStack other) {
+        return kind.isEmpty() && other.isEmpty() || ItemHandlerHelper.canItemStacksStack(kind, other);
+    }
+
+    /** Saved with the structure, and applied to its actors again when it is read back. */
+    public List<ItemStack> getDisabledActors() {
+        return this.disabledActors;
     }
 
     public void forEachActor(BiConsumer<MovementBehaviour, MovementContext> action) {
@@ -933,6 +970,12 @@ public abstract class Contraption {
             actorList.appendTag(entry);
         }
         tag.setTag(ACTORS_KEY, actorList);
+
+        NBTTagList disabledList = new NBTTagList();
+        for (ItemStack kind : this.disabledActors) {
+            disabledList.appendTag(kind.writeToNBT(new NBTTagCompound()));
+        }
+        tag.setTag(DISABLED_ACTORS_KEY, disabledList);
 
         if (this.anchor != null) {
             tag.setLong(ANCHOR_KEY, this.anchor.toLong());
@@ -1024,6 +1067,14 @@ public abstract class Contraption {
         }
 
         this.storage.read(tag.getCompoundTag(STORAGE_KEY));
+
+        this.disabledActors.clear();
+        NBTTagList disabledList = tag.getTagList(DISABLED_ACTORS_KEY, 10);
+        for (int index = 0; index < disabledList.tagCount(); index++) {
+            ItemStack kind = new ItemStack(disabledList.getCompoundTagAt(index));
+            this.disabledActors.add(kind);
+            this.setActorsActive(kind, false);
+        }
 
         this.stabilizedSubContraptions.clear();
         NBTTagList subList = tag.getTagList(SUB_CONTRAPTIONS_KEY, 10);

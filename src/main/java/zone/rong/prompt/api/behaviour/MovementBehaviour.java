@@ -17,7 +17,12 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.backport.render.MultiBufferSource;
+import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.content.contraptions.ContraptionWorld;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
@@ -65,6 +70,18 @@ public interface MovementBehaviour {
      */
     default Vec3d getActiveAreaOffset(MovementContext context) {
         return Vec3d.ZERO;
+    }
+
+    /**
+     * The item that names this actor when a player switches its kind off, or null for an actor that
+     * always runs.
+     */
+    default @Nullable ItemStack canBeDisabledVia(MovementContext context) {
+        return new ItemStack(context.state.getBlock());
+    }
+
+    default void onDisabledByControls(MovementContext context) {
+        this.cancelStall(context);
     }
 
     /** Still ticked while disabled, for a behaviour that has to clean up after itself. */
@@ -122,4 +139,15 @@ public interface MovementBehaviour {
 
     /** Called just before the context is written, for state only the behaviour can produce. */
     default void writeExtraData(MovementContext context) {}
+
+    /** Whether {@link #renderInContraption} draws the actor instead of its block entity renderer. */
+    default boolean disableBlockEntityRendering() {
+        return false;
+    }
+
+    /** The pose already sits at the block's own corner inside the structure. */
+    @SideOnly(Side.CLIENT)
+    default void renderInContraption(MovementContext context, ContraptionWorld renderWorld,
+                                     PoseStack pose, MultiBufferSource buffer, float partialTick,
+                                     int packedLight) {}
 }

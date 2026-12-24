@@ -119,6 +119,10 @@ public class MountedStorageManager {
         return this.items.get(localPos);
     }
 
+    public @Nullable MountedFluidStorage getFluidsAt(BlockPos localPos) {
+        return this.fluids.get(localPos);
+    }
+
     /**
      * Hands the moved items back to the block that has just been placed. A tank is only emptied of
      * the fluid it was captured with, since {@link #unmountFluids} needs the whole column.

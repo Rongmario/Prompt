@@ -21,6 +21,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.level.LightSource;
+import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.EntityRenderer;
@@ -31,6 +32,7 @@ import zone.rong.prompt.backport.render.StructureBuffer;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.ContraptionWorld;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 
 /**
  * Draws a moving structure: its blocks baked once into two buffers, then re-emitted every frame
@@ -42,7 +44,8 @@ import zone.rong.prompt.content.contraptions.ContraptionWorld;
  * is now rather than where it was captured.
  *
  * <p>The block entities inside the structure are built alongside the bake and drawn under the same
- * transform, so a drill inside a moving contraption still spins.
+ * transform. An actor can turn its block entity off and draw itself from its {@link MovementContext}
+ * instead, which knows how fast it is going.
  *
  * <p>Create splits the local transform out into {@code ContraptionMatrices}, which exists to feed
  * Flywheel's separate projection stacks. Nothing here has those, so the transform is applied inline
@@ -83,6 +86,7 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
         baked.opaque.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), probe);
         baked.translucent.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_TRANSLUCENT_LIT), probe);
         renderBlockEntities(baked, partialTick, pose, buffer, probe);
+        renderActors(contraption, baked, partialTick, pose, buffer, probe);
 
         pose.popPose();
     }
@@ -122,11 +126,27 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
         }
     }
 
+    private static void renderActors(Contraption contraption, Baked baked, float partialTick,
+                                     PoseStack pose, MultiBufferSource buffer, LightProbeFor probe) {
+        contraption.forEachActor((behaviour, context) -> {
+            BlockPos local = context.localPos;
+            pose.pushPose();
+            pose.translate(local.getX(), local.getY(), local.getZ());
+            behaviour.renderInContraption(context, baked.structure, pose, buffer, partialTick,
+                probe.light(local.getX(), local.getY(), local.getZ(), 0));
+            pose.popPose();
+        });
+    }
+
     private static Map<BlockPos, TileEntity> buildBlockEntities(ContraptionWorld structure,
                                                                 Contraption contraption) {
         Map<BlockPos, TileEntity> blockEntities = new HashMap<>();
         for (Map.Entry<BlockPos, NBTTagCompound> entry : contraption.getUpdateTags().entrySet()) {
             BlockPos local = entry.getKey();
+            MovementBehaviour behaviour = MovementBehaviour.get(structure.getBlockState(local));
+            if (behaviour != null && behaviour.disableBlockEntityRendering()) {
+                continue;
+            }
             NBTTagCompound tag = entry.getValue().copy();
             tag.setInteger("x", local.getX());
             tag.setInteger("y", local.getY());
@@ -151,19 +171,22 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
             BlockRenderLayer.SOLID, BlockRenderLayer.CUTOUT_MIPPED, BlockRenderLayer.CUTOUT);
         StructureBuffer translucent = StructureBuffer.bake(structure,
             contraption.getBlocks().keySet(), BlockRenderLayer.TRANSLUCENT);
-        return new Baked(opaque, translucent, buildBlockEntities(structure, contraption),
+        return new Baked(structure, opaque, translucent, buildBlockEntities(structure, contraption),
             contraption.getRevision());
     }
 
     private static final class Baked {
 
+        private final ContraptionWorld structure;
         private final StructureBuffer opaque;
         private final StructureBuffer translucent;
         private final Map<BlockPos, TileEntity> blockEntities;
         private final int revision;
 
-        private Baked(StructureBuffer opaque, StructureBuffer translucent,
-                      Map<BlockPos, TileEntity> blockEntities, int revision) {
+        private Baked(ContraptionWorld structure, StructureBuffer opaque,
+                      StructureBuffer translucent, Map<BlockPos, TileEntity> blockEntities,
+                      int revision) {
+            this.structure = structure;
             this.opaque = opaque;
             this.translucent = translucent;
             this.blockEntities = blockEntities;
