@@ -7,6 +7,9 @@ package zone.rong.prompt.content.decoration.palettes;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockWall;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.NonNullList;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
@@ -18,5 +21,11 @@ public class PaletteWallBlock extends BlockWall {
         super(modelBlock);
         this.setSoundType(properties.soundValue());
         properties.applyTo(this);
+    }
+
+    /** Vanilla's wall also lists a mossy variant, which no stone of Create's has. */
+    @Override
+    public void getSubBlocks(CreativeTabs tab, NonNullList<ItemStack> items) {
+        items.add(new ItemStack(this));
     }
 }
