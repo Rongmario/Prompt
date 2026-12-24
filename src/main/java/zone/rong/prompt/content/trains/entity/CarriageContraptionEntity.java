@@ -9,14 +9,18 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
+import zone.rong.prompt.content.trains.schedule.ScheduleHandler;
 
 /**
  * One carriage, as it exists in the world. It is drawn and collided with like any other
@@ -112,6 +116,13 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             this.firstPositionUpdate = false;
         }
         this.validForRender = true;
+    }
+
+    /** Whatever no block of the carriage has a use for is a click on its train. */
+    @Override
+    public boolean handlePlayerInteraction(EntityPlayer player, EnumHand hand, BlockPos localPos) {
+        return super.handlePlayerInteraction(player, hand, localPos)
+            || ScheduleHandler.interact(player, hand, this);
     }
 
     /** The railway data already holds every carriage, so a chunk must not keep a second copy. */
