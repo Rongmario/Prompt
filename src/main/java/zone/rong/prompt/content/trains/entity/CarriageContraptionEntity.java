@@ -23,9 +23,9 @@ import zone.rong.prompt.content.trains.GlobalRailwayManager;
  * structure, but nothing it does comes from the block it was built on: a train walks the track
  * graph and tells its carriages where to be.
  *
- * <p>Until the train exists, a carriage entity holds still. That is why {@link #tickContraption}
- * is empty rather than deferring to the oriented entity, which would try to follow a vehicle the
- * carriage does not have.
+ * <p>The train also decides whether the entity exists. One that no train on the railway owns takes
+ * itself out of the world. The position never comes from {@link #tickContraption}, because the
+ * oriented entity would try to follow a vehicle the carriage does not have.
  */
 public class CarriageContraptionEntity extends OrientedContraptionEntity {
 
