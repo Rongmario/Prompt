@@ -362,18 +362,18 @@ public final class ContraptionCoreCheck implements WorldCheck {
         }
     }
 
-    /** The tick a structure appears it has no last position, and that is not a jump from nowhere. */
+    /** A structure has no last position the tick it appears, and it has to carry things even then. */
     private void checkCarriedAlong(WorldServer world, BlockPos pos, List<String> failures) {
         world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
         ControlledContraptionEntity structure = hang(world, pos);
         EntityPig pig = pig(world, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+        pig.onGround = false;
         pig.motionY = -0.08;
-        Vec3d before = pig.getPositionVector();
         ContraptionCollider.collideEntities(structure);
-        Vec3d motion = new Vec3d(pig.motionX, pig.motionY, pig.motionZ);
-        if (motion.length() > 0.1 || pig.getPositionVector().distanceTo(before) > 0.1) {
-            failures.add("a pig on a new structure was moved from " + before + " to "
-                + pig.getPositionVector() + " at " + motion);
+        if (!pig.onGround || Math.abs(pig.motionY) > 0.01
+            || Math.abs(pig.posY - pos.getY() - 1) > 0.01) {
+            failures.add("a new structure did not hold up the pig on it, which is at " + pig.posY
+                + " and falls at " + pig.motionY + ", on ground: " + pig.onGround);
         }
         sweep(world, pos);
 
