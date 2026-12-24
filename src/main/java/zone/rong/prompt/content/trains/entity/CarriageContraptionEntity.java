@@ -96,6 +96,7 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         this.tickActors();
 
         if (!this.world.isRemote) {
+            this.carriage.stalled = this.isStalled();
             this.dataManager.set(CARRIAGE_YAW, this.yaw);
             this.dataManager.set(CARRIAGE_PITCH, this.pitch);
             return;
