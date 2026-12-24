@@ -76,6 +76,7 @@ import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlock.Part;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
+import zone.rong.prompt.selfcheck.world.RelayRenderingCheck;
 
 /**
  * Drives a client through a flat world, builds one kinetic chain and reads the speeds back.
@@ -134,7 +135,8 @@ public final class WorldSelfCheck {
     private static final double WHEEL_CAMERA_Z = 8.5D;
 
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
-        FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_GOGGLES, SHOOTING_TOOLBOX, SHOOTING_CLIPBOARD, DONE }
+        FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_RELAYS,
+        RIDING_TURNTABLE, SHOOTING_GOGGLES, SHOOTING_TOOLBOX, SHOOTING_CLIPBOARD, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -173,6 +175,8 @@ public final class WorldSelfCheck {
             case SHOOTING -> shooting(mc);
             case SHOOTING_BELT -> shootingBelt(mc);
             case SHOOTING_WHEEL -> shootingWheel(mc);
+            case SHOOTING_RELAYS -> shootingRelays(mc);
+            case RIDING_TURNTABLE -> ridingTurntable(mc);
             case SHOOTING_GOGGLES -> shootingGoggles(mc);
             case SHOOTING_TOOLBOX -> shootingToolbox(mc);
             case SHOOTING_CLIPBOARD -> shootingClipboard(mc);
@@ -665,6 +669,55 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-wheel.png", mc.displayWidth,
             mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck-wheel.png");
+        advance(Phase.SHOOTING_RELAYS);
+    }
+
+    /** Two shots of the relay train a few ticks apart, so every part can be seen to have turned. */
+    private static void shootingRelays(Minecraft mc) {
+        double x = RelayRenderingCheck.front.getX() + 0.5D;
+        double y = RelayRenderingCheck.front.getY() + 3.0D;
+        double z = RelayRenderingCheck.front.getZ() + 0.5D;
+        aimAt(mc, x, y, z, 180.0F, 20.0F);
+        if (ticksInPhase == 1) {
+            MinecraftServer server = server(mc);
+            if (server != null) {
+                for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                    player.setPositionAndUpdate(x, y, z);
+                }
+            }
+            mc.renderGlobal.loadRenderers();
+        }
+        if (ticksInPhase == 80 || ticksInPhase == 83) {
+            String name = "prompt-worldcheck-relays-" + (ticksInPhase == 80 ? 1 : 2) + ".png";
+            ScreenShotHelper.saveScreenshot(mc.gameDir, name, mc.displayWidth, mc.displayHeight,
+                mc.getFramebuffer());
+            LOGGER.info("saved screenshots/{}", name);
+        }
+        if (ticksInPhase == 80) {
+            WorldChecks.guard("the relay renderers", FAILURES,
+                () -> RelayRenderingCheck.readClient(FAILURES));
+        }
+        if (ticksInPhase > 83) {
+            advance(Phase.RIDING_TURNTABLE);
+        }
+    }
+
+    /** Stands the player in the middle of a turntable, which should turn their view. */
+    private static void ridingTurntable(Minecraft mc) {
+        BlockPos pos = RelayRenderingCheck.turntable;
+        if (ticksInPhase == 1) {
+            mc.player.capabilities.isFlying = false;
+            aimAt(mc, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 0.0F, 0.0F);
+        }
+        if (ticksInPhase < 40) {
+            return;
+        }
+        LOGGER.info("a turntable turned the view to {}", mc.player.rotationYaw);
+        if (mc.player.rotationYaw >= -90) {
+            FAILURES.add("a turntable turned the view to " + mc.player.rotationYaw
+                + ", expected well past -90");
+        }
+        mc.player.capabilities.isFlying = true;
         advance(Phase.SHOOTING_GOGGLES);
     }
 
