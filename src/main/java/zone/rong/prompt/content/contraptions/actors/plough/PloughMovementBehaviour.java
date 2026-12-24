@@ -5,28 +5,48 @@
 
 package zone.rong.prompt.content.contraptions.actors.plough;
 
-import java.util.List;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.AxisAlignedBB;
+import java.util.UUID;
+
+import com.mojang.authlib.GameProfile;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockEndPortal;
+import net.minecraft.block.BlockFarmland;
+import net.minecraft.block.BlockPortal;
+import net.minecraft.block.BlockSnow;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagByte;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.FakePlayer;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.kinetics.base.BlockBreakingMovementBehaviour;
+import zone.rong.prompt.content.trains.track.ITrackBlock;
+import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
- * A plough riding a contraption. It shoves entities aside and clears the soft blocks it passes
- * through.
+ * A plough riding a contraption. It tills the ground it passes over, clears the plants, snow and
+ * tracks in its way and throws whoever stands there aside.
  *
- * <p>Create's plough also tills farmland, flattens paths and pushes entities along a curve read
- * from the contraption's motion. Prompt clears plants and snow and gives entities a nudge. See
- * {@code docs/divergences.md}.
+ * <p>Plants on farmland are left standing, so a plough can run ahead of a harvester.
  */
-public class PloughMovementBehaviour implements MovementBehaviour {
+public class PloughMovementBehaviour extends BlockBreakingMovementBehaviour {
 
-    /** How hard a block may be before the plough leaves it alone. */
-    private static final float MAX_HARDNESS = 0.2F;
+    private static final GameProfile PROFILE =
+        new GameProfile(UUID.fromString("9e2faded-eeee-4ec2-c314-dad129ae971d"), "Plough");
+
+    @Override
+    public boolean isActive(MovementContext context) {
+        return super.isActive(context)
+            && !VecHelper.isVecPointingTowards(context.relativeMotion,
+                context.state.getValue(AttachedActorBlock.FACING).getOpposite());
+    }
 
     @Override
     public Vec3d getActiveAreaOffset(MovementContext context) {
@@ -36,26 +56,56 @@ public class PloughMovementBehaviour implements MovementBehaviour {
 
     @Override
     public void visitNewPosition(MovementContext context, BlockPos pos) {
+        super.visitNewPosition(context, pos);
         World world = context.world;
-        if (world.isRemote) {
+        if (world.isRemote || !world.isBlockLoaded(pos.down())) {
             return;
-        }
-        if (!world.isAirBlock(pos)) {
-            float hardness = world.getBlockState(pos)
-                .getBlockHardness(world, pos);
-            if (hardness >= 0 && hardness <= MAX_HARDNESS) {
-                world.destroyBlock(pos, true);
-            }
         }
 
-        Vec3d motion = context.relativeMotion;
-        if (motion.lengthSquared() < 1.0E-4D) {
+        Vec3d center = VecHelper.getCenterOf(pos);
+        RayTraceResult hit = world.rayTraceBlocks(center, center.subtract(0, 1, 0));
+        if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
             return;
         }
-        List<Entity> pushed = world.getEntitiesWithinAABB(Entity.class,
-            new AxisAlignedBB(pos).grow(0.25D));
-        for (Entity entity : pushed) {
-            entity.addVelocity(motion.x * 2, 0.1D, motion.z * 2);
+        BlockPos ground = hit.getBlockPos();
+        FakePlayer player = getPlayer(context);
+        player.getHeldItemMainhand().onItemUse(player, world, ground, EnumHand.MAIN_HAND, hit.sideHit,
+            (float) (hit.hitVec.x - ground.getX()), (float) (hit.hitVec.y - ground.getY()),
+            (float) (hit.hitVec.z - ground.getZ()));
+    }
+
+    @Override
+    protected boolean throwsEntities() {
+        return true;
+    }
+
+    @Override
+    public boolean canBreak(World world, BlockPos breakingPos, IBlockState state) {
+        Block block = state.getBlock();
+        if (world.isAirBlock(breakingPos) || state.getMaterial().isLiquid()
+            || block instanceof BlockPortal || block instanceof BlockEndPortal
+            || world.getBlockState(breakingPos.down()).getBlock() instanceof BlockFarmland) {
+            return false;
         }
+        return block instanceof ITrackBlock || block instanceof BlockSnow
+            || state.getCollisionBoundingBox(world, breakingPos) == null;
+    }
+
+    @Override
+    public void stopMoving(MovementContext context) {
+        super.stopMoving(context);
+        context.temporaryData = null;
+    }
+
+    private static FakePlayer getPlayer(MovementContext context) {
+        if (context.temporaryData instanceof FakePlayer player) {
+            return player;
+        }
+        FakePlayer player = new FakePlayer((WorldServer) context.world, PROFILE);
+        ItemStack hoe = new ItemStack(Items.DIAMOND_HOE);
+        hoe.setTagInfo("Unbreakable", new NBTTagByte((byte) 1));
+        player.setHeldItem(EnumHand.MAIN_HAND, hoe);
+        context.temporaryData = player;
+        return player;
     }
 }

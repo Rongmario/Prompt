@@ -65,7 +65,7 @@ public class BlockBreakingMovementBehaviour implements MovementBehaviour {
      */
     public void damageEntities(MovementContext context, BlockPos pos, World world) {
         DamageSource damageSource = this.getDamageSource();
-        if (damageSource == null) {
+        if (damageSource == null && !this.throwsEntities()) {
             return;
         }
 
@@ -79,14 +79,14 @@ public class BlockBreakingMovementBehaviour implements MovementBehaviour {
                 continue;
             }
 
-            if (!world.isRemote) {
+            if (damageSource != null && !world.isRemote) {
                 float damage = (float) MathHelper.clamp(
                     6 * Math.pow(context.relativeMotion.length(), 0.4) + 1, 2, 10);
                 entity.attackEntityFrom(damageSource, damage);
             }
             // Players are thrown by their own client, everything else by the server, because each
             // side owns the motion it will actually apply.
-            if (world.isRemote == entity instanceof EntityPlayer) {
+            if (this.throwsEntities() && world.isRemote == entity instanceof EntityPlayer) {
                 this.throwEntity(context, entity);
             }
         }
@@ -104,11 +104,13 @@ public class BlockBreakingMovementBehaviour implements MovementBehaviour {
         entity.velocityChanged = true;
     }
 
-    /**
-     * Null for a breaker that only grinds blocks, which also means it throws nothing.
-     */
+    /** Null for a breaker that only grinds blocks. */
     protected @Nullable DamageSource getDamageSource() {
         return null;
+    }
+
+    protected boolean throwsEntities() {
+        return this.getDamageSource() != null;
     }
 
     @Override
