@@ -1,0 +1,97 @@
+itemGroup.prompt=Prompt
+
+prompt.direction.down=down
+prompt.direction.up=up
+prompt.direction.north=north
+prompt.direction.south=south
+prompt.direction.west=west
+prompt.direction.east=east
+
+entity.prompt.oriented_contraption.name=Oriented Contraption
+
+fluid.prompt.milk=Milk
+
+item.prompt.copper_ingot.name=Copper Ingot
+item.prompt.raw_copper.name=Raw Copper
+
+tile.prompt.belt_downward.name=Belt
+tile.prompt.belt_sideways.name=Belt
+tile.prompt.belt_upward.name=Belt
+tile.prompt.belt_vertical.name=Belt
+tile.prompt.calcite.name=Calcite
+tile.prompt.copper_block.name=Block of Copper
+tile.prompt.copper_ore.name=Copper Ore
+tile.prompt.deepslate.name=Deepslate
+tile.prompt.dripstone_block.name=Dripstone Block
+tile.prompt.track_switch.name=Track Switch
+tile.prompt.tuff.name=Tuff
+tile.prompt.water_wheel_structural.name=Large Water Wheel
+
+prompt.backtank.air=Air: %s / %s
+
+prompt.display_link.line=Line %s
+
+prompt.factory_panel.level=%s/%s %s
+prompt.factory_panel.level_short=%s/%s %s, network is short
+prompt.factory_panel.no_item_set=No item set
+
+prompt.flap_display.line_cleared=Line %s cleared
+
+prompt.fluid_tank.contents=%s/%s mB of %s
+
+prompt.generic.empty=Empty
+prompt.generic.labelled=%s: %s
+prompt.generic.none=None
+
+prompt.gui.goggles.network_stress=%s of %s su used on this network
+prompt.gui.goggles.stress_impact=%s su of stress
+prompt.gui.terrainzapper.bigger=Bigger
+prompt.gui.terrainzapper.smaller=Smaller
+prompt.gui.toolbox.title=Toolbox
+
+prompt.linked_controller.cleared=Bindings cleared
+
+prompt.mechanical_arm.input_added=Input added
+prompt.mechanical_arm.input_removed=Input removed
+prompt.mechanical_arm.no_inventory=No inventory there
+prompt.mechanical_arm.output_added=Output added
+prompt.mechanical_arm.output_removed=Output removed
+prompt.mechanical_arm.select_points=Click a block for an input, sneak-click for an output
+prompt.mechanical_arm.too_far=Too far away
+
+prompt.package_port.address_set=Address set to %s
+prompt.package_port.empty_address=Empty, addressed to %s
+prompt.package_port.serving=Serving %s
+prompt.package_port.serving_address=Serving %s, addressed to %s
+
+prompt.redstone_requester.order_cleared=Order cleared
+prompt.redstone_requester.order_full=Order is full
+prompt.redstone_requester.ordering=Ordering %sx %s
+
+prompt.schedule.cleared=Schedule cleared
+prompt.schedule.empty=Empty schedule, click a station to add a stop
+prompt.schedule.entry=%s. %s (%s conditions)
+
+prompt.station.added_to_schedule=Added %s to the schedule
+prompt.station.assembled=Train assembled
+prompt.station.assembly_mode=Assembly mode on, facing %s
+prompt.station.disassembled=Train disassembled
+prompt.station.faces=Station now faces %s
+prompt.station.needs_straight_track=Needs a straight piece of track next to it
+prompt.station.no_network=This station is not on a track network
+prompt.station.no_network_ahead=The track ahead is not on the network yet
+prompt.station.occupied=A train is standing at the station
+prompt.station.renamed=Station renamed to %s
+prompt.station.train_moving=Train is still moving
+prompt.station.train_not_lined_up=Train is not lined up with the track
+
+prompt.stock_ticker.stock=%sx %s
+prompt.stock_ticker.total=%s items across %s links
+
+prompt.threshold_switch.thresholds=On above %s, off below %s
+
+prompt.toolbox.give_back=Give back
+
+prompt.train.status.collision.where=In %1$s near [%2$s]
+
+prompt.weighted_ejector.distance=%s forward, %s up

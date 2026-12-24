@@ -14,6 +14,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
+import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.logistics.box.PackageStyles.PackageStyle;
 import zone.rong.prompt.foundation.utility.Glob;
 
@@ -33,6 +34,8 @@ public class PackageItem extends Item {
 
     private final PackageStyle style;
 
+    private final boolean rare;
+
     public PackageItem(PackageStyle style) {
         this(style, false);
     }
@@ -40,6 +43,7 @@ public class PackageItem extends Item {
     /** A rare box stays out of the pool a random package is drawn from. */
     public PackageItem(PackageStyle style, boolean rare) {
         this.style = style;
+        this.rare = rare;
         this.setMaxStackSize(1);
         if (!rare) {
             PackageStyles.ALL_BOXES.add(this);
@@ -48,6 +52,12 @@ public class PackageItem extends Item {
 
     public PackageStyle getStyle() {
         return this.style;
+    }
+
+    /** Every size shares one name, as in Create. */
+    @Override
+    public String getTranslationKey(ItemStack stack) {
+        return "item." + Prompt.ID + (this.rare ? ".rare_package" : ".package");
     }
 
     public static boolean isPackage(ItemStack stack) {

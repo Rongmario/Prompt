@@ -23,13 +23,13 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.TransformableBlock;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A block a piston or bearing drags its neighbours along with. Which neighbours is the block
@@ -106,7 +106,7 @@ public abstract class AbstractChassisBlock extends BaseBlock implements Transfor
         if (!slimeBall && held.isEmpty() && !player.isSneaking()) {
             if (!world.isRemote) {
                 int range = chassis.cycleRange();
-                player.sendStatusMessage(new TextComponentString("Range: " + range), true);
+                PromptLang.labelled("generic.range", range).sendStatus(player);
             }
             return true;
         }

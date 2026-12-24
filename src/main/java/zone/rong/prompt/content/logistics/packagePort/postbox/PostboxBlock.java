@@ -21,12 +21,12 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A postbox, one per dye colour. Packages delivered to its address pile up inside until a player
@@ -117,14 +117,13 @@ public class PostboxBlock extends BaseBlock implements IWrenchable {
         if (held.getItem() == Items.NAME_TAG && held.hasDisplayName()) {
             if (!world.isRemote) {
                 postbox.setAddressFilter(held.getDisplayName());
-                player.sendStatusMessage(
-                    new TextComponentString("Address set to " + held.getDisplayName()), true);
+                PromptLang.translate("package_port.address_set", held.getDisplayName()).sendStatus(player);
             }
             return true;
         }
         if (!world.isRemote && !postbox.takePackage(player)) {
-            player.sendStatusMessage(new TextComponentString(postbox.addressFilter.isEmpty()
-                ? "Empty" : "Empty, addressed to " + postbox.addressFilter), true);
+            PromptLang.translate(postbox.addressFilter.isEmpty() ? "generic.empty"
+                : "package_port.empty_address", postbox.addressFilter).sendStatus(player);
         }
         return true;
     }

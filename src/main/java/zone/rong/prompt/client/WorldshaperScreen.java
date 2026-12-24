@@ -6,8 +6,10 @@
 package zone.rong.prompt.client;
 
 import java.io.IOException;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraftforge.fml.relauncher.Side;
@@ -16,6 +18,7 @@ import zone.rong.prompt.content.equipment.zapper.terrainzapper.ConfigureWorldsha
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.TerrainBrush;
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.TerrainTool;
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.WorldshaperItem;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -49,15 +52,19 @@ public class WorldshaperScreen extends GuiScreen {
         int y = this.height / 2 - 40;
         this.buttonList.add(new GuiButton(0, x, y, 140, 20, ""));
         this.buttonList.add(new GuiButton(1, x, y + 24, 140, 20, ""));
-        this.buttonList.add(new GuiButton(2, x, y + 48, 60, 20, "Smaller"));
-        this.buttonList.add(new GuiButton(3, x + 80, y + 48, 60, 20, "Bigger"));
-        this.buttonList.add(new GuiButton(4, x, y + 76, 140, 20, "Done"));
+        this.buttonList.add(new GuiButton(2, x, y + 48, 60, 20, 
+            PromptLang.translate("gui.terrainzapper.smaller").string()));
+        this.buttonList.add(new GuiButton(3, x + 80, y + 48, 60, 20, 
+            PromptLang.translate("gui.terrainzapper.bigger").string()));
+        this.buttonList.add(new GuiButton(4, x, y + 76, 140, 20, I18n.format("gui.done")));
         this.refresh();
     }
 
     private void refresh() {
-        this.buttonList.get(0).displayString = "Shape: " + this.brush.name().toLowerCase();
-        this.buttonList.get(1).displayString = "Tool: " + this.tool.name().toLowerCase();
+        this.buttonList.get(0).displayString = PromptLang.labelled("gui.terrainzapper.brush",
+            PromptLang.translate("gui.terrainzapper.brush." + this.brush.name().toLowerCase(Locale.ROOT))).string();
+        this.buttonList.get(1).displayString = PromptLang.labelled("gui.terrainzapper.tool",
+            PromptLang.translate("gui.terrainzapper.tool." + this.tool.name().toLowerCase(Locale.ROOT))).string();
     }
 
     @Override
@@ -87,9 +94,9 @@ public class WorldshaperScreen extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRenderer, "Handheld Worldshaper", this.width / 2,
+        this.drawCenteredString(this.fontRenderer, I18n.format("item.prompt.handheld_worldshaper.name"), this.width / 2,
             this.height / 2 - 60, 0xFFFFFF);
-        this.drawCenteredString(this.fontRenderer, "Width: " + this.size, this.width / 2,
+        this.drawCenteredString(this.fontRenderer, PromptLang.labelled("generic.width", this.size).string(), this.width / 2,
             this.height / 2 + 14, 0xAAAAAA);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }

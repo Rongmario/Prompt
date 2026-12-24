@@ -24,7 +24,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
@@ -33,6 +32,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
@@ -131,9 +131,8 @@ public class EjectorBlockEntity extends KineticBlockEntity {
     }
 
     public void reportTarget(EntityPlayer player) {
-        player.sendStatusMessage(new TextComponentString(String.format(
-            "Weighted Ejector: %d forward, %d up", this.launcher.getHorizontalDistance(),
-            this.launcher.getVerticalDistance())), true);
+        PromptLang.translate("weighted_ejector.distance", this.launcher.getHorizontalDistance(),
+            this.launcher.getVerticalDistance()).sendStatus(player);
     }
 
     public void activate() {

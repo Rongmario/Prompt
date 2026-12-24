@@ -18,13 +18,13 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A display board. UP and DOWN say whether the board carries on that way, which is what hides the
@@ -144,8 +144,7 @@ public class FlapDisplayBlock extends HorizontalKineticBlock implements ICogWhee
         }
         if (held.isEmpty()) {
             controller.setLine(line, "");
-            player.sendStatusMessage(new TextComponentString("Line " + (line + 1) + " cleared"),
-                true);
+            PromptLang.translate("flap_display.line_cleared", line + 1).sendStatus(player);
             return true;
         }
         return false;

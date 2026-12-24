@@ -10,9 +10,9 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.text.TextComponentString;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The count a brass diode keeps, and the interval it counts to.
@@ -80,8 +80,7 @@ public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
         this.state = MathHelper.clamp(this.state, 0, this.maxState);
         this.markDirty();
         this.sendData();
-        player.sendStatusMessage(new TextComponentString("Interval: " + format(this.maxState)),
-            true);
+        PromptLang.labelled("logistics.redstone_interval", format(this.maxState)).sendStatus(player);
     }
 
     @Override

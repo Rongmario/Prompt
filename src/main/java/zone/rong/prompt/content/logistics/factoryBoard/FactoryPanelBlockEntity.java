@@ -13,7 +13,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
@@ -21,6 +20,7 @@ import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.stockTicker.StockCheckingBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
@@ -136,12 +136,12 @@ public class FactoryPanelBlockEntity extends StockCheckingBlockEntity {
     public void reportState(EntityPlayer player) {
         ItemStack filter = this.filtering.getFilter();
         if (filter.isEmpty()) {
-            player.sendStatusMessage(new TextComponentString("No item set"), true);
+            PromptLang.translate("factory_panel.no_item_set").sendStatus(player);
             return;
         }
-        player.sendStatusMessage(new TextComponentString(this.getLevelInStorage(filter) + "/"
-            + Math.max(1, this.filtering.getAmount()) + " " + filter.getDisplayName()
-            + (this.waitingForNetwork ? ", network is short" : "")), true);
+        PromptLang.translate(this.waitingForNetwork ? "factory_panel.level_short" : "factory_panel.level",
+            this.getLevelInStorage(filter), Math.max(1, this.filtering.getAmount()),
+            PromptLang.itemName(filter)).sendStatus(player);
     }
 
     @Override

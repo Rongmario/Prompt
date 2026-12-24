@@ -19,7 +19,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
@@ -28,6 +27,7 @@ import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 public class SpeedControllerBlock extends HorizontalAxisKineticBlock {
 
@@ -69,7 +69,7 @@ public class SpeedControllerBlock extends HorizontalAxisKineticBlock {
         }
         if (world.getTileEntity(pos) instanceof SpeedControllerBlockEntity controller) {
             int speed = controller.cycleTargetSpeed(player.isSneaking());
-            player.sendStatusMessage(new TextComponentString("Target speed: " + speed), true);
+            PromptLang.labelled("kinetics.speed_controller.rotation_speed", speed).sendStatus(player);
         }
         return true;
     }

@@ -81,7 +81,7 @@ public final class PromptLangLoader implements ISelectiveResourceReloadListener 
         LangNumberFormat.update(MinecraftForgeClient.getLocale());
     }
 
-    private static void load(IResourceManager manager, String language, Map<String, String> names) {
+    public static void load(IResourceManager manager, String language, Map<String, String> names) {
         ResourceLocation location =
             new ResourceLocation(Prompt.ID, "lang/" + language + ".json");
         try {

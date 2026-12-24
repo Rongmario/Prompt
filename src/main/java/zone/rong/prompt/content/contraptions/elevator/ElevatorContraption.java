@@ -71,14 +71,14 @@ public class ElevatorContraption extends PulleyContraption {
             return false;
         }
         if (this.contacts == 0) {
-            throw new AssemblyException("No elevator contact on the platform");
+            throw new AssemblyException("no_contacts");
         }
         if (this.contacts > 1) {
-            throw new AssemblyException("More than one elevator contact on the platform");
+            throw new AssemblyException("too_many_contacts");
         }
         ElevatorColumn column = ElevatorColumn.get(world, this.getGlobalColumn());
         if (column != null && column.isActive()) {
-            throw new AssemblyException("Another elevator already runs in this column");
+            throw new AssemblyException("column_conflict");
         }
         this.startMoving(world);
         return true;

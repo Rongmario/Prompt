@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.transmission.sequencer;
 
+import java.util.Locale;
+
 /**
  * What one step of a sequence does.
  *
@@ -40,5 +42,9 @@ public enum SequencerInstructions {
      */
     public boolean needsPropagation() {
         return this == TURN_ANGLE || this == TURN_DISTANCE;
+    }
+
+    public String translationKey() {
+        return "gui.sequenced_gearshift.instruction." + this.name().toLowerCase(Locale.ROOT);
     }
 }

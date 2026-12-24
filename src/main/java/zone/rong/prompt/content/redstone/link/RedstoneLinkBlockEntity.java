@@ -11,11 +11,11 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.FrequencyPair;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A link's own end of the wireless connection. A transmitter reads the redstone beside it and
@@ -136,8 +136,8 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
         }
         this.markDirty();
         this.sendData();
-        player.sendStatusMessage(new TextComponentString("Frequency " + (second ? "2: " : "1: ")
-            + (tuned.isEmpty() ? "none" : tuned.getDisplayName())), true);
+        PromptLang.labelled(second ? "logistics.secondFrequency" : "logistics.firstFrequency",
+            tuned.isEmpty() ? PromptLang.translate("generic.none") : PromptLang.itemName(tuned)).sendStatus(player);
         return true;
     }
 

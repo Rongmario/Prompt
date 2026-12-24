@@ -19,12 +19,12 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlockEntity;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.FrequencyPair;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The linked controller. It holds six frequency pairs, each bound by clicking a redstone link,
@@ -55,7 +55,7 @@ public class LinkedControllerItem extends Item {
         if (!world.isRemote) {
             ItemStack stack = player.getHeldItem(hand);
             int slot = bindNext(stack, link.getFirstFrequency(), link.getSecondFrequency());
-            player.sendStatusMessage(new TextComponentString("Bound to key " + (slot + 1)), true);
+            PromptLang.translate("linked_controller.key_bound", slot + 1).sendStatus(player);
         }
         return EnumActionResult.SUCCESS;
     }
@@ -67,7 +67,7 @@ public class LinkedControllerItem extends Item {
         if (player.isSneaking()) {
             if (!world.isRemote) {
                 clearBindings(stack);
-                player.sendStatusMessage(new TextComponentString("Bindings cleared"), true);
+                PromptLang.translate("linked_controller.cleared").sendStatus(player);
             }
             return new ActionResult<>(EnumActionResult.SUCCESS, stack);
         }

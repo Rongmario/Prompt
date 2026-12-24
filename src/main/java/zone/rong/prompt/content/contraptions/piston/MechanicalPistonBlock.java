@@ -25,7 +25,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.AllBlocks;
@@ -34,6 +33,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
@@ -125,8 +125,7 @@ public class MechanicalPistonBlock extends DirectionalAxisKineticBlock {
                 return false;
             }
             if (player.isSneaking()) {
-                player.sendStatusMessage(
-                    new TextComponentString(piston.cycleMovementMode().description()), true);
+                PromptLang.translate(piston.cycleMovementMode().translationKey()).sendStatus(player);
                 return true;
             }
             piston.assembleNextTick = true;

@@ -18,6 +18,7 @@ import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.StructureBlockInfo;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * One carriage of a train: the blocks standing on a bogey, or spanning two of them.
@@ -54,7 +55,8 @@ public class CarriageContraption extends Contraption {
             return false;
         }
         if (this.bogeys > 2) {
-            throw new AssemblyException("Carriage has " + this.bogeys + " bogeys, which is one too many");
+            throw new AssemblyException(
+                PromptLang.translateDirect("train_assembly.too_many_bogeys", this.bogeys));
         }
         return true;
     }

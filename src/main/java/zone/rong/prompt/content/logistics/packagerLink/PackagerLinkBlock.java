@@ -18,10 +18,10 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The stock link. It sticks to a packager and carries the frequency that packager answers on.
@@ -114,7 +114,7 @@ public class PackagerLinkBlock extends BaseBlock {
         }
         if (!world.isRemote) {
             LogisticallyLinkedBlockItem.setFrequency(held, link.behaviour.freqId);
-            player.sendStatusMessage(new TextComponentString("Frequency copied"), true);
+            PromptLang.translate("logistically_linked.tuned").sendStatus(player);
         }
         return true;
     }

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids.tank;
 
+import java.util.Locale;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyEnum;
@@ -17,7 +19,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
@@ -26,6 +27,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A fluid tank. The shape says whether this block shows a window, and TOP and BOTTOM hide the rim
@@ -148,9 +150,9 @@ public class FluidTankBlock extends BaseBlock implements IWrenchable {
         }
         if (!world.isRemote) {
             FluidStack held = controller.getTank().getFluid();
-            player.sendStatusMessage(new TextComponentString(held == null ? "Empty"
-                : held.amount + "/" + controller.getTank().getCapacity() + " mB of "
-                + held.getLocalizedName()), true);
+            (held == null ? PromptLang.translate("generic.empty")
+                : PromptLang.translate("fluid_tank.contents", held.amount,
+                    controller.getTank().getCapacity(), PromptLang.fluidName(held))).sendStatus(player);
         }
         return true;
     }

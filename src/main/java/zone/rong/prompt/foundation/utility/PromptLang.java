@@ -10,6 +10,7 @@ import java.util.List;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fluids.FluidStack;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.text.Component;
@@ -57,6 +58,15 @@ public final class PromptLang extends Lang {
 
     public static LangBuilder translate(String langKey, Object... args) {
         return builder().translate(langKey, args);
+    }
+
+    /** The text of a key, a colon and what it is set to. */
+    public static LangBuilder labelled(String langKey, Object value) {
+        return translate("generic.labelled", translateDirect(langKey), value);
+    }
+
+    public static MutableComponent direction(EnumFacing facing) {
+        return translateDirect("direction." + facing.getName());
     }
 
     public static LangBuilder text(String text) {

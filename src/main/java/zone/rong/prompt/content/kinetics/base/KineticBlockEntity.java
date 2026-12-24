@@ -31,6 +31,7 @@ import zone.rong.prompt.content.kinetics.transmission.sequencer.SequenceContext;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.utility.AxisHelper;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
@@ -471,22 +472,23 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
 
     @Override
     public boolean addToGoggleTooltip(List<String> tooltip, boolean sneaking) {
-        tooltip.add(TextFormatting.GRAY + "Kinetic Stats");
+        tooltip.add(TextFormatting.GRAY + PromptLang.translate("gui.goggles.kinetic_stats").string());
         tooltip.add(" " + TextFormatting.AQUA + round(Math.abs(this.getTheoreticalSpeed()))
-            + TextFormatting.DARK_GRAY + " rpm");
+            + TextFormatting.DARK_GRAY + " " + PromptLang.translate("generic.unit.rpm").string());
 
         float impact = this.calculateStressApplied() * Math.abs(this.getTheoreticalSpeed());
         if (impact != 0) {
-            tooltip.add(" " + TextFormatting.AQUA + round(impact) + TextFormatting.DARK_GRAY
-                + " su of stress");
+            tooltip.add(" " + TextFormatting.DARK_GRAY + PromptLang.translate("gui.goggles.stress_impact",
+                TextFormatting.AQUA + round(impact) + TextFormatting.DARK_GRAY).string());
         }
         if (this.capacity != 0 || this.stress != 0) {
-            tooltip.add(" " + TextFormatting.AQUA + round(this.stress) + TextFormatting.DARK_GRAY
-                + " of " + TextFormatting.AQUA + round(this.capacity) + TextFormatting.DARK_GRAY
-                + " su used on this network");
+            tooltip.add(" " + TextFormatting.DARK_GRAY + PromptLang.translate("gui.goggles.network_stress",
+                TextFormatting.AQUA + round(this.stress) + TextFormatting.DARK_GRAY,
+                TextFormatting.AQUA + round(this.capacity) + TextFormatting.DARK_GRAY).string());
         }
         if (this.overStressed) {
-            tooltip.add(" " + TextFormatting.RED + "overstressed");
+            tooltip.add(" " + TextFormatting.RED
+                + PromptLang.translate("gui.stressometer.overstressed").string());
         }
         return true;
     }

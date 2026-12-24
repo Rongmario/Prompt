@@ -5,10 +5,13 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 import javax.annotation.Nullable;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
 
 /**
  * Why a structure refused to assemble. Thrown during capture and shown back to the player by the
@@ -24,35 +27,43 @@ public class AssemblyException extends Exception {
     /** Set when the failure is about one block rather than the structure as a whole. */
     public @Nullable BlockPos position;
 
-    public AssemblyException(String message) {
-        super(message);
+    public final ITextComponent component;
+
+    public AssemblyException(ITextComponent component) {
+        super(component.getUnformattedText());
+        this.component = component;
+    }
+
+    public AssemblyException(String langKey, Object... args) {
+        this(PromptLang.translateDirect("gui.assembly.exception." + langKey, args));
     }
 
     public static AssemblyException unmovableBlock(BlockPos pos, String blockName) {
-        AssemblyException exception = new AssemblyException("Cannot move " + blockName);
+        AssemblyException exception = new AssemblyException("unmovableBlock", pos.getX(),
+            pos.getY(), pos.getZ(), blockName);
         exception.position = pos;
         return exception;
     }
 
     public static AssemblyException structureTooLarge(int limit) {
-        return new AssemblyException("Structure exceeds " + limit + " blocks");
+        return new AssemblyException("structureTooLarge", limit);
     }
 
     public static AssemblyException unloadedChunk(BlockPos pos) {
-        return new AssemblyException("Structure reaches into an unloaded chunk at " + pos)
+        return new AssemblyException("chunkNotLoaded", pos.getX(), pos.getY(), pos.getZ())
             .withPosition(pos);
     }
 
     public static AssemblyException noPistonPoles() {
-        return new AssemblyException("Piston has no poles to extend along");
+        return new AssemblyException("noPistonPoles");
     }
 
     public static AssemblyException tooManyPistonPoles() {
-        return new AssemblyException("Piston has more poles than it can push");
+        return new AssemblyException("tooManyPistonPoles", KineticsConfig.MAX_PISTON_POLES);
     }
 
     public static AssemblyException notEnoughSails(int found) {
-        return new AssemblyException("Not enough sail blocks: " + found);
+        return new AssemblyException("not_enough_sails", found, KineticsConfig.MINIMUM_WINDMILL_SAILS);
     }
 
     public AssemblyException withPosition(BlockPos pos) {
@@ -62,7 +73,7 @@ public class AssemblyException extends Exception {
 
     public NBTTagCompound serialize() {
         NBTTagCompound tag = new NBTTagCompound();
-        tag.setString("Message", this.getMessage() == null ? "" : this.getMessage());
+        tag.setString("Component", ITextComponent.Serializer.componentToJson(this.component));
         if (this.position != null) {
             tag.setLong("Position", this.position.toLong());
         }
@@ -70,10 +81,11 @@ public class AssemblyException extends Exception {
     }
 
     public static @Nullable AssemblyException deserialize(NBTTagCompound tag) {
-        if (!tag.hasKey("Message")) {
+        if (!tag.hasKey("Component")) {
             return null;
         }
-        AssemblyException exception = new AssemblyException(tag.getString("Message"));
+        AssemblyException exception = new AssemblyException(
+            ITextComponent.Serializer.jsonToComponent(tag.getString("Component")));
         if (tag.hasKey("Position")) {
             exception.position = BlockPos.fromLong(tag.getLong("Position"));
         }

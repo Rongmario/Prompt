@@ -17,13 +17,13 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.items.CapabilityItemHandler;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The frogport. It has no blockstate of its own, since its facing is a free angle kept in the
@@ -102,16 +102,14 @@ public class FrogportBlock extends BaseBlock implements IWrenchable {
         if (held.getItem() == Items.NAME_TAG && held.hasDisplayName()) {
             if (!world.isRemote) {
                 port.setAddressFilter(held.getDisplayName());
-                player.sendStatusMessage(
-                    new TextComponentString("Address set to " + held.getDisplayName()), true);
+                PromptLang.translate("package_port.address_set", held.getDisplayName()).sendStatus(player);
             }
             return true;
         }
         if (!world.isRemote && !port.takePackage(player)) {
-            player.sendStatusMessage(new TextComponentString("Serving "
-                + port.getTargetSide().getName()
-                + (port.addressFilter.isEmpty() ? "" : ", addressed to " + port.addressFilter)),
-                true);
+            PromptLang.translate(port.addressFilter.isEmpty() ? "package_port.serving"
+                : "package_port.serving_address", PromptLang.direction(port.getTargetSide()),
+                port.addressFilter).sendStatus(player);
         }
         return true;
     }
@@ -124,7 +122,7 @@ public class FrogportBlock extends BaseBlock implements IWrenchable {
         if (!world.isRemote && blockEntity instanceof FrogportBlockEntity port) {
             EnumFacing next = EnumFacing.byIndex((port.getTargetSide().getIndex() + 1) % 6);
             port.setTargetSide(next);
-            player.sendStatusMessage(new TextComponentString("Serving " + next.getName()), true);
+            PromptLang.translate("package_port.serving", PromptLang.direction(next)).sendStatus(player);
         }
         return EnumActionResult.SUCCESS;
     }

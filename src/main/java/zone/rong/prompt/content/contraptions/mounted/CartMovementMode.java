@@ -5,29 +5,25 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import java.util.Locale;
+
 /** What a cart contraption does about corners. Set on the cart assembler. */
 public enum CartMovementMode {
 
     /** Swing round to face the way the cart is going. */
-    ROTATE("Rotate"),
+    ROTATE,
 
     /** Swing round, but hold the actors still until the turn is finished. */
-    ROTATE_PAUSED("Pause while rotating"),
+    ROTATE_PAUSED,
 
     /** Keep the orientation it was assembled at. */
-    ROTATION_LOCKED("Lock rotation");
-
-    private final String description;
-
-    CartMovementMode(String description) {
-        this.description = description;
-    }
+    ROTATION_LOCKED;
 
     public CartMovementMode next() {
         return values()[(this.ordinal() + 1) % values().length];
     }
 
-    public String description() {
-        return this.description;
+    public String translationKey() {
+        return "contraptions.cart_movement_mode." + this.name().toLowerCase(Locale.ROOT);
     }
 }

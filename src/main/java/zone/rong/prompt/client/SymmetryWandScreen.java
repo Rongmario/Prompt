@@ -8,6 +8,7 @@ package zone.rong.prompt.client;
 import java.io.IOException;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraftforge.fml.relauncher.Side;
@@ -18,6 +19,7 @@ import zone.rong.prompt.content.equipment.symmetryWand.mirror.CrossPlaneMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.PlaneMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.SymmetryMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.TriplePlaneMirror;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -36,9 +38,12 @@ public class SymmetryWandScreen extends GuiScreen {
     public void initGui() {
         int x = this.width / 2 - 60;
         int y = this.height / 2 - 30;
-        this.buttonList.add(new GuiButton(0, x, y, 120, 20, "Mirror"));
-        this.buttonList.add(new GuiButton(1, x, y + 24, 120, 20, "Mirror both ways"));
-        this.buttonList.add(new GuiButton(2, x, y + 48, 120, 20, "Mirror every way"));
+        this.buttonList.add(new GuiButton(0, x, y, 120, 20,
+            PromptLang.translate("symmetry.mirror.plane").string()));
+        this.buttonList.add(new GuiButton(1, x, y + 24, 120, 20,
+            PromptLang.translate("symmetry.mirror.doublePlane").string()));
+        this.buttonList.add(new GuiButton(2, x, y + 48, 120, 20,
+            PromptLang.translate("symmetry.mirror.triplePlane").string()));
     }
 
     @Override
@@ -68,7 +73,7 @@ public class SymmetryWandScreen extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRenderer, "Wand of Symmetry", this.width / 2,
+        this.drawCenteredString(this.fontRenderer, I18n.format("item.prompt.wand_of_symmetry.name"), this.width / 2,
             this.height / 2 - 50, 0xFFFFFF);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }

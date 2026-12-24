@@ -31,13 +31,13 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.SoundCategory;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The rail a cart contraption is built on.
@@ -142,8 +142,7 @@ public class CartAssemblerBlock extends BlockRailBase {
             if (!(world.getTileEntity(pos) instanceof CartAssemblerBlockEntity assembler)) {
                 return false;
             }
-            player.sendStatusMessage(
-                new TextComponentString(assembler.cycleMovementMode().description()), true);
+            PromptLang.translate(assembler.cycleMovementMode().translationKey()).sendStatus(player);
             return true;
         }
 

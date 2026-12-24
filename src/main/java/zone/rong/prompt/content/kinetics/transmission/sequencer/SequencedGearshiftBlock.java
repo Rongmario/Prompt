@@ -20,13 +20,13 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlock;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * Drives its output shaft through a short program, one step per redstone pulse or timer.
@@ -90,11 +90,12 @@ public class SequencedGearshiftBlock extends HorizontalAxisKineticBlock {
             return true;
         }
         if (world.getTileEntity(pos) instanceof SequencedGearshiftBlockEntity gearshift) {
-            String message = player.isSneaking()
-                ? gearshift.cycleInstructionType().name()
-                : gearshift.getInstructions().get(0).instruction.name() + " "
-                    + gearshift.cycleInstructionValue();
-            player.sendStatusMessage(new TextComponentString(message), true);
+            if (player.isSneaking()) {
+                PromptLang.translate(gearshift.cycleInstructionType().translationKey()).sendStatus(player);
+            } else {
+                PromptLang.labelled(gearshift.getInstructions().get(0).instruction.translationKey(),
+                    gearshift.cycleInstructionValue()).sendStatus(player);
+            }
         }
         return true;
     }

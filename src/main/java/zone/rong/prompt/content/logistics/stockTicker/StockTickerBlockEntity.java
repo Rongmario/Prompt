@@ -10,11 +10,11 @@ import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.text.TextComponentString;
 import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.packager.InventorySummary;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The stock ticker. It sits on a logistics network and asks it for what its filter names.
@@ -45,10 +45,10 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
     public void reportStock(EntityPlayer player) {
         InventorySummary summary = this.getSummary();
         ItemStack filter = this.filtering.getFilter();
-        String message = filter.isEmpty()
-            ? summary.getTotalCount() + " items across " + summary.contributingLinks + " links"
-            : summary.getCountOf(filter) + "x " + filter.getDisplayName();
-        player.sendStatusMessage(new TextComponentString(message), true);
+        (filter.isEmpty()
+            ? PromptLang.translate("stock_ticker.total", summary.getTotalCount(), summary.contributingLinks)
+            : PromptLang.translate("stock_ticker.stock", summary.getCountOf(filter),
+                PromptLang.itemName(filter))).sendStatus(player);
     }
 
     /** Only a rising edge sends a request, since a neighbour update arrives for any change. */

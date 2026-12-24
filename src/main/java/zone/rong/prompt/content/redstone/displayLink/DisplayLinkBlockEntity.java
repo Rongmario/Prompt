@@ -11,7 +11,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.backport.animation.LerpedFloat.Chaser;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
@@ -20,6 +19,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkCont
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplaySource;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTarget;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
@@ -143,7 +143,7 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
         List<DisplaySource> sources = AllDisplayBehaviours.sourcesFor(this.context());
         if (sources.isEmpty()) {
             this.activeSource = null;
-            player.sendStatusMessage(new TextComponentString("Nothing to read here"), true);
+            PromptLang.translate("display_link.no_source").sendStatus(player);
             return;
         }
         int next = 0;
@@ -158,8 +158,8 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
         this.markDirty();
         this.sendData();
         this.updateGatheredData();
-        player.sendStatusMessage(new TextComponentString(
-            "Reading: " + this.activeSource.getName()), true);
+        PromptLang.labelled("display_link.information_type",
+            PromptLang.translate("display_source." + this.activeSource.getName())).sendStatus(player);
     }
 
     /** Steps the line of the target the text lands on. */
@@ -173,7 +173,7 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
         this.targetLine = (this.targetLine + 1) % Math.max(1, rows);
         this.markDirty();
         this.sendData();
-        player.sendStatusMessage(new TextComponentString("Line " + (this.targetLine + 1)), true);
+        PromptLang.translate("display_link.line", this.targetLine + 1).sendStatus(player);
     }
 
     public void onNoLongerPowered() {

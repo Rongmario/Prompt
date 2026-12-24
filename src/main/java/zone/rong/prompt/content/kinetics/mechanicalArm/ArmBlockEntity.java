@@ -18,12 +18,12 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.text.TextComponentString;
 import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
@@ -82,20 +82,19 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         UUID id = player.getUniqueID();
         if (this.pos.equals(ArmInteractionHandler.getSelectedArm(id))) {
             ArmInteractionHandler.stopSelecting(id);
-            player.sendStatusMessage(new TextComponentString("Done, " + this.inputs.size()
-                + " inputs and " + this.outputs.size() + " outputs"), true);
+            PromptLang.translate("mechanical_arm.summary", this.inputs.size(),
+                this.outputs.size()).sendStatus(player);
             return;
         }
         ArmInteractionHandler.startSelecting(id, this.pos);
-        player.sendStatusMessage(new TextComponentString(
-            "Click a block for an input, sneak-click for an output"), true);
+        PromptLang.translate("mechanical_arm.select_points").sendStatus(player);
     }
 
     /** Marks or unmarks a block. Returns false when it is out of reach. */
     public boolean toggleTarget(EntityPlayer player, BlockPos pos, boolean output) {
         if (pos.distanceSq(this.pos)
             >= (double) LogisticsConfig.MECHANICAL_ARM_RANGE * LogisticsConfig.MECHANICAL_ARM_RANGE) {
-            player.sendStatusMessage(new TextComponentString("Too far away"), true);
+            PromptLang.translate("mechanical_arm.too_far").sendStatus(player);
             return false;
         }
         List<ArmInteractionPoint> points = output ? this.outputs : this.inputs;
@@ -104,21 +103,21 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
                 points.remove(point);
                 this.markDirty();
                 this.sendData();
-                player.sendStatusMessage(new TextComponentString(
-                    output ? "Output removed" : "Input removed"), true);
+                PromptLang.translate(output ? "mechanical_arm.output_removed"
+                    : "mechanical_arm.input_removed").sendStatus(player);
                 return true;
             }
         }
         ArmInteractionPoint point = new ArmInteractionPoint(pos);
         if (!point.isValid(this.world)) {
-            player.sendStatusMessage(new TextComponentString("No inventory there"), true);
+            PromptLang.translate("mechanical_arm.no_inventory").sendStatus(player);
             return false;
         }
         points.add(point);
         this.markDirty();
         this.sendData();
-        player.sendStatusMessage(new TextComponentString(
-            output ? "Output added" : "Input added"), true);
+        PromptLang.translate(output ? "mechanical_arm.output_added"
+            : "mechanical_arm.input_added").sendStatus(player);
         return true;
     }
 

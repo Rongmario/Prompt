@@ -17,12 +17,13 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.content.trains.schedule.condition.ScheduledDelay;
 import zone.rong.prompt.content.trains.schedule.destination.DestinationInstruction;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The schedule, written by clicking rather than typed into a screen.
@@ -87,30 +88,28 @@ public class ScheduleItem extends Item {
 
         if (player.isSneaking()) {
             setSchedule(held, null);
-            player.sendStatusMessage(new TextComponentString("Schedule cleared"), false);
+            PromptLang.translate("schedule.cleared").sendChat(player);
             return new ActionResult<>(EnumActionResult.SUCCESS, held);
         }
 
         Schedule schedule = getSchedule(held);
         if (schedule == null || schedule.entries.isEmpty()) {
-            player.sendStatusMessage(
-                new TextComponentString("Empty schedule, click a station to add a stop"), false);
+            PromptLang.translate("schedule.empty").sendChat(player);
             return new ActionResult<>(EnumActionResult.SUCCESS, held);
         }
 
-        for (String line : describe(schedule)) {
-            player.sendMessage(new TextComponentString(line));
-        }
+        describe(schedule).forEach(player::sendMessage);
         return new ActionResult<>(EnumActionResult.SUCCESS, held);
     }
 
-    private static List<String> describe(Schedule schedule) {
-        List<String> lines = new java.util.ArrayList<>();
+    private static List<ITextComponent> describe(Schedule schedule) {
+        List<ITextComponent> lines = new java.util.ArrayList<>();
         for (int i = 0; i < schedule.entries.size(); i++) {
             ScheduleEntry entry = schedule.entries.get(i);
-            String target = entry.instruction instanceof DestinationInstruction destination
-                ? destination.getFilter() : entry.instruction.getId().toString();
-            lines.add((i + 1) + ". " + target + " (" + entry.conditions.size() + " conditions)");
+            Object target = entry.instruction instanceof DestinationInstruction destination
+                ? destination.getFilter()
+                : PromptLang.translate("schedule.instruction." + entry.instruction.getId().getPath());
+            lines.add(PromptLang.translateDirect("schedule.entry", i + 1, target, entry.conditions.size()));
         }
         return lines;
     }
@@ -123,6 +122,6 @@ public class ScheduleItem extends Item {
         if (schedule == null) {
             return;
         }
-        tooltip.addAll(describe(schedule));
+        describe(schedule).forEach(line -> tooltip.add(line.getUnformattedText()));
     }
 }

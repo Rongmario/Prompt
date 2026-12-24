@@ -15,6 +15,7 @@ import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxContainer;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxInventory;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The toolbox window: the box itself above, the player's inventory below.
@@ -65,7 +66,7 @@ public class ToolboxScreen extends GuiContainer {
      */
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        this.fontRenderer.drawString("Toolbox", 15, 6, 0x592424);
+        this.fontRenderer.drawString(PromptLang.translate("gui.toolbox.title").string(), 15, 6, 0x592424);
 
         for (int compartment = 0; compartment < ToolboxInventory.COMPARTMENTS; compartment++) {
             int count = this.toolboxContainer.compartmentCount(compartment);

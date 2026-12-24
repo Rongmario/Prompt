@@ -25,7 +25,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -36,6 +35,7 @@ import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.BeltFunnelBlock;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
@@ -112,8 +112,8 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
     public void cycleSelectionMode(EntityPlayer player) {
         SelectionMode[] modes = SelectionMode.values();
         this.setSelectionMode(modes[(this.selectionMode.ordinal() + 1) % modes.length]);
-        player.sendStatusMessage(new TextComponentString(
-            "Brass Tunnel: " + this.selectionMode.getDisplayName()), true);
+        PromptLang.labelled("logistics.when_multiple_outputs_available",
+            PromptLang.translate(this.selectionMode.translationKey())).sendStatus(player);
     }
 
     private void setSelectionMode(SelectionMode mode) {
@@ -672,9 +672,8 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         RANDOMIZE,
         SYNCHRONIZE;
 
-        public String getDisplayName() {
-            String name = this.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-            return Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        public String translationKey() {
+            return "tunnel.selection_mode." + this.name().toLowerCase(Locale.ROOT);
         }
     }
 }

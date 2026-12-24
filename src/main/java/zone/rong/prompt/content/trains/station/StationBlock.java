@@ -17,12 +17,14 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.schedule.ScheduleItem;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The station block.
@@ -83,18 +85,18 @@ public class StationBlock extends BaseBlock {
 
         if (held.getItem() == Items.NAME_TAG && held.hasDisplayName()) {
             station.updateName(held.getDisplayName());
-            station.tellPlayer(player, "Station renamed to " + held.getDisplayName());
+            PromptLang.translate("station.renamed", held.getDisplayName()).sendChat(player);
             return true;
         }
 
         if (held.getItem() instanceof ScheduleItem) {
             GlobalStation global = station.getStation();
             if (global == null) {
-                station.tellPlayer(player, "This station is not on a track network");
+                PromptLang.translate("station.no_network").sendChat(player);
                 return true;
             }
             ScheduleItem.addStop(held, global.name);
-            station.tellPlayer(player, "Added " + global.name + " to the schedule");
+            PromptLang.translate("station.added_to_schedule", global.name).sendChat(player);
             return true;
         }
 
@@ -103,38 +105,38 @@ public class StationBlock extends BaseBlock {
         }
 
         if (player.isSneaking()) {
-            station.tellPlayer(player, station.flip()
-                ? "Station now faces " + station.getAssemblyDirection()
-                : "A train is standing at the station");
+            (station.flip()
+                ? PromptLang.translate("station.faces", PromptLang.direction(station.getAssemblyDirection()))
+                : PromptLang.translate("station.occupied")).sendChat(player);
             return true;
         }
 
         if (station.isAssembling()) {
             station.assemble(player.getUniqueID());
-            String exception = station.getLastException();
-            station.tellPlayer(player, exception == null
-                ? "Train assembled" : "Cannot assemble: " + exception);
+            ITextComponent exception = station.getLastException();
+            (exception == null ? PromptLang.translate("station.assembled")
+                : PromptLang.labelled("station.failed", exception)).sendChat(player);
             return true;
         }
 
         if (station.tryDisassembleTrain(player)) {
-            station.tellPlayer(player, "Train disassembled");
+            PromptLang.translate("station.disassembled").sendChat(player);
             return true;
         }
 
         GlobalStation global = station.getStation();
         Train present = global == null ? null : global.getPresentTrain();
         if (present != null) {
-            station.tellPlayer(player, present.canDisassemble()
-                ? "Train is still moving" : "Train is not lined up with the track");
+            PromptLang.translate(present.canDisassemble() ? "station.train_moving"
+                : "station.train_not_lined_up").sendChat(player);
             return true;
         }
 
         if (station.enterAssemblyMode(player)) {
-            station.tellPlayer(player, "Assembly mode on, facing "
-                + station.getAssemblyDirection());
+            PromptLang.translate("station.assembly_mode",
+                PromptLang.direction(station.getAssemblyDirection())).sendChat(player);
         } else {
-            station.tellPlayer(player, "Needs a straight piece of track next to it");
+            PromptLang.translate("station.needs_straight_track").sendChat(player);
         }
         return true;
     }

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -47,6 +49,10 @@ import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import zone.rong.prompt.client.ClipboardScreen;
 import zone.rong.prompt.client.ToolboxScreen;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockEntity;
@@ -62,8 +68,13 @@ import net.minecraft.client.renderer.BlockModelShapes;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.translation.LanguageMap;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import zone.rong.prompt.Prompt;
+import zone.rong.prompt.client.lang.PromptLangLoader;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -829,6 +840,7 @@ public final class WorldSelfCheck {
         LOGGER.info("saved screenshots/prompt-worldcheck-clipboard.png");
 
         auditModels(mc);
+        auditNames(mc);
         advance(Phase.DONE);
         if (FAILURES.isEmpty()) {
             LOGGER.info("world self-check passed");
@@ -881,6 +893,46 @@ public final class WorldSelfCheck {
         }
         LOGGER.info("checked every item's model, {} of them have none", brokenItems.size());
         brokenItems.forEach(item -> FAILURES.add("no model baked for the item " + item));
+    }
+
+    /** Both supported languages should name everything, and hold the same keys of Prompt's own. */
+    private static void auditNames(Minecraft mc) {
+        Set<String> wanted = new TreeSet<>();
+        for (Item item : ForgeRegistries.ITEMS) {
+            if (Prompt.ID.equals(item.getRegistryName().getNamespace())) {
+                wanted.add(new ItemStack(item).getTranslationKey() + ".name");
+            }
+        }
+        for (EntityEntry entity : ForgeRegistries.ENTITIES) {
+            if (Prompt.ID.equals(entity.getRegistryName().getNamespace())) {
+                wanted.add("entity." + entity.getName() + ".name");
+            }
+        }
+        for (Fluid fluid : FluidRegistry.getRegisteredFluids().values()) {
+            if (fluid.getUnlocalizedName().startsWith("fluid." + Prompt.ID)) {
+                wanted.add(fluid.getUnlocalizedName());
+            }
+        }
+
+        List<Map<String, String>> languages = new ArrayList<>();
+        for (String language : new String[] { "en_us", "zh_tw" }) {
+            Map<String, String> names = new HashMap<>();
+            PromptLangLoader.load(mc.getResourceManager(), language, names);
+            try (InputStream own = WorldSelfCheck.class.getResourceAsStream(
+                "/assets/" + Prompt.ID + "/lang/" + language + ".lang")) {
+                Map<String, String> entries = LanguageMap.parseLangFile(own);
+                languages.add(entries);
+                names.putAll(entries);
+            } catch (IOException e) {
+                FAILURES.add("no language file for " + language);
+            }
+            wanted.stream().filter(key -> !names.containsKey(key))
+                .forEach(key -> FAILURES.add(language + " has no " + key));
+        }
+        if (!languages.get(0).keySet().equals(languages.get(1).keySet())) {
+            FAILURES.add("the two language files hold different keys");
+        }
+        LOGGER.info("checked {} names in two languages", wanted.size());
     }
 
     /**

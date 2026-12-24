@@ -11,11 +11,11 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.packager.InventorySummary;
 import zone.rong.prompt.content.logistics.stockTicker.StockCheckingBlockEntity;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The redstone requester. It keeps an order and sends it to its network on a pulse.
@@ -50,7 +50,7 @@ public class RedstoneRequesterBlockEntity extends StockCheckingBlockEntity {
             }
         }
         if (this.order.size() >= ORDER_SIZE) {
-            player.sendStatusMessage(new TextComponentString("Order is full"), true);
+            PromptLang.translate("redstone_requester.order_full").sendStatus(player);
             return;
         }
         ItemStack single = held.copy();
@@ -64,14 +64,14 @@ public class RedstoneRequesterBlockEntity extends StockCheckingBlockEntity {
         this.order.clear();
         this.markDirty();
         this.sendData();
-        player.sendStatusMessage(new TextComponentString("Order cleared"), true);
+        PromptLang.translate("redstone_requester.order_cleared").sendStatus(player);
     }
 
     private void report(EntityPlayer player, BigItemStack entry) {
         this.markDirty();
         this.sendData();
-        player.sendStatusMessage(new TextComponentString("Ordering " + entry.count + "x "
-            + entry.stack.getDisplayName()), true);
+        PromptLang.translate("redstone_requester.ordering", entry.count,
+            PromptLang.itemName(entry.stack)).sendStatus(player);
     }
 
     /**
@@ -101,8 +101,8 @@ public class RedstoneRequesterBlockEntity extends StockCheckingBlockEntity {
         this.allowPartialRequests = !this.allowPartialRequests;
         this.markDirty();
         this.sendData();
-        player.sendStatusMessage(new TextComponentString(this.allowPartialRequests
-            ? "Sending what is in stock" : "Sending only complete orders"), true);
+        PromptLang.translate(this.allowPartialRequests ? "gui.redstone_requester.allow_partial"
+            : "gui.redstone_requester.dont_allow_partial").sendStatus(player);
     }
 
     @Override

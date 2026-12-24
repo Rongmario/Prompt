@@ -23,7 +23,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
@@ -48,6 +48,7 @@ import zone.rong.prompt.content.trains.track.ITrackBlock;
 import zone.rong.prompt.content.trains.track.TrackTargetingBehaviour;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.TrainsConfig;
 
 /**
@@ -74,7 +75,7 @@ public class StationBlockEntity extends SmartBlockEntity {
     /** Mirrored onto the block state, because that is what the comparator reads. */
     private boolean trainPresent;
 
-    private @Nullable String lastException;
+    private @Nullable ITextComponent lastException;
 
     public StationBlockEntity() {
         this.setLazyTickRate(20);
@@ -95,7 +96,7 @@ public class StationBlockEntity extends SmartBlockEntity {
         return state.getBlock() instanceof StationBlock && state.getValue(StationBlock.ASSEMBLING);
     }
 
-    public @Nullable String getLastException() {
+    public @Nullable ITextComponent getLastException() {
         return this.lastException;
     }
 
@@ -353,11 +354,11 @@ public class StationBlockEntity extends SmartBlockEntity {
             return;
         }
         if (this.bogeyCount == 0) {
-            this.exception("No bogeys found on the track ahead");
+            this.exception(PromptLang.translateDirect("train_assembly.no_bogeys"));
             return;
         }
         if (this.bogeyLocations[0] != 0) {
-            this.exception("The frontmost bogey has to sit right next to the station");
+            this.exception(PromptLang.translateDirect("train_assembly.frontmost_bogey_at_station"));
             return;
         }
 
@@ -374,7 +375,7 @@ public class StationBlockEntity extends SmartBlockEntity {
                 break;
             }
             if (location - previous < 3) {
-                this.exception("Bogeys " + i + " and " + (i + 1) + " are too close together");
+                this.exception(PromptLang.translateDirect("train_assembly.bogeys_too_close", i, i + 1));
                 return;
             }
             double spacing = this.bogeyTypes[i].getWheelPointSpacing();
@@ -386,7 +387,7 @@ public class StationBlockEntity extends SmartBlockEntity {
         List<TravellingPoint> points = this.createPoints(trackPosition, trackState, track,
             direction, pointOffsets);
         if (points == null) {
-            this.exception("The track ahead is not on the network yet");
+            this.exception(PromptLang.translateDirect("station.no_network_ahead"));
             return;
         }
 
@@ -395,7 +396,7 @@ public class StationBlockEntity extends SmartBlockEntity {
         TrackGraph graph =
             GlobalRailwayManager.get().getGraph(points.get(0).node1.getLocation());
         if (graph == null) {
-            this.exception("The track ahead is not on the network yet");
+            this.exception(PromptLang.translateDirect("station.no_network_ahead"));
             return;
         }
 
@@ -415,11 +416,11 @@ public class StationBlockEntity extends SmartBlockEntity {
 
             try {
                 if (!contraption.assemble(this.world, bogeyPos)) {
-                    this.exception("Nothing is attached to bogey " + (index + 1));
+                    this.exception(PromptLang.translateDirect("train_assembly.nothing_attached", index + 1));
                     return;
                 }
             } catch (AssemblyException exception) {
-                this.exception(exception.getMessage());
+                this.exception(exception.component);
                 return;
             }
 
@@ -436,7 +437,7 @@ public class StationBlockEntity extends SmartBlockEntity {
                     .offset(direction, index + 1 < this.bogeyCount
                         ? this.bogeyLocations[index + 1] + 1 : -1);
                 if (index == this.bogeyCount - 1 || !secondBogeyPos.equals(expected)) {
-                    this.exception("The carriages are not connected in order");
+                    this.exception(PromptLang.translateDirect("train_assembly.not_connected_in_order"));
                     return;
                 }
                 bogeySpacing = this.bogeyLocations[index + 1] - this.bogeyLocations[index];
@@ -445,7 +446,7 @@ public class StationBlockEntity extends SmartBlockEntity {
                     points.get(pointIndex + 3));
                 index++;
             } else if (!this.bogeyTypes[index].allowsSingleBogeyCarriage()) {
-                this.exception("This bogey cannot carry a carriage on its own");
+                this.exception(PromptLang.translateDirect("train_assembly.single_bogey_carriage"));
                 return;
             }
 
@@ -579,7 +580,7 @@ public class StationBlockEntity extends SmartBlockEntity {
         return points.size() == pointOffsets.size() ? points : null;
     }
 
-    private void exception(@Nullable String message) {
+    private void exception(ITextComponent message) {
         this.lastException = message;
         this.notifyUpdate();
     }
@@ -601,22 +602,19 @@ public class StationBlockEntity extends SmartBlockEntity {
         }
     }
 
-    public void tellPlayer(EntityPlayer player, String message) {
-        player.sendStatusMessage(new TextComponentString(message), false);
-    }
-
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.trainPresent = tag.getBoolean("TrainPresent");
-        this.lastException = tag.hasKey("Exception") ? tag.getString("Exception") : null;
+        this.lastException = tag.hasKey("Exception")
+            ? ITextComponent.Serializer.jsonToComponent(tag.getString("Exception")) : null;
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setBoolean("TrainPresent", this.trainPresent);
         if (this.lastException != null) {
-            tag.setString("Exception", this.lastException);
+            tag.setString("Exception", ITextComponent.Serializer.componentToJson(this.lastException));
         }
         return super.write(tag, clientPacket);
     }

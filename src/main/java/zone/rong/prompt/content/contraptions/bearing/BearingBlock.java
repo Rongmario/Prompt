@@ -10,11 +10,11 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A bearing holds a structure by one face and turns it. The shaft enters from the opposite face, so
@@ -57,10 +57,10 @@ public abstract class BearingBlock extends DirectionalKineticBlock {
 
         if (player.isSneaking()) {
             // A windmill has no rotation mode to pick, so sneaking flips which way it turns.
-            String message = bearing instanceof WindmillBearingBlockEntity windmill
-                ? (windmill.flipDirection() ? "Clockwise" : "Counter-clockwise")
-                : bearing.cycleRotationMode().description();
-            player.sendStatusMessage(new TextComponentString(message), true);
+            String key = bearing instanceof WindmillBearingBlockEntity windmill
+                ? (windmill.flipDirection() ? "generic.clockwise" : "generic.counter_clockwise")
+                : bearing.cycleRotationMode().translationKey();
+            PromptLang.translate(key).sendStatus(player);
             return true;
         }
         if (bearing.isRunning()) {

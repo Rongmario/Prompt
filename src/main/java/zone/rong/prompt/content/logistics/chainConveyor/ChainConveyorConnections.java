@@ -18,8 +18,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
@@ -52,14 +52,14 @@ public final class ChainConveyorConnections {
         BlockPos first = SELECTIONS.get(player.getUniqueID());
         if (first == null || first.equals(pos) || !isWheel(world, first)) {
             SELECTIONS.put(player.getUniqueID(), pos);
-            say(player, "Chain start selected");
+            PromptLang.translate("chain_conveyor.select_second").sendStatus(player);
             return true;
         }
 
         SELECTIONS.remove(player.getUniqueID());
         String problem = validate(first, pos);
         if (problem != null) {
-            say(player, problem);
+            PromptLang.translate(problem).sendStatus(player);
             return true;
         }
 
@@ -97,23 +97,27 @@ public final class ChainConveyorConnections {
         }
     }
 
-    /** Create's own rules: not too far, not too close, not straight up, and not too steep. */
+    /**
+     * Create's own rules: not too far, not too close, not straight up, and not too steep.
+     *
+     * @return the lang key of the rule that is broken
+     */
     public static @Nullable String validate(BlockPos from, BlockPos to) {
         double length = ChainConveyorBlockEntity.length(to.subtract(from));
         if (length > KineticsConfig.MAX_CHAIN_CONVEYOR_LENGTH) {
-            return "That chain would be too long";
+            return "chain_conveyor.too_far";
         }
         if (length < ChainConveyorBlockEntity.MIN_LENGTH) {
-            return "Those wheels are too close together";
+            return "chain_conveyor.too_close";
         }
 
         double horizontal = Math.sqrt(Math.pow(to.getX() - from.getX(), 2)
             + Math.pow(to.getZ() - from.getZ(), 2)) - 1.5D;
         if (horizontal <= 0) {
-            return "A chain cannot hang straight up";
+            return "chain_conveyor.cannot_connect_vertically";
         }
         if (Math.abs(to.getY() - from.getY()) / horizontal > 1) {
-            return "That chain would be too steep";
+            return "chain_conveyor.too_steep";
         }
         return null;
     }
@@ -125,9 +129,5 @@ public final class ChainConveyorConnections {
     private static @Nullable ChainConveyorBlockEntity wheelAt(World world, BlockPos pos) {
         TileEntity entity = world.getTileEntity(pos);
         return entity instanceof ChainConveyorBlockEntity wheel ? wheel : null;
-    }
-
-    private static void say(EntityPlayer player, String message) {
-        player.sendStatusMessage(new TextComponentString(message), true);
     }
 }

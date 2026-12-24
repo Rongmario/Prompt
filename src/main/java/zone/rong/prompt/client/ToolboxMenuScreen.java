@@ -17,6 +17,7 @@ import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxEquipPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxHandler;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxInventory;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -82,7 +83,7 @@ public class ToolboxMenuScreen extends GuiScreen {
             GlStateManager.disableLighting();
         }
 
-        String middle = "Give back";
+        String middle = PromptLang.translate("toolbox.give_back").string();
         boolean overMiddle = Math.abs(mouseX - centerX) < 24 && Math.abs(mouseY - centerY) < 8;
         this.drawCenteredString(this.fontRenderer, middle, centerX, centerY - 4,
             overMiddle ? 0xFFFF88 : 0xAAAAAA);

@@ -11,9 +11,9 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 public class ClockworkBearingBlock extends BearingBlock {
 
@@ -47,8 +47,7 @@ public class ClockworkBearingBlock extends BearingBlock {
         }
 
         if (player.isSneaking()) {
-            player.sendStatusMessage(
-                new TextComponentString(bearing.cycleOperationMode().description()), true);
+            PromptLang.translate(bearing.cycleOperationMode().translationKey()).sendStatus(player);
             return true;
         }
         if (bearing.isRunning()) {

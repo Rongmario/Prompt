@@ -11,7 +11,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
@@ -19,6 +18,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
 import zone.rong.prompt.foundation.utility.BlockFace;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * How full the watched inventory is, and the two thresholds the switch flips between.
@@ -95,8 +95,7 @@ public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
         this.offWhenBelow = PRESETS[next][1];
         this.markDirty();
         this.sendData();
-        player.sendStatusMessage(new TextComponentString(
-            "On above " + this.onWhenAbove + ", off below " + this.offWhenBelow), true);
+        PromptLang.translate("threshold_switch.thresholds", this.onWhenAbove, this.offWhenBelow).sendStatus(player);
     }
 
     public void updateCurrentLevel() {

@@ -20,6 +20,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 
 /**
@@ -53,7 +54,8 @@ public class BacktankItem extends ItemArmor {
     @SideOnly(Side.CLIENT)
     public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip,
                                ITooltipFlag flag) {
-        tooltip.add("Air: " + BacktankUtil.getAir(stack) + " / " + EquipmentConfig.AIR_IN_BACKTANK);
+        tooltip.add(PromptLang.translate("backtank.air", BacktankUtil.getAir(stack),
+            EquipmentConfig.AIR_IN_BACKTANK).string());
     }
 
     @Override

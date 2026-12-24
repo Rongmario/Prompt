@@ -16,6 +16,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.content.logistics.filter.FilterContainer;
 import zone.rong.prompt.content.logistics.filter.FilterItem;
 import zone.rong.prompt.content.logistics.filter.FilterSettingsPacket;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -47,9 +48,11 @@ public class FilterScreen extends GuiContainer {
     private void refresh() {
         ItemStack filter = this.filterContainer.filter();
         this.buttonList.get(0).displayString =
-            FilterItem.isBlacklist(filter) ? "Deny listed" : "Allow listed";
+            PromptLang.translate(FilterItem.isBlacklist(filter) ? "gui.filter.deny_list"
+                : "gui.filter.allow_list").string();
         this.buttonList.get(1).displayString =
-            FilterItem.respectsNbt(filter) ? "Match data" : "Ignore data";
+            PromptLang.translate(FilterItem.respectsNbt(filter) ? "gui.filter.respect_data"
+                : "gui.filter.ignore_data").string();
     }
 
     @Override
@@ -78,6 +81,6 @@ public class FilterScreen extends GuiContainer {
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        this.fontRenderer.drawString("Filter", 8, 6, 0x404040);
+        this.fontRenderer.drawString(PromptLang.translate("logistics.filter").string(), 8, 6, 0x404040);
     }
 }
