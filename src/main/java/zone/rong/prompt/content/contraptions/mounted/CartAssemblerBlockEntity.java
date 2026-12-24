@@ -218,10 +218,44 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity {
         if (!(passenger instanceof OrientedContraptionEntity contraption)) {
             return;
         }
-        // Lands square on the rail rather than wherever the swing had got to.
-        contraption.yaw = this.world.getBlockState(this.pos).getValue(CartAssemblerBlock.RAIL_SHAPE)
-            == BlockRailBase.EnumRailDirection.NORTH_SOUTH ? 0.0F : 90.0F;
+        if (contraption.getCouplingId() == null) {
+            // Lands square on the rail rather than wherever the swing had got to.
+            contraption.yaw =
+                this.world.getBlockState(this.pos).getValue(CartAssemblerBlock.RAIL_SHAPE)
+                    == BlockRailBase.EnumRailDirection.NORTH_SOUTH ? 0.0F : 90.0F;
+            disassembleCart(cart);
+            return;
+        }
+
+        // A structure across two carts only comes down once both stand on an assembler that takes
+        // it apart.
+        MinecartController[] coupled = contraption.getCoupledCartsIfPresent();
+        if (coupled == null) {
+            return;
+        }
+        for (MinecartController controller : coupled) {
+            EntityMinecart other = controller.cart();
+            if (other == cart) {
+                continue;
+            }
+            IBlockState state = this.world.getBlockState(other.getPosition());
+            if (!(state.getBlock() instanceof CartAssemblerBlock)
+                || !CartAssemblerBlock.getActionForCart(state, other).shouldDisassemble()) {
+                return;
+            }
+        }
+        coupled[0].removeConnection(true);
+        coupled[1].removeConnection(false);
+        disassembleCart(cart);
+    }
+
+    /** A furnace cart drives off again the way it was going, after its push was taken away. */
+    private static void disassembleCart(EntityMinecart cart) {
         cart.removePassengers();
+        if (cart instanceof EntityMinecartFurnace furnace) {
+            furnace.pushX = cart.motionX;
+            furnace.pushZ = cart.motionZ;
+        }
     }
 
     @Override

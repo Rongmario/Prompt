@@ -14,6 +14,7 @@ import javax.annotation.Nullable;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityMinecart;
+import net.minecraft.entity.item.EntityMinecartEmpty;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
@@ -92,7 +93,8 @@ public class MinecartController {
         }
 
         // A coupling whose other end is gone or stalled holds this cart too, or the pair would
-        // stretch apart.
+        // stretch apart. Only the partner's external stall counts, because two carts waiting on
+        // each other would never set off again.
         boolean waiting = false;
         for (boolean main : new boolean[] { true, false }) {
             CouplingData coupling = this.coupling(main);
@@ -101,14 +103,20 @@ public class MinecartController {
             }
             MinecartController other =
                 CapabilityMinecartController.getIfPresent(world, coupling.idOfCart(!main));
-            waiting |= other == null || !other.isPresent() || other.internalStall != null;
+            waiting |= other == null || !other.isPresent() || other.externalStall != null;
         }
         this.setStalled(waiting, true);
         this.ejectOnActivatorRail(cart);
     }
 
-    /** An activator rail throws a cart contraption off, which is how vanilla unloads a cart. */
+    /**
+     * An activator rail throws a cart contraption off, which is how vanilla unloads a cart. Vanilla
+     * already does that for the rideable cart, once the rail is powered.
+     */
     private void ejectOnActivatorRail(EntityMinecart cart) {
+        if (cart instanceof EntityMinecartEmpty) {
+            return;
+        }
         List<Entity> passengers = cart.getPassengers();
         if (passengers.isEmpty() || !(passengers.get(0) instanceof AbstractContraptionEntity)) {
             return;
