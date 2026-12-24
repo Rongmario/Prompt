@@ -60,6 +60,7 @@ import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.content.kinetics.mixer.MechanicalMixerBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
+import zone.rong.prompt.content.processing.basin.BasinRecipe;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
@@ -106,6 +107,7 @@ public final class BurnersAndFluidsCheck implements WorldCheck {
 
         this.checkFuel();
         this.checkCakes();
+        this.checkHeat();
         this.checkCapture();
         this.checkBurnerItems();
         this.checkLitBurner();
@@ -191,6 +193,23 @@ public final class BurnersAndFluidsCheck implements WorldCheck {
             this.expect("heat after a creative cake", this.heat(pos), next);
             this.expect("creative cakes left", this.held().getCount(), 1);
         }
+    }
+
+    /** A recipe that wants heat takes a fading burner and refuses a smouldering one. */
+    private void checkHeat() {
+        ProcessingRecipe heated = ProcessingRecipe.builder().require(new ItemStack(Items.NETHER_STAR))
+            .output(new ItemStack(Items.CLAY_BALL)).requiresHeat().build();
+        BlockPos pos = this.pos(22, 0, 8);
+        this.put(pos.up(), AllBlocks.BASIN.getDefaultState());
+        BasinBlockEntity basin = (BasinBlockEntity) this.world.getTileEntity(pos.up());
+        basin.getInputInventory().insertItem(0, new ItemStack(Items.NETHER_STAR), false);
+        for (HeatLevel heat : HeatLevel.values()) {
+            this.burner(pos, heat);
+            this.expect("a heated recipe over a burner that is " + heat,
+                BasinRecipe.match(basin, heated), heat.isAtLeast(HeatLevel.FADING));
+        }
+        this.put(pos.up(), AIR);
+        this.put(pos, AIR);
     }
 
     private void checkCapture() {

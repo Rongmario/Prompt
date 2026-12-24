@@ -69,7 +69,7 @@ public class SteamEngineBlockEntity extends SmartBlockEntity {
             return 0;
         }
         return heat.isAtLeast(HeatLevel.SEETHING) ? 4
-            : heat.isAtLeast(HeatLevel.KINDLED) ? 2 : 1;
+            : heat.isAtLeast(HeatLevel.FADING) ? 2 : 1;
     }
 
     private @Nullable PoweredShaftBlockEntity findShaft() {

@@ -37,11 +37,11 @@ public final class BasinRecipe {
         return run(basin, recipe, false);
     }
 
-    /** A basin is heated by a kindled or hotter blaze burner under it. */
+    /** A basin is heated by a blaze burner under it that does more than smoulder. */
     private static boolean isHeated(BasinBlockEntity basin) {
         IBlockState below = basin.getWorld().getBlockState(basin.getPos().down());
         return below.getBlock() instanceof BlazeBurnerBlock
-            && below.getValue(BlazeBurnerBlock.HEAT_LEVEL).isAtLeast(HeatLevel.KINDLED);
+            && below.getValue(BlazeBurnerBlock.HEAT_LEVEL).isAtLeast(HeatLevel.FADING);
     }
 
     private static boolean run(BasinBlockEntity basin, ProcessingRecipe recipe, boolean test) {
