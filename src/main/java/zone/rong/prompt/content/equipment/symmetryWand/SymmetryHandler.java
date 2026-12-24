@@ -8,10 +8,19 @@ package zone.rong.prompt.content.equipment.symmetryWand;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import javax.annotation.Nullable;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -28,12 +37,52 @@ public final class SymmetryHandler {
     private static final Set<ItemStack> AT_WORK =
         Collections.newSetFromMap(new IdentityHashMap<>());
 
+    /** Set while a mirrored change is put to other mods, which no wand mirrors again. */
+    private static boolean asking;
+
     private SymmetryHandler() {}
+
+    /**
+     * Lets a claim refuse a mirrored break, which Create does not.
+     *
+     * @return the event that was let through, or null when something refused it
+     */
+    @Nullable
+    static BlockEvent.BreakEvent askToBreak(World world, BlockPos pos, IBlockState state,
+                                            EntityPlayer player) {
+        BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(world, pos, state, player);
+        return isRefused(() -> MinecraftForge.EVENT_BUS.post(event)) ? null : event;
+    }
+
+    /** Puts a creative copy over whatever is there, unless the break or the placement is refused. */
+    static boolean placeOver(World world, BlockPos pos, IBlockState copy, EntityPlayer player) {
+        if (!world.isAirBlock(pos) && askToBreak(world, pos, world.getBlockState(pos), player) == null) {
+            return false;
+        }
+        BlockSnapshot before = BlockSnapshot.getBlockSnapshot(world, pos);
+        world.setBlockState(pos, copy, 3);
+        if (isRefused(() -> ForgeEventFactory.onPlayerBlockPlace(player, before, EnumFacing.UP,
+            EnumHand.MAIN_HAND).isCanceled())) {
+            before.restore(true, false);
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isRefused(BooleanSupplier question) {
+        boolean before = asking;
+        asking = true;
+        try {
+            return question.getAsBoolean();
+        } finally {
+            asking = before;
+        }
+    }
 
     /** Runs last, so a placement or a break that something else refuses is not mirrored. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBlockPlaced(BlockEvent.PlaceEvent event) {
-        if (event.getWorld().isRemote) {
+        if (event.getWorld().isRemote || asking) {
             return;
         }
         EntityPlayer player = event.getPlayer();
@@ -81,7 +130,7 @@ public final class SymmetryHandler {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBlockBroken(BlockEvent.BreakEvent event) {
-        if (event.getWorld().isRemote) {
+        if (event.getWorld().isRemote || asking) {
             return;
         }
         EntityPlayer player = event.getPlayer();

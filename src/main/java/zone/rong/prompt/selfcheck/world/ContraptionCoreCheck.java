@@ -54,6 +54,7 @@ import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntit
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
 import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
@@ -64,6 +65,8 @@ import zone.rong.prompt.content.kinetics.belt.item.BeltConnectorItem;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.logistics.vault.ItemVaultBlockEntity;
+import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
+import zone.rong.prompt.content.redstone.link.RedstoneLinkBlock;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.utility.VecHelper;
 import zone.rong.prompt.selfcheck.WorldCheck;
@@ -103,6 +106,8 @@ public final class ContraptionCoreCheck implements WorldCheck {
         this.checkTurnedBelts(world, plot.add(12, 30, 12), failures);
         this.checkTurnedVaults(world, plot.add(12, 40, 12), failures);
         this.checkBells(world, plot.add(12, 50, 12), failures);
+        this.checkAttached(world, plot.add(12, 60, 12), failures);
+        this.checkCrowdedTanks(world, plot.add(12, 70, 12), failures);
     }
 
     private void checkBounds(WorldServer world, BlockPos pos, List<String> failures) {
@@ -357,6 +362,65 @@ public final class ContraptionCoreCheck implements WorldCheck {
         }
     }
 
+    /** Fluid that its own column cannot hold any more goes elsewhere, and none of it is lost. */
+    private void checkCrowdedTanks(WorldServer world, BlockPos pos, List<String> failures) {
+        BlockPos single = pos.south();
+        for (int angle : new int[] { 90, 270 }) {
+            for (int y = 0; y < 3; y++) {
+                world.setBlockState(pos.up(y), AllBlocks.FLUID_TANK.getDefaultState());
+            }
+            world.setBlockState(single, AllBlocks.FLUID_TANK.getDefaultState());
+            for (BlockPos tank : new BlockPos[] { pos, single }) {
+                FluidTankBlockEntity controller = (FluidTankBlockEntity) world.getTileEntity(tank);
+                controller.lazyTick();
+                controller.getTank().setFluid(
+                    new FluidStack(FluidRegistry.WATER, controller.getTank().getCapacity()));
+            }
+            SuperGlueEntity glue = new SuperGlueEntity(world, SuperGlueEntity.span(pos, single));
+            world.spawnEntity(glue);
+            Contraption contraption = assemble(world, pos);
+            expect(failures, "blocks of two glued tanks", 4, contraption.getBlocks().size());
+            StructureTransform transform = land(world, contraption, angle, 0, 0);
+            int total = 0;
+            for (BlockPos local : contraption.getBlocks().keySet()) {
+                FluidTankBlockEntity tank =
+                    (FluidTankBlockEntity) world.getTileEntity(transform.apply(local));
+                total += tank.isController() ? tank.getTank().getFluidAmount() : 0;
+            }
+            expect(failures, "water in full tanks turned " + angle + " degrees", 32_000, total);
+            world.getEntitiesWithinAABB(SuperGlueEntity.class, new AxisAlignedBB(pos).grow(6))
+                .forEach(SuperGlueEntity::setDead);
+            clear(world, pos);
+        }
+
+        BlockPos top = pos.up();
+        for (boolean creative : new boolean[] { false, true }) {
+            world.setBlockState(top, creative ? AllBlocks.CREATIVE_FLUID_TANK.getDefaultState()
+                : AllBlocks.FLUID_TANK.getDefaultState());
+            FluidTankBlockEntity lifted = (FluidTankBlockEntity) world.getTileEntity(top);
+            lifted.lazyTick();
+            lifted.getTank().setFluid(new FluidStack(FluidRegistry.WATER, 8_000));
+            Contraption contraption = assemble(world, top);
+            contraption.removeBlocksFromWorld(world, BlockPos.ORIGIN);
+            world.setBlockState(pos, AllBlocks.FLUID_TANK.getDefaultState());
+            FluidTankBlockEntity standing = (FluidTankBlockEntity) world.getTileEntity(pos);
+            standing.getTank().setFluid(new FluidStack(FluidRegistry.LAVA, 8_000));
+            contraption.addBlocksToWorld(world, new StructureTransform(contraption.anchor, 0, 0, 0));
+
+            String what = creative ? "a creative tank" : "a water tank";
+            FluidStack below = standing.getTank().getFluid();
+            if (below == null || below.getFluid() != FluidRegistry.LAVA || below.amount != 8_000) {
+                failures.add(what + " set down on a lava tank left it holding "
+                    + (below == null ? "nothing" : below.amount + " " + below.getFluid().getName()));
+            }
+            world.setBlockToAir(pos);
+            ((FluidTankBlockEntity) world.getTileEntity(top)).lazyTick();
+            expect(failures, "water back in " + what + " with the lava tank gone", 8_000,
+                water(world, top));
+            clear(world, pos);
+        }
+    }
+
     /** Every kind of run, in both directions, after every turn that leaves it a belt. */
     private void checkTurnedBelts(WorldServer world, BlockPos pos, List<String> failures) {
         Vec3i[] runs = { new Vec3i(3, 0, 0), new Vec3i(0, 0, 3), new Vec3i(0, 3, 0),
@@ -510,6 +574,37 @@ public final class ContraptionCoreCheck implements WorldCheck {
         }
         clear(world, pos);
         drops(world, new AxisAlignedBB(pos).grow(4));
+    }
+
+    /** None of these is glued, and each falls off if its support or its own facing goes missing. */
+    private void checkAttached(WorldServer world, BlockPos pos, List<String> failures) {
+        for (int angle : new int[] { 0, 90, 180, 270 }) {
+            world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
+            world.setBlockState(pos.up(), AllBlocks.PULSE_REPEATER.getDefaultState());
+            world.setBlockState(pos.east(), AllBlocks.REDSTONE_LINK.getDefaultState()
+                .withProperty(RedstoneLinkBlock.FACING, EnumFacing.EAST));
+            world.setBlockState(pos.west(), AllBlocks.ANALOG_LEVER.getDefaultState()
+                .withProperty(AnalogLeverBlock.FACE, AnalogLeverBlock.Face.WALL)
+                .withProperty(AnalogLeverBlock.FACING, EnumFacing.WEST));
+            world.setBlockState(pos.north(), AllBlocks.CLIPBOARD.getDefaultState()
+                .withProperty(ClipboardBlock.FACE, ClipboardBlock.Face.WALL)
+                .withProperty(ClipboardBlock.FACING, EnumFacing.NORTH));
+            Contraption contraption = assemble(world, pos);
+            expect(failures, "blocks carried by the planks they hang on", 5,
+                contraption.getBlocks().size());
+            StructureTransform transform = land(world, contraption, 0, angle, 0);
+            world.notifyNeighborsOfStateChange(pos, Blocks.PLANKS, false);
+            contraption.getBlocks().forEach((local, info) -> {
+                BlockPos landed = transform.apply(local);
+                if (world.getBlockState(landed).getBlock() != info.state().getBlock()) {
+                    failures.add(info.state() + " turned " + angle + " degrees landed as "
+                        + world.getBlockState(landed));
+                }
+            });
+            expect(failures, "items dropped by attached blocks turned " + angle + " degrees", 0,
+                drops(world, new AxisAlignedBB(pos).grow(4)));
+            clear(world, pos);
+        }
     }
 
     /**

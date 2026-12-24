@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.storage;
 
+import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.BlockPos;
@@ -59,26 +60,55 @@ public class MountedFluidStorage {
      * Pours what the tank holds now back into its column, once every block of it has landed. A turn
      * can stand the column on its head or lay it flat, so each block fills whichever tank it is
      * part of now. A creative tank keeps the fluid it was captured with.
+     *
+     * @return what found no room, or null when there is none
      */
-    public void unmount(World world, BlockPos localPos, StructureTransform transform) {
+    @Nullable
+    public FluidStack unmount(World world, BlockPos localPos, StructureTransform transform) {
         if (world.getTileEntity(transform.apply(localPos)) instanceof CreativeFluidTankBlockEntity tank) {
-            FluidStack contents = tank.getTank().getFluid();
-            tank.getTank().setFluid(null);
-            tank.getController().getTank().setFluid(contents);
-            return;
+            if (tank.getController() instanceof CreativeFluidTankBlockEntity controller) {
+                FluidStack contents = tank.getTank().getFluid();
+                tank.getTank().setFluid(null);
+                controller.getTank().setFluid(contents);
+            }
+            return null;
         }
         if (this.tanks.length != 1 || this.tanks[0].getFluid() == null) {
-            return;
+            return null;
         }
         FluidStack contents = this.tanks[0].getFluid().copy();
-        int height = this.tanks[0].getCapacity() / FluidTankBlockEntity.CAPACITY_PER_BLOCK;
-        for (int y = 0; y < height && contents.amount > 0; y++) {
+        this.pour(world, localPos, transform, contents);
+        return contents.amount > 0 ? contents : null;
+    }
+
+    /** Fills the tanks this column's blocks are part of now, taking what fits off the stack. */
+    void pour(World world, BlockPos localPos, StructureTransform transform, FluidStack contents) {
+        for (int y = 0; y < this.columnHeight() && contents.amount > 0; y++) {
             if (world.getTileEntity(transform.apply(localPos.up(y))) instanceof FluidTankBlockEntity tank) {
                 FluidTankBlockEntity controller = tank.getController();
                 controller.lazyTick();
                 contents.amount -= controller.getTank().fill(contents, true);
             }
         }
+    }
+
+    /**
+     * Leaves the fluid in the blocks it came with. A block on top of a tank of something else serves
+     * that tank, and has its own fluid back once the two are apart.
+     */
+    void keep(World world, BlockPos localPos, StructureTransform transform, FluidStack contents) {
+        for (int y = 0; y < this.columnHeight() && contents.amount > 0; y++) {
+            if (world.getTileEntity(transform.apply(localPos.up(y))) instanceof FluidTankBlockEntity tank
+                && !tank.isController()) {
+                tank.getTank().setCapacity(FluidTankBlockEntity.CAPACITY_PER_BLOCK);
+                contents.amount -= tank.getTank().fill(contents, true);
+            }
+        }
+    }
+
+    private int columnHeight() {
+        return this.tanks.length != 1 ? 0
+            : this.tanks[0].getCapacity() / FluidTankBlockEntity.CAPACITY_PER_BLOCK;
     }
 
     public NBTTagList write() {

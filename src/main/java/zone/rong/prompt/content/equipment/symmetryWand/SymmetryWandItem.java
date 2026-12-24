@@ -176,8 +176,9 @@ public class SymmetryWandItem extends Item {
                 continue;
             }
             if (player.capabilities.isCreativeMode) {
-                world.setBlockState(target, copy, 3);
-                placed.add(target);
+                if (SymmetryHandler.placeOver(world, target, copy, player)) {
+                    placed.add(target);
+                }
                 continue;
             }
 
@@ -241,9 +242,11 @@ public class SymmetryWandItem extends Item {
                 continue;
             }
 
-            // The event is only built for the experience it works out. It is not posted.
-            int experience =
-                new BlockEvent.BreakEvent(world, target, state, player).getExpToDrop();
+            BlockEvent.BreakEvent event = SymmetryHandler.askToBreak(world, target, state, player);
+            if (event == null) {
+                continue;
+            }
+            int experience = event.getExpToDrop();
             TileEntity blockEntity = world.getTileEntity(target);
             world.playEvent(2001, target, Block.getStateId(state));
             if (!block.removedByPlayer(state, world, target, player, survival)) {

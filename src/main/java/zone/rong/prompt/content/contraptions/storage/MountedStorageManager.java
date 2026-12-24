@@ -20,6 +20,7 @@ import net.minecraft.nbt.NBTUtil;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
@@ -133,9 +134,22 @@ public class MountedStorageManager {
         }
     }
 
-    /** Hands the moved fluids back, once every block has been placed. */
+    /**
+     * Hands the moved fluids back, once every block has been placed. What a column has no room for
+     * goes to the other tanks of the structure.
+     */
     public void unmountFluids(World world, StructureTransform transform) {
-        this.fluids.forEach((localPos, storage) -> storage.unmount(world, localPos, transform));
+        Map<BlockPos, FluidStack> leftovers = new HashMap<>();
+        this.fluids.forEach((localPos, storage) ->
+            leftovers.put(localPos, storage.unmount(world, localPos, transform)));
+        leftovers.forEach((localPos, leftover) -> {
+            if (leftover == null) {
+                return;
+            }
+            this.fluids.forEach((otherPos, other) ->
+                other.pour(world, otherPos, transform, leftover));
+            this.fluids.get(localPos).keep(world, localPos, transform, leftover);
+        });
     }
 
     public void write(NBTTagCompound tag) {

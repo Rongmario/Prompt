@@ -30,18 +30,22 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.level.block.PropertyLookup;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlock;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
 import zone.rong.prompt.content.logistics.vault.ItemVaultBlock;
+import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
+import zone.rong.prompt.content.redstone.diodes.AbstractDiodeBlock;
+import zone.rong.prompt.content.redstone.link.RedstoneLinkBlock;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import zone.rong.prompt.foundation.blockEntity.ConnectivityHandler;
-import zone.rong.level.block.PropertyLookup;
 
 /**
  * The five questions a contraption asks about every block it might take with it.
@@ -182,6 +186,10 @@ public final class BlockMovementChecks {
             || block instanceof BlockRedstoneWire
             || block instanceof BlockCarpet
             || block instanceof AbstractBellBlock
+            || block instanceof AbstractDiodeBlock
+            || block instanceof AnalogLeverBlock
+            || block instanceof RedstoneLinkBlock
+            || block instanceof ClipboardBlock
             || PulleyBlock.isRope(block);
     }
 
@@ -198,7 +206,7 @@ public final class BlockMovementChecks {
         if (block instanceof BlockStandingSign || block instanceof BlockBasePressurePlate
             || block instanceof BlockFlowerPot || block instanceof BlockRedstoneDiode
             || block instanceof BlockRedstoneWire || block instanceof BlockCarpet
-            || block instanceof BlockRailBase) {
+            || block instanceof BlockRailBase || block instanceof AbstractDiodeBlock) {
             return direction == EnumFacing.DOWN;
         }
         if (block instanceof BlockDoor) {
@@ -238,6 +246,15 @@ public final class BlockMovementChecks {
                 case CEILING -> EnumFacing.UP;
                 case SINGLE_WALL, DOUBLE_WALL -> state.getValue(AbstractBellBlock.FACING).getOpposite();
             };
+        }
+        if (block instanceof AnalogLeverBlock) {
+            return direction == AnalogLeverBlock.getConnectedDirection(state).getOpposite();
+        }
+        if (block instanceof RedstoneLinkBlock) {
+            return direction == state.getValue(RedstoneLinkBlock.FACING).getOpposite();
+        }
+        if (block instanceof ClipboardBlock) {
+            return direction == ClipboardBlock.attachedTo(state);
         }
         if (block instanceof SailBlock) {
             return direction.getAxis() != state.getValue(SailBlock.FACING).getAxis();

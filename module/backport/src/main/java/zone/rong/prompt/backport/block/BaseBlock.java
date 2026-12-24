@@ -7,8 +7,13 @@ package zone.rong.prompt.backport.block;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
-import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.Mirror;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -56,6 +61,34 @@ public class BaseBlock extends Block {
         if (this.hasTileEntity(state) && world.getTileEntity(pos) instanceof BlockEntityHooks hooks) {
             hooks.onNeighborChanged(fromPos);
         }
+    }
+
+    /** 1.12.2 leaves the state alone, and a facing or an axis has to turn with a structure. */
+    @Override
+    public IBlockState withRotation(IBlockState state, Rotation rotation) {
+        boolean quarterTurn = rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90;
+        for (IProperty<?> property : state.getPropertyKeys()) {
+            if (property instanceof PropertyDirection facing) {
+                state = state.withProperty(facing, rotation.rotate(state.getValue(facing)));
+            } else if (quarterTurn && property.getValueClass() == EnumFacing.Axis.class
+                && state.getValue(property) != EnumFacing.Axis.Y) {
+                state = state.cycleProperty(property);
+                if (state.getValue(property) == EnumFacing.Axis.Y) {
+                    state = state.cycleProperty(property);
+                }
+            }
+        }
+        return state;
+    }
+
+    @Override
+    public IBlockState withMirror(IBlockState state, Mirror mirror) {
+        for (IProperty<?> property : state.getPropertyKeys()) {
+            if (property instanceof PropertyDirection facing) {
+                state = state.withProperty(facing, mirror.mirror(state.getValue(facing)));
+            }
+        }
+        return state;
     }
 
     // Every override below is called once from Block's constructor, before the field is assigned.

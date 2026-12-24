@@ -178,6 +178,13 @@ public final class EquipmentCheck implements WorldCheck {
         }
     }
 
+    @SubscribeEvent
+    public void onBreak(BlockEvent.BreakEvent event) {
+        if (event.getPos().equals(this.refused)) {
+            event.setCanceled(true);
+        }
+    }
+
     @Override
     public void read(WorldServer world, BlockPos plot, List<String> failures) {
         this.readBacktanks(failures);
@@ -687,6 +694,27 @@ public final class EquipmentCheck implements WorldCheck {
                 + " across the mirror and dropped " + dropped);
         }
         dropped.forEach(item -> this.world.removeEntityDangerously(item));
+
+        this.world.setBlockState(copy, stone);
+        this.refused = copy;
+        for (boolean creative : new boolean[] { false, true }) {
+            this.player.capabilities.isCreativeMode = creative;
+            MinecraftForge.EVENT_BUS.post(
+                new BlockEvent.BreakEvent(this.world, pos, stone, this.player));
+            SymmetryWandItem.apply(this.world, wand, this.player, pos, Blocks.DIRT.getDefaultState());
+            if (this.world.getBlockState(copy) != stone) {
+                failures.add("a claim across the mirror was left with " + this.world.getBlockState(copy)
+                    + (creative ? " in creative" : " in survival"));
+                this.world.setBlockState(copy, stone);
+            }
+        }
+        this.refused = null;
+        SymmetryWandItem.apply(this.world, wand, this.player, pos, Blocks.DIRT.getDefaultState());
+        if (this.world.getBlockState(copy).getBlock() != Blocks.DIRT) {
+            failures.add("a creative copy left " + this.world.getBlockState(copy));
+        }
+        this.player.capabilities.isCreativeMode = false;
+        this.world.setBlockToAir(copy);
 
         IBlockState red = Blocks.WOOL.getDefaultState()
             .withProperty(BlockColored.COLOR, EnumDyeColor.RED);
