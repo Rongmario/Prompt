@@ -19,11 +19,14 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.CombinedInvWrapper;
+import zone.rong.prompt.content.contraptions.StructureTransform;
+import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.foundation.fluid.CombinedTankWrapper;
 
@@ -115,16 +118,24 @@ public class MountedStorageManager {
         return this.items.get(localPos);
     }
 
-    /** Hands the moved contents back to the block that has just been placed. */
+    /**
+     * Hands the moved items back to the block that has just been placed. A tank is only emptied of
+     * the fluid it was captured with, since {@link #unmountFluids} needs the whole column.
+     */
     public void unmount(BlockPos localPos, TileEntity blockEntity) {
         MountedStorage storage = this.items.get(localPos);
         if (storage != null) {
             storage.unmount(blockEntity);
         }
-        MountedFluidStorage fluidStorage = this.fluids.get(localPos);
-        if (fluidStorage != null) {
-            fluidStorage.unmount(blockEntity);
+        if (this.fluids.containsKey(localPos) && blockEntity instanceof FluidTankBlockEntity tank
+            && !(tank instanceof CreativeFluidTankBlockEntity)) {
+            tank.getTank().setFluid(null);
         }
+    }
+
+    /** Hands the moved fluids back, once every block has been placed. */
+    public void unmountFluids(World world, StructureTransform transform) {
+        this.fluids.forEach((localPos, storage) -> storage.unmount(world, localPos, transform));
     }
 
     public void write(NBTTagCompound tag) {

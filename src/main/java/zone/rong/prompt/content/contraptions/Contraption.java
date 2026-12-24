@@ -988,6 +988,7 @@ public abstract class Contraption {
                 }
             }
         }
+        this.storage.unmountFluids(world, transform);
 
         for (AxisAlignedBB box : this.superglue) {
             if (world.isRemote) {
