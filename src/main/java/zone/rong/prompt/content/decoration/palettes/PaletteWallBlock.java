@@ -10,6 +10,7 @@ import net.minecraft.block.BlockWall;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.text.translation.I18n;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
@@ -27,5 +28,11 @@ public class PaletteWallBlock extends BlockWall {
     @Override
     public void getSubBlocks(CreativeTabs tab, NonNullList<ItemStack> items) {
         items.add(new ItemStack(this));
+    }
+
+    /** Vanilla asks for the name of the wall's normal variant. */
+    @Override
+    public String getLocalizedName() {
+        return I18n.translateToLocal(this.getTranslationKey() + ".name");
     }
 }

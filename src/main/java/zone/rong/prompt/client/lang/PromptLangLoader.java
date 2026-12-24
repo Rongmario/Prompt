@@ -40,7 +40,7 @@ import zone.rong.prompt.foundation.utility.LangNumberFormat;
  * Reads Create's {@code lang/*.json} files, which 1.12.2 does not look at, into the current locale.
  *
  * <p>Every key goes in with Prompt's namespace in place of Create's. A name 1.12.2 looks up under a key of its own shape goes
- * in under that key as well, see {@link #legacyKey}.
+ * in under that key as well, or for an item under that key alone, see {@link #legacyKey}.
  */
 @SideOnly(Side.CLIENT)
 public final class PromptLangLoader implements ISelectiveResourceReloadListener {
@@ -93,8 +93,12 @@ public final class PromptLangLoader implements ISelectiveResourceReloadListener 
                         String key = CREATE.matcher(created).replaceFirst("$1" + Prompt.ID);
                         String text = NUMERIC.matcher(value).replaceAll("%$1s");
                         text = LONE_PERCENT.matcher(text).replaceAll("%%");
-                        names.put(key, text);
                         String legacy = legacyKey(key);
+
+                        // 1.12.2 appends .name to whatever an item's bare key translates to.
+                        if (legacy == null || !key.startsWith("item.")) {
+                            names.put(key, text);
+                        }
                         if (legacy != null) {
                             names.put(legacy, text);
                         }

@@ -623,7 +623,7 @@ public final class ClientBaseCheck implements WorldCheck {
     }
 
     private static void named(String key, String name, List<String> failures) {
-        if (name.isEmpty() || name.equals(key)) {
+        if (name.isEmpty() || name.equals(key) || name.endsWith(".name")) {
             failures.add("nothing is named under " + key);
         }
     }

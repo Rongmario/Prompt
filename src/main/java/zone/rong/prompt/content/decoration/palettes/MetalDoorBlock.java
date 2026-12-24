@@ -14,6 +14,7 @@ import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.translation.I18n;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 
@@ -29,6 +30,12 @@ public class MetalDoorBlock extends BlockDoor {
         super(properties.material());
         this.setSoundType(properties.soundValue());
         properties.applyTo(this);
+    }
+
+    /** {@link BlockDoor} asks for the name of a door item. */
+    @Override
+    public String getLocalizedName() {
+        return I18n.translateToLocal(this.getTranslationKey() + ".name");
     }
 
     @Override
