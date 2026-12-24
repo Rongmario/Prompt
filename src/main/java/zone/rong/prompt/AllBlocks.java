@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.BlockRenderLayer;
@@ -552,6 +553,7 @@ public final class AllBlocks {
 
     public static final BlockEntry<ClipboardBlock> CLIPBOARD = Prompt.REGISTRATE
         .block("clipboard", ClipboardBlock::new)
+        .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(0.5F))
         .properties(BlockProperties::noOcclusion)
         .item((block, properties) -> new ClipboardBlockItem(block))
