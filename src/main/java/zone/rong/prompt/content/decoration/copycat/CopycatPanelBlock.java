@@ -5,11 +5,17 @@
 
 package zone.rong.prompt.content.decoration.copycat;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
+import net.minecraft.block.BlockPane;
+import net.minecraft.block.BlockStainedGlassPane;
+import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -17,17 +23,19 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.decoration.palettes.WindowPaneBlock;
 
 /**
- * A copycat panel. It is a thin slice of a block, placed against the face you click.
+ * A copycat panel. It is a thin slice of a block, laid against the side of its space you look at.
  *
- * <p>Click it with a plain block and the slice wears that block's faces.
+ * <p>Click it with a plain block and the slice wears that block's faces. It also wears bars and
+ * trapdoors.
  */
 public class CopycatPanelBlock extends CopycatBlock {
 
     public static final PropertyDirection FACING = BlockDirectional.FACING;
 
-    private static final double THICKNESS = 2 / 16.0D;
+    private static final double THICKNESS = 3 / 16.0D;
 
     public CopycatPanelBlock(BlockProperties properties) {
         super(properties);
@@ -54,7 +62,33 @@ public class CopycatPanelBlock extends CopycatBlock {
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
                                             float hitX, float hitY, float hitZ, int meta,
                                             EntityLivingBase placer, EnumHand hand) {
-        return this.getDefaultState().withProperty(FACING, facing.getOpposite());
+        return this.getDefaultState().withProperty(FACING,
+            placer == null ? facing.getOpposite() : getLookingDirection(placer));
+    }
+
+    @Override
+    protected boolean isAcceptedRegardless(IBlockState material) {
+        Block block = material.getBlock();
+        return block instanceof BlockTrapDoor || block instanceof BlockPane
+            && block != Blocks.GLASS_PANE && !(block instanceof BlockStainedGlassPane)
+            && !(block instanceof WindowPaneBlock);
+    }
+
+    /** A trapdoor lies the way the panel does. */
+    @Override
+    protected IBlockState prepareMaterial(IBlockState state, EntityPlayer player, float hitY,
+                                          IBlockState material) {
+        if (!(material.getBlock() instanceof BlockTrapDoor)) {
+            return material;
+        }
+        EnumFacing facing = state.getValue(FACING);
+        boolean open = facing.getAxis().isHorizontal();
+        boolean top = open ? hitY > 0.5F : facing == EnumFacing.UP;
+        return material.withProperty(BlockTrapDoor.OPEN, open)
+            .withProperty(BlockTrapDoor.HALF,
+                top ? BlockTrapDoor.DoorHalf.TOP : BlockTrapDoor.DoorHalf.BOTTOM)
+            .withProperty(BlockTrapDoor.FACING,
+                open ? facing.getOpposite() : player.getHorizontalFacing());
     }
 
     @Override
