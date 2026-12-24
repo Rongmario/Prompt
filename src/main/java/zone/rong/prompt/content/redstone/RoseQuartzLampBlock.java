@@ -166,13 +166,6 @@ public class RoseQuartzLampBlock extends BaseBlock implements IWrenchable {
         return result;
     }
 
-    /** The lamp is a full block, and without this it would pass on the power it is given. */
-    @Override
-    public boolean shouldCheckWeakPower(IBlockState state, IBlockAccess world, BlockPos pos,
-                                        EnumFacing side) {
-        return false;
-    }
-
     @Override
     public boolean canProvidePower(IBlockState state) {
         return true;

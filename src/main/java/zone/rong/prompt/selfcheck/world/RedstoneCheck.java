@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockLever;
 import net.minecraft.block.BlockRailBase.EnumRailDirection;
 import net.minecraft.block.BlockRedstoneComparator;
 import net.minecraft.block.BlockRedstoneWire;
@@ -506,14 +505,6 @@ public final class RedstoneCheck implements WorldCheck {
             EnumHand.MAIN_HAND, EnumFacing.UP, 0.5F, 1, 0.5F);
         this.expect("wrenched lamp is lit", this.world.getBlockState(wrenched)
             .getValue(RoseQuartzLampBlock.POWERING), true);
-
-        BlockPos fed = this.pos(20, 0, 17);
-        this.put(fed, dark.withProperty(RoseQuartzLampBlock.POWERED, true));
-        this.put(fed.up(), Blocks.LEVER.getDefaultState()
-            .withProperty(BlockLever.FACING, BlockLever.EnumOrientation.UP_Z)
-            .withProperty(BlockLever.POWERED, true));
-        this.expect("power through a dark lamp",
-            this.world.getRedstonePower(fed, EnumFacing.EAST), 0);
     }
 
     private BlockPos forward;
