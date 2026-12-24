@@ -1,0 +1,37 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.infrastructure.config;
+
+import net.minecraftforge.common.config.Configuration;
+
+/** The recipe settings, with Create's names, defaults and ranges. */
+public final class RecipesConfig {
+
+    private static final String RECIPES = "recipes";
+
+    public static boolean ALLOW_SHAPELESS_IN_MIXER;
+    public static boolean ALLOW_REGULAR_CRAFTING_IN_CRAFTER;
+    public static int LIGHT_SOURCE_COUNT_FOR_REFINED_RADIANCE;
+
+    // An empty configuration answers with the defaults.
+    static {
+        load(new Configuration());
+    }
+
+    private RecipesConfig() {}
+
+    static void load(Configuration config) {
+        ALLOW_SHAPELESS_IN_MIXER = config.getBoolean("allowShapelessInMixer", RECIPES, true,
+            "Allow any shapeless crafting recipes to be processed by a Mechanical Mixer + Basin. "
+                + "Needs a restart.");
+        ALLOW_REGULAR_CRAFTING_IN_CRAFTER = config.getBoolean("allowRegularCraftingInCrafter", RECIPES,
+            true,
+            "Allow any standard crafting recipes to be processed by Mechanical Crafters.");
+        LIGHT_SOURCE_COUNT_FOR_REFINED_RADIANCE = config.getInt("lightSourceCountForRefinedRadiance", RECIPES,
+            10, 1, Integer.MAX_VALUE,
+            "The amount of Light sources destroyed before Chromatic Compound turns into Refined Radiance.");
+    }
+}

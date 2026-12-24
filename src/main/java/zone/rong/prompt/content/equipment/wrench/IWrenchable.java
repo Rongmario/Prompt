@@ -9,15 +9,14 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
@@ -122,12 +121,10 @@ public interface IWrenchable {
     }
 
     static void playRotateSound(World world, BlockPos pos) {
-        world.playSound(null, pos, SoundEvents.BLOCK_WOOD_BREAK, SoundCategory.BLOCKS, 0.25F,
-            world.rand.nextFloat() + 0.5F);
+        AllSoundEvents.WRENCH_ROTATE.playOnServer(world, pos, 1.0F, world.rand.nextFloat() + 0.5F);
     }
 
     static void playRemoveSound(World world, BlockPos pos) {
-        world.playSound(null, pos, SoundEvents.BLOCK_WOOD_BREAK, SoundCategory.BLOCKS, 0.25F,
-            world.rand.nextFloat() * 0.5F + 0.5F);
+        AllSoundEvents.WRENCH_REMOVE.playOnServer(world, pos, 1.0F, world.rand.nextFloat() * 0.5F + 0.5F);
     }
 }

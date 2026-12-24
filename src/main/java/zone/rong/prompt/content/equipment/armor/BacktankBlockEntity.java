@@ -8,6 +8,7 @@ package zone.rong.prompt.content.equipment.armor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 
 /**
  * Pumps air while it is turned. The air goes with the tank when it is picked up.
@@ -33,7 +34,7 @@ public class BacktankBlockEntity extends KineticBlockEntity {
     }
 
     public int getComparatorOutput() {
-        return this.airLevel == 0 ? 0 : 1 + this.airLevel * 14 / BacktankUtil.MAX_AIR;
+        return this.airLevel == 0 ? 0 : 1 + this.airLevel * 14 / EquipmentConfig.AIR_IN_BACKTANK;
     }
 
     @Override
@@ -46,18 +47,18 @@ public class BacktankBlockEntity extends KineticBlockEntity {
             this.airLevelTimer--;
             return;
         }
-        if (this.airLevel == BacktankUtil.MAX_AIR) {
+        if (this.airLevel == EquipmentConfig.AIR_IN_BACKTANK) {
             return;
         }
 
         int previousOutput = this.getComparatorOutput();
         float speed = Math.abs(this.getSpeed());
         int increment = Math.max(1, Math.min(5, ((int) speed - 100) / 20));
-        this.airLevel = Math.min(BacktankUtil.MAX_AIR, this.airLevel + increment);
+        this.airLevel = Math.min(EquipmentConfig.AIR_IN_BACKTANK, this.airLevel + increment);
         if (this.getComparatorOutput() != previousOutput) {
             this.world.updateComparatorOutputLevel(this.pos, this.getBlockType());
         }
-        if (this.airLevel == BacktankUtil.MAX_AIR) {
+        if (this.airLevel == EquipmentConfig.AIR_IN_BACKTANK) {
             this.sendData();
         }
         // Faster rotation means a shorter wait between pumps, down to none at all.

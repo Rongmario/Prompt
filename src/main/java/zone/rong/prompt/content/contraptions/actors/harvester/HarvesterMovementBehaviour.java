@@ -21,6 +21,7 @@ import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * A harvester riding a contraption, which cuts whatever crop it passes over.
@@ -66,7 +67,7 @@ public class HarvesterMovementBehaviour implements MovementBehaviour {
         }
 
         // What is replanted costs one seed out of what the crop gave.
-        boolean seedOwed = HarvesterLogic.REPLANTS && HarvesterLogic.isValidCrop(world, pos, visited);
+        boolean seedOwed = KineticsConfig.HARVESTER_REPLANTS && HarvesterLogic.isValidCrop(world, pos, visited);
         ItemStack seed = block.getItem(world, pos, visited);
         IBlockState cut = HarvesterLogic.cutCrop(world, pos, visited);
 

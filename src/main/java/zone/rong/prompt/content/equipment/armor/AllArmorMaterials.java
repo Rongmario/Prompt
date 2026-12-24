@@ -8,6 +8,7 @@ package zone.rong.prompt.content.equipment.armor;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemArmor.ArmorMaterial;
 import net.minecraftforge.common.util.EnumHelper;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.Prompt;
 
 /**
@@ -17,7 +18,7 @@ public final class AllArmorMaterials {
 
     public static final ArmorMaterial COPPER = EnumHelper.addArmorMaterial("PROMPT_COPPER",
         Prompt.NAMESPACE + ":copper", 11, new int[] { 1, 2, 3, 1 }, 9,
-        SoundEvents.ITEM_ARMOR_EQUIP_IRON, 0.0F);
+        AllSoundEvents.COPPER_ARMOR_EQUIP.getMainEvent(), 0.0F);
 
     public static final ArmorMaterial NETHERITE = EnumHelper.addArmorMaterial("PROMPT_NETHERITE",
         Prompt.NAMESPACE + ":netherite", 37, new int[] { 3, 6, 8, 3 }, 15,

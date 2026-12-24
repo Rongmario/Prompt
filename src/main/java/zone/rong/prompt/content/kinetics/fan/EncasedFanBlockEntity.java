@@ -12,15 +12,13 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * Owns the air current and keeps it current. The column is only rebuilt when something could have
  * changed it, plus a slow check in case a block changed without notifying.
  */
 public class EncasedFanBlockEntity extends KineticBlockEntity {
-
-    /** Create's default block check rate: the column is rebuilt this often regardless. */
-    private static final int BLOCK_CHECK_RATE = 100;
 
     private static final int ENTITY_SEARCH_RATE = 5;
 
@@ -65,7 +63,7 @@ public class EncasedFanBlockEntity extends KineticBlockEntity {
         }
 
         if (!this.world.isRemote && this.blockCheckCooldown-- <= 0) {
-            this.blockCheckCooldown = BLOCK_CHECK_RATE;
+            this.blockCheckCooldown = KineticsConfig.FAN_BLOCK_CHECK_RATE;
             this.updateAirFlow = true;
         }
 

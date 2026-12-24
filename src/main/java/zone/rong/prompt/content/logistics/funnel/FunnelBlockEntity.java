@@ -11,17 +11,15 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.BeltHelper;
@@ -33,6 +31,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulati
 import zone.rong.prompt.foundation.item.ExtractionCountMode;
 import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -40,8 +39,6 @@ import zone.rong.prompt.infrastructure.network.PromptNetwork;
  * the funnel is powered.
  */
 public class FunnelBlockEntity extends SmartBlockEntity {
-
-    private static final int EXTRACTION_COOLDOWN = 8;
 
     private FilteringBehaviour filtering;
 
@@ -206,7 +203,7 @@ public class FunnelBlockEntity extends SmartBlockEntity {
         item.motionZ = 0;
         this.world.spawnEntity(item);
         this.lastObserved = item;
-        this.extractionCooldown = EXTRACTION_COOLDOWN;
+        this.extractionCooldown = LogisticsConfig.DEFAULT_EXTRACTION_TIMER;
     }
 
     private AxisAlignedBB overflowArea(EnumFacing facing) {
@@ -231,7 +228,7 @@ public class FunnelBlockEntity extends SmartBlockEntity {
         this.flap(false);
         this.onTransfer(stack);
         input.handleInsertion(stack, facing, false);
-        this.extractionCooldown = EXTRACTION_COOLDOWN;
+        this.extractionCooldown = LogisticsConfig.DEFAULT_EXTRACTION_TIMER;
     }
 
     public void flap(boolean inward) {
@@ -241,13 +238,7 @@ public class FunnelBlockEntity extends SmartBlockEntity {
             return;
         }
         this.flap.setValue(inward ? -1 : 1);
-        this.playFlapSound(SoundEvents.ENTITY_ITEMFRAME_ROTATE_ITEM, 0.125F, 1.5F);
-        this.playFlapSound(SoundEvents.BLOCK_CLOTH_BREAK, 0.0425F, 0.75F);
-    }
-
-    private void playFlapSound(SoundEvent sound, float volume, float pitch) {
-        this.world.playSound(this.pos.getX() + 0.5, this.pos.getY() + 0.5, this.pos.getZ() + 0.5,
-            sound, SoundCategory.BLOCKS, volume, pitch, true);
+        AllSoundEvents.FUNNEL_FLAP.playAt(this.world, this.pos, 1.0F, 1.0F, true);
     }
 
     public void onTransfer(ItemStack stack) {

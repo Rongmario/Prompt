@@ -21,10 +21,9 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 
@@ -141,8 +140,7 @@ public class SandPaperItem extends Item {
         }
         setPolishing(paper, ItemStack.EMPTY);
         paper.damageItem(1, player);
-        world.playSound(null, player.posX, player.posY, player.posZ,
-            SoundEvents.BLOCK_SAND_BREAK, SoundCategory.PLAYERS, 0.6F, 1.6F);
+        AllSoundEvents.SANDING_SHORT.playOnServer(world, player.getPosition());
         return paper;
     }
 

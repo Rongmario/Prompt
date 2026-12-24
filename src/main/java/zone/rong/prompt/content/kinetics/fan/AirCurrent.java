@@ -24,6 +24,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.LitBlazeBurnerBlock;
+import zone.rong.prompt.infrastructure.config.ClientConfig;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * The column of moving air in front of a fan.
@@ -38,11 +40,6 @@ import zone.rong.prompt.content.processing.burner.LitBlazeBurnerBlock;
  * {@code docs/divergences.md}.
  */
 public class AirCurrent {
-
-    /** Create's config defaults: three blocks at a standstill, out to these at full tilt. */
-    private static final float ROTATION_ARGMAX = 256.0F;
-    private static final float PUSH_DISTANCE = 20.0F;
-    private static final float PULL_DISTANCE = 20.0F;
 
     private static final float MAX_ACCELERATION = 5.0F;
 
@@ -89,8 +86,9 @@ public class AirCurrent {
      */
     private float reach() {
         float speed = Math.abs(this.source.getSpeed());
-        float factor = Math.min(speed / ROTATION_ARGMAX, 1.0F);
-        float target = this.source.getSpeed() > 0 ? PUSH_DISTANCE : PULL_DISTANCE;
+        float factor = Math.min(speed / KineticsConfig.FAN_ROTATION_ARGMAX, 1.0F);
+        float target = this.source.getSpeed() > 0 ? KineticsConfig.FAN_PUSH_DISTANCE
+            : KineticsConfig.FAN_PULL_DISTANCE;
         return 3.0F + (target - 3.0F) * factor;
     }
 
@@ -220,7 +218,7 @@ public class AirCurrent {
      * One particle per tick somewhere along the column, coloured by whatever that stretch does.
      */
     private void spawnParticles(World world) {
-        if (world.rand.nextFloat() > 0.5F) {
+        if (world.rand.nextFloat() >= ClientConfig.FAN_PARTICLE_DENSITY) {
             return;
         }
 
@@ -312,7 +310,7 @@ public class AirCurrent {
             }
             int stackModifier = (itemEntity.getItem().getCount() - 1) / 16 + 1;
             processing.setInteger("Type", type.ordinal() + 1);
-            processing.setInteger("Time", FanProcessingType.PROCESSING_TIME * stackModifier);
+            processing.setInteger("Time", KineticsConfig.FAN_PROCESSING_TIME * stackModifier);
             data.setTag("PromptFanProcessing", processing);
             return;
         }

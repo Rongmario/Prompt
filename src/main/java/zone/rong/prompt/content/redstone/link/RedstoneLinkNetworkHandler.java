@@ -15,15 +15,13 @@ import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
  * Every live link in a world, grouped by the pair of items it is tuned to. A transmitter's
  * strength is handed to every receiver on the same pair within range.
  */
 public final class RedstoneLinkNetworkHandler {
-
-    /** How far apart two links on the same frequency may be, in blocks. */
-    public static final int LINK_RANGE = 256;
 
     private static final Map<Integer, Map<FrequencyPair, Set<IRedstoneLinkable>>> NETWORKS =
         new HashMap<>();
@@ -74,7 +72,7 @@ public final class RedstoneLinkNetworkHandler {
     }
 
     private static boolean withinRange(BlockPos from, BlockPos to) {
-        return from.distanceSq(to) < LINK_RANGE * LINK_RANGE;
+        return from.distanceSq(to) < (double) LogisticsConfig.LINK_RANGE * LogisticsConfig.LINK_RANGE;
     }
 
     private static Set<IRedstoneLinkable> networkOf(World world, FrequencyPair key) {

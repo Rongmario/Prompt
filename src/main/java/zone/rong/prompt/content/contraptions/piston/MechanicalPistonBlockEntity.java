@@ -5,13 +5,12 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
-import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.ContraptionCollider;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
@@ -86,8 +85,7 @@ public class MechanicalPistonBlockEntity extends LinearActuatorBlockEntity {
         this.forceMove = true;
         this.world.spawnEntity(this.movedContraption);
 
-        this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.BLOCKS,
-            0.5F, 1.0F);
+        AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
     }
 
     @Override
@@ -105,8 +103,7 @@ public class MechanicalPistonBlockEntity extends LinearActuatorBlockEntity {
                 MechanicalPistonBlock.destroyExtension(this.world, this.pos,
                     ((PistonContraption) this.movedContraption.getContraption()).getOrientation(), true);
             }
-            this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_CONTRACT,
-                SoundCategory.BLOCKS, 0.5F, 1.0F);
+            AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(this.world, this.pos);
         }
         this.running = false;
         this.movedContraption = null;

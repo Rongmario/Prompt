@@ -42,6 +42,7 @@ import zone.rong.prompt.content.equipment.symmetryWand.mirror.CrossPlaneMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.EmptyMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.PlaneMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.SymmetryMirror;
+import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -52,9 +53,6 @@ public class SymmetryWandItem extends Item {
     private static final String MIRROR = "Mirror";
 
     private static final String ENABLED = "Enabled";
-
-    /** Create's own limit, so one wand cannot reach across a world. */
-    public static final double RANGE = 50.0D;
 
     public SymmetryWandItem() {
         this.setMaxStackSize(1);
@@ -158,7 +156,8 @@ public class SymmetryWandItem extends Item {
         }
 
         SymmetryMirror mirror = getMirror(wand);
-        if (mirror.getPosition().distanceTo(new Vec3d(pos.getX(), pos.getY(), pos.getZ())) > RANGE) {
+        if (mirror.getPosition().distanceTo(new Vec3d(pos.getX(), pos.getY(), pos.getZ()))
+            > EquipmentConfig.MAX_SYMMETRY_WAND_RANGE) {
             return placed;
         }
 
@@ -227,7 +226,8 @@ public class SymmetryWandItem extends Item {
         }
 
         SymmetryMirror mirror = getMirror(wand);
-        if (mirror.getPosition().distanceTo(new Vec3d(pos.getX(), pos.getY(), pos.getZ())) > RANGE) {
+        if (mirror.getPosition().distanceTo(new Vec3d(pos.getX(), pos.getY(), pos.getZ()))
+            > EquipmentConfig.MAX_SYMMETRY_WAND_RANGE) {
             return removed;
         }
 

@@ -21,6 +21,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.client.SoulFlameParticle;
 import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
@@ -163,8 +164,7 @@ public class BlazeBurnerBlockEntity extends SmartBlockEntity {
             this.setBlockHeat(this.getHeatLevel());
             this.notifyUpdate();
         }
-        this.world.playSound(null, this.pos, SoundEvents.ENTITY_GENERIC_EAT, SoundCategory.BLOCKS,
-            0.5F, 1.0F);
+        AllSoundEvents.BLAZE_MUNCH.playOnServer(this.world, this.pos);
     }
 
     private HeatLevel getHeatLevel() {

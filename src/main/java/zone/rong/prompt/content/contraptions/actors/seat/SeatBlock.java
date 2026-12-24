@@ -21,9 +21,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.oredict.DyeUtils;
+import net.minecraft.entity.monster.IMob;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
  * A seat. Clicking it sits the player down, or the mob the player leads, and a mob dropped on it
@@ -136,7 +138,8 @@ public class SeatBlock extends BaseBlock {
     public static boolean canSit(Entity entity) {
         return entity instanceof EntityLivingBase
             && !(entity instanceof EntityPlayer)
-            && !(entity instanceof EntityShulker);
+            && !(entity instanceof EntityShulker)
+            && (LogisticsConfig.SEAT_HOSTILE_MOBS || !(entity instanceof IMob));
     }
 
     public static void sitDown(World world, BlockPos pos, Entity entity) {

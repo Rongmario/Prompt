@@ -24,6 +24,7 @@ import zone.rong.prompt.foundation.blockEntity.ConnectivityHandler;
 import zone.rong.prompt.foundation.blockEntity.IMultiBlockEntityContainer;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
  * One vault block. Vaults merge into a square-section box up to 3x3 across and three times that
@@ -32,9 +33,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 public class ItemVaultBlockEntity extends SmartBlockEntity
     implements IMultiBlockEntityContainer.Inventory {
 
-    public static final int SLOTS_PER_BLOCK = 20;
-
-    private final ItemStackHandler inventory = new ItemStackHandler(SLOTS_PER_BLOCK) {
+    private final ItemStackHandler inventory = new ItemStackHandler(LogisticsConfig.VAULT_CAPACITY) {
         @Override
         protected void onContentsChanged(int slot) {
             ItemVaultBlockEntity.this.markDirty();

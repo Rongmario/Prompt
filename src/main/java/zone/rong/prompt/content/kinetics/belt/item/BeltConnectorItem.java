@@ -31,6 +31,7 @@ import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltPart;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
 import zone.rong.prompt.foundation.utility.AxisHelper;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * Makes a belt run between two shafts.
@@ -53,7 +54,7 @@ public class BeltConnectorItem extends BaseItem {
         if (!world.isBlockLoaded(first) || !world.isBlockLoaded(second)) {
             return false;
         }
-        if (first.distanceSq(second) > (double) BeltBlock.MAX_LENGTH * BeltBlock.MAX_LENGTH) {
+        if (first.distanceSq(second) > (double) KineticsConfig.MAX_BELT_LENGTH * KineticsConfig.MAX_BELT_LENGTH) {
             return false;
         }
 
@@ -162,7 +163,8 @@ public class BeltConnectorItem extends BaseItem {
         if (DataComponents.has(held, AllDataComponents.BELT_FIRST_SHAFT)) {
             firstPulley = DataComponents.get(held, AllDataComponents.BELT_FIRST_SHAFT);
             if (!validateAxis(world, firstPulley)
-                || firstPulley.distanceSq(pos) > (double) (BeltBlock.MAX_LENGTH * 2) * (BeltBlock.MAX_LENGTH * 2)) {
+                || firstPulley.distanceSq(pos)
+                > 4.0D * KineticsConfig.MAX_BELT_LENGTH * KineticsConfig.MAX_BELT_LENGTH) {
                 DataComponents.remove(held, AllDataComponents.BELT_FIRST_SHAFT);
                 firstPulley = null;
             }

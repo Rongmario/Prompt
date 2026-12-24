@@ -8,11 +8,10 @@ package zone.rong.prompt.content.contraptions.bearing;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
@@ -125,8 +124,7 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         this.movedContraption.setPosition(anchor.getX(), anchor.getY(), anchor.getZ());
         this.movedContraption.setRotationAxis(direction.getAxis());
         this.world.spawnEntity(this.movedContraption);
-        this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.BLOCKS,
-            0.5F, 1.0F);
+        AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
 
         this.running = true;
         this.angle = 0;
@@ -144,8 +142,7 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         }
         if (this.movedContraption != null) {
             this.movedContraption.disassemble();
-            this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_CONTRACT,
-                SoundCategory.BLOCKS, 0.5F, 1.0F);
+            AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(this.world, this.pos);
         }
 
         this.movedContraption = null;

@@ -17,6 +17,7 @@ import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.fluid.SmartFluidTank;
+import zone.rong.prompt.infrastructure.config.FluidsConfig;
 
 /**
  * A fluid tank. A column of them shares the storage of the lowest one, so stacking tanks makes a
@@ -28,14 +29,8 @@ import zone.rong.prompt.foundation.fluid.SmartFluidTank;
  */
 public class FluidTankBlockEntity extends SmartBlockEntity {
 
-    /** What one tank block holds, matching Create's default. */
-    public static final int CAPACITY_PER_BLOCK = 8000;
-
-    /** How tall a column may grow before it stops counting. */
-    public static final int MAX_HEIGHT = 32;
-
     private final SmartFluidTank tank =
-        new SmartFluidTank(CAPACITY_PER_BLOCK, fluid -> this.onFluidChanged());
+        new SmartFluidTank(FluidsConfig.FLUID_TANK_CAPACITY, fluid -> this.onFluidChanged());
 
     private int columnHeight = 1;
 
@@ -66,7 +61,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
     /** The lowest tank of this column, which is the one that holds the fluid. */
     public FluidTankBlockEntity getController() {
         BlockPos search = this.pos;
-        for (int steps = 0; steps < MAX_HEIGHT; steps++) {
+        for (int steps = 0; steps < FluidsConfig.FLUID_TANK_MAX_HEIGHT; steps++) {
             TileEntity below = this.world.getTileEntity(search.down());
             if (!(below instanceof FluidTankBlockEntity)) {
                 break;
@@ -90,11 +85,11 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
             return;
         }
         int height = 1;
-        while (height < MAX_HEIGHT
+        while (height < FluidsConfig.FLUID_TANK_MAX_HEIGHT
             && this.world.getTileEntity(this.pos.up(height)) instanceof FluidTankBlockEntity) {
             height++;
         }
-        int capacity = height * CAPACITY_PER_BLOCK;
+        int capacity = height * FluidsConfig.FLUID_TANK_CAPACITY;
         if (this.columnHeight != height || this.tank.getCapacity() != capacity) {
             this.columnHeight = height;
             this.tank.setCapacity(capacity);
@@ -116,7 +111,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
     /** This block is going, so what no longer fits below it moves to the tanks above. */
     void splitColumn() {
         FluidTankBlockEntity controller = this.getController();
-        int kept = (this.pos.getY() - controller.pos.getY()) * CAPACITY_PER_BLOCK;
+        int kept = (this.pos.getY() - controller.pos.getY()) * FluidsConfig.FLUID_TANK_CAPACITY;
         int excess = controller.tank.getFluidAmount() - kept;
         if (excess <= 0
             || !(this.world.getTileEntity(this.pos.up()) instanceof FluidTankBlockEntity above)
@@ -124,11 +119,11 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
             return;
         }
         int height = 1;
-        while (height < MAX_HEIGHT
+        while (height < FluidsConfig.FLUID_TANK_MAX_HEIGHT
             && this.world.getTileEntity(this.pos.up(height + 1)) instanceof FluidTankBlockEntity) {
             height++;
         }
-        above.tank.setCapacity(height * CAPACITY_PER_BLOCK);
+        above.tank.setCapacity(height * FluidsConfig.FLUID_TANK_CAPACITY);
         above.tank.fill(controller.tank.drain(excess, true), true);
     }
 
@@ -178,7 +173,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.columnHeight = Math.max(1, tag.getInteger("Height"));
-        this.tank.setCapacity(this.columnHeight * CAPACITY_PER_BLOCK);
+        this.tank.setCapacity(this.columnHeight * FluidsConfig.FLUID_TANK_CAPACITY);
         this.tank.readFromNBT(tag.getCompoundTag("Tank"));
     }
 }

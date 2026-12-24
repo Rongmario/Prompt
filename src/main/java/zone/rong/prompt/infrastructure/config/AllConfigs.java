@@ -1,0 +1,69 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.infrastructure.config;
+
+import java.io.File;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+
+/**
+ * Reads {@code config/prompt/client.cfg} and {@code config/prompt/server.cfg}.
+ *
+ * <p>The server file holds everything that changes how the world behaves. A client that joins a
+ * server plays by that server's file until it leaves.
+ */
+public final class AllConfigs {
+
+    private static Configuration server = new Configuration();
+
+    private AllConfigs() {}
+
+    /** Runs once the blocks are registered, and again whenever a world is about to start. */
+    public static void load() {
+        if (FMLCommonHandler.instance().getSide().isClient()) {
+            Configuration client = open("client");
+            ClientConfig.load(client);
+            client.save();
+        }
+        server = open("server");
+        applyServer(server);
+        server.save();
+    }
+
+    private static Configuration open(String name) {
+        return new Configuration(new File(Loader.instance().getConfigDir(), "prompt/" + name + ".cfg"));
+    }
+
+    static void applyServer(Configuration config) {
+        KineticsConfig.load(config);
+        StressConfig.load(config);
+        FluidsConfig.load(config);
+        LogisticsConfig.load(config);
+        EquipmentConfig.load(config);
+        RecipesConfig.load(config);
+        TrainsConfig.load(config);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        // The host of a single player world shares these fields with its own server.
+        if (event.player instanceof EntityPlayerMP player && !player.connection.netManager.isLocalChannel()) {
+            PromptNetwork.sendToClient(player, new ConfigSyncPacket(server));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLeaveServer(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        applyServer(server);
+    }
+}

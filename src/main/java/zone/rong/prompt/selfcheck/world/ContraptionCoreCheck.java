@@ -69,6 +69,7 @@ import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlock;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 /** What a contraption keeps of itself, of its inventories and of the structures riding it. */
@@ -504,7 +505,7 @@ public final class ContraptionCoreCheck implements WorldCheck {
                 ((SmartBlockEntity) world.getTileEntity(pos.east(i % 3))).update();
             }
             for (int x = 0; x < 3; x++) {
-                fill(world, pos, x * ItemVaultBlockEntity.SLOTS_PER_BLOCK, Items.IRON_INGOT, x + 1);
+                fill(world, pos, x * LogisticsConfig.VAULT_CAPACITY, Items.IRON_INGOT, x + 1);
             }
 
             Contraption contraption = assemble(world, pos);

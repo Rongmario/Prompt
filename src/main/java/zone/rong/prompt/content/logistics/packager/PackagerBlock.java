@@ -12,15 +12,14 @@ import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.items.CapabilityItemHandler;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
@@ -130,8 +129,7 @@ public class PackagerBlock extends BaseBlock implements IWrenchable {
             if (!world.isRemote && packager.unwrapBox(held.copy(), true)) {
                 packager.unwrapBox(held.copy(), false);
                 held.shrink(1);
-                world.playSound(null, pos, SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.BLOCKS,
-                    0.2F, 1.0F);
+                AllSoundEvents.DEPOT_PLOP.playOnServer(world, pos);
             }
             return true;
         }

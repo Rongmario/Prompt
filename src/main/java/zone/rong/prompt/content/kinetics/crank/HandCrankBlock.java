@@ -26,6 +26,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * Turned by hand. One click drives the network for ten ticks at a fixed speed, which is what makes
@@ -35,9 +36,6 @@ public class HandCrankBlock extends DirectionalKineticBlock {
 
     private static final Map<EnumFacing, VoxelShape> SHAPES = Shapes.forDirectional(
         Shapes.or(Shapes.boxPixels(5, 0, 5, 11, 6, 11), Shapes.boxPixels(1, 3, 1, 15, 8, 15)));
-
-    /** Create's own figure: a tenth of a hunger point per unit of speed per click. */
-    private static final float HUNGER_PER_SPEED = 0.01F;
 
     public HandCrankBlock(BlockProperties properties) {
         super(properties);
@@ -56,7 +54,7 @@ public class HandCrankBlock extends DirectionalKineticBlock {
         if (world.getTileEntity(pos) instanceof HandCrankBlockEntity crank) {
             crank.turn(player.isSneaking());
         }
-        player.addExhaustion(this.getRotationSpeed() * HUNGER_PER_SPEED);
+        player.addExhaustion(this.getRotationSpeed() * KineticsConfig.CRANK_HUNGER_MULTIPLIER);
         return true;
     }
 

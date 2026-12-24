@@ -12,15 +12,13 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.infrastructure.config.RecipesConfig;
 
 /**
  * Eats light where it lies. Enough of it and the compound turns to refined radiance; dropped into
  * the void it comes back as shadow steel.
  */
 public class ChromaticCompoundItem extends Item {
-
-    /** Create's own figure: ten light sources make one refined radiance. */
-    private static final int LIGHT_FOR_RADIANCE = 10;
 
     private static final String LIGHT = "CollectingLight";
 
@@ -46,7 +44,7 @@ public class ChromaticCompoundItem extends Item {
 
     @Override
     public double getDurabilityForDisplay(ItemStack stack) {
-        return 1.0D - getLight(stack) / (double) LIGHT_FOR_RADIANCE;
+        return 1.0D - getLight(stack) / (double) RecipesConfig.LIGHT_SOURCE_COUNT_FOR_REFINED_RADIANCE;
     }
 
     @Override
@@ -69,7 +67,7 @@ public class ChromaticCompoundItem extends Item {
             light++;
             setLight(stack, light);
         }
-        if (light >= LIGHT_FOR_RADIANCE) {
+        if (light >= RecipesConfig.LIGHT_SOURCE_COUNT_FOR_REFINED_RADIANCE) {
             entity.setItem(new ItemStack(AllItems.REFINED_RADIANCE.get(), stack.getCount()));
         }
         return false;

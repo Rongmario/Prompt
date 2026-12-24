@@ -33,7 +33,6 @@ import zone.rong.prompt.api.contraption.ContraptionType;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.StructureBlockInfo;
 import zone.rong.prompt.content.contraptions.TranslatingContraption;
-import zone.rong.prompt.content.contraptions.chassis.ChassisBlockEntity;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock.PistonState;
 import zone.rong.prompt.foundation.utility.VecHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
@@ -216,7 +215,7 @@ public class PistonContraption extends TranslatingContraption {
             return true;
         }
 
-        for (int offset = 0; offset <= ChassisBlockEntity.MAX_RANGE; offset++) {
+        for (int offset = 0; offset <= KineticsConfig.MAX_CHASSIS_RANGE; offset++) {
             if (offset == 1 && retracting) {
                 return true;
             }

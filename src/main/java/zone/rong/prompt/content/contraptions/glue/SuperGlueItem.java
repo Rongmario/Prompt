@@ -7,15 +7,14 @@ package zone.rong.prompt.content.contraptions.glue;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.backport.item.BaseItem;
 import zone.rong.prompt.backport.item.ItemProperties;
 import zone.rong.prompt.content.contraptions.chassis.AbstractChassisBlock;
@@ -59,8 +58,7 @@ public class SuperGlueItem extends BaseItem {
         if (!world.isRemote) {
             world.spawnEntity(new SuperGlueEntity(world,
                 SuperGlueEntity.span(pos, pos.offset(facing))));
-            world.playSound(null, pos, SoundEvents.ENTITY_SLIME_ATTACK, SoundCategory.BLOCKS, 0.5F,
-                0.75F);
+            AllSoundEvents.SLIME_ADDED.playOnServer(world, pos, 0.5F, 0.75F);
             player.getHeldItem(hand).damageItem(1, player);
         }
         return EnumActionResult.SUCCESS;

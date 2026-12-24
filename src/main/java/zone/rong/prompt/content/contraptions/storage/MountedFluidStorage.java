@@ -17,6 +17,7 @@ import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.foundation.fluid.CombinedTankWrapper;
+import zone.rong.prompt.infrastructure.config.FluidsConfig;
 
 /**
  * The fluid half of {@link MountedStorage}. Only Create's fluid tank rides along as storage, and a
@@ -100,7 +101,7 @@ public class MountedFluidStorage {
         for (int y = 0; y < this.columnHeight() && contents.amount > 0; y++) {
             if (world.getTileEntity(transform.apply(localPos.up(y))) instanceof FluidTankBlockEntity tank
                 && !tank.isController()) {
-                tank.getTank().setCapacity(FluidTankBlockEntity.CAPACITY_PER_BLOCK);
+                tank.getTank().setCapacity(FluidsConfig.FLUID_TANK_CAPACITY);
                 contents.amount -= tank.getTank().fill(contents, true);
             }
         }
@@ -108,7 +109,7 @@ public class MountedFluidStorage {
 
     private int columnHeight() {
         return this.tanks.length != 1 ? 0
-            : this.tanks[0].getCapacity() / FluidTankBlockEntity.CAPACITY_PER_BLOCK;
+            : this.tanks[0].getCapacity() / FluidsConfig.FLUID_TANK_CAPACITY;
     }
 
     public NBTTagList write() {

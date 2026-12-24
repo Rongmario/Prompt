@@ -18,6 +18,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.content.equipment.goggles.GogglesItem;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
+import zone.rong.prompt.infrastructure.config.ClientConfig;
 
 /**
  * Draws what the block under the crosshair has to say, for a player wearing goggles.
@@ -66,8 +67,8 @@ public final class GoggleOverlayRenderer {
             width = Math.max(width, mc.fontRenderer.getStringWidth(line));
         }
         int height = lines.size() * mc.fontRenderer.FONT_HEIGHT + 4;
-        int left = resolution.getScaledWidth() / 2 + 20;
-        int top = resolution.getScaledHeight() / 2 - height / 2;
+        int left = resolution.getScaledWidth() / 2 + ClientConfig.OVERLAY_OFFSET_X;
+        int top = resolution.getScaledHeight() / 2 - height / 2 + ClientConfig.OVERLAY_OFFSET_Y;
 
         GlStateManager.disableLighting();
         Gui.drawRect(left - 4, top - 4, left + width + 4, top + height, BACKGROUND);

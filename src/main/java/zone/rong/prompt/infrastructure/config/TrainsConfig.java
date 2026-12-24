@@ -5,24 +5,36 @@
 
 package zone.rong.prompt.infrastructure.config;
 
-/**
- * The train numbers, with Create's own defaults.
- *
- * <p>Plain constants for now, like {@link KineticsConfig}. Create reads these from its server
- * config, which Prompt has no equivalent of yet.
- */
+import net.minecraftforge.common.config.Configuration;
+
+/** The train settings, with Create's names, defaults and ranges. */
 public final class TrainsConfig {
 
-    /** Blocks per second on a straight. */
-    public static final float TOP_SPEED = 28.0F;
+    private static final String TRAINS = "trains";
+    private static final String TRAIN_STATS = "trains.trainStats";
 
-    public static final float ACCELERATION = 3.0F;
+    public static int MAX_ASSEMBLY_LENGTH;
+    public static int MAX_BOGEY_COUNT;
 
-    /** How long a train may be, which also bounds how far a collision is looked for. */
-    public static final int MAX_ASSEMBLY_LENGTH = 128;
+    public static float TOP_SPEED;
+    public static float ACCELERATION;
 
-    /** The most bogeys one train may be built from. */
-    public static final int MAX_BOGEY_COUNT = 20;
+    // An empty configuration answers with the defaults.
+    static {
+        load(new Configuration());
+    }
 
     private TrainsConfig() {}
+
+    static void load(Configuration config) {
+        MAX_ASSEMBLY_LENGTH = config.getInt("maxAssemblyLength", TRAINS, 128, 5, 512,
+            "Maximum length of a Train Stations' assembly track.");
+        MAX_BOGEY_COUNT = config.getInt("maxBogeyCount", TRAINS, 20, 1, 200,
+            "Maximum amount of bogeys assembled as a single Train.");
+
+        TOP_SPEED = config.getFloat("trainTopSpeed", TRAIN_STATS, 28.0F, 0, Float.MAX_VALUE,
+            "[in Blocks/Second] The top speed of any assembled Train.");
+        ACCELERATION = config.getFloat("trainAcceleration", TRAIN_STATS, 3.0F, 0, Float.MAX_VALUE,
+            "[in Blocks/Second squared] The acceleration of any assembled Train.");
+    }
 }

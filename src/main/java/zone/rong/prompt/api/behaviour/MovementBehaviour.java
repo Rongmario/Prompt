@@ -19,6 +19,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * What a block does while it is riding a contraption: the drill that breaks what it reaches, the
@@ -79,8 +80,8 @@ public interface MovementBehaviour {
             return;
         }
 
-        ItemStack remainder = ItemHandlerHelper.insertItemStacked(
-            context.contraption.getStorage().getItems(), stack, false);
+        ItemStack remainder = !KineticsConfig.MOVE_ITEMS_TO_STORAGE ? stack
+            : ItemHandlerHelper.insertItemStacked(context.contraption.getStorage().getItems(), stack, false);
         if (remainder.isEmpty()) {
             return;
         }

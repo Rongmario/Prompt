@@ -53,9 +53,6 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
 
     public static final PropertyEnum<BeltPart> PART = PropertyEnum.create("part", BeltPart.class);
 
-    /** A run longer than this is refused, which is Create's own server config default. */
-    public static final int MAX_LENGTH = 20;
-
     /** A walk along a run gives up past this, so a corrupted chain cannot hang the server. */
     private static final int CHAIN_LIMIT = 1000;
 

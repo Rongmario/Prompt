@@ -6,11 +6,10 @@
 package zone.rong.prompt.content.contraptions.elevator;
 
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.MovementMode;
@@ -113,8 +112,8 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
 
         if (!wasArrived && !this.world.isRemote) {
             this.triggerContact(elevator, targetLevel - contactYOffset);
-            this.world.playSound(null, this.pos.down((int) this.offset),
-                SoundEvents.BLOCK_PISTON_CONTRACT, SoundCategory.BLOCKS, 0.75F, 0.8F);
+            AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(this.world, this.pos.down((int) this.offset),
+                0.75F, 0.8F);
         }
 
         // Eased rather than snapped, because arrival happens half a block out.
@@ -232,8 +231,7 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
         contraption.setContactRange(maxContactY, maxContactY - KineticsConfig.MAX_ROPE_LENGTH);
         this.world.spawnEntity(this.movedContraption);
         this.needsContraption = true;
-        this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.BLOCKS,
-            0.5F, 1.0F);
+        AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
 
         ColumnCoords coords = contraption.getGlobalColumn();
         if (coords == null) {

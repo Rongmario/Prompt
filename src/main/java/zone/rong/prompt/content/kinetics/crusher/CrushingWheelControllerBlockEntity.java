@@ -35,6 +35,7 @@ import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
 import zone.rong.prompt.foundation.item.ItemHelper;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 
@@ -43,9 +44,6 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
      * catching it again.
      */
     private static final String BYPASS = "BypassCrushingWheel";
-
-    /** Create's own default, half a heart short of five. */
-    private static final int CRUSHING_DAMAGE = 4;
 
     public final ProcessingInventory inventory = new ProcessingInventory(this::itemInserted) {
 
@@ -198,10 +196,10 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
 
         // Moved out first when the blow would kill it, so its drops land where the output goes.
         if (this.processingEntity instanceof EntityLivingBase living
-            && living.getHealth() - CRUSHING_DAMAGE <= 0 && living.hurtTime <= 0) {
+            && living.getHealth() - KineticsConfig.CRUSHING_DAMAGE <= 0 && living.hurtTime <= 0) {
             this.processingEntity.setPosition(outPos.x, outPos.y, outPos.z);
         }
-        this.processingEntity.attackEntityFrom(CreateDamageSources.CRUSH, CRUSHING_DAMAGE);
+        this.processingEntity.attackEntityFrom(CreateDamageSources.CRUSH, KineticsConfig.CRUSHING_DAMAGE);
         if (!this.processingEntity.isEntityAlive()) {
             this.processingEntity.setPosition(outPos.x, outPos.y, outPos.z);
         }

@@ -11,13 +11,12 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 
 /**
  * The air a worn backtank holds, and who is drawing on it.
  */
 public final class BacktankUtil {
-
-    public static final int MAX_AIR = 900;
 
     private static final String AIR = "Air";
 
@@ -25,13 +24,13 @@ public final class BacktankUtil {
 
     public static int getAir(ItemStack backtank) {
         NBTTagCompound tag = backtank.getTagCompound();
-        return tag == null ? 0 : Math.min(tag.getInteger(AIR), MAX_AIR);
+        return tag == null ? 0 : Math.min(tag.getInteger(AIR), EquipmentConfig.AIR_IN_BACKTANK);
     }
 
     public static void setAir(ItemStack backtank, int air) {
         NBTTagCompound tag = backtank.hasTagCompound()
             ? backtank.getTagCompound() : new NBTTagCompound();
-        tag.setInteger(AIR, Math.max(0, Math.min(air, MAX_AIR)));
+        tag.setInteger(AIR, Math.max(0, Math.min(air, EquipmentConfig.AIR_IN_BACKTANK)));
         backtank.setTagCompound(tag);
     }
 

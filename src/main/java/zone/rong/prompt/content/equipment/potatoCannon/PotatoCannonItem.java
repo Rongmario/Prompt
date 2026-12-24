@@ -12,11 +12,10 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
+import zone.rong.prompt.AllSoundEvents;
 
 /**
  * Fires whatever ammunition the player is carrying. The ammunition decides the damage, the speed
@@ -77,8 +76,7 @@ public class PotatoCannonItem extends Item {
         if (!(player instanceof FakePlayer)) {
             player.getCooldownTracker().setCooldown(this, type.getReloadTicks());
         }
-        world.playSound(null, player.posX, player.posY, player.posZ,
-            SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.PLAYERS, 1.0F, type.getSoundPitch());
+        AllSoundEvents.FWOOMP.playOnServer(world, player.getPosition(), 1.0F, type.getSoundPitch());
         return new ActionResult<>(EnumActionResult.SUCCESS, cannon);
     }
 }

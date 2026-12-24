@@ -42,6 +42,7 @@ import zone.rong.prompt.backport.item.ItemProperties;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * A cart contraption carried as an item. The whole structure travels in the stack's NBT, so putting
@@ -121,7 +122,8 @@ public class MinecartContraptionItem extends BaseItem {
         EntityPlayer player = event.getEntityPlayer();
         Entity target = event.getTarget();
         if (player == null || target == null || !player.isSneaking()
-            || !player.getHeldItem(event.getHand()).isEmpty()) {
+            || !player.getHeldItem(event.getHand()).isEmpty()
+            || !KineticsConfig.SURVIVAL_CONTRAPTION_PICKUP && !player.capabilities.isCreativeMode) {
             return;
         }
 
