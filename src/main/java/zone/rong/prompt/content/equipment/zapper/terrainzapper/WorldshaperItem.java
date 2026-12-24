@@ -18,6 +18,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
 import zone.rong.prompt.foundation.utility.RaycastHelper;
 
 /**
@@ -121,7 +122,10 @@ public class WorldshaperItem extends Item {
         int size = getSize(shaper);
         List<BlockPos> positions = getBrush(shaper).gather(hit.getBlockPos(), size, size, size);
         getTool(shaper).apply(world, positions, getBlock(shaper, world));
-        player.getCooldownTracker().setCooldown(this, 2);
+        // The server tells the client of a cooldown, and a deployer has no client.
+        if (!(player instanceof FakePlayer)) {
+            player.getCooldownTracker().setCooldown(this, 2);
+        }
         return new ActionResult<>(EnumActionResult.SUCCESS, shaper);
     }
 }

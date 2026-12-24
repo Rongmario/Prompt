@@ -62,8 +62,8 @@ public class CopycatStepBlock extends CopycatBlock {
                                             EntityLivingBase placer, EnumHand hand) {
         boolean top = facing == EnumFacing.DOWN
             || facing.getAxis().isHorizontal() && hitY > 0.5F;
-        EnumFacing horizontal = facing.getAxis().isHorizontal() ? facing.getOpposite()
-            : placer == null ? EnumFacing.NORTH : placer.getHorizontalFacing();
+        EnumFacing horizontal =
+            placer == null ? EnumFacing.NORTH : placer.getHorizontalFacing();
         return this.getDefaultState()
             .withProperty(FACING, horizontal)
             .withProperty(TOP, top);

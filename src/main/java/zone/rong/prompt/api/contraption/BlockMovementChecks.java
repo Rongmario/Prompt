@@ -34,6 +34,7 @@ import zone.rong.level.block.PropertyLookup;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
+import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlock;
@@ -190,6 +191,7 @@ public final class BlockMovementChecks {
             || block instanceof AnalogLeverBlock
             || block instanceof RedstoneLinkBlock
             || block instanceof ClipboardBlock
+            || block instanceof PlacardBlock
             || PulleyBlock.isRope(block);
     }
 
@@ -247,7 +249,7 @@ public final class BlockMovementChecks {
                 case SINGLE_WALL, DOUBLE_WALL -> state.getValue(AbstractBellBlock.FACING).getOpposite();
             };
         }
-        if (block instanceof AnalogLeverBlock) {
+        if (block instanceof AnalogLeverBlock || block instanceof PlacardBlock) {
             return direction == AnalogLeverBlock.getConnectedDirection(state).getOpposite();
         }
         if (block instanceof RedstoneLinkBlock) {

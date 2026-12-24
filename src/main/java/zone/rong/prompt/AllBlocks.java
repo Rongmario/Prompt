@@ -16,6 +16,7 @@ import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.ItemSlab;
 import net.minecraft.util.BlockRenderLayer;
 import zone.rong.prompt.api.stress.BlockStressValues;
 import zone.rong.prompt.backport.block.BlockProperties;
@@ -1658,13 +1659,14 @@ public final class AllBlocks {
         BlockEntry<PaletteSlabBlock.Half> slab = Prompt.REGISTRATE
             .block(singular + "_slab", PaletteSlabBlock.Half::new)
             .transform(stone(1.5F, 6.0F, 0))
-            .simpleItem()
             .register();
         blocks.add(slab);
-        blocks.add(Prompt.REGISTRATE
+        BlockEntry<PaletteSlabBlock.Double> doubleSlab = Prompt.REGISTRATE
             .block(singular + "_slab_double", p -> new PaletteSlabBlock.Double(p, slab.get()))
             .transform(stone(1.5F, 6.0F, 0))
-            .register());
+            .register();
+        blocks.add(doubleSlab);
+        slabItem(singular + "_slab", slab, doubleSlab);
         blocks.add(Prompt.REGISTRATE
             .block(singular + "_stairs",
                 p -> new PaletteStairsBlock(p, full.get().getDefaultState()))
@@ -1679,6 +1681,13 @@ public final class AllBlocks {
         return blocks;
     }
 
+    /** Declared after both blocks, because the item turns a half into its double. */
+    private static void slabItem(String name, BlockEntry<PaletteSlabBlock.Half> half,
+                                 BlockEntry<PaletteSlabBlock.Double> doubleSlab) {
+        Prompt.REGISTRATE
+            .item(name, properties -> new ItemSlab(half.get(), half.get(), doubleSlab.get()))
+            .register();
+    }
 
     /** The woods and metals Create cuts a window from, by the name its textures use. */
     public static final String[] WINDOWS = {
@@ -1717,14 +1726,15 @@ public final class AllBlocks {
                 BlockEntry<PaletteSlabBlock.Half> slab = Prompt.REGISTRATE
                     .block(age + "_" + cover + "_slab", PaletteSlabBlock.Half::new)
                     .transform(metal())
-                    .simpleItem()
                     .register();
                 blocks.add(slab);
-                blocks.add(Prompt.REGISTRATE
+                BlockEntry<PaletteSlabBlock.Double> doubleSlab = Prompt.REGISTRATE
                     .block(age + "_" + cover + "_slab_double",
                         p -> new PaletteSlabBlock.Double(p, slab.get()))
                     .transform(metal())
-                    .register());
+                    .register();
+                blocks.add(doubleSlab);
+                slabItem(age + "_" + cover + "_slab", slab, doubleSlab);
                 blocks.add(Prompt.REGISTRATE
                     .block(age + "_" + cover + "_stairs",
                         p -> new PaletteStairsBlock(p, full.get().getDefaultState()))
