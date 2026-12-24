@@ -352,7 +352,7 @@ public final class ContraptionCollider {
         AxisAlignedBB bounds = contraptionEntity.getEntityBoundingBox();
         for (ControlledContraptionEntity other : world.getEntitiesWithinAABB(
             ControlledContraptionEntity.class, bounds.grow(1),
-            other -> other != contraptionEntity && other.supportsTerrainCollision())) {
+            other -> other != contraptionEntity && !other.isDead && other.supportsTerrainCollision())) {
             if (!bounds.offset(motion).intersects(
                 other.getEntityBoundingBox().offset(other.getContraptionMotion()))) {
                 continue;
