@@ -71,6 +71,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.translation.LanguageMap;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import zone.rong.prompt.Prompt;
@@ -147,7 +148,8 @@ public final class WorldSelfCheck {
 
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
         FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_RELAYS,
-        RIDING_TURNTABLE, SHOOTING_GOGGLES, SHOOTING_TOOLBOX, SHOOTING_CLIPBOARD, DONE }
+        RIDING_TURNTABLE, SHOOTING_GOGGLES, SHOOTING_TOOLBOX, SHOOTING_CLIPBOARD,
+        SHOOTING_RECIPES, DONE }
 
     private static Phase phase = Phase.MENU;
 
@@ -191,6 +193,7 @@ public final class WorldSelfCheck {
             case SHOOTING_GOGGLES -> shootingGoggles(mc);
             case SHOOTING_TOOLBOX -> shootingToolbox(mc);
             case SHOOTING_CLIPBOARD -> shootingClipboard(mc);
+            case SHOOTING_RECIPES -> shootingRecipes(mc);
             case DONE -> { }
         }
     }
@@ -838,6 +841,14 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-clipboard.png",
             mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck-clipboard.png");
+        advance(Phase.SHOOTING_RECIPES);
+    }
+
+    /** Opens each of Prompt's pages in HEI, when HEI is there. */
+    private static void shootingRecipes(Minecraft mc) {
+        if (Loader.isModLoaded("jei") && !RecipeViewerCheck.tick(mc, ticksInPhase, FAILURES)) {
+            return;
+        }
 
         auditModels(mc);
         auditNames(mc);

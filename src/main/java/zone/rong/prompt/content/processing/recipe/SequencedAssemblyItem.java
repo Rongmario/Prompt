@@ -80,7 +80,7 @@ public class SequencedAssemblyItem extends Item {
     }
 
     @SideOnly(Side.CLIENT)
-    private static String describe(SequencedAssemblyRecipe.Step step) {
+    public static String describe(SequencedAssemblyRecipe.Step step) {
         ProcessingRecipe recipe = step.recipe();
         if (step.type() == ProcessingRecipes.DEPLOYING) {
             ItemStack[] applied = recipe.getItemIngredients().get(1).getMatchingStacks();

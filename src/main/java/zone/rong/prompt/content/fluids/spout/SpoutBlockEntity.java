@@ -163,7 +163,8 @@ public class SpoutBlockEntity extends SmartBlockEntity {
         return recipe.rollResults(this.world.rand);
     }
 
-    private static ItemStack fillContainer(ItemStack stack, IFluidHandler source) {
+    /** Pours into one of the items. Empty when it takes none of the fluid. */
+    public static ItemStack fillContainer(ItemStack stack, IFluidHandler source) {
         ItemStack container = ItemHandlerHelper.copyStackWithSize(stack, 1);
         FluidActionResult filled = FluidBucketItem.tryFill(container, source);
         return filled.isSuccess() ? filled.getResult()

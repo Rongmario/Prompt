@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -26,6 +27,7 @@ import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.obj.OBJLoader;
+import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
@@ -40,6 +42,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllFluids;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.client.lang.PromptLangLoader;
@@ -316,6 +319,11 @@ public final class PromptClient {
         }
         for (String slot : OBJ_TEXTURE_SLOTS) {
             event.getMap().setTextureEntry(new UnfilledSlotSprite(slot));
+        }
+        // Tea and milk have no block, and no bucket of Prompt's, that would ask for theirs.
+        for (Fluid fluid : List.of(AllFluids.TEA, AllFluids.MILK)) {
+            event.getMap().registerSprite(fluid.getStill());
+            event.getMap().registerSprite(fluid.getFlowing());
         }
     }
 
