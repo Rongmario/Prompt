@@ -1,3 +1,6 @@
 {
-  "parent": "prompt:block/encased_fluid_pipe/block_open"
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "prompt:block/encased_pipe"
+  }
 }

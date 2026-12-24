@@ -10,6 +10,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import javax.vecmath.Matrix4f;
+import javax.vecmath.Point3f;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -65,7 +67,9 @@ import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import net.minecraft.client.renderer.BlockModelShapes;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.translation.LanguageMap;
@@ -900,10 +904,40 @@ public final class WorldSelfCheck {
                 .getItemModel(new ItemStack(item));
             if (model == missing || model.getClass().getName().contains("MissingModel")) {
                 brokenItems.add(name.toString());
+            } else {
+                auditIcon(name, model);
             }
         }
         LOGGER.info("checked every item's model, {} of them have none", brokenItems.size());
         brokenItems.forEach(item -> FAILURES.add("no model baked for the item " + item));
+    }
+
+    /** An icon should draw something, and hang out of its 16 pixel slot by no more than Create's do. */
+    private static void auditIcon(ResourceLocation name, IBakedModel model) {
+        List<BakedQuad> quads = new ArrayList<>(model.getQuads(null, null, 0));
+        for (EnumFacing side : EnumFacing.VALUES) {
+            quads.addAll(model.getQuads(null, side, 0));
+        }
+        if (quads.isEmpty()) {
+            FAILURES.add("the icon of " + name + " is empty");
+            return;
+        }
+        Matrix4f gui = model.handlePerspective(ItemCameraTransforms.TransformType.GUI).getRight();
+        float reach = 0;
+        for (BakedQuad quad : quads) {
+            int[] data = quad.getVertexData();
+            for (int i = 0; i < data.length; i += data.length / 4) {
+                Point3f corner = new Point3f(Float.intBitsToFloat(data[i]) - 0.5F,
+                    Float.intBitsToFloat(data[i + 1]) - 0.5F, Float.intBitsToFloat(data[i + 2]) - 0.5F);
+                if (gui != null) {
+                    gui.transform(corner);
+                }
+                reach = Math.max(reach, Math.max(Math.abs(corner.x), Math.abs(corner.y)));
+            }
+        }
+        if (reach * 16 > 8 + 3) {
+            FAILURES.add("the icon of " + name + " reaches " + reach * 16 + " pixels from its middle");
+        }
     }
 
     /** Both supported languages should name everything, and hold the same keys of Prompt's own. */

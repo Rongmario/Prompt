@@ -170,20 +170,10 @@ public final class PromptAssets {
         RENAMED.put(path, "assets/create/models/block/block/" + name + ".json");
     }
 
-    /**
-     * An OBJ a block item's model points at, placed twice.
-     *
-     * <p>A blockstate variant resolves its model under {@code models/block/}, but the same
-     * variant asked for on behalf of an item resolves under {@code models/item/}, so an item
-     * pointed at a blockstate variant needs the file in both trees. The {@code .mtl} travels with
-     * the {@code .obj}, since the {@code mtllib} line beside it is read from the same folder.
-     */
-    private static void objForItem(String name) {
-        for (String extension : new String[] { ".obj", ".mtl" }) {
-            String path = "assets/create/models/block/" + name + extension;
-            VERBATIM.add(path);
-            RENAMED.put(path, "assets/create/models/item/block/" + name + extension);
-        }
+    /** An OBJ with the material file it names, which is read from the same folder. */
+    private static void obj(String name) {
+        VERBATIM.add("assets/create/models/block/" + name + ".obj");
+        VERBATIM.add("assets/create/models/block/" + name + ".mtl");
     }
 
     private static void itemModel(String name) {
@@ -216,8 +206,10 @@ public final class PromptAssets {
 
         // The wheel itself is an OBJ, loaded by path rather than through the model registry, so it
         // and its material file go in verbatim.
-        VERBATIM.add("assets/create/models/block/water_wheel/water_wheel.obj");
-        VERBATIM.add("assets/create/models/block/water_wheel/water_wheel.mtl");
+        obj("water_wheel/water_wheel");
+        obj("water_wheel/water_wheel_item");
+        blockModel("water_wheel/item");
+        itemModel("water_wheel");
 
         blockTexture("gearbox");
         blockTexture("waterwheel_metal");
@@ -226,13 +218,16 @@ public final class PromptAssets {
         blockModel("large_water_wheel/block");
         blockModel("large_water_wheel/block_extension");
         blockModel("large_water_wheel/textures");
-        VERBATIM.add("assets/create/models/block/large_water_wheel/waterwheel_large.obj");
+        obj("large_water_wheel/waterwheel_large");
         VERBATIM.add("assets/create/models/block/large_water_wheel/waterwheel_large_extension.obj");
-        VERBATIM.add("assets/create/models/block/large_water_wheel/waterwheel_large.mtl");
+        blockModel("large_water_wheel/item");
+        itemModel("large_water_wheel");
 
         vanillaTexture("1.21.1", "block/oak_log");
         vanillaTexture("1.21.1", "block/oak_log_top");
         vanillaTexture("1.21.1", "block/oak_planks");
+        vanillaTexture("1.21.1", "block/spruce_log");
+        vanillaTexture("1.21.1", "block/spruce_planks");
     }
 
     private static void cranks() {
@@ -244,10 +239,15 @@ public final class PromptAssets {
         blockTexture("smooth_dark_log_top");
 
         // The valve handle is one OBJ for every colour, so only its texture changes.
-        objForItem("valve_handle/valve_handle");
+        obj("valve_handle/valve_handle");
+        blockModel("valve_handle");
+        blockModel("copper_valve_handle");
+        itemModel("copper_valve_handle");
         blockTexture("valve_handle/valve_handle_copper");
         for (EnumDyeColor color : EnumDyeColor.values()) {
             blockTexture("valve_handle/valve_handle_" + DyeNames.of(color));
+            blockModel(DyeNames.of(color) + "_valve_handle");
+            itemModel(DyeNames.of(color) + "_valve_handle");
         }
     }
 
@@ -357,7 +357,10 @@ public final class PromptAssets {
      * are fetched and the blockstate Prompt ships names the OBJ directly.
      */
     private static void crushingWheel() {
-        objForItem("crushing_wheel/crushing_wheel");
+        obj("crushing_wheel/crushing_wheel");
+        blockModel("crushing_wheel/textures");
+        blockModel("crushing_wheel/item");
+        itemModel("crushing_wheel");
         blockTexture("crushing_wheel_plates");
         blockTexture("crushing_wheel_insert");
         blockTexture("palettes/stone_types/cut/andesite_cut");
@@ -379,8 +382,8 @@ public final class PromptAssets {
         itemModel("mechanical_roller");
 
         // The wheel is an OBJ, loaded by path, so it and its material file go in verbatim.
-        VERBATIM.add("assets/create/models/block/mechanical_roller/wheel.obj");
-        VERBATIM.add("assets/create/models/block/mechanical_roller/wheel.mtl");
+        obj("mechanical_roller/wheel");
+        obj("mechanical_roller/item");
 
         blockTexture("roller_casing");
         blockTexture("roller_metal");
@@ -476,7 +479,11 @@ public final class PromptAssets {
         VERBATIM.add("assets/create/textures/item/goggles.png");
 
         itemModel("extendo_grip");
-        itemModel("extendo_grip/item");
+        for (String part : new String[] {
+            "item", "cog", "thin_short", "thin_long", "wide_short", "wide_long" }) {
+            itemModel("extendo_grip/" + part);
+        }
+        vanillaTexture("1.21.1", "block/stripped_dark_oak_log");
         VERBATIM.add("assets/create/textures/item/extendo_grip.png");
 
         itemModel("tree_fertilizer");
@@ -718,6 +725,17 @@ private static void pistons() {
         for (String name : new String[] { "potato_cannon", "wand_of_symmetry", "cardboard_sword",
             "handheld_worldshaper" }) {
             itemModel(name + "/item");
+        }
+        itemModel("potato_cannon/cog");
+        for (String part : new String[] { "core", "core_glow" }) {
+            itemModel("wand_of_symmetry/" + part);
+            itemModel("handheld_worldshaper/" + part);
+        }
+        itemModel("wand_of_symmetry/bits");
+        itemModel("handheld_worldshaper/accelerator");
+        for (String texture : new String[] { "white_concrete_powder", "light_blue_concrete_powder",
+            "dark_oak_log", "white_stained_glass", "light_blue_stained_glass" }) {
+            vanillaTexture("1.21.1", "block/" + texture);
         }
         blockTexture("terrain_zapper_mesh");
         vanillaTexture("1.21.1", "block/obsidian");
@@ -1160,7 +1178,13 @@ private static void pistons() {
         itemModel("mechanical_plough");
 
         blockModel("chain_conveyor/block");
+        blockModel("chain_conveyor/textures");
+        blockModel("chain_conveyor/item");
+        obj("chain_conveyor/item");
+        itemModel("chain_conveyor");
         blockTexture("conveyor_casing");
+        blockTexture("conveyor_port");
+        blockTexture("bullwheel");
     }
 
     /** The copycats and the two cuckoo clocks. */
@@ -1200,7 +1224,9 @@ private static void pistons() {
         itemModel("steam_engine");
 
         blockModel("flywheel/flywheel");
-        objForItem("flywheel/flywheel");
+        obj("flywheel/flywheel");
+        blockModel("flywheel/item");
+        itemModel("flywheel");
         VERBATIM.add("assets/create/models/block/flywheel/flywheel_shaftless.obj");
         blockTexture("flywheel");
 
@@ -1482,15 +1508,19 @@ private static void pistons() {
     }
 
     private static void blazeBurner() {
-        objForItem("blaze_burner/blaze_cage");
+        obj("blaze_burner/blaze_cage");
+        blockModel("blaze_burner/block");
+        itemModel("empty_blaze_burner");
         blockTexture("blaze_heater_brazier");
 
         // The burner item with its blaze showing.
-        objForItem("blaze_burner/item");
+        obj("blaze_burner/item");
+        blockModel("blaze_burner/block_with_blaze");
+        itemModel("blaze_burner");
         blockTexture("blaze_idle");
 
         // The empty burner with a fire in it, and the blue flame particle.
-        objForItem("blaze_burner/campfire");
+        obj("blaze_burner/campfire");
         blockTexture("blaze_heater_brazier_soul");
         for (String fire : new String[] { "block/campfire_fire", "block/soul_campfire_fire" }) {
             vanillaTexture("1.21.1", fire);
@@ -1866,6 +1896,7 @@ private static void pistons() {
      */
     private static void track() {
         blockTexture("standard_track");
+        ingredient("track");
     }
 
     /**
@@ -1878,8 +1909,7 @@ private static void pistons() {
         for (String part : new String[] { "bogey_frame", "bogey_wheel", "bogey_drive",
             "bogey_drive_belt", "bogey_drive_piston", "bogey_drive_wheel",
             "bogey_drive_wheel_pin" }) {
-            VERBATIM.add("assets/create/models/block/track/bogey/" + part + ".obj");
-            VERBATIM.add("assets/create/models/block/track/bogey/" + part + ".mtl");
+            obj("track/bogey/" + part);
         }
 
         blockTexture("bogey/belt");
@@ -1903,6 +1933,9 @@ private static void pistons() {
      */
     private static void trackPoints() {
         blockModel("track_station/block");
+        blockModel("track_station/item");
+        itemModel("track_station");
+        blockTexture("indicator/6");
         blockModel("track_signal/block_entry_signal");
         blockModel("track_observer/block");
         blockModel("track_observer/block_powered");

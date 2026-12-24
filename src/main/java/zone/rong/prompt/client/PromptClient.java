@@ -13,7 +13,6 @@ import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +28,7 @@ import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.client.model.obj.OBJLoader;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fml.common.Mod;
@@ -46,7 +46,6 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllFluids;
-import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.client.lang.PromptLangLoader;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
@@ -181,37 +180,12 @@ public final class PromptClient {
         clipboard.addPropertyOverride(new ResourceLocation(Prompt.ID, "written"),
             (stack, world, holder) -> ClipboardEntry.isWritten(stack) ? 1.0F : 0.0F);
 
-        Map<Item, ModelResourceLocation> borrowed = new HashMap<>();
-        // The water wheel's own item model is an OBJ Create generates at build time. Pointing the
-        // item at a blockstate variant draws the housing instead and needs no new JSON.
-        borrowed.put(Item.getItemFromBlock(AllBlocks.WATER_WHEEL.get()),
-            new ModelResourceLocation(AllBlocks.WATER_WHEEL.get().getRegistryName(), "facing=up"));
-        borrowed.put(Item.getItemFromBlock(AllBlocks.LARGE_WATER_WHEEL.get()),
-            new ModelResourceLocation(AllBlocks.LARGE_WATER_WHEEL.get().getRegistryName(),
-                "axis=y,extension=false"));
-        // Every valve handle's item model is the same OBJ wrapper Create's loader reads and
-        // 1.12.2's does not, so the item takes the blockstate's upright variant instead.
-        for (net.minecraft.block.Block handle : AllBlocks.valveHandles()) {
-            borrowed.put(Item.getItemFromBlock(handle),
-                new ModelResourceLocation(handle.getRegistryName(), "facing=up"));
-        }
-        borrowed.put(Item.getItemFromBlock(AllBlocks.FLYWHEEL.get()),
-            new ModelResourceLocation(AllBlocks.FLYWHEEL.getId(), "axis=y"));
-        borrowed.put(AllItems.EMPTY_BLAZE_BURNER.get(),
-            new ModelResourceLocation(AllBlocks.BLAZE_BURNER.getId(), "blaze=none"));
-        // The wheel's own item model is another OBJ wrapper, so the item takes the blockstate's
-        // upright variant.
-        borrowed.put(Item.getItemFromBlock(AllBlocks.CRUSHING_WHEEL.get()),
-            new ModelResourceLocation(AllBlocks.CRUSHING_WHEEL.get().getRegistryName(), "axis=y"));
-
-        // Every other item takes the model named after it. Forge loads every location an item was
-        // ever given, so each item is registered once.
+        ModelLoaderRegistry.registerLoader(new CreateItemModelLoader());
         for (Item item : ForgeRegistries.ITEMS) {
             ResourceLocation name = item.getRegistryName();
             if (name != null && Prompt.ID.equals(name.getNamespace())) {
-                ModelResourceLocation model = borrowed.get(item);
                 ModelLoader.setCustomModelResourceLocation(item, 0,
-                    model != null ? model : new ModelResourceLocation(name, "inventory"));
+                    new ModelResourceLocation(name, "inventory"));
             }
         }
 
