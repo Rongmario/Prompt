@@ -38,6 +38,9 @@ import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
  */
 public class PulleyBlock extends HorizontalAxisKineticBlock {
 
+    /** Set while a pulley takes its own rope in. Only the server thread breaks blocks. */
+    static boolean reeling;
+
     public PulleyBlock(BlockProperties properties) {
         super(properties);
     }
@@ -115,8 +118,8 @@ public class PulleyBlock extends HorizontalAxisKineticBlock {
 
         @Override
         public void breakBlock(World world, BlockPos pos, IBlockState state) {
-            onRopeBroken(world, pos.up());
-            if (!world.isRemote) {
+            if (!world.isRemote && !reeling) {
+                onRopeBroken(world, pos.up());
                 if (world.getBlockState(pos.up()).getBlock() instanceof RopeBlockBase) {
                     world.destroyBlock(pos.up(), true);
                 }

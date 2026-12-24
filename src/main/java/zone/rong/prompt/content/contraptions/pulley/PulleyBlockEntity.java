@@ -63,12 +63,13 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
             BlockPos anchor = this.pos.down(MathHelper.floor(this.offset + 1));
             this.initialOffset = MathHelper.floor(this.offset);
             PulleyContraption contraption = new PulleyContraption(this.initialOffset);
-            contraption.assemble(this.world, anchor);
+            EnumFacing travel = this.getSpeed() > 0 ? EnumFacing.DOWN : EnumFacing.UP;
+            boolean assembled = contraption.assemble(this.world, anchor)
+                && !ContraptionCollider.isCollidingWithWorld(this.world, contraption,
+                    anchor.offset(travel), travel);
 
-            // Only a rising platform can be stopped by the world. A falling one drags whatever
-            // it meets along, which is what the magnet below it already does.
-            if (this.getSpeed() > 0 && ContraptionCollider.isCollidingWithWorld(this.world,
-                contraption, anchor.up(), EnumFacing.UP)) {
+            // Rope can always be taken in, whatever hangs on it.
+            if (!assembled && this.getSpeed() > 0) {
                 return;
             }
 
@@ -110,8 +111,13 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
     }
 
     private void removeRopes() {
-        for (int i = (int) this.offset; i > 0; i--) {
-            this.world.setBlockState(this.pos.down(i), Blocks.AIR.getDefaultState(), ROPE_FLAGS);
+        PulleyBlock.reeling = true;
+        try {
+            for (int i = (int) this.offset; i > 0; i--) {
+                this.world.setBlockState(this.pos.down(i), Blocks.AIR.getDefaultState(), ROPE_FLAGS);
+            }
+        } finally {
+            PulleyBlock.reeling = false;
         }
     }
 
