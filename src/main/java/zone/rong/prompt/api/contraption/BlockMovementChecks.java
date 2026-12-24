@@ -9,10 +9,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBanner;
 import net.minecraft.block.BlockBasePressurePlate;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.BlockButton;
+import net.minecraft.block.BlockCake;
 import net.minecraft.block.BlockCarpet;
+import net.minecraft.block.BlockCocoa;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockFlowerPot;
 import net.minecraft.block.BlockLadder;
@@ -23,24 +26,37 @@ import net.minecraft.block.BlockRedstoneWire;
 import net.minecraft.block.BlockSign;
 import net.minecraft.block.BlockStandingSign;
 import net.minecraft.block.BlockTorch;
+import net.minecraft.block.BlockVine;
 import net.minecraft.block.BlockWallSign;
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.level.block.PropertyLookup;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
+import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlock;
+import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlockEntity;
+import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
+import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
+import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
+import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlock;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
+import zone.rong.prompt.content.kinetics.fan.NozzleBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
+import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlock;
+import zone.rong.prompt.content.kinetics.steamWhistle.WhistleExtensionBlock;
+import zone.rong.prompt.content.logistics.funnel.BeltFunnelBlock;
 import zone.rong.prompt.content.logistics.vault.ItemVaultBlock;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.diodes.AbstractDiodeBlock;
@@ -171,11 +187,23 @@ public final class BlockMovementChecks {
         if (state.getBlockHardness(world, pos) == -1) {
             return false;
         }
+        // A mover that is carrying something of its own stays where it is.
+        TileEntity mover = world.getTileEntity(pos);
+        if (state.getBlock() instanceof MechanicalBearingBlock
+            && mover instanceof MechanicalBearingBlockEntity bearing && bearing.isRunning()
+            || mover instanceof ClockworkBearingBlockEntity clockwork && clockwork.isRunning()
+            || state.getBlock() instanceof PulleyBlock
+            && mover instanceof PulleyBlockEntity pulley && pulley.running) {
+            return false;
+        }
         return state.getBlock().getPushReaction(state) != EnumPushReaction.BLOCK;
     }
 
     private static boolean isBrittleFallback(IBlockState state) {
         Block block = state.getBlock();
+        if (block instanceof CartAssemblerBlock) {
+            return false;
+        }
         return block instanceof BlockLadder
             || block instanceof BlockTorch
             || block instanceof BlockSign
@@ -186,6 +214,18 @@ public final class BlockMovementChecks {
             || block instanceof BlockRedstoneDiode
             || block instanceof BlockRedstoneWire
             || block instanceof BlockCarpet
+            || block instanceof BlockDoor
+            || block instanceof BlockBed
+            || block instanceof BlockBanner
+            || block instanceof BlockFlowerPot
+            || block instanceof BlockCake
+            || block instanceof BlockVine
+            || block instanceof BlockCocoa
+            || block instanceof HandCrankBlock
+            || block instanceof NozzleBlock
+            || block instanceof WhistleBlock
+            || block instanceof WhistleExtensionBlock
+            || block instanceof BeltFunnelBlock
             || block instanceof AbstractBellBlock
             || block instanceof AbstractDiodeBlock
             || block instanceof AnalogLeverBlock
@@ -208,7 +248,8 @@ public final class BlockMovementChecks {
         if (block instanceof BlockStandingSign || block instanceof BlockBasePressurePlate
             || block instanceof BlockFlowerPot || block instanceof BlockRedstoneDiode
             || block instanceof BlockRedstoneWire || block instanceof BlockCarpet
-            || block instanceof BlockRailBase || block instanceof AbstractDiodeBlock) {
+            || block instanceof BlockRailBase || block instanceof AbstractDiodeBlock
+            || block instanceof WhistleBlock || block instanceof WhistleExtensionBlock) {
             return direction == EnumFacing.DOWN;
         }
         if (block instanceof BlockDoor) {
@@ -238,7 +279,8 @@ public final class BlockMovementChecks {
             return facing != null && state.getValue(facing).getOpposite() == direction;
         }
 
-        if (block instanceof HandCrankBlock || block instanceof AttachedActorBlock) {
+        if (block instanceof HandCrankBlock || block instanceof AttachedActorBlock
+            || block instanceof NozzleBlock) {
             PropertyDirection facing = PropertyLookup.direction(state, "facing");
             return facing != null && direction == state.getValue(facing).getOpposite();
         }
@@ -278,13 +320,22 @@ public final class BlockMovementChecks {
     private static boolean isNotSupportiveFallback(IBlockState state, EnumFacing facing) {
         Block block = state.getBlock();
 
-        if (block instanceof DrillBlock || block instanceof SawBlock) {
+        if (block instanceof DrillBlock || block instanceof SawBlock
+            || block instanceof MechanicalBearingBlock
+            || block instanceof PortableStorageInterfaceBlock) {
             PropertyDirection direction = PropertyLookup.direction(state, "facing");
             return direction != null && state.getValue(direction) == facing;
         }
         if (block instanceof AttachedActorBlock) {
             PropertyDirection direction = PropertyLookup.direction(state, "facing");
             return direction != null && state.getValue(direction) == facing;
+        }
+        if (block instanceof CartAssemblerBlock || block instanceof PulleyBlock) {
+            return facing == EnumFacing.DOWN;
+        }
+        if (MechanicalPistonBlock.isExtensionPole(state) || MechanicalPistonBlock.isPistonHead(state)) {
+            PropertyDirection direction = PropertyLookup.direction(state, "facing");
+            return direction != null && facing.getAxis() != state.getValue(direction).getAxis();
         }
         if (block instanceof BlockCarpet) {
             return facing == EnumFacing.UP;

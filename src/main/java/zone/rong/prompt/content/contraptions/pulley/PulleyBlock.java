@@ -28,6 +28,7 @@ import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
 
 /**
@@ -55,7 +56,8 @@ public class PulleyBlock extends HorizontalAxisKineticBlock {
 
     @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
-        if (!world.isRemote && world.getBlockState(pos.down()).getBlock() instanceof RopeBlockBase) {
+        if (!world.isRemote && !Contraption.isLifting()
+            && world.getBlockState(pos.down()).getBlock() instanceof RopeBlockBase) {
             world.destroyBlock(pos.down(), true);
         }
         super.breakBlock(world, pos, state);
@@ -118,7 +120,7 @@ public class PulleyBlock extends HorizontalAxisKineticBlock {
 
         @Override
         public void breakBlock(World world, BlockPos pos, IBlockState state) {
-            if (!world.isRemote && !reeling) {
+            if (!world.isRemote && !reeling && !Contraption.isLifting()) {
                 onRopeBroken(world, pos.up());
                 if (world.getBlockState(pos.up()).getBlock() instanceof RopeBlockBase) {
                     world.destroyBlock(pos.up(), true);

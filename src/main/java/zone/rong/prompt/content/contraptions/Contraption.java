@@ -21,6 +21,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockButton;
 import net.minecraft.block.BlockChest;
 import net.minecraft.block.BlockDoor;
+import net.minecraft.block.BlockPistonExtension;
 import net.minecraft.block.BlockSlime;
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.state.IBlockState;
@@ -50,13 +51,23 @@ import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.StabilizedContraption;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
+import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
+import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock.PistonState;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonHeadBlock;
+import zone.rong.prompt.content.contraptions.piston.PistonExtensionPoleBlock;
+import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
+import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 import zone.rong.prompt.content.contraptions.storage.MountedStorageManager;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
+import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlock;
 import zone.rong.prompt.content.logistics.vault.ItemVaultBlock;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import zone.rong.prompt.foundation.blockEntity.IMultiBlockEntityContainer;
 import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * A structure lifted out of the world: every block's state and block entity data, keyed by its
@@ -323,6 +334,15 @@ public abstract class Contraption {
         this.moveSticker(world, pos, state, frontier, visited);
         this.moveChestHalf(world, pos, state, frontier, visited);
         moveBogey(world, pos, state, frontier, visited);
+        moveGantry(world, pos, state, frontier, visited);
+        this.movePulley(world, pos, state, frontier, visited);
+        if (!movePiston(world, pos, state, frontier, visited)) {
+            return false;
+        }
+        if (!visited.contains(pos.down())
+            && world.getBlockState(pos.down()).getBlock() instanceof CartAssemblerBlock) {
+            frontier.add(pos.down());
+        }
         this.spreadThroughNeighbours(world, pos, state, forcedDirection, frontier, visited);
 
         StructureBlockInfo captured = this.capture(world, pos);
@@ -440,6 +460,139 @@ public abstract class Contraption {
                 frontier.add(attached);
             }
         }
+    }
+
+    /** A carriage holds what is mounted on it and a run of shaft its pinion meshes with. */
+    private static void moveGantry(World world, BlockPos pos, IBlockState state,
+                                   Set<BlockPos> frontier, Set<BlockPos> visited) {
+        if (state.getBlock() instanceof GantryCarriageBlock carriage) {
+            EnumFacing.Axis pinion = carriage.getRotationAxis(state);
+            for (EnumFacing side : EnumFacing.VALUES) {
+                BlockPos offset = pos.offset(side);
+                IBlockState neighbour = world.getBlockState(offset);
+                boolean meshes = side.getAxis() == pinion && GantryShaftBlock.isGantryShaft(neighbour)
+                    && neighbour.getValue(GantryShaftBlock.FACING).getAxis() == pinion;
+                if ((meshes || side == state.getValue(GantryCarriageBlock.FACING))
+                    && !visited.contains(offset)) {
+                    frontier.add(offset);
+                }
+            }
+            return;
+        }
+        if (!GantryShaftBlock.isGantryShaft(state)) {
+            return;
+        }
+        EnumFacing facing = state.getValue(GantryShaftBlock.FACING);
+        for (EnumFacing side : EnumFacing.VALUES) {
+            BlockPos offset = pos.offset(side);
+            IBlockState neighbour = world.getBlockState(offset);
+            boolean run = side.getAxis() == facing.getAxis()
+                && GantryShaftBlock.isGantryShaft(neighbour)
+                && neighbour.getValue(GantryShaftBlock.FACING) == facing;
+            boolean carriage = neighbour.getBlock() instanceof GantryCarriageBlock
+                && neighbour.getValue(GantryCarriageBlock.FACING) == side;
+            if ((run || carriage) && !visited.contains(offset)) {
+                frontier.add(offset);
+            }
+        }
+    }
+
+    /** A pulley brings the rope it has let out, and whatever hangs on the end of it. */
+    private void movePulley(World world, BlockPos pos, IBlockState state, Set<BlockPos> frontier,
+                            Set<BlockPos> visited) {
+        if (!(state.getBlock() instanceof PulleyBlock)) {
+            return;
+        }
+        BlockPos rope = pos.down();
+        for (int length = 0; length <= KineticsConfig.MAX_ROPE_LENGTH; length++) {
+            if (!world.isBlockLoaded(rope)) {
+                return;
+            }
+            if (!PulleyBlock.isRope(world.getBlockState(rope).getBlock())) {
+                if (!visited.contains(rope)) {
+                    frontier.add(rope);
+                }
+                return;
+            }
+            // The rope refuses to move for anything but its own pulley, so it skips the search.
+            this.addBlock(rope, this.capture(world, rope));
+            rope = rope.down();
+        }
+    }
+
+    /**
+     * Keeps a piston, its poles and its head in one piece, and brings what a sticky or an extended
+     * one holds.
+     *
+     * @return false for a piston that is moving something itself, which cannot be moved
+     */
+    private static boolean movePiston(World world, BlockPos pos, IBlockState state,
+                                      Set<BlockPos> frontier, Set<BlockPos> visited) {
+        if (MechanicalPistonBlock.isPiston(state)) {
+            PistonState pistonState = MechanicalPistonBlock.stateOf(world, pos);
+            if (pistonState == PistonState.MOVING) {
+                return false;
+            }
+            EnumFacing facing = state.getValue(MechanicalPistonBlock.FACING);
+            BlockPos behind = pos.offset(facing.getOpposite());
+            if (isPoleAlong(world.getBlockState(behind), facing.getAxis())
+                && !visited.contains(behind)) {
+                frontier.add(behind);
+            }
+            if ((pistonState == PistonState.EXTENDED || MechanicalPistonBlock.isStickyPiston(state))
+                && !visited.contains(pos.offset(facing))) {
+                frontier.add(pos.offset(facing));
+            }
+            return true;
+        }
+
+        if (MechanicalPistonBlock.isPistonHead(state)) {
+            EnumFacing facing = state.getValue(MechanicalPistonHeadBlock.FACING);
+            BlockPos behind = pos.offset(facing.getOpposite());
+            IBlockState neighbour = world.getBlockState(behind);
+            if ((isPoleAlong(neighbour, facing.getAxis())
+                || isExtendedPiston(world, behind, neighbour, facing)) && !visited.contains(behind)) {
+                frontier.add(behind);
+            }
+            if (state.getValue(MechanicalPistonHeadBlock.TYPE)
+                == BlockPistonExtension.EnumPistonType.STICKY && !visited.contains(pos.offset(facing))) {
+                frontier.add(pos.offset(facing));
+            }
+            return true;
+        }
+
+        if (MechanicalPistonBlock.isExtensionPole(state)) {
+            EnumFacing.Axis axis = state.getValue(PistonExtensionPoleBlock.FACING).getAxis();
+            for (EnumFacing side : EnumFacing.VALUES) {
+                if (side.getAxis() != axis) {
+                    continue;
+                }
+                BlockPos offset = pos.offset(side);
+                IBlockState neighbour = world.getBlockState(offset);
+                boolean head = MechanicalPistonBlock.isPistonHead(neighbour)
+                    && neighbour.getValue(MechanicalPistonHeadBlock.FACING).getAxis() == axis;
+                boolean base = MechanicalPistonBlock.isPiston(neighbour)
+                    && neighbour.getValue(MechanicalPistonBlock.FACING) == side;
+                if ((head || base || isPoleAlong(neighbour, axis)
+                    || isExtendedPiston(world, offset, neighbour, side.getOpposite()))
+                    && !visited.contains(offset)) {
+                    frontier.add(offset);
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean isPoleAlong(IBlockState state, EnumFacing.Axis axis) {
+        return MechanicalPistonBlock.isExtensionPole(state)
+            && state.getValue(PistonExtensionPoleBlock.FACING).getAxis() == axis;
+    }
+
+    private static boolean isExtendedPiston(World world, BlockPos pos, IBlockState state,
+                                            EnumFacing facing) {
+        return MechanicalPistonBlock.isPiston(state)
+            && state.getValue(MechanicalPistonBlock.FACING) == facing
+            && MechanicalPistonBlock.stateOf(world, pos) == PistonState.EXTENDED;
     }
 
     /** Half a double chest without the other half is a different block, so the halves travel together. */
@@ -990,10 +1143,13 @@ public abstract class Contraption {
                 }
 
                 world.destroyBlock(target, true);
-                world.setBlockState(target, state, PLACE_FLAGS);
+                // A door missing its other half breaks when it hears of a neighbour, so what hangs
+                // off something stays quiet until all of it stands.
+                world.setBlockState(target, state, nonBrittles ? PLACE_FLAGS : REMOVE_FLAGS);
 
                 // A door or a rope would point somewhere it cannot exist, so it drops instead.
-                if (verticalRotation && state.getBlock() instanceof BlockDoor) {
+                if (verticalRotation && (state.getBlock() instanceof BlockDoor
+                    || PulleyBlock.isRope(state.getBlock()))) {
                     world.destroyBlock(target, true);
                     continue;
                 }
@@ -1010,12 +1166,22 @@ public abstract class Contraption {
                         data.removeTag(CONTROLLER_KEY);
                         data.setTag(LAST_KNOWN_POS_KEY, NBTUtil.createPosTag(target.down()));
                     }
+                    if (verticalRotation && blockEntity instanceof PulleyBlockEntity) {
+                        data.removeTag("Offset");
+                        data.removeTag("InitialOffset");
+                    }
                     blockEntity.readFromNBT(data);
                     transform.apply(blockEntity);
                 }
                 if (blockEntity != null) {
                     this.storage.unmount(block.pos(), blockEntity);
                 }
+            }
+        }
+        for (StructureBlockInfo block : this.blocks.values()) {
+            BlockPos target = transform.apply(block.pos());
+            if (BlockMovementChecks.isBrittle(block.state()) && !world.isAirBlock(target)) {
+                world.notifyNeighborsRespectDebug(target, world.getBlockState(target).getBlock(), true);
             }
         }
         this.storage.unmountFluids(world, transform);
