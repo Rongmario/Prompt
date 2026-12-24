@@ -888,6 +888,10 @@ public final class WorldSelfCheck {
                     broken.add(state.toString());
                     break;
                 }
+                if (state.isOpaqueCube() && !fillsCube(state, model)) {
+                    FAILURES.add(state + " hides its neighbours' faces but does not fill its cube");
+                    break;
+                }
             }
         }
 
@@ -910,6 +914,51 @@ public final class WorldSelfCheck {
         }
         LOGGER.info("checked every item's model, {} of them have none", brokenItems.size());
         brokenItems.forEach(item -> FAILURES.add("no model baked for the item " + item));
+    }
+
+    /** Whether every side is covered. A side may sink in by one pixel, as the redstone contact's does. */
+    private static boolean fillsCube(IBlockState state, IBakedModel model) {
+        List<BakedQuad> quads = new ArrayList<>(model.getQuads(state, null, 0));
+        for (EnumFacing side : EnumFacing.VALUES) {
+            quads.addAll(model.getQuads(state, side, 0));
+        }
+        float[] covered = new float[6];
+        for (BakedQuad quad : quads) {
+            int[] data = quad.getVertexData();
+            Point3f min = new Point3f(1, 1, 1);
+            Point3f max = new Point3f();
+            for (int i = 0; i < data.length; i += data.length / 4) {
+                Point3f corner = new Point3f(Float.intBitsToFloat(data[i]),
+                    Float.intBitsToFloat(data[i + 1]), Float.intBitsToFloat(data[i + 2]));
+                min.set(Math.min(min.x, corner.x), Math.min(min.y, corner.y), Math.min(min.z, corner.z));
+                max.set(Math.max(max.x, corner.x), Math.max(max.y, corner.y), Math.max(max.z, corner.z));
+            }
+            float x = max.x - min.x;
+            float y = max.y - min.y;
+            float z = max.z - min.z;
+            EnumFacing side = quad.getFace();
+            boolean outer = switch (side) {
+                case DOWN -> max.y < 0.07F;
+                case UP -> min.y > 0.93F;
+                case NORTH -> max.z < 0.07F;
+                case SOUTH -> min.z > 0.93F;
+                case WEST -> max.x < 0.07F;
+                case EAST -> min.x > 0.93F;
+            };
+            if (outer) {
+                covered[side.ordinal()] += switch (side.getAxis()) {
+                    case X -> y * z;
+                    case Y -> x * z;
+                    case Z -> x * y;
+                };
+            }
+        }
+        for (float area : covered) {
+            if (area < 0.99F) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** An icon should draw something, and hang out of its 16 pixel slot by no more than Create's do. */

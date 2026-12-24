@@ -891,7 +891,7 @@ public final class AllBlocks {
         .block("redstone_requester", RedstoneRequesterBlock::new)
         .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
-            .harvestTool("axe", 0))
+            .harvestTool("axe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
         .build()
@@ -1356,6 +1356,7 @@ public final class AllBlocks {
     public static final BlockEntry<SmartFluidPipeBlock> SMART_FLUID_PIPE = Prompt.REGISTRATE
         .block("smart_fluid_pipe", SmartFluidPipeBlock::new)
         .transform(casing())
+        .properties(BlockProperties::noOcclusion)
         .simpleItem()
         .register();
 
@@ -1445,6 +1446,7 @@ public final class AllBlocks {
     public static final BlockEntry<FlapDisplayBlock> DISPLAY_BOARD = Prompt.REGISTRATE
         .block("display_board", FlapDisplayBlock::new)
         .transform(kinetic(SoundType.WOOD, 2.0F))
+        .properties(BlockProperties::noOcclusion)
         .simpleItem()
         .register();
 
@@ -1477,7 +1479,7 @@ public final class AllBlocks {
         .block("stock_ticker", StockTickerBlock::new)
         .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
-            .harvestTool("axe", 0))
+            .harvestTool("axe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
         .build()
