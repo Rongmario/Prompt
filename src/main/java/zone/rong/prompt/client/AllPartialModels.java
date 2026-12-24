@@ -60,6 +60,8 @@ public final class AllPartialModels {
 
     public static final PartialModel MECHANICAL_PUMP_COG = block("mechanical_pump/cog");
 
+    public static final PartialModel FLUID_VALVE_POINTER = block("fluid_valve/pointer");
+
     public static final PartialModel MECHANICAL_CRAFTER_LID = block("mechanical_crafter/lid");
     public static final PartialModel MECHANICAL_CRAFTER_ARROW = block("mechanical_crafter/arrow");
     public static final PartialModel MECHANICAL_CRAFTER_BELT = block("mechanical_crafter/belt");
@@ -255,6 +257,7 @@ public final class AllPartialModels {
         texture("pump"),
         texture("elevator_pulley"),
         texture("brass_casing"),
+        texture("fluid_valve"),
     };
 
     private AllPartialModels() {}

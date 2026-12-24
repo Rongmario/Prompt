@@ -84,8 +84,7 @@ public class FluidPipeBlock extends BaseBlock {
     public static boolean canConnectTo(IBlockAccess world, BlockPos pos, EnumFacing side) {
         BlockPos neighbourPos = pos.offset(side);
         IBlockState neighbour = world.getBlockState(neighbourPos);
-        if (neighbour.getBlock() instanceof FluidPipeBlock
-            || neighbour.getBlock() instanceof GlassFluidPipeBlock
+        if (FluidNetwork.isOpenAt(neighbour, side)
             || neighbour.getBlock() instanceof zone.rong.prompt.content.fluids.pump.PumpBlock) {
             return true;
         }

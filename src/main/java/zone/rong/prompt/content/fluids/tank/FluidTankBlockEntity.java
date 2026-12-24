@@ -81,6 +81,10 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
         return this.getController() == this;
     }
 
+    /**
+     * Sizes the tank to the column, then takes in what the blocks above still hold from when they
+     * were not part of it. Those holding another fluid keep it until they stand apart again.
+     */
     private void updateColumn() {
         if (!this.isController()) {
             return;
@@ -91,17 +95,22 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
             height++;
         }
         int capacity = height * CAPACITY_PER_BLOCK;
-        if (this.columnHeight == height && this.tank.getCapacity() == capacity) {
-            return;
+        if (this.columnHeight != height || this.tank.getCapacity() != capacity) {
+            this.columnHeight = height;
+            this.tank.setCapacity(capacity);
+            FluidStack held = this.tank.getFluid();
+            if (held != null && held.amount > capacity) {
+                held.amount = capacity;
+            }
+            this.markDirty();
+            this.sendData();
         }
-        this.columnHeight = height;
-        this.tank.setCapacity(capacity);
-        FluidStack held = this.tank.getFluid();
-        if (held != null && held.amount > capacity) {
-            held.amount = capacity;
+        for (int y = 1; y < height; y++) {
+            if (this.world.getTileEntity(this.pos.up(y)) instanceof FluidTankBlockEntity part
+                && part.getClass() == this.getClass() && !part.tank.isEmpty()) {
+                part.tank.drain(this.tank.fill(part.tank.getFluid(), true), true);
+            }
         }
-        this.markDirty();
-        this.sendData();
     }
 
     public SmartFluidTank getTank() {

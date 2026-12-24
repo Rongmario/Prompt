@@ -65,6 +65,7 @@ import zone.rong.prompt.content.fluids.pump.PumpBlockEntity;
 import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
 import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
+import zone.rong.prompt.content.fluids.valve.FluidValveBlockEntity;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.logistics.depot.EjectorBlockEntity;
@@ -180,8 +181,9 @@ public final class PromptClient {
             new ModelResourceLocation(AllBlocks.FLYWHEEL.getId(), "axis=y"));
         ModelLoader.setCustomModelResourceLocation(
             Item.getItemFromBlock(AllBlocks.BLAZE_BURNER.get()), 0,
-            new ModelResourceLocation(AllBlocks.BLAZE_BURNER.get().getRegistryName(),
-                "blaze=none"));
+            new ModelResourceLocation(AllBlocks.BLAZE_BURNER.getId(), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(AllItems.EMPTY_BLAZE_BURNER.get(), 0,
+            new ModelResourceLocation(AllBlocks.BLAZE_BURNER.getId(), "blaze=none"));
 
         // The wheel's own item model is another OBJ wrapper, so the item takes the blockstate's
         // upright variant.
@@ -195,6 +197,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(PumpBlockEntity.class, new PumpRenderer());
+        BlockEntityRenderers.register(FluidValveBlockEntity.class, new FluidValveRenderer());
         BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
         BlockEntityRenderers.register(PlacardBlockEntity.class, new PlacardRenderer());
         BlockEntityRenderers.register(ChainConveyorBlockEntity.class, new ChainConveyorRenderer());

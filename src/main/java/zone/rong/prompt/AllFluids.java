@@ -21,7 +21,7 @@ public final class AllFluids {
 
     public static final Fluid HONEY = fluid("honey", 0xFFF2A317, 1400, 2000);
 
-    public static final Fluid CHOCOLATE = fluid("chocolate", 0xFF68300D, 1600, 3000);
+    public static final Fluid CHOCOLATE = fluid("chocolate", 0xFF68300D, 1400, 1500);
 
     private AllFluids() {}
 
@@ -44,6 +44,9 @@ public final class AllFluids {
         public FluidBlock(BlockProperties properties, Fluid fluid) {
             super(fluid, Material.WATER);
             properties.applyTo(this);
+            // Create's drops two of its eight levels a block, so it reaches half as far as water.
+            this.setQuantaPerBlock(4);
+            this.setTickRate(25);
         }
     }
 }
