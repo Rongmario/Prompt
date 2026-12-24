@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:cogwheel"
+    },
+    {
+      "item": "prompt:fluid_pipe"
+    }
+  ],
+  "result": {
+    "item": "prompt:mechanical_pump"
+  }
+}

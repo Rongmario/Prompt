@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P",
+    "A",
+    "P"
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:andesite_alloy"
+    },
+    "P": {
+      "type": "forge:ore_dict",
+      "ore": "plankWood"
+    }
+  },
+  "result": {
+    "item": "prompt:piston_extension_pole",
+    "count": 8
+  }
+}

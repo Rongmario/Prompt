@@ -1,0 +1,62 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "dyeCyan"
+    },
+    [
+      {
+        "item": "prompt:white_seat"
+      },
+      {
+        "item": "prompt:orange_seat"
+      },
+      {
+        "item": "prompt:magenta_seat"
+      },
+      {
+        "item": "prompt:light_blue_seat"
+      },
+      {
+        "item": "prompt:yellow_seat"
+      },
+      {
+        "item": "prompt:lime_seat"
+      },
+      {
+        "item": "prompt:pink_seat"
+      },
+      {
+        "item": "prompt:gray_seat"
+      },
+      {
+        "item": "prompt:light_gray_seat"
+      },
+      {
+        "item": "prompt:cyan_seat"
+      },
+      {
+        "item": "prompt:purple_seat"
+      },
+      {
+        "item": "prompt:blue_seat"
+      },
+      {
+        "item": "prompt:brown_seat"
+      },
+      {
+        "item": "prompt:green_seat"
+      },
+      {
+        "item": "prompt:red_seat"
+      },
+      {
+        "item": "prompt:black_seat"
+      }
+    ]
+  ],
+  "result": {
+    "item": "prompt:cyan_seat"
+  }
+}

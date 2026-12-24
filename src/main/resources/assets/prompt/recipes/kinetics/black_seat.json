@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:wool",
+      "data": 15
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "slabWood"
+    }
+  ],
+  "result": {
+    "item": "prompt:black_seat"
+  }
+}

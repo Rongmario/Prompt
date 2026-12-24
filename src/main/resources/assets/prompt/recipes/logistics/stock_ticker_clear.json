@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:stock_ticker"
+    }
+  ],
+  "result": {
+    "item": "prompt:stock_ticker"
+  }
+}

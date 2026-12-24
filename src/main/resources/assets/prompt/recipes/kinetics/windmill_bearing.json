@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "C",
+    "I"
+  ],
+  "key": {
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "slabWood"
+    },
+    "C": {
+      "type": "forge:ore_dict",
+      "ore": "stone"
+    },
+    "I": {
+      "item": "prompt:shaft"
+    }
+  },
+  "result": {
+    "item": "prompt:windmill_bearing"
+  }
+}

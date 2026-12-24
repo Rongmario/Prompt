@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CAC",
+    " C "
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:large_cogwheel"
+    },
+    "C": {
+      "item": "prompt:andesite_casing"
+    }
+  },
+  "result": {
+    "item": "prompt:chain_conveyor",
+    "count": 2
+  }
+}

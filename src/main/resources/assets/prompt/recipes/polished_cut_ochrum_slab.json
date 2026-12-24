@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:polished_cut_ochrum"
+    }
+  },
+  "result": {
+    "item": "prompt:polished_cut_ochrum_slab",
+    "data": 0,
+    "count": 6
+  }
+}

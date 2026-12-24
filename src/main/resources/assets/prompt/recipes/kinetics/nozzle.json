@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    " C ",
+    "SSS"
+  ],
+  "key": {
+    "C": {
+      "type": "forge:ore_dict",
+      "ore": "wool"
+    },
+    "S": {
+      "item": "prompt:andesite_alloy"
+    }
+  },
+  "result": {
+    "item": "prompt:nozzle"
+  }
+}

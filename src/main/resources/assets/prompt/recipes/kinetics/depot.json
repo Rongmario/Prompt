@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:andesite_alloy"
+    },
+    {
+      "item": "prompt:andesite_casing"
+    }
+  ],
+  "result": {
+    "item": "prompt:depot"
+  }
+}

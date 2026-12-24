@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:polished_cut_calcite"
+    }
+  },
+  "result": {
+    "item": "prompt:polished_cut_calcite_stairs",
+    "count": 4
+  }
+}

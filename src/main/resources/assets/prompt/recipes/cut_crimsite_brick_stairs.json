@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:cut_crimsite_bricks"
+    }
+  },
+  "result": {
+    "item": "prompt:cut_crimsite_brick_stairs",
+    "count": 4
+  }
+}

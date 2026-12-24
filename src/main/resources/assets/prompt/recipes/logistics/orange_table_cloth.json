@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:wool",
+      "data": 1
+    },
+    {
+      "item": "prompt:andesite_alloy"
+    }
+  ],
+  "result": {
+    "item": "prompt:orange_table_cloth",
+    "count": 2
+  }
+}

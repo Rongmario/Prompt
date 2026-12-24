@@ -25,6 +25,7 @@ import zone.rong.prompt.selfcheck.world.KineticMachinesCheck;
 import zone.rong.prompt.selfcheck.world.PackagesCheck;
 import zone.rong.prompt.selfcheck.world.RedstoneCheck;
 import zone.rong.prompt.selfcheck.world.RelayRenderingCheck;
+import zone.rong.prompt.selfcheck.world.SurvivalCheck;
 import zone.rong.prompt.selfcheck.world.TrainsCheck;
 
 /** The plots and the checks that stand on them. */
@@ -55,7 +56,8 @@ final class WorldChecks {
         new TrainsCheck(),
         new DecorationCheck(),
         new ClientBaseCheck(),
-        new RelayRenderingCheck());
+        new RelayRenderingCheck(),
+        new SurvivalCheck());
 
     private WorldChecks() {}
 

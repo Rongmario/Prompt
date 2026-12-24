@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:red_table_cloth"
+    }
+  ],
+  "result": {
+    "item": "prompt:red_table_cloth"
+  }
+}

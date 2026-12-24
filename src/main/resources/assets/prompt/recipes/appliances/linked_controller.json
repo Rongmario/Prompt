@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    " P ",
+    "SSS"
+  ],
+  "key": {
+    "P": {
+      "item": "prompt:redstone_link"
+    },
+    "S": {
+      "item": "minecraft:wooden_button"
+    }
+  },
+  "result": {
+    "item": "prompt:linked_controller"
+  }
+}

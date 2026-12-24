@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:brass_casing"
+    },
+    {
+      "item": "prompt:cogwheel"
+    },
+    {
+      "item": "prompt:electron_tube"
+    }
+  ],
+  "result": {
+    "item": "prompt:sequenced_gearshift"
+  }
+}

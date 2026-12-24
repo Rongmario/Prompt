@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:andesite_alloy_block"
+    }
+  ],
+  "result": {
+    "item": "prompt:andesite_alloy",
+    "count": 9
+  }
+}

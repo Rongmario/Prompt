@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "E ",
+    "AA",
+    "KK"
+  ],
+  "key": {
+    "A": {
+      "type": "forge:ore_dict",
+      "ore": "ingotBrass"
+    },
+    "E": {
+      "item": "prompt:electron_tube"
+    },
+    "K": {
+      "type": "forge:ore_dict",
+      "ore": "leather"
+    }
+  },
+  "result": {
+    "item": "prompt:brass_tunnel",
+    "count": 2
+  }
+}

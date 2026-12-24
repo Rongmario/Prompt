@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LLA",
+    "L  ",
+    "IC "
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:andesite_alloy"
+    },
+    "C": {
+      "item": "prompt:brass_casing"
+    },
+    "I": {
+      "item": "prompt:precision_mechanism"
+    },
+    "L": {
+      "type": "forge:ore_dict",
+      "ore": "plateBrass"
+    }
+  },
+  "result": {
+    "item": "prompt:mechanical_arm"
+  }
+}

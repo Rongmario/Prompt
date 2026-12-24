@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S",
+    "C",
+    "I"
+  ],
+  "key": {
+    "C": {
+      "item": "prompt:andesite_casing"
+    },
+    "I": {
+      "item": "prompt:whisk"
+    },
+    "S": {
+      "item": "prompt:cogwheel"
+    }
+  },
+  "result": {
+    "item": "prompt:mechanical_mixer"
+  }
+}

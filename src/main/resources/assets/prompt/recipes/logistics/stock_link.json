@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C",
+    "B"
+  ],
+  "key": {
+    "B": {
+      "item": "prompt:item_vault"
+    },
+    "C": {
+      "item": "prompt:transmitter"
+    }
+  },
+  "result": {
+    "item": "prompt:stock_link"
+  }
+}

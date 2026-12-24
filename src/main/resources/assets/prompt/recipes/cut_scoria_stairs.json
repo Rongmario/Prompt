@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:cut_scoria"
+    }
+  },
+  "result": {
+    "item": "prompt:cut_scoria_stairs",
+    "count": 4
+  }
+}

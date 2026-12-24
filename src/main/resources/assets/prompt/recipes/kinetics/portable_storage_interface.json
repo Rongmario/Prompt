@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:andesite_casing"
+    },
+    {
+      "item": "prompt:chute"
+    }
+  ],
+  "result": {
+    "item": "prompt:portable_storage_interface"
+  }
+}

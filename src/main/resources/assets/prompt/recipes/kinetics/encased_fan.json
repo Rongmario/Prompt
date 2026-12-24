@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S",
+    "A",
+    "P"
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:andesite_casing"
+    },
+    "P": {
+      "item": "prompt:propeller"
+    },
+    "S": {
+      "item": "prompt:shaft"
+    }
+  },
+  "result": {
+    "item": "prompt:encased_fan"
+  }
+}

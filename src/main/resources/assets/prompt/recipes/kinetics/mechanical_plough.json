@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "AAA",
+    " C "
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:andesite_alloy"
+    },
+    "C": {
+      "item": "prompt:andesite_casing"
+    },
+    "I": {
+      "type": "forge:ore_dict",
+      "ore": "plateIron"
+    }
+  },
+  "result": {
+    "item": "prompt:mechanical_plough"
+  }
+}

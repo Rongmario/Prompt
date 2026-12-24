@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BA",
+    "AB"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:stone",
+      "data": 5
+    },
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "nuggetZinc"
+    }
+  },
+  "result": {
+    "item": "prompt:andesite_alloy"
+  }
+}

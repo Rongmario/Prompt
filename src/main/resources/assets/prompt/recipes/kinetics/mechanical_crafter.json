@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "C",
+    "R"
+  ],
+  "key": {
+    "B": {
+      "item": "prompt:electron_tube"
+    },
+    "C": {
+      "item": "prompt:brass_casing"
+    },
+    "R": {
+      "type": "forge:ore_dict",
+      "ore": "workbench"
+    }
+  },
+  "result": {
+    "item": "prompt:mechanical_crafter",
+    "count": 3
+  }
+}

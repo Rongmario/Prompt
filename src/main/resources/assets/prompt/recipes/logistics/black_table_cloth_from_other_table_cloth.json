@@ -1,0 +1,62 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "dyeBlack"
+    },
+    [
+      {
+        "item": "prompt:white_table_cloth"
+      },
+      {
+        "item": "prompt:orange_table_cloth"
+      },
+      {
+        "item": "prompt:magenta_table_cloth"
+      },
+      {
+        "item": "prompt:light_blue_table_cloth"
+      },
+      {
+        "item": "prompt:yellow_table_cloth"
+      },
+      {
+        "item": "prompt:lime_table_cloth"
+      },
+      {
+        "item": "prompt:pink_table_cloth"
+      },
+      {
+        "item": "prompt:gray_table_cloth"
+      },
+      {
+        "item": "prompt:light_gray_table_cloth"
+      },
+      {
+        "item": "prompt:cyan_table_cloth"
+      },
+      {
+        "item": "prompt:purple_table_cloth"
+      },
+      {
+        "item": "prompt:blue_table_cloth"
+      },
+      {
+        "item": "prompt:brown_table_cloth"
+      },
+      {
+        "item": "prompt:green_table_cloth"
+      },
+      {
+        "item": "prompt:red_table_cloth"
+      },
+      {
+        "item": "prompt:black_table_cloth"
+      }
+    ]
+  ],
+  "result": {
+    "item": "prompt:black_table_cloth"
+  }
+}

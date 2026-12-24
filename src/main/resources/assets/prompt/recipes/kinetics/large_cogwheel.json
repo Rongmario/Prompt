@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:shaft"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "plankWood"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "plankWood"
+    }
+  ],
+  "result": {
+    "item": "prompt:large_cogwheel"
+  }
+}

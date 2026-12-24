@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:cut_veridium_bricks"
+    }
+  },
+  "result": {
+    "item": "prompt:cut_veridium_brick_stairs",
+    "count": 4
+  }
+}

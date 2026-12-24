@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AGA",
+    "PBP",
+    " P "
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:andesite_alloy"
+    },
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "blockCopper"
+    },
+    "G": {
+      "item": "prompt:shaft"
+    },
+    "P": {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    }
+  },
+  "result": {
+    "item": "prompt:copper_backtank"
+  }
+}

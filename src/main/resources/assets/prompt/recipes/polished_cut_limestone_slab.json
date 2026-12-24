@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:polished_cut_limestone"
+    }
+  },
+  "result": {
+    "item": "prompt:polished_cut_limestone_slab",
+    "data": 0,
+    "count": 6
+  }
+}

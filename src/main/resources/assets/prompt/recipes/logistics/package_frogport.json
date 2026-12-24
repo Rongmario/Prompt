@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "A",
+    "C"
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:item_vault"
+    },
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "slimeball"
+    },
+    "C": {
+      "item": "prompt:andesite_alloy"
+    }
+  },
+  "result": {
+    "item": "prompt:package_frogport"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:experience_block"
+    }
+  ],
+  "result": {
+    "item": "prompt:experience_nugget",
+    "count": 9
+  }
+}

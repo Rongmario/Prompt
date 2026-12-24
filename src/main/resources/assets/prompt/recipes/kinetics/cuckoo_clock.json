@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S",
+    "C",
+    "A"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:clock"
+    },
+    "C": {
+      "item": "prompt:andesite_casing"
+    },
+    "S": {
+      "type": "forge:ore_dict",
+      "ore": "plankWood"
+    }
+  },
+  "result": {
+    "item": "prompt:cuckoo_clock"
+  }
+}

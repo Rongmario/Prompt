@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "D",
+    "B",
+    "A"
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:andesite_alloy"
+    },
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "chestWood"
+    },
+    "D": {
+      "type": "forge:ore_dict",
+      "ore": "dyeLightGray"
+    }
+  },
+  "result": {
+    "item": "prompt:light_gray_postbox"
+  }
+}

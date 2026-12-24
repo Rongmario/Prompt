@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:polished_cut_dripstone"
+    }
+  },
+  "result": {
+    "item": "prompt:polished_cut_dripstone_stairs",
+    "count": 4
+  }
+}

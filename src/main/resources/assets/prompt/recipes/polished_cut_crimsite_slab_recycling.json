@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:polished_cut_crimsite_slab",
+      "data": 0
+    },
+    {
+      "item": "prompt:polished_cut_crimsite_slab",
+      "data": 0
+    }
+  ],
+  "result": {
+    "item": "prompt:polished_cut_crimsite"
+  }
+}

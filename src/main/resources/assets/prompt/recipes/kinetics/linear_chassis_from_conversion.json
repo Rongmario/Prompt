@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:secondary_linear_chassis"
+    }
+  ],
+  "result": {
+    "item": "prompt:linear_chassis"
+  }
+}

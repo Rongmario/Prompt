@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P P",
+    "PPP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "prompt:cardboard"
+    }
+  },
+  "result": {
+    "item": "prompt:cardboard_chestplate"
+  }
+}

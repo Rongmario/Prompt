@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " M ",
+    "SES",
+    " P "
+  ],
+  "key": {
+    "E": {
+      "type": "forge:ore_dict",
+      "ore": "egg"
+    },
+    "M": {
+      "item": "minecraft:milk_bucket"
+    },
+    "P": {
+      "type": "forge:ore_dict",
+      "ore": "foodDough"
+    },
+    "S": {
+      "item": "minecraft:sugar"
+    }
+  },
+  "result": {
+    "item": "minecraft:cake"
+  }
+}

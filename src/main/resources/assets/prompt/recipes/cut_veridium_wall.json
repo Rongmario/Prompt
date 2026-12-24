@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:cut_veridium"
+    }
+  },
+  "result": {
+    "item": "prompt:cut_veridium_wall",
+    "count": 6
+  }
+}

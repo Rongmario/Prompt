@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:cut_scorchia_brick_slab",
+      "data": 0
+    },
+    {
+      "item": "prompt:cut_scorchia_brick_slab",
+      "data": 0
+    }
+  ],
+  "result": {
+    "item": "prompt:cut_scorchia_bricks"
+  }
+}

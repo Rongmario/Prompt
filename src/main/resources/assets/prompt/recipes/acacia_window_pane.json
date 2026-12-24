@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "prompt:acacia_window"
+    }
+  },
+  "result": {
+    "item": "prompt:acacia_window_pane",
+    "count": 16
+  }
+}

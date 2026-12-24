@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "C",
+    "I"
+  ],
+  "key": {
+    "B": {
+      "item": "prompt:copper_casing"
+    },
+    "C": {
+      "item": "prompt:belt_connector"
+    },
+    "I": {
+      "type": "forge:ore_dict",
+      "ore": "plateCopper"
+    }
+  },
+  "result": {
+    "item": "prompt:hose_pulley"
+  }
+}

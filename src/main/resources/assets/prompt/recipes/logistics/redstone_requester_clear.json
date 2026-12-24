@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:redstone_requester"
+    }
+  ],
+  "result": {
+    "item": "prompt:redstone_requester"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CBC",
+    " C "
+  ],
+  "key": {
+    "B": {
+      "item": "prompt:andesite_casing"
+    },
+    "C": {
+      "item": "prompt:cogwheel"
+    }
+  },
+  "result": {
+    "item": "prompt:gearbox"
+  }
+}

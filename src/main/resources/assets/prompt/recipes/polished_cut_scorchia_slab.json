@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:polished_cut_scorchia"
+    }
+  },
+  "result": {
+    "item": "prompt:polished_cut_scorchia_slab",
+    "data": 0,
+    "count": 6
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "dyeRed"
+    },
+    [
+      {
+        "item": "prompt:white_postbox"
+      },
+      {
+        "item": "prompt:orange_postbox"
+      },
+      {
+        "item": "prompt:magenta_postbox"
+      },
+      {
+        "item": "prompt:light_blue_postbox"
+      },
+      {
+        "item": "prompt:yellow_postbox"
+      },
+      {
+        "item": "prompt:lime_postbox"
+      },
+      {
+        "item": "prompt:pink_postbox"
+      },
+      {
+        "item": "prompt:gray_postbox"
+      },
+      {
+        "item": "prompt:light_gray_postbox"
+      },
+      {
+        "item": "prompt:cyan_postbox"
+      },
+      {
+        "item": "prompt:purple_postbox"
+      },
+      {
+        "item": "prompt:blue_postbox"
+      },
+      {
+        "item": "prompt:brown_postbox"
+      },
+      {
+        "item": "prompt:green_postbox"
+      },
+      {
+        "item": "prompt:red_postbox"
+      },
+      {
+        "item": "prompt:black_postbox"
+      }
+    ]
+  ],
+  "result": {
+    "item": "prompt:red_postbox"
+  }
+}

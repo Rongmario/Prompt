@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:small_tuff_bricks"
+    }
+  },
+  "result": {
+    "item": "prompt:small_tuff_brick_stairs",
+    "count": 4
+  }
+}

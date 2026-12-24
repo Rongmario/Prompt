@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "A",
+    "C",
+    "I"
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:electron_tube"
+    },
+    "C": {
+      "item": "prompt:andesite_casing"
+    },
+    "I": {
+      "item": "prompt:crushing_wheel"
+    }
+  },
+  "result": {
+    "item": "prompt:mechanical_roller"
+  }
+}

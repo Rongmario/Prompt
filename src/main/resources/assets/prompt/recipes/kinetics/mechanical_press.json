@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S",
+    "C",
+    "I"
+  ],
+  "key": {
+    "C": {
+      "item": "prompt:andesite_casing"
+    },
+    "I": {
+      "type": "forge:ore_dict",
+      "ore": "blockIron"
+    },
+    "S": {
+      "item": "prompt:shaft"
+    }
+  },
+  "result": {
+    "item": "prompt:mechanical_press"
+  }
+}

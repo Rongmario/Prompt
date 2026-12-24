@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S",
+    "P"
+  ],
+  "key": {
+    "P": {
+      "item": "prompt:mechanical_piston"
+    },
+    "S": {
+      "type": "forge:ore_dict",
+      "ore": "slimeball"
+    }
+  },
+  "result": {
+    "item": "prompt:sticky_mechanical_piston"
+  }
+}

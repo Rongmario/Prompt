@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:oxidized_copper_shingles"
+    }
+  },
+  "result": {
+    "item": "prompt:oxidized_copper_shingle_stairs",
+    "count": 4
+  }
+}

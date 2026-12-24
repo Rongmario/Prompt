@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "doorWood"
+    },
+    {
+      "item": "prompt:brass_casing"
+    }
+  ],
+  "result": {
+    "item": "prompt:brass_door"
+  }
+}

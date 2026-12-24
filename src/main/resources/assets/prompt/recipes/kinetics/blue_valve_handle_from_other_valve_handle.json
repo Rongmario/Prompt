@@ -1,0 +1,65 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "dyeBlue"
+    },
+    [
+      {
+        "item": "prompt:copper_valve_handle"
+      },
+      {
+        "item": "prompt:white_valve_handle"
+      },
+      {
+        "item": "prompt:orange_valve_handle"
+      },
+      {
+        "item": "prompt:magenta_valve_handle"
+      },
+      {
+        "item": "prompt:light_blue_valve_handle"
+      },
+      {
+        "item": "prompt:yellow_valve_handle"
+      },
+      {
+        "item": "prompt:lime_valve_handle"
+      },
+      {
+        "item": "prompt:pink_valve_handle"
+      },
+      {
+        "item": "prompt:gray_valve_handle"
+      },
+      {
+        "item": "prompt:light_gray_valve_handle"
+      },
+      {
+        "item": "prompt:cyan_valve_handle"
+      },
+      {
+        "item": "prompt:purple_valve_handle"
+      },
+      {
+        "item": "prompt:blue_valve_handle"
+      },
+      {
+        "item": "prompt:brown_valve_handle"
+      },
+      {
+        "item": "prompt:green_valve_handle"
+      },
+      {
+        "item": "prompt:red_valve_handle"
+      },
+      {
+        "item": "prompt:black_valve_handle"
+      }
+    ]
+  ],
+  "result": {
+    "item": "prompt:blue_valve_handle"
+  }
+}

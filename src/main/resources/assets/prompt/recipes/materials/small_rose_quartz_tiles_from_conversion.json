@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:rose_quartz_tiles"
+    }
+  ],
+  "result": {
+    "item": "prompt:small_rose_quartz_tiles"
+  }
+}

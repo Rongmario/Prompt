@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "T",
+    "P"
+  ],
+  "key": {
+    "P": {
+      "type": "forge:ore_dict",
+      "ore": "leather"
+    },
+    "T": {
+      "item": "prompt:copper_casing"
+    }
+  },
+  "result": {
+    "item": "prompt:spout"
+  }
+}

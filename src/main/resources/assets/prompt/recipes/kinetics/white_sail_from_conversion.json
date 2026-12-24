@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:sail_frame"
+    }
+  ],
+  "result": {
+    "item": "prompt:white_sail"
+  }
+}

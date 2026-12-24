@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:filter"
+    }
+  ],
+  "result": {
+    "item": "prompt:filter"
+  }
+}

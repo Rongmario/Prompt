@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "C",
+    "I"
+  ],
+  "key": {
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "slabWood"
+    },
+    "C": {
+      "item": "prompt:andesite_casing"
+    },
+    "I": {
+      "item": "prompt:piston_extension_pole"
+    }
+  },
+  "result": {
+    "item": "prompt:mechanical_piston"
+  }
+}

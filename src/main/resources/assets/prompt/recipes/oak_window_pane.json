@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "prompt:oak_window"
+    }
+  },
+  "result": {
+    "item": "prompt:oak_window_pane",
+    "count": 16
+  }
+}

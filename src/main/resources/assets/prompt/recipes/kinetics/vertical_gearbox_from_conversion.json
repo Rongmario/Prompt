@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:gearbox"
+    }
+  ],
+  "result": {
+    "item": "prompt:vertical_gearbox"
+  }
+}

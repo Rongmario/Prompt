@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X  ",
+    "XX ",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "prompt:small_scoria_bricks"
+    }
+  },
+  "result": {
+    "item": "prompt:small_scoria_brick_stairs",
+    "count": 4
+  }
+}
