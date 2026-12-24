@@ -148,7 +148,7 @@ public final class MachinesWorldSelfCheck {
             tank.getTank().fillInternal(new FluidStack(FluidRegistry.WATER, 8000), true);
         }
         world.setBlockState(VALVE.east(), AllBlocks.FLUID_VALVE.getDefaultState()
-            .withProperty(FluidValveBlock.FACING, EnumFacing.EAST)
+            .withProperty(FluidValveBlock.FACING, EnumFacing.UP)
             .withProperty(FluidValveBlock.ENABLED, false));
         world.setBlockState(VALVE.east(2), AllBlocks.FLUID_PIPE.getDefaultState());
         world.setBlockState(VALVE.east(3), AllBlocks.FLUID_TANK.getDefaultState());
@@ -164,7 +164,7 @@ public final class MachinesWorldSelfCheck {
         }
 
         world.setBlockState(VALVE.east(), AllBlocks.FLUID_VALVE.getDefaultState()
-            .withProperty(FluidValveBlock.FACING, EnumFacing.EAST)
+            .withProperty(FluidValveBlock.FACING, EnumFacing.UP)
             .withProperty(FluidValveBlock.ENABLED, true));
         List<IFluidHandler> open = FluidNetwork.findHandlers(world, VALVE.east(),
             EnumFacing.WEST);

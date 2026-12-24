@@ -18,6 +18,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import zone.rong.prompt.content.fluids.valve.FluidValveBlock;
 
 /**
  * What a run of pipe reaches. Walking it from one side of a pump gives the fluid handlers on that
@@ -35,7 +36,7 @@ public final class FluidNetwork {
             || state.getBlock() instanceof GlassFluidPipeBlock
             || state.getBlock() instanceof EncasedFluidPipeBlock
             || state.getBlock() instanceof SmartFluidPipeBlock
-            || state.getBlock() instanceof zone.rong.prompt.content.fluids.valve.FluidValveBlock;
+            || state.getBlock() instanceof FluidValveBlock;
     }
 
     /**
@@ -54,6 +55,10 @@ public final class FluidNetwork {
     public static List<IFluidHandler> findHandlers(World world, BlockPos start, EnumFacing from,
                                                    List<SmartFluidPipeBlockEntity> filters) {
         List<IFluidHandler> handlers = new ArrayList<>();
+        IBlockState first = world.getBlockState(start);
+        if (isPipe(first) && !carries(first, from)) {
+            return handlers;
+        }
         Set<BlockPos> visited = new HashSet<>();
         Deque<BlockPos> frontier = new ArrayDeque<>();
 
@@ -80,11 +85,13 @@ public final class FluidNetwork {
                 continue;
             }
             for (EnumFacing side : EnumFacing.VALUES) {
-                if (!canLeave(state, side)) {
+                if (!carries(state, side)) {
                     continue;
                 }
                 BlockPos next = pos.offset(side);
-                if (!visited.contains(next)) {
+                IBlockState neighbour = world.getBlockState(next);
+                if (!visited.contains(next)
+                    && (!isPipe(neighbour) || carries(neighbour, side.getOpposite()))) {
                     frontier.add(next);
                 }
             }
@@ -92,19 +99,20 @@ public final class FluidNetwork {
         return handlers;
     }
 
-    /**
-     * A windowed pipe only carries along its own axis, a plain one carries any way, and a shut
-     * valve carries nothing.
-     */
-    private static boolean canLeave(IBlockState state, EnumFacing side) {
-        if (state.getBlock() instanceof zone.rong.prompt.content.fluids.valve.FluidValveBlock) {
-            return zone.rong.prompt.content.fluids.valve.FluidValveBlock.isOpen(state)
-                && state.getValue(
-                    zone.rong.prompt.content.fluids.valve.FluidValveBlock.FACING).getAxis()
-                    == side.getAxis();
+    /** Whether a pipe opens towards that side. A shut valve does, though nothing gets through. */
+    public static boolean isOpenAt(IBlockState state, EnumFacing side) {
+        if (state.getBlock() instanceof FluidValveBlock) {
+            return FluidValveBlock.getPipeAxis(state) == side.getAxis();
         }
-        return !(state.getBlock() instanceof GlassFluidPipeBlock)
-            || state.getValue(GlassFluidPipeBlock.AXIS) == side.getAxis();
+        if (state.getBlock() instanceof GlassFluidPipeBlock) {
+            return state.getValue(GlassFluidPipeBlock.AXIS) == side.getAxis();
+        }
+        return isPipe(state);
+    }
+
+    private static boolean carries(IBlockState state, EnumFacing side) {
+        return isOpenAt(state, side)
+            && (!(state.getBlock() instanceof FluidValveBlock) || FluidValveBlock.isOpen(state));
     }
 
     private static IFluidHandler handlerAt(World world, BlockPos pos) {

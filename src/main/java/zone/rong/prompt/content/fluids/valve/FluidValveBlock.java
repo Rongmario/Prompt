@@ -8,27 +8,27 @@ package zone.rong.prompt.content.fluids.valve;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.content.equipment.wrench.IWrenchable;
-import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
-import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
+import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
+import zone.rong.prompt.content.kinetics.base.IRotate;
 
 /**
  * A valve in a pipe. Fluid passes only while it is open.
  *
- * <p>Create also stores which way across the pipe its handle lies, which with its facing and its
- * state is twenty-four blockstates. Prompt keeps the facing and the state. See
- * {@code docs/divergences.md}.
+ * <p>The facing, the shaft and the pipe take one axis each. The dial is on both ends of the facing,
+ * so metadata leaves out which of the two it is, and the open state fits.
  */
-public class FluidValveBlock extends DirectionalKineticBlock implements IWrenchable {
+public class FluidValveBlock extends DirectionalAxisKineticBlock {
 
     public static final PropertyBool ENABLED = PropertyBool.create("enabled");
 
@@ -44,37 +44,79 @@ public class FluidValveBlock extends DirectionalKineticBlock implements IWrencha
     public FluidValveBlock(BlockProperties properties) {
         super(properties);
         this.setDefaultState(this.blockState.getBaseState()
-            .withProperty(FACING, EnumFacing.NORTH)
+            .withProperty(FACING, EnumFacing.UP)
+            .withProperty(AXIS_ALONG_FIRST_COORDINATE, false)
             .withProperty(ENABLED, false));
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, ENABLED);
+        return new BlockStateContainer(this, FACING, AXIS_ALONG_FIRST_COORDINATE, ENABLED);
     }
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
         return this.getDefaultState()
-            .withProperty(FACING, EnumFacing.byIndex(meta & 7))
+            .withProperty(FACING, facing(EnumFacing.Axis.values()[Math.min(2, meta & 3)]))
+            .withProperty(AXIS_ALONG_FIRST_COORDINATE, (meta & 4) != 0)
             .withProperty(ENABLED, (meta & 8) != 0);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return state.getValue(FACING).getIndex() | (state.getValue(ENABLED) ? 8 : 0);
+        return state.getValue(FACING).getAxis().ordinal()
+            | (state.getValue(AXIS_ALONG_FIRST_COORDINATE) ? 4 : 0)
+            | (state.getValue(ENABLED) ? 8 : 0);
     }
 
-    @Override
-    public EnumFacing.Axis getRotationAxis(IBlockState state) {
-        return state.getValue(FACING).getAxis();
+    private static EnumFacing facing(EnumFacing.Axis axis) {
+        return EnumFacing.getFacingFromAxis(EnumFacing.AxisDirection.POSITIVE, axis);
     }
 
-    /** The handle turns across the pipe, so a shaft meets it at the pipe's ends. */
+    /** The dial faces the placer, and the pipe and the shaft turn to meet what is already there. */
     @Override
-    public boolean hasShaftTowards(IBlockAccess world, BlockPos pos, IBlockState state,
-                                   EnumFacing face) {
-        return face.getAxis() == state.getValue(FACING).getAxis();
+    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
+                                            float hitY, float hitZ, int meta, EntityLivingBase placer,
+                                            EnumHand hand) {
+        Vec3d look = placer.getLookVec();
+        EnumFacing.Axis dial = EnumFacing.getFacingFromVector((float) look.x, (float) look.y,
+            (float) look.z).getAxis();
+        IBlockState along = this.getDefaultState().withProperty(FACING, facing(dial))
+            .withProperty(AXIS_ALONG_FIRST_COORDINATE, true);
+        IBlockState across = along.withProperty(AXIS_ALONG_FIRST_COORDINATE, false);
+        boolean alongFits = this.meetsNeighbour(world, pos, along);
+        boolean acrossFits = this.meetsNeighbour(world, pos, across);
+        return switch (dial) {
+            case X -> alongFits ? along : across;
+            case Y -> (alongFits == acrossFits
+                ? placer.getHorizontalFacing().getAxis() == EnumFacing.Axis.X : alongFits)
+                ? along : across;
+            case Z -> acrossFits ? across : along;
+        };
+    }
+
+    private boolean meetsNeighbour(World world, BlockPos pos, IBlockState state) {
+        for (EnumFacing side : EnumFacing.VALUES) {
+            BlockPos next = pos.offset(side);
+            IBlockState neighbour = world.getBlockState(next);
+            if (side.getAxis() == getPipeAxis(state) && FluidPipeBlock.canConnectTo(world, pos, side)
+                || side.getAxis() == this.getRotationAxis(state)
+                && neighbour.getBlock() instanceof IRotate rotate
+                && rotate.hasShaftTowards(world, next, neighbour, side.getOpposite())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The one axis that neither the facing nor the shaft is on. */
+    public static EnumFacing.Axis getPipeAxis(IBlockState state) {
+        EnumFacing.Axis shaft = ((FluidValveBlock) state.getBlock()).getRotationAxis(state);
+        return switch (state.getValue(FACING).getAxis()) {
+            case X -> shaft == EnumFacing.Axis.Y ? EnumFacing.Axis.Z : EnumFacing.Axis.Y;
+            case Y -> shaft == EnumFacing.Axis.X ? EnumFacing.Axis.Z : EnumFacing.Axis.X;
+            case Z -> shaft == EnumFacing.Axis.X ? EnumFacing.Axis.Y : EnumFacing.Axis.X;
+        };
     }
 
     @Override
@@ -89,7 +131,7 @@ public class FluidValveBlock extends DirectionalKineticBlock implements IWrencha
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        switch (state.getValue(FACING).getAxis()) {
+        switch (getPipeAxis(state)) {
             case X: return SHAPE_X;
             case Y: return SHAPE_Y;
             default: return SHAPE_Z;
@@ -104,17 +146,6 @@ public class FluidValveBlock extends DirectionalKineticBlock implements IWrencha
     @Override
     public boolean isOpaqueCube(IBlockState state) {
         return false;
-    }
-
-    /** A wrench opens and shuts the valve by hand. */
-    @Override
-    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
-                                       EnumFacing side, EntityPlayer player) {
-        if (!world.isRemote) {
-            KineticBlockEntity.switchToBlockState(world, pos,
-                state.withProperty(ENABLED, !state.getValue(ENABLED)));
-        }
-        return EnumActionResult.SUCCESS;
     }
 
     public static boolean isOpen(IBlockState state) {
