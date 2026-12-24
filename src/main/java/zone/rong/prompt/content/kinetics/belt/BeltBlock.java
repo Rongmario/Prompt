@@ -20,6 +20,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
@@ -32,6 +33,8 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.contraptions.Contraption;
+import zone.rong.prompt.content.contraptions.StructureTransform;
+import zone.rong.prompt.content.contraptions.TransformableBlock;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
@@ -46,7 +49,7 @@ import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
  * reads the slope off the block rather than the state, and {@link #withSlope} swaps block rather
  * than setting a property. Everything else ports as written.
  */
-public class BeltBlock extends HorizontalKineticBlock {
+public class BeltBlock extends HorizontalKineticBlock implements TransformableBlock {
 
     public static final PropertyEnum<BeltPart> PART = PropertyEnum.create("part", BeltPart.class);
 
@@ -349,6 +352,74 @@ public class BeltBlock extends HorizontalKineticBlock {
 
     private static EnumFacing.Axis getRotationAxisOf(IBlockState state) {
         return ((BeltBlock) state.getBlock()).getRotationAxis(state);
+    }
+
+    /**
+     * The facing of a vertical run says whether its end is at the top or the bottom, so a turn that
+     * flips the sign of the facing swaps the two ends.
+     */
+    @Override
+    public IBlockState withRotation(IBlockState state, Rotation rotation) {
+        IBlockState rotated = super.withRotation(state, rotation);
+        if (this.slope != BeltSlope.VERTICAL
+            || state.getValue(HORIZONTAL_FACING).getAxisDirection()
+                == rotated.getValue(HORIZONTAL_FACING).getAxisDirection()) {
+            return rotated;
+        }
+        return switch (state.getValue(PART)) {
+            case START -> rotated.withProperty(PART, BeltPart.END);
+            case END -> rotated.withProperty(PART, BeltPart.START);
+            default -> rotated;
+        };
+    }
+
+    @Override
+    public IBlockState transform(IBlockState state, StructureTransform transform) {
+        if (transform.mirror != null) {
+            state = state.withMirror(transform.mirror);
+        }
+        if (transform.rotationAxis == EnumFacing.Axis.Y) {
+            return state.withRotation(transform.rotation);
+        }
+        if (this.slope.isDiagonal()
+            && state.getValue(HORIZONTAL_FACING).getAxis() == transform.rotationAxis) {
+            // A quarter turn would have the run climb sideways, and there is no such belt.
+            return transform.rotation == Rotation.CLOCKWISE_180 ? withOtherSlope(state) : state;
+        }
+        for (int turn = 0; turn < transform.rotation.ordinal(); turn++) {
+            state = quarterTurn(state, transform.rotationAxis);
+        }
+        return state;
+    }
+
+    /** One clockwise quarter about X or Z, which can move a run onto another slope's block. */
+    private static IBlockState quarterTurn(IBlockState state, EnumFacing.Axis axis) {
+        EnumFacing facing = state.getValue(HORIZONTAL_FACING);
+        boolean alongAxis = facing.getAxis() == axis;
+        boolean alongZ = facing.getAxis() == EnumFacing.Axis.Z;
+        BeltSlope slope = getSlope(state);
+
+        return switch (slope) {
+            case HORIZONTAL -> alongAxis ? withSlope(state, BeltSlope.SIDEWAYS)
+                : withSlope(alongZ ? state : reversed(state), BeltSlope.VERTICAL);
+            case VERTICAL -> alongAxis
+                ? withSlope(state.withProperty(HORIZONTAL_FACING, facing.rotateYCCW()), BeltSlope.SIDEWAYS)
+                : withSlope(alongZ ? reversed(state) : state, BeltSlope.HORIZONTAL);
+            case SIDEWAYS -> alongAxis ? withSlope(state, BeltSlope.HORIZONTAL)
+                : withSlope(state.withProperty(HORIZONTAL_FACING, facing.rotateYCCW()), BeltSlope.VERTICAL);
+            case UPWARD, DOWNWARD ->
+                facing.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE
+                    ^ slope == BeltSlope.DOWNWARD ^ alongZ ? withOtherSlope(state) : reversed(state);
+        };
+    }
+
+    private static IBlockState withOtherSlope(IBlockState state) {
+        return withSlope(state,
+            getSlope(state) == BeltSlope.UPWARD ? BeltSlope.DOWNWARD : BeltSlope.UPWARD);
+    }
+
+    private static IBlockState reversed(IBlockState state) {
+        return state.withProperty(HORIZONTAL_FACING, state.getValue(HORIZONTAL_FACING).getOpposite());
     }
 
     /**
