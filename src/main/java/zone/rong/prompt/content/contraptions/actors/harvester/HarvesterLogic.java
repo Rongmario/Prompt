@@ -9,6 +9,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.BlockCocoa;
 import net.minecraft.block.BlockCrops;
+import net.minecraft.block.BlockFire;
 import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.BlockReed;
 import net.minecraft.block.properties.IProperty;
@@ -22,8 +23,7 @@ import net.minecraft.world.World;
  * Which blocks a harvester cuts and what it leaves behind.
  *
  * <p>Split out of Create's {@code HarvesterMovementBehaviour}, whose other half is the contraption
- * plumbing that decides when a moving actor visits a position. Nothing calls this yet, because
- * contraptions are not ported, and a standing harvester does not harvest upstream either.
+ * plumbing that decides when a moving actor visits a position.
  */
 public final class HarvesterLogic {
 
@@ -34,7 +34,9 @@ public final class HarvesterLogic {
     private HarvesterLogic() {}
 
     public static boolean isHarvestable(World world, BlockPos pos, IBlockState state) {
-        return isValidCrop(world, pos, state) || isValidOther(world, pos, state);
+        // Fire has an age and no collision, so it would pass for a crop.
+        return !(state.getBlock() instanceof BlockFire)
+            && (isValidCrop(world, pos, state) || isValidOther(world, pos, state));
     }
 
     public static boolean isValidCrop(World world, BlockPos pos, IBlockState state) {
@@ -109,7 +111,8 @@ public final class HarvesterLogic {
     }
 
     /**
-     * Leaves cost a blade more, so Create only shows the effect part of the time.
+     * How often cutting the block shows its break effect. Leaves come in bulk, so most of theirs
+     * are skipped.
      */
     public static float effectChance(IBlockState state) {
         return state.getBlock() instanceof BlockLeaves ? 0.45F : 1.0F;

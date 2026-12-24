@@ -5,11 +5,18 @@
 
 package zone.rong.prompt.content.contraptions.actors.harvester;
 
+import java.util.List;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.common.IShearable;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
@@ -48,10 +55,36 @@ public class HarvesterMovementBehaviour implements MovementBehaviour {
             return;
         }
 
-        this.collectDrops(context, pos, visited);
+        Block block = visited.getBlock();
+        List<ItemStack> drops;
+        if (block instanceof BlockLeaves && block instanceof IShearable shearable) {
+            drops = shearable.onSheared(new ItemStack(Items.SHEARS), world, pos, 0);
+        } else {
+            NonNullList<ItemStack> own = NonNullList.create();
+            block.getDrops(own, world, pos, visited, 0);
+            drops = own;
+        }
 
+        // What is replanted costs one seed out of what the crop gave.
+        boolean seedOwed = HarvesterLogic.REPLANTS && HarvesterLogic.isValidCrop(world, pos, visited);
+        ItemStack seed = block.getItem(world, pos, visited);
         IBlockState cut = HarvesterLogic.cutCrop(world, pos, visited);
-        world.setBlockState(pos, cut.getBlock().canPlaceBlockAt(world, pos) ? cut
-            : Blocks.AIR.getDefaultState());
+
+        if (world.rand.nextFloat() < HarvesterLogic.effectChance(visited)) {
+            world.playEvent(2001, pos, Block.getStateId(visited));
+        }
+        // The ripe crop still standing there would refuse the young one.
+        world.setBlockToAir(pos);
+        if (cut.getBlock().canPlaceBlockAt(world, pos)) {
+            world.setBlockState(pos, cut);
+        }
+
+        for (ItemStack drop : drops) {
+            if (seedOwed && drop.isItemEqual(seed)) {
+                drop.shrink(1);
+                seedOwed = false;
+            }
+            this.collectOrDropItem(context, drop);
+        }
     }
 }
