@@ -42,6 +42,9 @@ public class BasinBlockEntity extends SmartBlockEntity {
 
     private static final int TANK_CAPACITY = 1000;
 
+    /** How many lazy ticks pass before the machine above looks again, whatever it was told. */
+    private static final int RECIPE_BACKUP_CHECK = 20;
+
     public final BasinInventory inputInventory = new BasinInventory(9, this);
     public final BasinInventory outputInventory = new BasinInventory(9, this);
 
@@ -60,9 +63,12 @@ public class BasinBlockEntity extends SmartBlockEntity {
     /** Set whenever something could make a waiting recipe possible, so the operator re-checks. */
     private boolean contentsChanged = true;
 
+    private int recipeBackupCheck = RECIPE_BACKUP_CHECK;
+
     public BasinBlockEntity() {
         this.ingredientRotation.startWithValue(0);
         this.ingredientRotationSpeed.startWithValue(0);
+        this.inputInventory.whenContentsChanged(slot -> this.notifyChangeOfContents());
         this.outputInventory.forbidInsertion();
     }
 
@@ -71,15 +77,13 @@ public class BasinBlockEntity extends SmartBlockEntity {
         this.inputTanks = new SmartFluidTankBehaviour(SmartFluidTankBehaviour.INPUT, this, 2,
             TANK_CAPACITY, true).whenFluidUpdates(this::notifyChangeOfContents);
         this.outputTanks = new SmartFluidTankBehaviour(SmartFluidTankBehaviour.OUTPUT, this, 2,
-            TANK_CAPACITY, true).forbidInsertion();
+            TANK_CAPACITY, true).whenFluidUpdates(this::notifyChangeOfContents).forbidInsertion();
 
         behaviours.add(this.inputTanks);
         behaviours.add(this.outputTanks);
 
         this.inputFluidTanks = wrap(this.inputTanks);
         this.outputFluidTanks = wrap(this.outputTanks);
-
-        this.inputInventory.whenContentsChanged(slot -> this.notifyChangeOfContents());
     }
 
     private static CombinedTankWrapper wrap(SmartFluidTankBehaviour behaviour) {
@@ -197,6 +201,22 @@ public class BasinBlockEntity extends SmartBlockEntity {
         if (this.world != null && this.world.isRemote) {
             this.tickIngredientAnimation();
         }
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (!this.world.isRemote && this.recipeBackupCheck-- <= 0) {
+            this.recipeBackupCheck = RECIPE_BACKUP_CHECK;
+            if (!this.isEmpty()) {
+                this.notifyChangeOfContents();
+            }
+        }
+    }
+
+    private boolean isEmpty() {
+        return this.inputInventory.isEmpty() && this.outputInventory.isEmpty()
+            && this.inputTanks.isEmpty() && this.outputTanks.isEmpty();
     }
 
     /**
