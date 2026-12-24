@@ -31,7 +31,6 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.wrappers.FluidBucketWrapper;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import zone.rong.prompt.AllFluids;
 import zone.rong.prompt.Prompt;
@@ -91,8 +90,11 @@ public class FluidBucketItem extends ItemBucket {
         return new ItemStack(BUCKETS.get(block.getFluid()));
     }
 
-    /** Runs ahead of Forge's universal bucket, which would take the fluid itself. */
-    @SubscribeEvent(priority = EventPriority.HIGH)
+    /**
+     * Runs ahead of Forge's universal bucket, which would take the fluid itself. That one listens at
+     * low priority, so this leaves the higher ones to whoever wants to refuse.
+     */
+    @SubscribeEvent
     public static void onFillBucket(FillBucketEvent event) {
         RayTraceResult hit = event.getTarget();
         EntityPlayer player = event.getEntityPlayer();
