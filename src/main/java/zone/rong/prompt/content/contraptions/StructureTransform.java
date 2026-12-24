@@ -16,6 +16,7 @@ import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import zone.rong.level.block.BlockStateTransform;
+import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -153,6 +154,14 @@ public class StructureTransform {
         Block block = state.getBlock();
         if (block instanceof TransformableBlock transformable) {
             return transformable.transform(state, this);
+        }
+        if (block instanceof AbstractBellBlock && this.rotationAxis == EnumFacing.Axis.Y) {
+            if (state.getValue(AbstractBellBlock.ATTACHMENT) == AbstractBellBlock.Attachment.DOUBLE_WALL) {
+                state = state.withProperty(AbstractBellBlock.ATTACHMENT,
+                    AbstractBellBlock.Attachment.SINGLE_WALL);
+            }
+            return state.withProperty(AbstractBellBlock.FACING,
+                this.rotation.rotate(state.getValue(AbstractBellBlock.FACING)));
         }
         return this.blockTransform.apply(state);
     }

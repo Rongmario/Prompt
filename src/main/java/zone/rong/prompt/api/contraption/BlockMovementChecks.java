@@ -33,6 +33,7 @@ import net.minecraft.world.World;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
+import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
@@ -177,6 +178,7 @@ public final class BlockMovementChecks {
             || block instanceof BlockRedstoneDiode
             || block instanceof BlockRedstoneWire
             || block instanceof BlockCarpet
+            || block instanceof AbstractBellBlock
             || PulleyBlock.isRope(block);
     }
 
@@ -226,6 +228,13 @@ public final class BlockMovementChecks {
         if (block instanceof HandCrankBlock || block instanceof AttachedActorBlock) {
             PropertyDirection facing = PropertyLookup.direction(state, "facing");
             return facing != null && direction == state.getValue(facing).getOpposite();
+        }
+        if (block instanceof AbstractBellBlock) {
+            return direction == switch (state.getValue(AbstractBellBlock.ATTACHMENT)) {
+                case FLOOR -> EnumFacing.DOWN;
+                case CEILING -> EnumFacing.UP;
+                case SINGLE_WALL, DOUBLE_WALL -> state.getValue(AbstractBellBlock.FACING).getOpposite();
+            };
         }
         if (block instanceof SailBlock) {
             return direction.getAxis() != state.getValue(SailBlock.FACING).getAxis();
