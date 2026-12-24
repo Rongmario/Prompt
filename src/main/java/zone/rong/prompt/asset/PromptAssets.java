@@ -131,6 +131,7 @@ public final class PromptAssets {
         bells();
         ingredients();
         languages();
+        sounds();
     }
 
     private PromptAssets() {}
@@ -1875,6 +1876,21 @@ private static void pistons() {
     private static void languages() {
         for (String language : LANGUAGES) {
             VERBATIM.add("assets/create/lang/" + language + ".json");
+        }
+    }
+
+    /** The recordings alone. Prompt's own {@code sounds.json} names them. */
+    private static void sounds() {
+        for (String name : new String[] {
+            "cardboard_bonk", "chiff", "clipboard_check", "clipboard_erase", "cogs", "confirm_2", "desk_bell",
+            "frogport_catch", "frogport_catch_1", "frogport_catch_2", "frogport_catch_3", "frogport_close",
+            "fwoomp", "haunted_bell_convert", "haunted_bell_use", "sanding_long", "sanding_short",
+            "sanding_short_1", "spout", "spout_1", "spout_2", "spout_3", "steam", "stock_link",
+            "stock_ticker_request", "stock_ticker_trade", "train", "train2", "train3", "whistle", "whistle_high",
+            "whistle_low", "whistle_train", "whistle_train_low", "whistle_train_manual", "whistle_train_manual_end",
+            "whistle_train_manual_low", "whistle_train_manual_low_end"
+        }) {
+            VERBATIM.add("assets/create/sounds/" + name + ".ogg");
         }
     }
 }

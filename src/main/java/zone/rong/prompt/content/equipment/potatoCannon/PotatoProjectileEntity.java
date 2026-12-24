@@ -16,12 +16,11 @@ import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.world.World;
+import zone.rong.prompt.AllSoundEvents;
 
 /**
  * A shot from the cannon. It carries the stack it was fired as, so both sides know what it looks
@@ -93,9 +92,7 @@ public class PotatoProjectileEntity extends EntityThrowable {
             this.land(result.getBlockPos(), type);
         }
 
-        this.world.playSound(null, this.posX, this.posY, this.posZ,
-            SoundEvents.ENTITY_GENERIC_SMALL_FALL, SoundCategory.NEUTRAL, 1.0F,
-            type.getSoundPitch());
+        AllSoundEvents.POTATO_HIT.playOnServer(this.world, this.getPosition());
         this.setDead();
     }
 

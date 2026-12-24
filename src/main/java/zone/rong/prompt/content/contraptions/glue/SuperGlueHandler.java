@@ -7,10 +7,8 @@ package zone.rong.prompt.content.contraptions.glue;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
@@ -18,6 +16,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import zone.rong.level.RayTraceWorld;
+import zone.rong.prompt.AllSoundEvents;
 
 /**
  * Glue held in the off hand glues each block to whatever it was placed against, so a contraption
@@ -57,8 +56,7 @@ public final class SuperGlueHandler {
         }
 
         world.spawnEntity(new SuperGlueEntity(world, SuperGlueEntity.span(gluePos, pos)));
-        world.playSound(null, pos, SoundEvents.ENTITY_SLIME_ATTACK, SoundCategory.BLOCKS, 0.5F,
-            0.75F);
+        AllSoundEvents.SLIME_ADDED.playOnServer(world, pos, 0.5F, 0.75F);
         offhand.damageItem(1, player);
     }
 

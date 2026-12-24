@@ -5,18 +5,26 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.SoundEventAccessor;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -28,21 +36,26 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.PlaySoundAtEntityEvent;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.api.stress.BlockStressValues;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
@@ -158,6 +171,8 @@ public final class KineticCoreCheck implements WorldCheck {
         this.checkStressValues(failures);
         this.checkConfigFile(failures);
         this.checkConfigSync(failures);
+        this.checkSoundEvents(failures);
+        this.checkSoundsPlayed(world, plot.add(21, 1, 3), failures);
         this.checkReload(world, plot.add(1, 0, 5), false, failures);
         this.checkReload(world, plot.add(1, 0, 5), true, failures);
         this.checkBrokenCog(world, plot.add(6, 1, 5), failures);
@@ -298,6 +313,64 @@ public final class KineticCoreCheck implements WorldCheck {
         expect(failures, "highest speed " + when, speed, KineticsConfig.MAX_ROTATION_SPEED);
         expect(failures, "impact of a shaft " + when, impact,
             (float) BlockStressValues.getImpact(AllBlocks.SHAFT.get()));
+    }
+
+    /** An entry whose recording is missing loses it on load, so its weight comes up short. */
+    private void checkSoundEvents(List<String> failures) {
+        JsonObject entries = new JsonParser().parse(new InputStreamReader(
+            KineticCoreCheck.class.getResourceAsStream("/assets/create/sounds.json"),
+            StandardCharsets.UTF_8)).getAsJsonObject();
+        int registered = 0;
+        for (ResourceLocation id : ForgeRegistries.SOUND_EVENTS.getKeys()) {
+            if (!id.getNamespace().equals("create")) {
+                continue;
+            }
+            registered++;
+            JsonObject entry = entries.getAsJsonObject(id.getPath());
+            SoundEventAccessor accessor = Minecraft.getMinecraft().getSoundHandler().getAccessor(id);
+            if (entry == null || accessor == null) {
+                failures.add("nothing is known of the sound " + id);
+                continue;
+            }
+            if (accessor.getWeight() < entry.getAsJsonArray("sounds").size()) {
+                failures.add("the sound " + id + " has files or events missing");
+            }
+            if (entry.has("subtitle") && !I18n.hasKey(entry.get("subtitle").getAsString())) {
+                failures.add("the subtitle of " + id + " has no text");
+            }
+        }
+        expect(failures, "registered sounds", entries.size(), registered);
+        expect(failures, "sounds in all", 79, registered);
+    }
+
+    private void checkSoundsPlayed(WorldServer world, BlockPos pos, List<String> failures) {
+        SoundLog log = new SoundLog();
+        MinecraftForge.EVENT_BUS.register(log);
+        world.setBlockState(pos, AllBlocks.STEAM_WHISTLE.getDefaultState());
+        world.setBlockState(pos.up(), Blocks.REDSTONE_BLOCK.getDefaultState());
+        world.setBlockState(pos.east(2), AllBlocks.DESK_BELL.getDefaultState());
+        AllBlocks.DESK_BELL.get().onBlockActivated(world, pos.east(2), world.getBlockState(pos.east(2)),
+            player(world, pos), EnumHand.MAIN_HAND, EnumFacing.UP, 0, 0, 0);
+        IWrenchable.playRotateSound(world, pos);
+        IWrenchable.playRemoveSound(world, pos);
+        MinecraftForge.EVENT_BUS.unregister(log);
+        for (String name : new String[] {
+            "whistle", "desk_bell", "wrench_rotate", "wrench_remove", "wrench_remove_compounded_1"
+        }) {
+            if (!log.heard.contains(new ResourceLocation("create", name))) {
+                failures.add("never heard " + name + ", only " + log.heard);
+            }
+        }
+    }
+
+    public static final class SoundLog {
+
+        private final List<ResourceLocation> heard = new CopyOnWriteArrayList<>();
+
+        @SubscribeEvent
+        public void onSound(PlaySoundAtEntityEvent event) {
+            this.heard.add(event.getSound().getSoundName());
+        }
     }
 
     private void checkReload(WorldServer world, BlockPos motor, boolean olderSave,

@@ -8,6 +8,7 @@ package zone.rong.prompt;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
+import net.minecraft.util.SoundEvent;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
@@ -146,6 +147,11 @@ public final class Prompt {
         @SubscribeEvent
         public static void onRegisterEntities(RegistryEvent.Register<EntityEntry> event) {
             REGISTRATE.registerEntities(event.getRegistry());
+        }
+
+        @SubscribeEvent
+        public static void onRegisterSounds(RegistryEvent.Register<SoundEvent> event) {
+            AllSoundEvents.register(event.getRegistry());
         }
     }
 }

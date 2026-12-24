@@ -8,11 +8,10 @@ package zone.rong.prompt.content.contraptions.gantry;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.ContraptionCollider;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
@@ -106,8 +105,7 @@ public class GantryCarriageBlockEntity extends KineticBlockEntity {
             GantryContraptionEntity.create(this.world, contraption, shaftOrientation);
         entity.setPosition(this.pos.getX(), this.pos.getY(), this.pos.getZ());
         this.world.spawnEntity(entity);
-        this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.BLOCKS,
-            0.5F, 1.0F);
+        AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
 
         if (shaft.sequenceContext != null
             && shaft.sequenceContext.instruction() == SequencerInstructions.TURN_DISTANCE) {

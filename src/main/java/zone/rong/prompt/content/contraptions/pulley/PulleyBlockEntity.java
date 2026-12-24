@@ -7,14 +7,13 @@ package zone.rong.prompt.content.contraptions.pulley;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.api.contraption.BlockMovementChecks;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.ContraptionCollider;
@@ -83,8 +82,7 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
                 this.world.spawnEntity(this.movedContraption);
                 this.forceMove = true;
                 this.needsContraption = true;
-                this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_EXTEND,
-                    SoundCategory.BLOCKS, 0.5F, 1.0F);
+                AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
             }
         }
 
@@ -137,8 +135,7 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
             }
             if (this.movedContraption != null) {
                 this.movedContraption.disassemble();
-                this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_CONTRACT,
-                    SoundCategory.BLOCKS, 0.5F, 1.0F);
+                AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(this.world, this.pos);
             }
         }
 

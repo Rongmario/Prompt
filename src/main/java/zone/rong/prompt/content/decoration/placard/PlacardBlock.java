@@ -27,6 +27,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
@@ -170,12 +171,10 @@ public class PlacardBlock extends BaseBlock implements IWrenchable {
                 ? FilterItemStack.of(inBlock).test(inHand)
                 : ItemHandlerHelper.canItemStacksStack(inHand, inBlock);
             if (matches) {
-                world.playSound(null, pos, SoundEvents.BLOCK_NOTE_BELL, SoundCategory.PLAYERS, 0.5F,
-                    0.8F);
+                AllSoundEvents.CONFIRM.playOnServer(world, pos);
                 placard.pulse();
             } else {
-                world.playSound(null, pos, SoundEvents.BLOCK_NOTE_BASS, SoundCategory.PLAYERS, 1.0F,
-                    0.5F);
+                AllSoundEvents.DENY.playOnServer(world, pos);
             }
             return true;
         }
