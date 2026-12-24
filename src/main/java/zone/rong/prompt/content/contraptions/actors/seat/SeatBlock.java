@@ -19,11 +19,15 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.oredict.DyeUtils;
+import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
- * A seat. Clicking it sits the player down, and a mob dropped on it stays put.
+ * A seat. Clicking it sits the player down, or the mob the player leads, and a mob dropped on it
+ * stays put. A dye recolours it.
  *
  * <p>Create ties seats into contraptions, so a seat on a moving structure carries its rider.
  * Prompt's seat sits still, and the rider steps off when the block goes. See
@@ -65,11 +69,43 @@ public class SeatBlock extends BaseBlock {
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
-        if (player.isSneaking() || isOccupied(world, pos)) {
+        if (player.isSneaking() || player instanceof FakePlayer) {
             return false;
         }
-        sitDown(world, pos, player);
+
+        EnumDyeColor dye = DyeUtils.colorFromStack(player.getHeldItem(hand)).orElse(this.colour);
+        if (dye != this.colour) {
+            if (!world.isRemote) {
+                world.setBlockState(pos, AllBlocks.seat(dye).getDefaultState());
+            }
+            return true;
+        }
+
+        List<SeatEntity> seats = seatsAt(world, pos);
+        if (seats.isEmpty()) {
+            sitDown(world, pos, leashedBy(world, player));
+            return true;
+        }
+        SeatEntity seat = seats.get(0);
+        if (seat.isBeingRidden() && seat.getPassengers().get(0) instanceof EntityPlayer) {
+            return false;
+        }
+        if (!world.isRemote) {
+            seat.removePassengers();
+            player.startRiding(seat, true);
+        }
         return true;
+    }
+
+    /** The mob the player leads here, or the player when there is none that can sit. */
+    private static Entity leashedBy(World world, EntityPlayer player) {
+        for (EntityLiving mob : world.getEntitiesWithinAABB(EntityLiving.class,
+            player.getEntityBoundingBox().grow(10))) {
+            if (mob.getLeashHolder() == player && canSit(mob)) {
+                return mob;
+            }
+        }
+        return player;
     }
 
     /** A mob that lands on an empty seat takes it. */
@@ -90,9 +126,11 @@ public class SeatBlock extends BaseBlock {
     }
 
     public static boolean isOccupied(World world, BlockPos pos) {
-        List<SeatEntity> seats = world.getEntitiesWithinAABB(SeatEntity.class,
-            new AxisAlignedBB(pos));
-        return !seats.isEmpty();
+        return !seatsAt(world, pos).isEmpty();
+    }
+
+    private static List<SeatEntity> seatsAt(World world, BlockPos pos) {
+        return world.getEntitiesWithinAABB(SeatEntity.class, new AxisAlignedBB(pos));
     }
 
     public static boolean canSit(Entity entity) {
@@ -111,9 +149,6 @@ public class SeatBlock extends BaseBlock {
         entity.startRiding(seat, true);
         if (entity instanceof EntityTameable tameable) {
             tameable.setSitting(true);
-        }
-        if (entity instanceof EntityLiving living) {
-            living.setNoAI(false);
         }
     }
 }
