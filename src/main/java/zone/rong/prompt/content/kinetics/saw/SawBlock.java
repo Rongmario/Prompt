@@ -14,7 +14,6 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -28,6 +27,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
+import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
 
 /**
  * Facing up it cuts items that land on it. Facing sideways it chews through the block in front.
@@ -41,8 +41,6 @@ public class SawBlock extends DirectionalAxisKineticBlock {
 
     private static final Map<EnumFacing, VoxelShape> SHAPES =
         Shapes.forDirectional(Shapes.boxPixels(0, 0, 0, 16, 12, 16));
-
-    private static final DamageSource SAW = new DamageSource("create.saw").setDamageBypassesArmor();
 
     public SawBlock(BlockProperties properties) {
         super(properties);
@@ -94,7 +92,8 @@ public class SawBlock extends DirectionalAxisKineticBlock {
             return;
         }
         if (world.getTileEntity(pos) instanceof SawBlockEntity saw && saw.getSpeed() != 0) {
-            entity.attackEntityFrom(SAW, Math.min(10.0F, Math.abs(saw.getSpeed()) / 100.0F + 1.0F));
+            entity.attackEntityFrom(CreateDamageSources.SAW,
+                Math.min(10.0F, Math.abs(saw.getSpeed()) / 100.0F + 1.0F));
         }
     }
 

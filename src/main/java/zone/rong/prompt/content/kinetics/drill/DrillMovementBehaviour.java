@@ -12,14 +12,13 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.base.BlockBreakingMovementBehaviour;
+import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
  * A drill riding a contraption, which breaks the block in front of it.
  */
 public class DrillMovementBehaviour extends BlockBreakingMovementBehaviour {
-
-    private static final DamageSource DAMAGE_SOURCE = new DamageSource("create.drill");
 
     @Override
     public boolean isActive(MovementContext context) {
@@ -35,7 +34,7 @@ public class DrillMovementBehaviour extends BlockBreakingMovementBehaviour {
 
     @Override
     protected DamageSource getDamageSource() {
-        return DAMAGE_SOURCE;
+        return CreateDamageSources.DRILL;
     }
 
     @Override
