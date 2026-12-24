@@ -43,8 +43,7 @@ public final class NixieTubeRenderer extends BlockEntityRenderer<NixieTubeBlockE
         }
         NixieTubeBlock.Face face = state.getValue(NixieTubeBlock.FACE);
         float yRot = AngleHelper.horizontalAngle(state.getValue(NixieTubeBlock.FACING)) - 90;
-        float zRot = face == NixieTubeBlock.Face.WALL ? -90
-            : face == NixieTubeBlock.Face.CEILING ? 180 : 0;
+        float zRot = face == NixieTubeBlock.Face.WALL ? -90 : 0;
         float height = face == NixieTubeBlock.Face.CEILING ? 5 / 16.0F : 3 / 16.0F;
 
         pose.pushPose();

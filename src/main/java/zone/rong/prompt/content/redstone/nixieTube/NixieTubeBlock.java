@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.redstone.nixieTube;
 
+import java.util.Map;
+import java.util.Random;
 import java.util.function.BiConsumer;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyDirection;
@@ -26,6 +28,8 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
@@ -43,8 +47,14 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
     public static final PropertyDirection FACING =
         PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
 
-    private static final AxisAlignedBB FLOOR_SHAPE =
-        new AxisAlignedBB(5 / 16.0, 0, 0, 11 / 16.0, 12 / 16.0, 1);
+    private static final Map<EnumFacing, VoxelShape> FLOOR_SHAPES =
+        Shapes.forHorizontal(Shapes.boxPixels(5, 0, 1, 11, 12, 15));
+
+    private static final Map<EnumFacing, VoxelShape> CEILING_SHAPES =
+        Shapes.forHorizontal(Shapes.boxPixels(5, 4, 1, 11, 16, 15));
+
+    private static final Map<EnumFacing, VoxelShape> WALL_SHAPES =
+        Shapes.forHorizontal(Shapes.boxPixels(5, 1, 0, 11, 15, 12));
 
     public NixieTubeBlock(BlockProperties properties) {
         super(properties);
@@ -93,7 +103,12 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return FLOOR_SHAPE;
+        Map<EnumFacing, VoxelShape> shapes = switch (state.getValue(FACE)) {
+            case FLOOR -> FLOOR_SHAPES;
+            case CEILING -> CEILING_SHAPES;
+            case WALL -> WALL_SHAPES;
+        };
+        return shapes.get(state.getValue(FACING)).bounds();
     }
 
     @Override
@@ -102,8 +117,9 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
                                             EntityLivingBase placer, EnumHand hand) {
         Face face = facing == EnumFacing.UP ? Face.FLOOR
             : facing == EnumFacing.DOWN ? Face.CEILING : Face.WALL;
+        // A row on the floor or the ceiling runs to the placer's right, so it reads from there.
         EnumFacing horizontal = face == Face.WALL ? facing
-            : placer == null ? EnumFacing.SOUTH : placer.getHorizontalFacing().getOpposite();
+            : placer == null ? EnumFacing.SOUTH : placer.getHorizontalFacing().rotateY();
         return this.getDefaultState().withProperty(FACE, face)
             .withProperty(FACING, horizontal);
     }
@@ -111,17 +127,45 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
                                 BlockPos fromPos) {
-        if (world.isRemote) {
+        if (!world.isRemote && !world.isBlockTickPending(pos, this)) {
+            world.scheduleUpdate(pos, this, 1);
+        }
+    }
+
+    @Override
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        updateDisplayedStrength(world, pos);
+    }
+
+    @Override
+    public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
+        updateDisplayedStrength(world, pos);
+    }
+
+    private static void updateDisplayedStrength(World world, BlockPos pos) {
+        if (world.isRemote || !(world.getTileEntity(pos) instanceof NixieTubeBlockEntity nixie)
+            || !nixie.reactsToRedstone()) {
             return;
         }
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (!(blockEntity instanceof NixieTubeBlockEntity nixie) || !nixie.reactsToRedstone()) {
-            return;
-        }
-        int power = world.getRedstonePowerFromNeighbors(pos);
+        int power = getPower(world, pos);
         if (power != nixie.getRedstoneStrength()) {
             nixie.updateRedstoneStrength(power);
         }
+    }
+
+    /** Asking for the upward signal as well picks up dust that runs past without pointing here. */
+    private static int getPower(World world, BlockPos pos) {
+        int power = world.getRedstonePowerFromNeighbors(pos);
+        for (EnumFacing side : EnumFacing.VALUES) {
+            power = Math.max(world.getRedstonePower(pos.offset(side), EnumFacing.UP), power);
+        }
+        return power;
+    }
+
+    @Override
+    public boolean canConnectRedstone(IBlockState state, IBlockAccess world, BlockPos pos,
+                                      EnumFacing side) {
+        return side != null;
     }
 
     @Override
@@ -143,8 +187,7 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
                     TileEntity other = world.getTileEntity(currentPos);
                     if (other instanceof NixieTubeBlockEntity otherNixie) {
                         otherNixie.clearCustomText();
-                        otherNixie.updateRedstoneStrength(
-                            world.getRedstonePowerFromNeighbors(currentPos));
+                        otherNixie.updateRedstoneStrength(getPower(world, currentPos));
                     }
                 });
             }
