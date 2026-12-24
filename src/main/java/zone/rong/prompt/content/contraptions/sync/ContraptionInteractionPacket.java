@@ -68,7 +68,11 @@ public class ContraptionInteractionPacket extends PromptPacket {
         }
 
         AxisAlignedBB bounds = contraptionEntity.getEntityBoundingBox();
-        double reach = 10 + Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY);
+        double reach = sender.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue() + 10
+            + Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY);
+        if (!sender.canEntityBeSeen(entity)) {
+            reach -= 3;
+        }
         if (sender.getDistanceSq(entity) > reach * reach) {
             return;
         }

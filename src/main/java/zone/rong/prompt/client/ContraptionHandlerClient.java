@@ -12,16 +12,16 @@ import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.Prompt;
@@ -47,45 +47,50 @@ public final class ContraptionHandlerClient {
 
     private ContraptionHandlerClient() {}
 
-    /** Right clicking air, which is what a contraption in front of the player looks like. */
-    @SubscribeEvent
-    public static void onRightClickEmpty(PlayerInteractEvent.RightClickEmpty event) {
-        tryInteract(event.getEntityPlayer(), event.getHand(), Double.MAX_VALUE);
-    }
-
     /**
-     * Right clicking a block behind the structure. The nearer of the two wins, so a platform does
-     * not stop a player using the wall it is passing.
+     * Takes a press of the use key before vanilla acts on it, whatever is held and whatever stands
+     * behind the structure. A block, an item or a cart behind it never sees the click.
+     *
+     * <p>Vanilla's own interact events come once per hand, only for some held items, and a click
+     * cancelled there still reaches the server.
      */
     @SubscribeEvent
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        EntityPlayer player = event.getEntityPlayer();
-        if (!player.world.isRemote) {
+    public static void onInput(InputEvent event) {
+        Minecraft client = Minecraft.getMinecraft();
+        KeyBinding use = client.gameSettings.keyBindUseItem;
+        EntityPlayerSP player = client.player;
+        if (player == null || client.currentScreen != null || !use.isKeyDown()
+            || player.isSpectator() || player.isHandActive() || player.isRowingBoat()
+            || client.playerController.getIsHittingBlock()) {
             return;
         }
-        Vec3d hit = event.getHitVec();
-        double blockDistance = hit == null ? Double.MAX_VALUE
-            : hit.distanceTo(player.getPositionEyes(1.0F));
-        if (tryInteract(player, event.getHand(), blockDistance)) {
-            event.setCanceled(true);
+        // Asked only once the press is known to be meant for a structure, because asking uses it up.
+        Click click = findClick(client, player);
+        if (click == null || !use.isPressed()) {
+            return;
+        }
+        KeyBinding.setKeyBindState(use.getKeyCode(), false);
+
+        BlockPos localPos = click.hit().getBlockPos();
+        if (click.entity().handlePlayerInteraction(player, EnumHand.MAIN_HAND, localPos)) {
+            PromptNetwork.sendToServer(new ContraptionInteractionPacket(click.entity(),
+                EnumHand.MAIN_HAND, localPos, click.hit().sideHit));
+            player.swingArm(EnumHand.MAIN_HAND);
         }
     }
 
-    private static boolean tryInteract(EntityPlayer player, EnumHand hand, double maxDistance) {
-        Minecraft client = Minecraft.getMinecraft();
-        if (!(player instanceof EntityPlayerSP) || player.isSpectator() || client.world == null) {
-            return false;
-        }
-
+    /** The nearest structure block under the crosshair, unless something in the world is nearer. */
+    private static @Nullable Click findClick(Minecraft client, EntityPlayerSP player) {
         Vec3d origin = player.getPositionEyes(1.0F);
         double reach = client.playerController.getBlockReachDistance();
         Vec3d target = RaycastHelper.getTraceTarget(player, reach, origin);
         AxisAlignedBB searched = new AxisAlignedBB(origin.x, origin.y, origin.z, target.x, target.y,
             target.z).grow(16);
 
-        double bestDistance = maxDistance;
-        RayTraceResult bestResult = null;
-        AbstractContraptionEntity bestEntity = null;
+        RayTraceResult inWorld = client.objectMouseOver;
+        double bestDistance = inWorld == null || inWorld.hitVec == null ? reach
+            : inWorld.hitVec.distanceTo(origin);
+        Click best = null;
 
         for (WeakReference<AbstractContraptionEntity> reference
             : ContraptionHandler.loadedIn(client.world)) {
@@ -106,24 +111,9 @@ public final class ContraptionHandlerClient {
                 continue;
             }
             bestDistance = distance;
-            bestResult = result;
-            bestEntity = contraptionEntity;
+            best = new Click(contraptionEntity, result);
         }
-
-        if (bestResult == null) {
-            return false;
-        }
-
-        BlockPos localPos = bestResult.getBlockPos();
-        EnumFacing face = bestResult.sideHit;
-        if (!bestEntity.handlePlayerInteraction(player, hand, localPos)) {
-            return false;
-        }
-
-        PromptNetwork.sendToServer(
-            new ContraptionInteractionPacket(bestEntity, hand, localPos, face));
-        player.swingArm(hand);
-        return true;
+        return best;
     }
 
     /**
@@ -168,4 +158,6 @@ public final class ContraptionHandlerClient {
 
         return result == null || result.missed() ? null : found[0];
     }
+
+    private record Click(AbstractContraptionEntity entity, RayTraceResult hit) {}
 }

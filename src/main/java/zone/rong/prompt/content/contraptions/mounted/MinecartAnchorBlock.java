@@ -13,7 +13,10 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 
@@ -54,6 +57,13 @@ public class MinecartAnchorBlock extends BaseBlock {
     public @Nullable AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world,
                                                            BlockPos pos) {
         return NULL_AABB;
+    }
+
+    /** A click goes through to the cart standing in the same place. */
+    @Override
+    public @Nullable RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos,
+                                                      Vec3d start, Vec3d end) {
+        return null;
     }
 
     @Override
