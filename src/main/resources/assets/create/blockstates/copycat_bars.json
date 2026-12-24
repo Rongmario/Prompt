@@ -1,11 +1,11 @@
 {
   "variants": {
     "facing=down": {
-      "model": "create:copycat_panel/bars_vertical",
-      "x": 180
+      "model": "create:copycat_panel/bars_vertical"
     },
     "facing=up": {
-      "model": "create:copycat_panel/bars_vertical"
+      "model": "create:copycat_panel/bars_vertical",
+      "x": 180
     },
     "facing=north": {
       "model": "create:copycat_panel/bars"
@@ -16,11 +16,11 @@
     },
     "facing=west": {
       "model": "create:copycat_panel/bars",
-      "y": 90
+      "y": 270
     },
     "facing=east": {
       "model": "create:copycat_panel/bars",
-      "y": 270
+      "y": 90
     }
   }
 }

@@ -9,6 +9,8 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockCactus;
 import net.minecraft.block.BlockCauldron;
+import net.minecraft.block.BlockDirt;
+import net.minecraft.block.BlockSilverfish;
 import net.minecraft.block.BlockStairs;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.properties.IProperty;
@@ -83,10 +85,20 @@ public abstract class CopycatBlock extends BaseBlock implements IWrenchable {
             && copycat.hasMaterial() ? copycat.getMaterial() : null;
     }
 
-    /** Whether two states come from the same item, whichever way round they lie. */
+    /**
+     * Whether two states come from the same item, whichever way round they lie. Podzol drops dirt
+     * and every infested block drops the same, so those go by their variant.
+     */
     static boolean isSameMaterial(IBlockState first, IBlockState second) {
-        return first.getBlock() == second.getBlock()
-            && first.getBlock().damageDropped(first) == second.getBlock().damageDropped(second);
+        Block block = first.getBlock();
+        if (block != second.getBlock()
+            || block.damageDropped(first) != block.damageDropped(second)) {
+            return false;
+        }
+        return block instanceof BlockDirt
+            ? first.getValue(BlockDirt.VARIANT) == second.getValue(BlockDirt.VARIANT)
+            : !(block instanceof BlockSilverfish)
+            || first.getValue(BlockSilverfish.VARIANT) == second.getValue(BlockSilverfish.VARIANT);
     }
 
     /**

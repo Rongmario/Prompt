@@ -11,6 +11,11 @@ import javax.annotation.Nullable;
 
 import com.mojang.authlib.GameProfile;
 
+import net.minecraft.network.EnumPacketDirection;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.GameType;
 import net.minecraft.world.WorldServer;
@@ -34,7 +39,21 @@ public class DeployerFakePlayer extends FakePlayer {
     public DeployerFakePlayer(WorldServer world) {
         super(world, PROFILE);
         this.interactionManager.setGameType(GameType.SURVIVAL);
-        this.connection = null;
+        new SilentConnection(world.getMinecraftServer(), this);
+    }
+
+    /**
+     * Breaking a block and setting a cooldown both tell the player's client, and vanilla does not
+     * ask whether there is one. The constructor of the handler puts it on the player.
+     */
+    private static final class SilentConnection extends NetHandlerPlayServer {
+
+        SilentConnection(MinecraftServer server, DeployerFakePlayer player) {
+            super(server, new NetworkManager(EnumPacketDirection.SERVERBOUND), player);
+        }
+
+        @Override
+        public void sendPacket(Packet<?> packet) {}
     }
 
     public void clearBreakingProgress() {

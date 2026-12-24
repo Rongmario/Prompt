@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.decoration.copycat;
 
 import java.util.List;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockLog;
 import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.block.properties.IProperty;
@@ -18,6 +19,7 @@ import net.minecraft.nbt.NBTUtil;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.level.block.PropertyLookup;
 import zone.rong.prompt.content.contraptions.StructureTransform;
@@ -129,8 +131,15 @@ public class CopycatBlockEntity extends SmartBlockEntity implements Transformabl
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         IBlockState previous = this.material;
-        this.consumedItem = new ItemStack(tag.getCompoundTag("Item"));
-        this.material = NBTUtil.readBlockState(tag.getCompoundTag("Material"));
+        if (tag.hasKey("Material", Constants.NBT.TAG_INT)) {
+            // Older saves hold a state id and leave the item to be worked out from it.
+            this.material = Block.getStateById(tag.getInteger("Material"));
+            Block block = this.material.getBlock();
+            this.consumedItem = new ItemStack(block, 1, block.damageDropped(this.material));
+        } else {
+            this.consumedItem = new ItemStack(tag.getCompoundTag("Item"));
+            this.material = NBTUtil.readBlockState(tag.getCompoundTag("Material"));
+        }
         if (clientPacket) {
             if (previous != this.material) {
                 this.redraw();

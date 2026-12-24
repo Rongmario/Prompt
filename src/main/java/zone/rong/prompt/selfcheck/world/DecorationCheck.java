@@ -210,6 +210,9 @@ public final class DecorationCheck implements WorldCheck {
         IBlockState wanted = AllBlocks.PLACARD.getDefaultState()
             .withProperty(PlacardBlock.FACE, face).withProperty(PlacardBlock.FACING, facing);
         expect(failures, "a hung placard", state, wanted);
+        expect(failures, "a placard saved before floors and ceilings",
+            state.getBlock().getStateFromMeta(facing.getHorizontalIndex()),
+            wanted.withProperty(PlacardBlock.FACE, Face.WALL));
         expect(failures, "a hung placard's metadata",
             state.getBlock().getStateFromMeta(state.getBlock().getMetaFromState(state)), wanted);
     }
@@ -259,6 +262,15 @@ public final class DecorationCheck implements WorldCheck {
         loaded.readFromNBT(saved);
         expect(failures, "a material with no item behind it loads", loaded.hasMaterial(), false);
 
+        NBTTagCompound older = copycat.writeToNBT(new NBTTagCompound());
+        older.removeTag("Item");
+        older.setInteger("Material", Block.getStateId(Blocks.WOOL.getStateFromMeta(14)));
+        loaded.readFromNBT(older);
+        expect(failures, "the material of an older save", loaded.getMaterial(),
+            Blocks.WOOL.getStateFromMeta(14));
+        expect(failures, "the item of an older save", loaded.getConsumedItem().toString(),
+            new ItemStack(Blocks.WOOL, 1, 14).toString());
+
         ItemStack wrench = new ItemStack(AllItems.WRENCH.get());
         this.use(wrench, pos, EnumFacing.NORTH, 0.5F);
         expect(failures, "a wrenched copycat still wears something", copycat.hasMaterial(), false);
@@ -297,6 +309,13 @@ public final class DecorationCheck implements WorldCheck {
         this.use(logs, pos.south(), EnumFacing.EAST, 0.5F);
         expect(failures, "a log put on beside another lies along",
             beside.getMaterial().getValue(BlockLog.LOG_AXIS), BlockLog.EnumAxis.Y);
+
+        this.placeStep(pos.south());
+        this.use(new ItemStack(Blocks.DIRT), pos.south(), EnumFacing.EAST, 0.5F);
+        CopycatBlockEntity podzol = this.placeStep(pos.south(2));
+        this.use(new ItemStack(Blocks.DIRT, 1, 2), pos.south(2), EnumFacing.EAST, 0.5F);
+        expect(failures, "podzol put on beside dirt", podzol.getMaterial(),
+            Blocks.DIRT.getStateFromMeta(2));
 
         copycat.setMaterial(Blocks.LOG.getDefaultState()
             .withProperty(BlockLog.LOG_AXIS, BlockLog.EnumAxis.X));
@@ -404,6 +423,11 @@ public final class DecorationCheck implements WorldCheck {
                 failures.add("a deployer using " + stack + " threw " + e);
             }
         }
+        deployer.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        deployer.interactionManager.tryHarvestBlock(below);
+        expect(failures, "left of the stone a deployer mined", this.world.isAirBlock(below), true);
+        expect(failures, "cobblestone from a deployer", this.dropped(below,
+            new ItemStack(Blocks.COBBLESTONE)), 1);
         expect(failures, "potatoes left after a deployer fired one",
             deployer.inventory.getStackInSlot(9).getCount(), 0);
     }

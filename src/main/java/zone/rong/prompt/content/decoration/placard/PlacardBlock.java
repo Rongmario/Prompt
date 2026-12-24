@@ -6,6 +6,8 @@
 package zone.rong.prompt.content.decoration.placard;
 
 import java.util.Map;
+import org.apache.commons.lang3.ArrayUtils;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyEnum;
@@ -45,6 +47,11 @@ public class PlacardBlock extends BaseBlock {
 
     public static final PropertyDirection FACING = AnalogLeverBlock.FACING;
 
+    /** In metadata order. Walls come first because older saves only have those. */
+    private static final AnalogLeverBlock.Face[] FACES = {
+        AnalogLeverBlock.Face.WALL, AnalogLeverBlock.Face.FLOOR, AnalogLeverBlock.Face.CEILING
+    };
+
     private static final Map<EnumFacing, VoxelShape> SHAPES =
         Shapes.forDirectional(Shapes.boxPixels(2, 0, 2, 14, 3, 14));
 
@@ -69,13 +76,13 @@ public class PlacardBlock extends BaseBlock {
     public IBlockState getStateFromMeta(int meta) {
         return this.getDefaultState()
             .withProperty(FACING, EnumFacing.byHorizontalIndex(meta & 3))
-            .withProperty(FACE, AnalogLeverBlock.Face.values()[(meta >> 2) % 3]);
+            .withProperty(FACE, FACES[(meta >> 2) % 3]);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
         return state.getValue(FACING).getHorizontalIndex()
-            | state.getValue(FACE).ordinal() << 2;
+            | ArrayUtils.indexOf(FACES, state.getValue(FACE)) << 2;
     }
 
     @Override
