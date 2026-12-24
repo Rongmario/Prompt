@@ -299,7 +299,9 @@ public final class PromptAssets {
         itemModel("mechanical_saw");
         blockTexture("mechanical_saw_top");
         blockTexture("mechanical_saw_top_no_slot");
+        blockTexture("static_saw");
         vanillaTexture("1.21.1", "block/stonecutter_saw");
+        VANILLA.get("1.21.1").add("assets/minecraft/textures/block/stonecutter_saw.png.mcmeta");
     }
 
     private static void drill() {
@@ -505,6 +507,8 @@ private static void pistons() {
         itemModel("piston_extension_pole");
         itemModel("sticky_mechanical_piston");
         blockTexture("pole_end");
+        vanillaTexture("1.21.1", "block/piston_top");
+        vanillaTexture("1.21.1", "block/piston_top_sticky");
     }
 
     private static void pulleys() {
@@ -525,6 +529,7 @@ private static void pistons() {
         blockTexture("pulley_rope");
         blockTexture("rope_pulley");
         blockTexture("rope_pulley_coil");
+        blockTexture("rope_pulley_coil_scroll");
     }
 
     private static void bearings() {
@@ -606,6 +611,13 @@ private static void pistons() {
         blockTexture("controller_rail_base");
         blockTexture("controller_rail_powered");
         blockTexture("controller_rail_tint");
+        vanillaTexture("1.21.1", "block/rail");
+        vanillaTexture("1.21.1", "block/powered_rail");
+        vanillaTexture("1.21.1", "block/powered_rail_on");
+        vanillaTexture("1.21.1", "block/detector_rail");
+        vanillaTexture("1.21.1", "block/detector_rail_on");
+        vanillaTexture("1.21.1", "block/activator_rail");
+        vanillaTexture("1.21.1", "block/activator_rail_on");
     }
 
     private static void contacts() {
@@ -700,8 +712,18 @@ private static void pistons() {
         ingredient("cardboard_boots");
         ingredient("cardboard_sword");
         ingredient("handheld_worldshaper");
+        for (String name : new String[] { "potato_cannon", "wand_of_symmetry", "cardboard_sword",
+            "handheld_worldshaper" }) {
+            itemModel(name + "/item");
+        }
+        blockTexture("terrain_zapper_mesh");
+        vanillaTexture("1.21.1", "block/obsidian");
+        vanillaTexture("1.21.1", "block/smooth_stone_slab_side");
         ingredient("experience_nugget");
-        ingredient("chromatic_compound");
+        itemModel("chromatic_compound");
+        for (int frame = 0; frame < 3; frame++) {
+            itemTexture("chromatic_compound_" + frame);
+        }
         ingredient("filter");
         ingredient("attribute_filter");
         ingredient("package_filter");
@@ -745,6 +767,7 @@ private static void pistons() {
             blockModel(tank + "/block_shaft_input");
             blockModel(tank + "/item");
             itemModel(tank);
+            itemModel(tank + "_placeable");
         }
         VERBATIM.add("assets/create/textures/block/copper_backtank.png");
         VERBATIM.add("assets/create/textures/block/netherite_backtank.png");
@@ -766,6 +789,10 @@ private static void pistons() {
         for (String mount : new String[] { "ceiling", "floor", "single_wall", "double_wall" }) {
             blockModel("bell_base/block_" + mount);
         }
+        blockTexture("bell");
+        blockTexture("bell_frame");
+        blockTexture("bell_frame_side");
+        animatedBlockTexture("bell_anim");
     }
 
     private static void packages() {
@@ -816,6 +843,7 @@ private static void pistons() {
         blockModel("analog_lever/item");
         itemModel("analog_lever");
         blockTexture("analog_lever");
+        vanillaTexture("1.21.1", "block/lever");
 
         blockModel("content_observer/block");
         blockModel("content_observer/block_powered");
@@ -841,6 +869,7 @@ private static void pistons() {
         itemModel("stockpile_switch");
         blockTexture("threshold_switch_front");
         blockTexture("threshold_switch_back");
+        blockTexture("tunnel/brass_tunnel_top_connected");
         blockTexture("threshold_switch/level_0");
         blockTexture("threshold_switch/level_5");
 
@@ -882,6 +911,10 @@ private static void pistons() {
         blockModel("diodes/latch_on");
         blockTexture("diodes/brass_diode_base");
         blockTexture("diodes/amethyst_diode_base");
+        vanillaTexture("1.21.1", "block/redstone_torch");
+        vanillaTexture("1.21.1", "block/redstone_torch_off");
+        vanillaTexture("1.21.1", "block/smooth_stone");
+        vanillaTexture("1.21.1", "block/cobblestone");
         for (String diode : new String[] {"pulse_repeater", "pulse_extender", "pulse_timer"}) {
             blockModel("diodes/" + diode);
             blockModel(diode + "_powering");
@@ -928,7 +961,8 @@ private static void pistons() {
             itemModel(tunnel);
         }
         for (String texture : new String[] {"tunnel/andesite_tunnel", "tunnel/andesite_tunnel_top",
-            "tunnel/brass_tunnel", "tunnel/brass_tunnel_top"}) {
+            "tunnel/andesite_tunnel_top_window", "tunnel/brass_tunnel", "tunnel/brass_tunnel_top",
+            "tunnel/brass_tunnel_top_window"}) {
             blockTexture(texture);
         }
     }
@@ -994,6 +1028,8 @@ private static void pistons() {
         }
         blockModel("depot/block");
         itemModel("depot");
+        blockTexture("depot_side");
+        blockTexture("depot_top");
         blockModel("crate/single");
         blockModel("crate/creative/single");
         itemModel("creative_crate");
@@ -1006,6 +1042,7 @@ private static void pistons() {
         blockModel("clipboard/block_written");
         blockTexture("clipboard_model_blank");
         blockTexture("clipboard_model_filled");
+        blockTexture("belt/andesite_belt_casing");
         VERBATIM.add("assets/create/textures/item/empty_clipboard.png");
         VERBATIM.add("assets/create/textures/item/clipboard.png");
         VERBATIM.add("assets/create/textures/gui/clipboard.png");
@@ -1080,6 +1117,8 @@ private static void pistons() {
         }
         itemModel("schematicannon");
         blockTexture("schematicannon");
+        vanillaTexture("1.21.1", "block/stone");
+        vanillaTexture("1.21.1", "block/stonecutter_bottom");
 
         for (String name : new String[] { "cardboard_block", "bound_cardboard_block" }) {
             blockModel(name);
@@ -1098,6 +1137,7 @@ private static void pistons() {
         }
         blockTexture("controls");
         blockTexture("controls_frame");
+        blockTexture("train_controller_base");
         itemModel("controls");
 
         blockModel("contraption_controls/block");
@@ -1122,6 +1162,7 @@ private static void pistons() {
         blockModel("copycat_panel/bars");
         blockModel("copycat_panel/bars_vertical");
         blockTexture("copycat_base");
+        vanillaTexture("1.21.1", "block/iron_bars");
         itemModel("copycat_panel");
         itemModel("copycat_step");
 
@@ -1185,6 +1226,7 @@ private static void pistons() {
         blockTexture("smart_pipe_1");
         blockTexture("smart_pipe_2");
         blockTexture("smart_pipe_3");
+        vanillaTexture("1.21.1", "block/copper_block");
         itemModel("smart_fluid_pipe");
 
         for (String part : new String[] {
@@ -1205,6 +1247,7 @@ private static void pistons() {
             blockTexture(name);
             itemModel(name);
         }
+        blockTexture("fluid_chute_unpowered");
     }
 
     private static void girdersAndPlacards() {
@@ -1290,6 +1333,7 @@ private static void pistons() {
             for (String part : new String[] { "block_bottom", "block_top", "block_open" }) {
                 blockModel(name + "/" + part);
             }
+            blockModel(name);
             itemModel(name);
         }
         itemModel("framed_glass_door");
@@ -1376,7 +1420,7 @@ private static void pistons() {
             "horizontal_framed_glass", "vertical_framed_glass", "tiled_glass", "zinc_ore",
             "deepslate_zinc_ore", "zinc_block", "brass_block", "andesite_alloy_block",
             "industrial_iron_block", "weathered_iron_block", "raw_zinc_block", "experience_block",
-            "rose_quartz_block", "rose_quartz_block_horizontal", "rose_quartz_tiles",
+            "rose_quartz_block", "rose_quartz_tiles",
             "small_rose_quartz_tiles" }) {
             blockModel(name);
         }
@@ -1397,7 +1441,8 @@ private static void pistons() {
         }
         animatedBlockTexture("experience_block");
         for (String texture : new String[] {
-            "framed_glass", "tiled_glass", "rose_quartz_side", "rose_quartz_top",
+            "framed_glass", "horizontal_framed_glass", "vertical_framed_glass", "tiled_glass",
+            "rose_quartz_side", "rose_quartz_top",
             "rose_quartz_tiles", "small_rose_quartz_tiles" }) {
             blockTexture("palettes/" + texture);
         }
@@ -1489,6 +1534,7 @@ private static void pistons() {
         blockModel("mechanical_pump/item");
         itemModel("mechanical_pump");
         blockModel("spout/block");
+        blockModel("spout/item");
         itemModel("spout");
         blockModel("item_drain");
         itemModel("item_drain");
@@ -1519,6 +1565,7 @@ private static void pistons() {
         blockTexture("pipes_connected");
         blockTexture("pump");
         blockTexture("spout");
+        blockTexture("spout_nozzle");
     }
 
     private static void displayBoard() {
@@ -1612,6 +1659,7 @@ private static void pistons() {
         }
         VERBATIM.add("assets/create/textures/gui/toolbox.png");
         VERBATIM.add("assets/create/textures/gui/player_inventory.png");
+        vanillaTexture("1.21.1", "block/dark_oak_planks");
     }
 
     private static void superGlue() {
@@ -1631,6 +1679,8 @@ private static void pistons() {
         blockTexture("sticker_side_powered");
         blockTexture("piston_bottom");
         vanillaTexture("1.21.1", "block/piston_side");
+        vanillaTexture("1.21.1", "block/piston_bottom");
+        vanillaTexture("1.21.1", "block/piston_inner");
     }
 
     private static void vanillaTexture(String version, String path) {
