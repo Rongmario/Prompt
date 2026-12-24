@@ -47,18 +47,18 @@
     },
     "attachment=single_wall,facing=east": {
       "model": "create:haunted_bell_single_wall",
-      "y": 90
+      "y": 270
     },
     "attachment=single_wall,facing=north": {
-      "model": "create:haunted_bell_single_wall"
-    },
-    "attachment=single_wall,facing=south": {
       "model": "create:haunted_bell_single_wall",
       "y": 180
     },
+    "attachment=single_wall,facing=south": {
+      "model": "create:haunted_bell_single_wall"
+    },
     "attachment=single_wall,facing=west": {
       "model": "create:haunted_bell_single_wall",
-      "y": 270
+      "y": 90
     }
   }
 }

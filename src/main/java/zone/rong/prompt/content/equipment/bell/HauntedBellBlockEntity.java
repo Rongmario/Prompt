@@ -8,7 +8,6 @@ package zone.rong.prompt.content.equipment.bell;
 import java.util.List;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.init.MobEffects;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -23,24 +22,15 @@ public class HauntedBellBlockEntity extends AbstractBellBlockEntity {
 
     public static final int DISTANCE = 10;
 
+    /** How long a mob glows. */
     public static final int EFFECT_TICKS = 200;
 
-    /** How long after one pulse the bell can give another. */
+    /** How far into one ring the bell can start another. */
     private static final int RECHARGE_TICKS = 65;
-
-    public int effectTicks;
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (this.effectTicks > 0) {
-            this.effectTicks--;
-        }
-    }
 
     @Override
     public boolean ring(World world, BlockPos pos, EnumFacing direction) {
-        if (this.effectTicks > EFFECT_TICKS - RECHARGE_TICKS) {
+        if (this.isRinging && this.ringingTicks < RECHARGE_TICKS) {
             return false;
         }
         if (!world.isRemote) {
@@ -50,20 +40,6 @@ public class HauntedBellBlockEntity extends AbstractBellBlockEntity {
                 mob.addPotionEffect(new PotionEffect(MobEffects.GLOWING, EFFECT_TICKS, 0));
             }
         }
-        this.effectTicks = EFFECT_TICKS;
         return super.ring(world, pos, direction);
-    }
-
-    @Override
-    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
-        NBTTagCompound result = super.write(tag, clientPacket);
-        result.setInteger("EffectTicks", this.effectTicks);
-        return result;
-    }
-
-    @Override
-    protected void read(NBTTagCompound tag, boolean clientPacket) {
-        super.read(tag, clientPacket);
-        this.effectTicks = tag.getInteger("EffectTicks");
     }
 }

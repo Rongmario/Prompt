@@ -20,7 +20,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  */
 public abstract class AbstractBellBlockEntity extends SmartBlockEntity {
 
-    public static final int RING_TICKS = 50;
+    public static final int RING_TICKS = 74;
 
     public boolean isRinging;
 
