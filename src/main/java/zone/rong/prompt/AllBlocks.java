@@ -27,6 +27,7 @@ import zone.rong.prompt.content.contraptions.chassis.LinearChassisBlock;
 import zone.rong.prompt.content.contraptions.chassis.RadialChassisBlock;
 import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlock;
 import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
+import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlockItem;
 import zone.rong.prompt.content.contraptions.mounted.MinecartAnchorBlock;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
@@ -440,7 +441,7 @@ public final class AllBlocks {
         .block("cart_assembler", CartAssemblerBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
         .properties(BlockProperties::noOcclusion)
-        .simpleItem()
+        .item((block, properties) -> new CartAssemblerBlockItem(block)).build()
         .register();
 
     /** No item: it only ever exists inside a moving structure, placed by the contraption itself. */

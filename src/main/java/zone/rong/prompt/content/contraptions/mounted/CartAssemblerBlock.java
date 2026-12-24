@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import java.util.List;
+import java.util.Map;
+
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
@@ -15,6 +18,7 @@ import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.entity.item.EntityMinecartContainer;
 import net.minecraft.entity.item.EntityMinecartFurnace;
@@ -56,6 +60,14 @@ public class CartAssemblerBlock extends BlockRailBase {
 
     public static final PropertyEnum<CartAssembleRailType> RAIL_TYPE =
         PropertyEnum.create("rail_type", CartAssembleRailType.class);
+
+    private static final Map<EnumFacing.Axis, AxisAlignedBB> OUTLINE = Map.of(
+        EnumFacing.Axis.Z, new AxisAlignedBB(-0.125D, 0.0D, 0.0D, 1.125D, 1.0D, 1.0D),
+        EnumFacing.Axis.X, new AxisAlignedBB(0.0D, 0.0D, -0.125D, 1.0D, 1.0D, 1.125D));
+
+    private static final Map<EnumFacing.Axis, AxisAlignedBB> PLAYER_COLLISION = Map.of(
+        EnumFacing.Axis.Z, new AxisAlignedBB(0.0D, 0.0D, 0.0625D, 1.0D, 1.0D, 0.9375D),
+        EnumFacing.Axis.X, new AxisAlignedBB(0.0625D, 0.0D, 0.0D, 0.9375D, 1.0D, 1.0D));
 
     public CartAssemblerBlock(BlockProperties properties) {
         super(true);
@@ -166,14 +178,35 @@ public class CartAssemblerBlock extends BlockRailBase {
         super.neighborChanged(state, world, pos, from, fromPos);
     }
 
-    /**
-     * A cart passes straight through, so it is never pushed off the rail it is standing on. A
-     * player stands on the rail's own height instead of inside the block.
-     */
+    /** The shape was taken from the rail this replaced, so nothing here may turn it again. */
     @Override
-    public @Nullable AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world,
-                                                           BlockPos pos) {
-        return NULL_AABB;
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        if (!world.isRemote) {
+            state.neighborChanged(world, pos, this, pos);
+        }
+    }
+
+    @Override
+    public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world,
+                                                 BlockPos pos) {
+        return FULL_BLOCK_AABB;
+    }
+
+    /** Only carts pass through. A player's box stops a pixel short of either end of the rail. */
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area,
+                                      List<AxisAlignedBB> boxes, @Nullable Entity entity,
+                                      boolean isActualState) {
+        if (entity instanceof EntityMinecart) {
+            return;
+        }
+        addCollisionBoxToList(pos, area, boxes, entity instanceof EntityPlayer
+            ? PLAYER_COLLISION.get(MountedContraption.railAxis(state)) : FULL_BLOCK_AABB);
+    }
+
+    @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return OUTLINE.get(MountedContraption.railAxis(state));
     }
 
     /** Pistons leave it alone, because moving the rail out from under a cart makes no sense. */
@@ -182,10 +215,10 @@ public class CartAssemblerBlock extends BlockRailBase {
         return EnumPushReaction.BLOCK;
     }
 
-    /** Unlike a rail, it does not need a block under it: a structure may be in the way. */
+    /** Only {@link CartAssemblerBlockItem} puts it down, in place of a rail that already lies there. */
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
-        return true;
+        return false;
     }
 
     @Override
