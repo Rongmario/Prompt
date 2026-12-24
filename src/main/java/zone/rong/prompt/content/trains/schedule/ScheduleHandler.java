@@ -88,7 +88,7 @@ public final class ScheduleHandler {
     }
 
     private static void say(EntityPlayer player, String key, TextFormatting color) {
-        ITextComponent message = new TextComponentTranslation("create.schedule." + key);
+        ITextComponent message = new TextComponentTranslation("prompt.schedule." + key);
         player.sendStatusMessage(message.setStyle(new Style().setColor(color)), true);
     }
 }

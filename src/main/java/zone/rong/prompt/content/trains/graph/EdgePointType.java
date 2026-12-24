@@ -27,11 +27,11 @@ public class EdgePointType<T extends TrackEdgePoint> {
     public static final Map<ResourceLocation, EdgePointType<?>> TYPES = new LinkedHashMap<>();
 
     public static final EdgePointType<SignalBoundary> SIGNAL =
-        register(new ResourceLocation(Prompt.NAMESPACE, "signal"), SignalBoundary::new);
+        register(new ResourceLocation(Prompt.ID, "signal"), SignalBoundary::new);
     public static final EdgePointType<GlobalStation> STATION =
-        register(new ResourceLocation(Prompt.NAMESPACE, "station"), GlobalStation::new);
+        register(new ResourceLocation(Prompt.ID, "station"), GlobalStation::new);
     public static final EdgePointType<TrackObserver> OBSERVER =
-        register(new ResourceLocation(Prompt.NAMESPACE, "observer"), TrackObserver::new);
+        register(new ResourceLocation(Prompt.ID, "observer"), TrackObserver::new);
 
     private final ResourceLocation id;
     private final Supplier<T> factory;

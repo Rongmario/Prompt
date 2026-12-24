@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "prompt:block/palettes/stone_types/cut/granite_cut"
+  }
+}

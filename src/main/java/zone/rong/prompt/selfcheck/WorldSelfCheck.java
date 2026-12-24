@@ -849,7 +849,7 @@ public final class WorldSelfCheck {
 
         for (Block block : ForgeRegistries.BLOCKS) {
             ResourceLocation name = block.getRegistryName();
-            if (name == null || !Prompt.NAMESPACE.equals(name.getNamespace())) {
+            if (name == null || !Prompt.ID.equals(name.getNamespace())) {
                 continue;
             }
             for (IBlockState state : block.getBlockState().getValidStates()) {
@@ -870,7 +870,7 @@ public final class WorldSelfCheck {
         List<String> brokenItems = new ArrayList<>();
         for (Item item : ForgeRegistries.ITEMS) {
             ResourceLocation name = item.getRegistryName();
-            if (name == null || !Prompt.NAMESPACE.equals(name.getNamespace())) {
+            if (name == null || !Prompt.ID.equals(name.getNamespace())) {
                 continue;
             }
             IBakedModel model = mc.getRenderItem().getItemModelMesher()

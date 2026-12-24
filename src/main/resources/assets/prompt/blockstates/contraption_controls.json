@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,open=false": {
+      "model": "prompt:contraption_controls/block"
+    },
+    "facing=north,open=true": {
+      "model": "prompt:contraption_controls/block"
+    },
+    "facing=south,open=false": {
+      "model": "prompt:contraption_controls/block",
+      "y": 180
+    },
+    "facing=south,open=true": {
+      "model": "prompt:contraption_controls/block",
+      "y": 180
+    },
+    "facing=west,open=false": {
+      "model": "prompt:contraption_controls/block",
+      "y": 270
+    },
+    "facing=west,open=true": {
+      "model": "prompt:contraption_controls/block",
+      "y": 270
+    },
+    "facing=east,open=false": {
+      "model": "prompt:contraption_controls/block",
+      "y": 90
+    },
+    "facing=east,open=true": {
+      "model": "prompt:contraption_controls/block",
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "prompt:refined_radiance_casing"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "prompt:smart_fluid_pipe/block"
+    },
+    "facing=west": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "y": 90
+    },
+    "facing=east": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "x": 180
+    },
+    "facing=down": {
+      "model": "prompt:smart_fluid_pipe/block"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "prompt:vertical_framed_glass"
+    }
+  }
+}

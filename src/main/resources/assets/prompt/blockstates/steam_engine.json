@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "prompt:steam_engine/block"
+    },
+    "facing=down": {
+      "model": "prompt:steam_engine/block",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "prompt:steam_engine/block",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "prompt:steam_engine/block",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "prompt:steam_engine/block",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "prompt:steam_engine/block",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

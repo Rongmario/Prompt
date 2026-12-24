@@ -67,7 +67,7 @@ public final class CapabilityMinecartController {
     public static @Nullable Capability<MinecartController> CAPABILITY;
 
     private static final ResourceLocation KEY =
-        new ResourceLocation(Prompt.NAMESPACE, "minecart_controller");
+        new ResourceLocation(Prompt.ID, "minecart_controller");
 
     private static final Map<World, Map<UUID, MinecartController>> LOADED =
         Collections.synchronizedMap(new WeakHashMap<>());

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "prompt:gray_toolbox",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "prompt:gray_toolbox"
+    },
+    "facing=south": {
+      "model": "prompt:gray_toolbox",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "prompt:gray_toolbox",
+      "y": 270
+    }
+  }
+}

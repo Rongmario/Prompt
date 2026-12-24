@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "facing=down,shape=normal": {
+      "model": "prompt:chute/block"
+    },
+    "facing=north,shape=normal": {
+      "model": "prompt:chute/block_diagonal"
+    },
+    "facing=south,shape=normal": {
+      "model": "prompt:chute/block_diagonal",
+      "y": 180
+    },
+    "facing=west,shape=normal": {
+      "model": "prompt:chute/block_diagonal",
+      "y": 90
+    },
+    "facing=east,shape=normal": {
+      "model": "prompt:chute/block_diagonal",
+      "y": 270
+    },
+    "facing=down,shape=window": {
+      "model": "prompt:chute/block_windowed"
+    },
+    "facing=north,shape=window": {
+      "model": "prompt:chute/block_diagonal"
+    },
+    "facing=south,shape=window": {
+      "model": "prompt:chute/block_diagonal",
+      "y": 180
+    },
+    "facing=west,shape=window": {
+      "model": "prompt:chute/block_diagonal",
+      "y": 90
+    },
+    "facing=east,shape=window": {
+      "model": "prompt:chute/block_diagonal",
+      "y": 270
+    },
+    "facing=down,shape=intersection": {
+      "model": "prompt:chute/block_intersection"
+    },
+    "facing=north,shape=intersection": {
+      "model": "prompt:chute/block_diagonal_intersection"
+    },
+    "facing=south,shape=intersection": {
+      "model": "prompt:chute/block_diagonal_intersection",
+      "y": 180
+    },
+    "facing=west,shape=intersection": {
+      "model": "prompt:chute/block_diagonal_intersection",
+      "y": 90
+    },
+    "facing=east,shape=intersection": {
+      "model": "prompt:chute/block_diagonal_intersection",
+      "y": 270
+    }
+  }
+}

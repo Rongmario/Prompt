@@ -28,7 +28,7 @@ public final class AllBogeyStyles {
 
     public static final BogeyStyle STANDARD = register(
         new BogeyStyle.Builder(id("standard"), STANDARD_CYCLE_GROUP)
-            .displayName("create.bogey.style.standard")
+            .displayName("prompt.bogey.style.standard")
             .size(BogeySizes.SMALL, AllBlocks.SMALL_BOGEY::get)
             .size(BogeySizes.LARGE, AllBlocks.LARGE_BOGEY::get)
             .build());
@@ -55,6 +55,6 @@ public final class AllBogeyStyles {
     }
 
     private static ResourceLocation id(String name) {
-        return new ResourceLocation(Prompt.NAMESPACE, name);
+        return new ResourceLocation(Prompt.ID, name);
     }
 }

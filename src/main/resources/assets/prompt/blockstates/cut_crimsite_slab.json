@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "prompt:cut_crimsite_slab"
+    },
+    "half=top,variant=default": {
+      "model": "prompt:cut_crimsite_slab_top"
+    }
+  }
+}

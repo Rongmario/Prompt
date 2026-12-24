@@ -1,0 +1,7 @@
+{
+  "parent": "prompt:block/connected_glass_pane/side_alt",
+  "textures": {
+    "pane": "prompt:block/palettes/spruce_window",
+    "edge": "blocks/planks_spruce"
+  }
+}

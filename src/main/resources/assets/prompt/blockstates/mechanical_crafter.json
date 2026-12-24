@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,pointing=up": {
+      "model": "prompt:mechanical_crafter/block"
+    },
+    "facing=north,pointing=left": {
+      "model": "prompt:mechanical_crafter/block"
+    },
+    "facing=north,pointing=down": {
+      "model": "prompt:mechanical_crafter/block"
+    },
+    "facing=north,pointing=right": {
+      "model": "prompt:mechanical_crafter/block"
+    },
+    "facing=east,pointing=up": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 90
+    },
+    "facing=east,pointing=left": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 90
+    },
+    "facing=east,pointing=down": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 90
+    },
+    "facing=east,pointing=right": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 90
+    },
+    "facing=south,pointing=up": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 180
+    },
+    "facing=south,pointing=left": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 180
+    },
+    "facing=south,pointing=down": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 180
+    },
+    "facing=south,pointing=right": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 180
+    },
+    "facing=west,pointing=up": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 270
+    },
+    "facing=west,pointing=left": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 270
+    },
+    "facing=west,pointing=down": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 270
+    },
+    "facing=west,pointing=right": {
+      "model": "prompt:mechanical_crafter/block",
+      "y": 270
+    }
+  }
+}

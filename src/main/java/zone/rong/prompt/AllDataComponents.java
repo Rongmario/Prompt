@@ -28,6 +28,6 @@ public final class AllDataComponents {
     public static void init() {}
 
     private static <T> DataComponentType<T> register(String name, DataComponentType<T> type) {
-        return DataComponentRegistry.register(new ResourceLocation(Prompt.NAMESPACE, name), type);
+        return DataComponentRegistry.register(new ResourceLocation(Prompt.ID, name), type);
     }
 }

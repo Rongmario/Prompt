@@ -1,0 +1,6 @@
+{
+  "parent": "block/wall_inventory",
+  "textures": {
+    "wall": "prompt:block/palettes/stone_types/polished/deepslate_cut_polished"
+  }
+}

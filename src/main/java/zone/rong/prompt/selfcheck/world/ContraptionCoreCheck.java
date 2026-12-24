@@ -1122,7 +1122,7 @@ public final class ContraptionCoreCheck implements WorldCheck {
             failures.add("a cart contraption too large for its item was picked up");
         }
         if (messages.size() != 1 || !(messages.get(0) instanceof TextComponentTranslation message)
-            || !message.getKey().equals("create.contraption.minecart_contraption_too_big")) {
+            || !message.getKey().equals("prompt.contraption.minecart_contraption_too_big")) {
             failures.add("the refused pickup said " + messages);
         }
 

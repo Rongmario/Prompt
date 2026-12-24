@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "axis=z,powered=false": {
+      "model": "prompt:redstone_requester/block"
+    },
+    "axis=z,powered=true": {
+      "model": "prompt:redstone_requester/block_powered"
+    },
+    "axis=x,powered=false": {
+      "model": "prompt:redstone_requester/block",
+      "y": 90
+    },
+    "axis=x,powered=true": {
+      "model": "prompt:redstone_requester/block_powered",
+      "y": 90
+    }
+  }
+}

@@ -25,7 +25,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
-import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
+import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
 
 /**
  * Grinds through the block it faces, and hurts anything standing in front of it.
@@ -62,7 +62,7 @@ public class DrillBlock extends DirectionalKineticBlock {
             return;
         }
         if (world.getTileEntity(pos) instanceof DrillBlockEntity drill && drill.getSpeed() != 0) {
-            entity.attackEntityFrom(CreateDamageSources.DRILL, getDamage(drill.getSpeed()));
+            entity.attackEntityFrom(PromptDamageSources.DRILL, getDamage(drill.getSpeed()));
         }
     }
 

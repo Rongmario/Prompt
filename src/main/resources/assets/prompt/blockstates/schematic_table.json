@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "prompt:schematic_table",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "prompt:schematic_table"
+    },
+    "facing=west": {
+      "model": "prompt:schematic_table",
+      "y": 90
+    },
+    "facing=east": {
+      "model": "prompt:schematic_table",
+      "y": 270
+    }
+  }
+}

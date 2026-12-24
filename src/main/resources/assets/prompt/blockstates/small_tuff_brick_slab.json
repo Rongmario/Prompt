@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "prompt:small_tuff_brick_slab"
+    },
+    "half=top,variant=default": {
+      "model": "prompt:small_tuff_brick_slab_top"
+    }
+  }
+}

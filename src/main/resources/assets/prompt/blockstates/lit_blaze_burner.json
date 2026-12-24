@@ -1,0 +1,28 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "prompt:block/blaze_burner/campfire.obj",
+    "custom": {
+      "flip-v": true
+    },
+    "textures": {
+      "particle": "prompt:block/dark_metal_block"
+    }
+  },
+  "variants": {
+    "flame_type": {
+      "regular": {
+        "textures": {
+          "#0": "prompt:block/blaze_heater_brazier",
+          "#1": "minecraft:block/campfire_fire"
+        }
+      },
+      "soul": {
+        "textures": {
+          "#0": "prompt:block/blaze_heater_brazier_soul",
+          "#1": "minecraft:block/soul_campfire_fire"
+        }
+      }
+    }
+  }
+}

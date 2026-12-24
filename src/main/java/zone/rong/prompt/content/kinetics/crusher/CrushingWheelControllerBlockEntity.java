@@ -33,7 +33,7 @@ import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
+import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
 import zone.rong.prompt.foundation.item.ItemHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
@@ -199,7 +199,7 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
             && living.getHealth() - KineticsConfig.CRUSHING_DAMAGE <= 0 && living.hurtTime <= 0) {
             this.processingEntity.setPosition(outPos.x, outPos.y, outPos.z);
         }
-        this.processingEntity.attackEntityFrom(CreateDamageSources.CRUSH, KineticsConfig.CRUSHING_DAMAGE);
+        this.processingEntity.attackEntityFrom(PromptDamageSources.CRUSH, KineticsConfig.CRUSHING_DAMAGE);
         if (!this.processingEntity.isEntityAlive()) {
             this.processingEntity.setPosition(outPos.x, outPos.y, outPos.z);
         }

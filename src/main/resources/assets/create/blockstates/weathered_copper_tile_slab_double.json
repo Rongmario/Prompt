@@ -1,7 +1,0 @@
-{
-  "variants": {
-    "variant=default": {
-      "model": "create:weathered_copper_tiles"
-    }
-  }
-}

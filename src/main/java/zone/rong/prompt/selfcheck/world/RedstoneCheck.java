@@ -747,7 +747,7 @@ public final class RedstoneCheck implements WorldCheck {
 
         this.player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
         for (Block block : Block.REGISTRY) {
-            if (block.getRegistryName().getNamespace().equals(Prompt.NAMESPACE)
+            if (block.getRegistryName().getNamespace().equals(Prompt.ID)
                 && "axe".equals(block.getHarvestTool(block.getDefaultState()))) {
                 this.expect("a bare hand harvests " + block.getRegistryName(),
                     block.getDefaultState().getMaterial().isToolNotRequired(), true);
@@ -995,7 +995,7 @@ public final class RedstoneCheck implements WorldCheck {
             this.put(source.west(), Blocks.FLOWING_LAVA.getDefaultState()
                 .withProperty(BlockLiquid.LEVEL, 2));
 
-            String made = fluid == AllFluids.HONEY ? "create:limestone" : "create:scoria";
+            String made = fluid == AllFluids.HONEY ? "prompt:limestone" : "prompt:scoria";
             this.expect("still lava beside " + fluid.getName(), this.name(source.east()),
                 "minecraft:obsidian");
             this.expect("running lava beside " + fluid.getName(), this.name(source.west()), made);

@@ -86,7 +86,7 @@ public final class ProcessingRecipes {
     private boolean basin;
 
     private ProcessingRecipes(String name, int itemInputs, int itemOutputs) {
-        this.name = new ResourceLocation(Prompt.NAMESPACE, name);
+        this.name = new ResourceLocation(Prompt.ID, name);
         this.itemInputs = itemInputs;
         this.itemOutputs = itemOutputs;
         TYPES.put(this.name, this);
@@ -137,7 +137,7 @@ public final class ProcessingRecipes {
 
     /**
      * Adds a recipe under a name of its own. That is the machine's and then the ingredient's, as in
-     * {@code create:pressing/reeds}, or the result's for a basin. Metadata follows when there is
+     * {@code prompt:pressing/reeds}, or the result's for a basin. Metadata follows when there is
      * any, and a number when the name is taken.
      */
     public void add(ProcessingRecipe recipe) {

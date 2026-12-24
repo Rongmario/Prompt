@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "axis_along_first=false,facing=down": {
+      "model": "prompt:bracket/cog/ground_metal",
+      "x": 180
+    },
+    "axis_along_first=false,facing=east": {
+      "model": "prompt:bracket/cog/wall_metal"
+    },
+    "axis_along_first=false,facing=north": {
+      "model": "prompt:bracket/cog/wall_metal",
+      "x": 90,
+      "y": 270
+    },
+    "axis_along_first=false,facing=south": {
+      "model": "prompt:bracket/cog/wall_metal",
+      "x": 90,
+      "y": 90
+    },
+    "axis_along_first=false,facing=up": {
+      "model": "prompt:bracket/cog/ground_metal"
+    },
+    "axis_along_first=false,facing=west": {
+      "model": "prompt:bracket/cog/wall_metal",
+      "y": 180
+    },
+    "axis_along_first=true,facing=down": {
+      "model": "prompt:bracket/cog/ground_metal",
+      "x": 180,
+      "y": 90
+    },
+    "axis_along_first=true,facing=east": {
+      "model": "prompt:bracket/cog/wall_metal",
+      "x": 90
+    },
+    "axis_along_first=true,facing=north": {
+      "model": "prompt:bracket/cog/wall_metal",
+      "y": 270
+    },
+    "axis_along_first=true,facing=south": {
+      "model": "prompt:bracket/cog/wall_metal",
+      "y": 90
+    },
+    "axis_along_first=true,facing=up": {
+      "model": "prompt:bracket/cog/ground_metal",
+      "y": 90
+    },
+    "axis_along_first=true,facing=west": {
+      "model": "prompt:bracket/cog/wall_metal",
+      "x": 90,
+      "y": 180
+    }
+  }
+}

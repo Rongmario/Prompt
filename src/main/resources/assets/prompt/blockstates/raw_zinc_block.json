@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "prompt:raw_zinc_block"
+    }
+  }
+}

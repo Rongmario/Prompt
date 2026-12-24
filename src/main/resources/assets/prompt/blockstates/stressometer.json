@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "axis_along_first=false,facing=down": {
+      "model": "prompt:gauge/base",
+      "x": 180
+    },
+    "axis_along_first=false,facing=east": {
+      "model": "prompt:gauge/base_wall"
+    },
+    "axis_along_first=false,facing=north": {
+      "model": "prompt:gauge/base_wall",
+      "x": 90,
+      "y": 270
+    },
+    "axis_along_first=false,facing=south": {
+      "model": "prompt:gauge/base_wall",
+      "x": 90,
+      "y": 90
+    },
+    "axis_along_first=false,facing=up": {
+      "model": "prompt:gauge/base"
+    },
+    "axis_along_first=false,facing=west": {
+      "model": "prompt:gauge/base_wall",
+      "y": 180
+    },
+    "axis_along_first=true,facing=down": {
+      "model": "prompt:gauge/base",
+      "x": 180,
+      "y": 90
+    },
+    "axis_along_first=true,facing=east": {
+      "model": "prompt:gauge/base_wall",
+      "x": 90
+    },
+    "axis_along_first=true,facing=north": {
+      "model": "prompt:gauge/base_wall",
+      "y": 270
+    },
+    "axis_along_first=true,facing=south": {
+      "model": "prompt:gauge/base_wall",
+      "y": 90
+    },
+    "axis_along_first=true,facing=up": {
+      "model": "prompt:gauge/base",
+      "y": 90
+    },
+    "axis_along_first=true,facing=west": {
+      "model": "prompt:gauge/base_wall",
+      "x": 90,
+      "y": 180
+    }
+  }
+}

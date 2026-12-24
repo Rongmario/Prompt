@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "axis=x,extension=false": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "axis=x,extension=true": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "axis=y,extension=false": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "axis=y,extension=true": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "axis=z,extension=false": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "axis=z,extension=true": {
+      "model": "prompt:large_water_wheel/block"
+    }
+  }
+}

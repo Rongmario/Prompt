@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "prompt:copper_backtank/block",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "prompt:copper_backtank/block"
+    },
+    "facing=south": {
+      "model": "prompt:copper_backtank/block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "prompt:copper_backtank/block",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "prompt:polished_cut_tuff_slab"
+    },
+    "half=top,variant=default": {
+      "model": "prompt:polished_cut_tuff_slab_top"
+    }
+  }
+}

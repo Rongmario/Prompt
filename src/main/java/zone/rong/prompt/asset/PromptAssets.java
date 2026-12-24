@@ -26,8 +26,7 @@ import zone.rong.prompt.foundation.utility.DyeNames;
  * on Create's Maven rather than a CurseForge file, because the coordinate is stable and the
  * checksum is published. See {@code docs/research/09-assets.md}.
  *
- * <p>Paths keep their namespace, which is why Prompt registers its content under {@code create}.
- * The manifest grows with each content stage rather than listing all 5016 files up front, so an
+ * <p>Paths keep Create's namespace, and {@link FetchedAssetPack} serves them under Prompt's. The manifest grows with each content stage rather than listing all 5016 files up front, so an
  * unported block never drags its textures along. Regenerate candidates with
  * {@code tools/asset-manifest.sh}.
  */

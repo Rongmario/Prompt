@@ -12,7 +12,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.base.BlockBreakingMovementBehaviour;
-import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
+import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -34,7 +34,7 @@ public class DrillMovementBehaviour extends BlockBreakingMovementBehaviour {
 
     @Override
     protected DamageSource getDamageSource() {
-        return CreateDamageSources.DRILL;
+        return PromptDamageSources.DRILL;
     }
 
     @Override

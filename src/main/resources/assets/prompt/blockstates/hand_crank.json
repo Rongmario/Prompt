@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "prompt:hand_crank/block",
+      "x": 180
+    },
+    "facing=up": {
+      "model": "prompt:hand_crank/block"
+    },
+    "facing=north": {
+      "model": "prompt:hand_crank/block",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "prompt:hand_crank/block",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "prompt:hand_crank/block",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "prompt:hand_crank/block",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

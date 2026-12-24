@@ -1,0 +1,608 @@
+{
+  "blaze_munch": {
+    "subtitle": "prompt.subtitle.blaze_munch",
+    "sounds": [
+      {
+        "name": "entity.generic.eat",
+        "type": "event"
+      }
+    ]
+  },
+  "cardboard_bonk": {
+    "subtitle": "prompt.subtitle.cardboard_bonk",
+    "sounds": [
+      "prompt:cardboard_bonk"
+    ]
+  },
+  "chiff": {
+    "sounds": [
+      "prompt:chiff"
+    ]
+  },
+  "clipboard_check": {
+    "sounds": [
+      "prompt:clipboard_check"
+    ]
+  },
+  "clipboard_erase": {
+    "sounds": [
+      "prompt:clipboard_erase"
+    ]
+  },
+  "cogs": {
+    "subtitle": "prompt.subtitle.cogs",
+    "sounds": [
+      "prompt:cogs"
+    ]
+  },
+  "confirm": {
+    "subtitle": "prompt.subtitle.confirm",
+    "sounds": [
+      {
+        "name": "block.note.bell",
+        "type": "event"
+      }
+    ]
+  },
+  "confirm_2": {
+    "subtitle": "prompt.subtitle.confirm_2",
+    "sounds": [
+      "prompt:confirm_2"
+    ]
+  },
+  "contraption_assemble": {
+    "subtitle": "prompt.subtitle.contraption_assemble",
+    "sounds": [
+      {
+        "name": "block.wooden_trapdoor.open",
+        "type": "event"
+      }
+    ]
+  },
+  "contraption_assemble_compounded_1": {
+    "sounds": [
+      {
+        "name": "block.chest.open",
+        "type": "event"
+      }
+    ]
+  },
+  "contraption_disassemble": {
+    "subtitle": "prompt.subtitle.contraption_disassemble",
+    "sounds": [
+      {
+        "name": "block.iron_trapdoor.close",
+        "type": "event"
+      }
+    ]
+  },
+  "controller_click": {
+    "subtitle": "prompt.subtitle.controller_click",
+    "sounds": [
+      {
+        "name": "entity.itemframe.add_item",
+        "type": "event"
+      }
+    ]
+  },
+  "controller_put": {
+    "subtitle": "prompt.subtitle.controller_put",
+    "sounds": [
+      {
+        "name": "entity.itemframe.place",
+        "type": "event"
+      }
+    ]
+  },
+  "controller_take": {
+    "subtitle": "prompt.subtitle.controller_take",
+    "sounds": [
+      {
+        "name": "entity.itemframe.remove_item",
+        "type": "event"
+      }
+    ]
+  },
+  "copper_armor_equip": {
+    "subtitle": "prompt.subtitle.copper_armor_equip",
+    "sounds": [
+      {
+        "name": "item.armor.equip_gold",
+        "type": "event"
+      }
+    ]
+  },
+  "crafter_click": {
+    "subtitle": "prompt.subtitle.crafter_click",
+    "sounds": [
+      {
+        "name": "block.metal.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "crafter_click_compounded_1": {
+    "sounds": [
+      {
+        "name": "block.wooden_trapdoor.open",
+        "type": "event"
+      }
+    ]
+  },
+  "crafter_craft": {
+    "subtitle": "prompt.subtitle.crafter_craft",
+    "sounds": [
+      {
+        "name": "entity.item.break",
+        "type": "event"
+      }
+    ]
+  },
+  "cranking": {
+    "subtitle": "prompt.subtitle.cranking",
+    "sounds": [
+      {
+        "name": "block.wood.place",
+        "type": "event"
+      }
+    ]
+  },
+  "cranking_compounded_1": {
+    "sounds": [
+      {
+        "name": "block.wood_button.click_off",
+        "type": "event"
+      }
+    ]
+  },
+  "crushing_1": {
+    "subtitle": "prompt.subtitle.crushing_1",
+    "sounds": [
+      {
+        "name": "block.stone.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "crushing_2": {
+    "sounds": [
+      {
+        "name": "block.gravel.place",
+        "type": "event"
+      }
+    ]
+  },
+  "crushing_3": {
+    "sounds": [
+      {
+        "name": "block.metal.break",
+        "type": "event"
+      }
+    ]
+  },
+  "deny": {
+    "subtitle": "prompt.subtitle.deny",
+    "sounds": [
+      {
+        "name": "block.note.bass",
+        "type": "event"
+      }
+    ]
+  },
+  "depot_plop": {
+    "subtitle": "prompt.subtitle.depot_plop",
+    "sounds": [
+      {
+        "name": "entity.itemframe.add_item",
+        "type": "event"
+      }
+    ]
+  },
+  "depot_slide": {
+    "subtitle": "prompt.subtitle.depot_slide",
+    "sounds": [
+      {
+        "name": "block.sand.break",
+        "type": "event"
+      }
+    ]
+  },
+  "desk_bell": {
+    "subtitle": "prompt.subtitle.desk_bell",
+    "sounds": [
+      "prompt:desk_bell"
+    ]
+  },
+  "frogport_catch": {
+    "subtitle": "prompt.subtitle.frogport_catch",
+    "sounds": [
+      "prompt:frogport_catch",
+      "prompt:frogport_catch_1",
+      "prompt:frogport_catch_2",
+      "prompt:frogport_catch_3"
+    ]
+  },
+  "frogport_close": {
+    "subtitle": "prompt.subtitle.frogport_close",
+    "sounds": [
+      "prompt:frogport_close"
+    ]
+  },
+  "frogport_deposit": {
+    "subtitle": "prompt.subtitle.frogport_deposit",
+    "sounds": [
+      {
+        "name": "entity.slime.attack",
+        "type": "event"
+      }
+    ]
+  },
+  "frogport_open": {
+    "subtitle": "prompt.subtitle.frogport_open",
+    "sounds": [
+      {
+        "name": "block.lever.click",
+        "type": "event"
+      }
+    ]
+  },
+  "funnel_flap": {
+    "subtitle": "prompt.subtitle.funnel_flap",
+    "sounds": [
+      {
+        "name": "entity.itemframe.rotate_item",
+        "type": "event"
+      }
+    ]
+  },
+  "funnel_flap_compounded_1": {
+    "sounds": [
+      {
+        "name": "block.cloth.break",
+        "type": "event"
+      }
+    ]
+  },
+  "fwoomp": {
+    "subtitle": "prompt.subtitle.fwoomp",
+    "sounds": [
+      "prompt:fwoomp"
+    ]
+  },
+  "haunted_bell_convert": {
+    "subtitle": "prompt.subtitle.haunted_bell_convert",
+    "sounds": [
+      "prompt:haunted_bell_convert"
+    ]
+  },
+  "haunted_bell_use": {
+    "subtitle": "prompt.subtitle.haunted_bell_use",
+    "sounds": [
+      "prompt:haunted_bell_use"
+    ]
+  },
+  "item_hatch": {
+    "subtitle": "prompt.subtitle.item_hatch",
+    "sounds": [
+      {
+        "name": "block.chest.open",
+        "type": "event"
+      }
+    ]
+  },
+  "item_hatch_compounded_1": {
+    "sounds": [
+      {
+        "name": "block.metal.place",
+        "type": "event"
+      }
+    ]
+  },
+  "mechanical_press_activation": {
+    "subtitle": "prompt.subtitle.mechanical_press_activation",
+    "sounds": [
+      {
+        "name": "block.anvil.land",
+        "type": "event"
+      }
+    ]
+  },
+  "mechanical_press_activation_belt": {
+    "subtitle": "prompt.subtitle.mechanical_press_activation_belt",
+    "sounds": [
+      {
+        "name": "block.cloth.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "mechanical_press_activation_belt_compounded_1": {
+    "sounds": [
+      {
+        "name": "entity.item.break",
+        "type": "event"
+      }
+    ]
+  },
+  "mechanical_press_activation_compounded_1": {
+    "sounds": [
+      {
+        "name": "entity.item.break",
+        "type": "event"
+      }
+    ]
+  },
+  "mixing": {
+    "subtitle": "prompt.subtitle.mixing",
+    "sounds": [
+      {
+        "name": "block.metal.break",
+        "type": "event"
+      }
+    ]
+  },
+  "mixing_compounded_1": {
+    "sounds": [
+      {
+        "name": "block.stone.break",
+        "type": "event"
+      }
+    ]
+  },
+  "package_pop": {
+    "subtitle": "prompt.subtitle.package_pop",
+    "sounds": [
+      {
+        "name": "block.wood.break",
+        "type": "event"
+      }
+    ]
+  },
+  "package_pop_compounded_1": {
+    "sounds": [
+      {
+        "name": "block.cloth.break",
+        "type": "event"
+      }
+    ]
+  },
+  "packager": {
+    "subtitle": "prompt.subtitle.packager",
+    "sounds": [
+      {
+        "name": "entity.shulker.open",
+        "type": "event"
+      }
+    ]
+  },
+  "peculiar_bell_use": {
+    "subtitle": "prompt.subtitle.peculiar_bell_use",
+    "sounds": [
+      {
+        "name": "block.note.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "potato_hit": {
+    "subtitle": "prompt.subtitle.potato_hit",
+    "sounds": [
+      {
+        "name": "entity.itemframe.break",
+        "type": "event"
+      }
+    ]
+  },
+  "potato_hit_compounded_1": {
+    "sounds": [
+      {
+        "name": "block.grass.break",
+        "type": "event"
+      }
+    ]
+  },
+  "sanding_long": {
+    "subtitle": "prompt.subtitle.sanding_long",
+    "sounds": [
+      "prompt:sanding_long"
+    ]
+  },
+  "sanding_short": {
+    "subtitle": "prompt.subtitle.sanding_short",
+    "sounds": [
+      "prompt:sanding_short",
+      "prompt:sanding_short_1"
+    ]
+  },
+  "saw_activate_stone": {
+    "subtitle": "prompt.subtitle.saw_activate_stone",
+    "sounds": [
+      {
+        "name": "block.stone.break",
+        "type": "event"
+      }
+    ]
+  },
+  "saw_activate_wood": {
+    "subtitle": "prompt.subtitle.saw_activate_wood",
+    "sounds": [
+      {
+        "name": "entity.boat.paddle_land",
+        "type": "event"
+      }
+    ]
+  },
+  "schematicannon_finish": {
+    "subtitle": "prompt.subtitle.schematicannon_finish",
+    "sounds": [
+      {
+        "name": "block.note.bell",
+        "type": "event"
+      }
+    ]
+  },
+  "schematicannon_launch_block": {
+    "subtitle": "prompt.subtitle.schematicannon_launch_block",
+    "sounds": [
+      {
+        "name": "entity.generic.explode",
+        "type": "event"
+      }
+    ]
+  },
+  "scroll_value": {
+    "subtitle": "prompt.subtitle.scroll_value",
+    "sounds": [
+      {
+        "name": "block.note.hat",
+        "type": "event"
+      }
+    ]
+  },
+  "slime_added": {
+    "subtitle": "prompt.subtitle.slime_added",
+    "sounds": [
+      {
+        "name": "block.slime.place",
+        "type": "event"
+      }
+    ]
+  },
+  "spout": {
+    "subtitle": "prompt.subtitle.spout",
+    "sounds": [
+      "prompt:spout",
+      "prompt:spout_1",
+      "prompt:spout_2",
+      "prompt:spout_3"
+    ]
+  },
+  "steam": {
+    "subtitle": "prompt.subtitle.steam",
+    "sounds": [
+      "prompt:steam"
+    ]
+  },
+  "stock_link": {
+    "subtitle": "prompt.subtitle.stock_link",
+    "sounds": [
+      "prompt:stock_link"
+    ]
+  },
+  "stock_ticker_request": {
+    "subtitle": "prompt.subtitle.stock_ticker_request",
+    "sounds": [
+      "prompt:stock_ticker_request"
+    ]
+  },
+  "stock_ticker_trade": {
+    "subtitle": "prompt.subtitle.stock_ticker_trade",
+    "sounds": [
+      "prompt:stock_ticker_trade"
+    ]
+  },
+  "train": {
+    "subtitle": "prompt.subtitle.train",
+    "sounds": [
+      "prompt:train"
+    ]
+  },
+  "train2": {
+    "sounds": [
+      "prompt:train2"
+    ]
+  },
+  "train3": {
+    "subtitle": "prompt.subtitle.train3",
+    "sounds": [
+      "prompt:train3"
+    ]
+  },
+  "whistle": {
+    "subtitle": "prompt.subtitle.whistle",
+    "sounds": [
+      "prompt:whistle"
+    ]
+  },
+  "whistle_high": {
+    "subtitle": "prompt.subtitle.whistle_high",
+    "sounds": [
+      "prompt:whistle_high"
+    ]
+  },
+  "whistle_low": {
+    "subtitle": "prompt.subtitle.whistle_low",
+    "sounds": [
+      "prompt:whistle_low"
+    ]
+  },
+  "whistle_train": {
+    "subtitle": "prompt.subtitle.whistle_train",
+    "sounds": [
+      "prompt:whistle_train"
+    ]
+  },
+  "whistle_train_low": {
+    "subtitle": "prompt.subtitle.whistle_train_low",
+    "sounds": [
+      "prompt:whistle_train_low"
+    ]
+  },
+  "whistle_train_manual": {
+    "subtitle": "prompt.subtitle.whistle_train_manual",
+    "sounds": [
+      "prompt:whistle_train_manual"
+    ]
+  },
+  "whistle_train_manual_end": {
+    "sounds": [
+      "prompt:whistle_train_manual_end"
+    ]
+  },
+  "whistle_train_manual_low": {
+    "subtitle": "prompt.subtitle.whistle_train_manual_low",
+    "sounds": [
+      "prompt:whistle_train_manual_low"
+    ]
+  },
+  "whistle_train_manual_low_end": {
+    "sounds": [
+      "prompt:whistle_train_manual_low_end"
+    ]
+  },
+  "worldshaper_place": {
+    "subtitle": "prompt.subtitle.worldshaper_place",
+    "sounds": [
+      {
+        "name": "block.note.basedrum",
+        "type": "event"
+      }
+    ]
+  },
+  "wrench_remove": {
+    "subtitle": "prompt.subtitle.wrench_remove",
+    "sounds": [
+      {
+        "name": "entity.item.pickup",
+        "type": "event"
+      }
+    ]
+  },
+  "wrench_remove_compounded_1": {
+    "sounds": [
+      {
+        "name": "block.metal.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "wrench_rotate": {
+    "subtitle": "prompt.subtitle.wrench_rotate",
+    "sounds": [
+      {
+        "name": "block.wooden_trapdoor.close",
+        "type": "event"
+      }
+    ]
+  }
+}

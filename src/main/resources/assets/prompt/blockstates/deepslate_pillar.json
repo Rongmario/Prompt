@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "prompt:deepslate_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "prompt:deepslate_pillar"
+    },
+    "axis=z": {
+      "model": "prompt:deepslate_pillar",
+      "x": 90
+    }
+  }
+}

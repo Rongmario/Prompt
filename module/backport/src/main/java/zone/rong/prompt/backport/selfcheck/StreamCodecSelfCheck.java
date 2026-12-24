@@ -52,8 +52,8 @@ public final class StreamCodecSelfCheck {
         assert "a string".equals(roundTrip(ByteBufCodecs.STRING_UTF, "a string"));
         // Multi-byte UTF-8, because the length prefix counts bytes and the bound counts chars.
         assert "ポンプ".equals(roundTrip(ByteBufCodecs.STRING_UTF, "ポンプ"));
-        assert new ResourceLocation("create:cogwheel")
-            .equals(roundTrip(ByteBufCodecs.RESOURCE_LOCATION, new ResourceLocation("create:cogwheel")));
+        assert new ResourceLocation("prompt:cogwheel")
+            .equals(roundTrip(ByteBufCodecs.RESOURCE_LOCATION, new ResourceLocation("prompt:cogwheel")));
     }
 
     private static void varInts() {

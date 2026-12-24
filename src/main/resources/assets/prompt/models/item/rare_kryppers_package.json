@@ -1,0 +1,6 @@
+{
+  "parent": "prompt:item/package/custom_12x10",
+  "textures": {
+    "2": "prompt:item/package/rare_kryppers"
+  }
+}

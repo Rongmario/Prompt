@@ -34,7 +34,7 @@ import zone.rong.prompt.infrastructure.network.PromptNetwork;
 public class ClipboardScreen extends GuiScreen {
 
     private static final ResourceLocation TEXTURE =
-        new ResourceLocation(Prompt.NAMESPACE, "textures/gui/clipboard.png");
+        new ResourceLocation(Prompt.ID, "textures/gui/clipboard.png");
 
     private static final int WINDOW = 256;
 

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "prompt:ochrum_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "prompt:ochrum_pillar"
+    },
+    "axis=z": {
+      "model": "prompt:ochrum_pillar",
+      "x": 90
+    }
+  }
+}

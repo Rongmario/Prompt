@@ -36,12 +36,12 @@ public final class AllFluids {
 
     private static Fluid fluid(String name, int colour, int density, int viscosity) {
         Fluid fluid = new Fluid(name,
-            new ResourceLocation(Prompt.NAMESPACE, "fluid/" + name + "_still"),
-            new ResourceLocation(Prompt.NAMESPACE, "fluid/" + name + "_flow"))
+            new ResourceLocation(Prompt.ID, "fluid/" + name + "_still"),
+            new ResourceLocation(Prompt.ID, "fluid/" + name + "_flow"))
             .setDensity(density)
             .setViscosity(viscosity)
             .setColor(colour)
-            .setUnlocalizedName(Prompt.NAMESPACE + "." + name);
+            .setUnlocalizedName(Prompt.ID + "." + name);
         FluidRegistry.registerFluid(fluid);
         FluidRegistry.addBucketForFluid(fluid);
         return fluid;
@@ -66,7 +66,7 @@ public final class AllFluids {
             }
         }
         if (mixed != null) {
-            event.setNewState(Block.REGISTRY.getObject(new ResourceLocation(Prompt.NAMESPACE,
+            event.setNewState(Block.REGISTRY.getObject(new ResourceLocation(Prompt.ID,
                 mixed.getFluid() == HONEY ? "limestone" : "scoria")).getDefaultState());
         }
     }

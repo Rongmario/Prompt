@@ -8,12 +8,14 @@ package zone.rong.prompt;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -23,10 +25,14 @@ import zone.rong.prompt.content.processing.recipe.ProcessingRecipeLoader;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import zone.rong.prompt.asset.FetchedAssetPack;
 import zone.rong.prompt.asset.PromptAssets;
 import zone.rong.prompt.backport.registrate.Registrate;
 import zone.rong.prompt.content.kinetics.TorquePropagator;
 import net.minecraftforge.fml.common.registry.EntityEntry;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistryEntry;
 import zone.rong.prompt.content.contraptions.ContraptionHandler;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmInteractionHandler;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerServerHandler;
@@ -37,12 +43,6 @@ import zone.rong.prompt.infrastructure.config.RecipesConfig;
 import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
-/**
- * Prompt registers its content under the {@code create} namespace while its mod id stays
- * {@code prompt}, so Create's own blockstate and model files are usable unchanged. Forge logs a
- * "Potentially Dangerous alternative prefix" warning for that and then honours it. See
- * {@code docs/research/09-assets.md}.
- */
 @Mod(modid = Prompt.ID, name = "@{MOD_NAME}", version = "@{MOD_VERSION}", dependencies = Prompt.DEPENDENCIES)
 public final class Prompt {
 
@@ -51,15 +51,13 @@ public final class Prompt {
     @Mod.Instance(ID)
     public static Prompt INSTANCE;
 
-    public static final String NAMESPACE = "create";
-
     public static final String DEPENDENCIES = "required-after:assetmover;after:crankshaft";
 
     public static final Logger LOGGER = LogManager.getLogger("@{MOD_NAME}");
 
-    public static final Registrate REGISTRATE = Registrate.create(NAMESPACE);
+    public static final Registrate REGISTRATE = Registrate.create(ID);
 
-    public static final CreativeTabs TAB = new CreativeTabs(NAMESPACE) {
+    public static final CreativeTabs TAB = new CreativeTabs(ID) {
 
         @Override
         public ItemStack createIcon() {
@@ -71,6 +69,9 @@ public final class Prompt {
         // AssetMover wants its listener no later than construction, and the registry events want
         // the content classes already initialised, so both happen here.
         MinecraftForge.EVENT_BUS.register(PromptAssets.class);
+        if (FMLCommonHandler.instance().getSide().isClient()) {
+            FetchedAssetPack.install();
+        }
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(SuperGlueHandler.class);
         MinecraftForge.EVENT_BUS.register(ContraptionHandler.class);
@@ -137,12 +138,39 @@ public final class Prompt {
             AllOreDictionary.register();
         }
 
+        @SubscribeEvent
+        public static void onMissingBlocks(RegistryEvent.MissingMappings<Block> event) {
+            remapCreate(event, ForgeRegistries.BLOCKS);
+        }
+
+        @SubscribeEvent
+        public static void onMissingSounds(RegistryEvent.MissingMappings<SoundEvent> event) {
+            remapCreate(event, ForgeRegistries.SOUND_EVENTS);
+        }
+
+        @SubscribeEvent
+        public static void onMissingEntities(RegistryEvent.MissingMappings<EntityEntry> event) {
+            remapCreate(event, ForgeRegistries.ENTITIES);
+        }
+
         /** The lit burner had an item once, and Forge stops a server to ask about one that is gone. */
         @SubscribeEvent
         public static void onMissingItems(RegistryEvent.MissingMappings<Item> event) {
+            remapCreate(event, ForgeRegistries.ITEMS);
             for (RegistryEvent.MissingMappings.Mapping<Item> mapping : event.getAllMappings()) {
-                if (mapping.key.equals(AllBlocks.LIT_BLAZE_BURNER.get().getRegistryName())) {
+                if (mapping.key.getPath().equals(AllBlocks.LIT_BLAZE_BURNER.getId().getPath())) {
                     mapping.remap(AllItems.EMPTY_BLAZE_BURNER.get());
+                }
+            }
+        }
+
+        /** Opens a world saved while Prompt still registered under {@code create}. */
+        private static <T extends IForgeRegistryEntry<T>> void remapCreate(
+            RegistryEvent.MissingMappings<T> event, IForgeRegistry<T> registry) {
+            for (RegistryEvent.MissingMappings.Mapping<T> mapping : event.getAllMappings()) {
+                ResourceLocation renamed = new ResourceLocation(ID, mapping.key.getPath());
+                if (mapping.key.getNamespace().equals("create") && registry.containsKey(renamed)) {
+                    mapping.remap(registry.getValue(renamed));
                 }
             }
         }

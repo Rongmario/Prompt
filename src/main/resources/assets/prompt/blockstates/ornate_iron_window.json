@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "prompt:ornate_iron_window"
+    }
+  }
+}

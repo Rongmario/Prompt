@@ -1,0 +1,27 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "prompt:block/flywheel/flywheel.obj",
+    "custom": {
+      "flip-v": true
+    },
+    "textures": {
+      "#0": "prompt:block/flywheel",
+      "#1": "prompt:block/axis",
+      "#2": "prompt:block/axis_top",
+      "particle": "prompt:block/flywheel"
+    }
+  },
+  "variants": {
+    "axis": {
+      "y": {},
+      "x": {
+        "x": 90,
+        "y": 90
+      },
+      "z": {
+        "x": 90
+      }
+    }
+  }
+}

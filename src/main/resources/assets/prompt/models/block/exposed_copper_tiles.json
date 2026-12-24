@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_column",
+  "textures": {
+    "end": "prompt:block/copper/exposed_copper_roof_top",
+    "side": "prompt:block/copper/exposed_copper_tiles"
+  }
+}

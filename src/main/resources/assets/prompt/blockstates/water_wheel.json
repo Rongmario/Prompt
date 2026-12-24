@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "prompt:water_wheel/block",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "prompt:water_wheel/block",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "prompt:water_wheel/block",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "prompt:water_wheel/block",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "prompt:water_wheel/block"
+    },
+    "facing=west": {
+      "model": "prompt:water_wheel/block",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

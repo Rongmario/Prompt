@@ -487,11 +487,11 @@ public final class DecorationCheck implements WorldCheck {
     }
 
     private static Block block(String name) {
-        return Block.REGISTRY.getObject(new ResourceLocation("create", name));
+        return Block.REGISTRY.getObject(new ResourceLocation("prompt", name));
     }
 
     private static Item item(String name) {
-        return Item.REGISTRY.getObject(new ResourceLocation("create", name));
+        return Item.REGISTRY.getObject(new ResourceLocation("prompt", name));
     }
 
     private BlockPos at(int x, int y, int z) {

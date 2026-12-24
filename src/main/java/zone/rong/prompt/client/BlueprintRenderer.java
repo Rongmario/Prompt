@@ -27,7 +27,7 @@ import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 public class BlueprintRenderer extends Render<BlueprintEntity> {
 
     private static final ResourceLocation TEXTURE =
-        new ResourceLocation(Prompt.NAMESPACE, "textures/entity/blueprint_small.png");
+        new ResourceLocation(Prompt.ID, "textures/entity/blueprint_small.png");
 
     public BlueprintRenderer(RenderManager manager) {
         super(manager);

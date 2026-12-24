@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=down": { "model": "prompt:crate/creative/single" },
+    "facing=up": { "model": "prompt:crate/creative/single" },
+    "facing=north": { "model": "prompt:crate/creative/single" },
+    "facing=south": { "model": "prompt:crate/creative/single" },
+    "facing=west": { "model": "prompt:crate/creative/single" },
+    "facing=east": { "model": "prompt:crate/creative/single" }
+  }
+}

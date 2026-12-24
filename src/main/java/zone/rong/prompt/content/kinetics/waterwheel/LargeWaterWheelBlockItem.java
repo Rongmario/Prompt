@@ -52,7 +52,7 @@ public class LargeWaterWheelBlockItem extends ItemBlock {
 
         if (result == EnumActionResult.FAIL && world.isRemote) {
             player.sendStatusMessage(
-                new TextComponentTranslation("create.large_water_wheel.not_enough_space")
+                new TextComponentTranslation("prompt.large_water_wheel.not_enough_space")
                     .setStyle(new Style().setColor(TextFormatting.RED)), true);
         }
         return result;

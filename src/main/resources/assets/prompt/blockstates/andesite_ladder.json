@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "prompt:andesite_ladder"
+    },
+    "facing=south": {
+      "model": "prompt:andesite_ladder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "prompt:andesite_ladder",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "prompt:andesite_ladder",
+      "y": 90
+    }
+  }
+}

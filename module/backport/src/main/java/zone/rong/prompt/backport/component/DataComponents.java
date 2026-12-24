@@ -23,14 +23,14 @@ import zone.rong.prompt.backport.codec.NbtOps;
  * <p>Modern Minecraft puts these methods on {@code ItemStack} itself. 1.12.2 cannot, so a ported
  * {@code stack.get(TYPE)} becomes {@code DataComponents.get(stack, TYPE)}.
  *
- * <p>Values live in the stack's own NBT, under a single {@code create:components} compound keyed by
+ * <p>Values live in the stack's own NBT, under a single {@code prompt:components} compound keyed by
  * component name. That means 1.12.2 syncs them to the client for free, as part of the stack, and it
  * means two stacks with the same components are equal and stack together.
  */
 public final class DataComponents {
 
     /** Namespaced so it cannot collide with another mod's stack NBT. */
-    public static final String ROOT_KEY = "create:components";
+    public static final String ROOT_KEY = "prompt:components";
 
     private static final Logger LOGGER = LogManager.getLogger("Prompt/DataComponents");
 

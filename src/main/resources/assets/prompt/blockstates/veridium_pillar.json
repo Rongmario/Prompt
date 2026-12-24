@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "prompt:veridium_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "prompt:veridium_pillar"
+    },
+    "axis=z": {
+      "model": "prompt:veridium_pillar",
+      "x": 90
+    }
+  }
+}

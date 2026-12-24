@@ -91,7 +91,7 @@ import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackPropagator;
 import zone.rong.prompt.content.trains.track.TrackShape;
-import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
+import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
 import zone.rong.prompt.infrastructure.network.BlockEntityConfigurationPacket;
 import zone.rong.prompt.infrastructure.network.LeftClickPacket;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
@@ -803,28 +803,28 @@ public final class TrainsCheck implements WorldCheck {
         EntityPig attacker = new EntityPig(world);
         attacker.setCustomNameTag("Hogan");
         Map<String, DamageSource> sources = new LinkedHashMap<>();
-        sources.put("crushing wheels", CreateDamageSources.CRUSH);
-        sources.put("a drill", CreateDamageSources.DRILL);
-        sources.put("a saw", CreateDamageSources.SAW);
+        sources.put("crushing wheels", PromptDamageSources.CRUSH);
+        sources.put("a drill", PromptDamageSources.DRILL);
+        sources.put("a saw", PromptDamageSources.SAW);
         sources.put("a moving drill", hitBy(new DrillMovementBehaviour(), world));
         sources.put("a moving saw", hitBy(new SawMovementBehaviour(), world));
         EntityPig blown = new EntityPig(world);
         FanProcessingType.BLASTING.affectEntity(blown, world);
         sources.put("a fan", blown.getLastDamageSource());
         sources.put("a stray potato",
-            CreateDamageSources.potatoCannon(new PotatoProjectileEntity(world), null));
+            PromptDamageSources.potatoCannon(new PotatoProjectileEntity(world), null));
 
         sources.forEach((name, source) -> {
             EntityPig victim = new EntityPig(world);
             String alone = source.getDeathMessage(victim).getUnformattedText();
             victim.setRevengeTarget(attacker);
             String thrown = source.getDeathMessage(victim).getUnformattedText();
-            expect(source.getDamageType().startsWith("create.") && !alone.contains("death."), what + " " + name + ", reads " + alone, failures);
+            expect(source.getDamageType().startsWith("prompt.") && !alone.contains("death."), what + " " + name + ", reads " + alone, failures);
             expect(name.contains("potato") || thrown.contains("Hogan"),
                 what + " " + name + ", leaves the attacker out of " + thrown, failures);
         });
 
-        String shot = CreateDamageSources.potatoCannon(new PotatoProjectileEntity(world), attacker)
+        String shot = PromptDamageSources.potatoCannon(new PotatoProjectileEntity(world), attacker)
             .getDeathMessage(new EntityPig(world)).getUnformattedText();
         expect(shot.equals("Pig was shot by Hogan's Potato Cannon"),
             what + " a potato, reads " + shot, failures);

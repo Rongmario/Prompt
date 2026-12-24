@@ -43,6 +43,6 @@ public final class AllContraptionTypes {
     private AllContraptionTypes() {}
 
     private static ContraptionType register(String name, Supplier<? extends Contraption> factory) {
-        return ContraptionType.register(new ResourceLocation(Prompt.NAMESPACE, name), factory);
+        return ContraptionType.register(new ResourceLocation(Prompt.ID, name), factory);
     }
 }

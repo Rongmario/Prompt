@@ -285,7 +285,7 @@ public enum AllGuiTextures implements ScreenElement {
     }
 
     AllGuiTextures(String location, int startX, int startY, int width, int height) {
-        this.location = new ResourceLocation(Prompt.NAMESPACE, "textures/gui/" + location + ".png");
+        this.location = new ResourceLocation(Prompt.ID, "textures/gui/" + location + ".png");
         this.startX = startX;
         this.startY = startY;
         this.width = width;

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "prompt:track_observer/block"
+    },
+    "powered=true": {
+      "model": "prompt:track_observer/block_powered"
+    }
+  }
+}

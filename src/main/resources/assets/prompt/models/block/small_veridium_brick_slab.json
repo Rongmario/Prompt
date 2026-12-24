@@ -1,0 +1,8 @@
+{
+  "parent": "block/half_slab",
+  "textures": {
+    "bottom": "prompt:block/palettes/stone_types/small_brick/veridium_cut_small_brick",
+    "top": "prompt:block/palettes/stone_types/small_brick/veridium_cut_small_brick",
+    "side": "prompt:block/palettes/stone_types/small_brick/veridium_cut_small_brick"
+  }
+}

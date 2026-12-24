@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "facing=up": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "facing=north": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "facing=south": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "facing=west": {
+      "model": "prompt:large_water_wheel/block"
+    },
+    "facing=east": {
+      "model": "prompt:large_water_wheel/block"
+    }
+  }
+}

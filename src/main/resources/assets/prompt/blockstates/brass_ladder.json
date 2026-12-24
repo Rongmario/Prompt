@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "prompt:brass_ladder"
+    },
+    "facing=south": {
+      "model": "prompt:brass_ladder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "prompt:brass_ladder",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "prompt:brass_ladder",
+      "y": 90
+    }
+  }
+}

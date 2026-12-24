@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "assembling=false": {
+      "model": "prompt:track_station/block"
+    },
+    "assembling=true": {
+      "model": "prompt:track_station/block"
+    }
+  }
+}

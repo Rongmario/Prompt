@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "prompt:mechanical_drill/block",
+      "x": 180
+    },
+    "facing=up": {
+      "model": "prompt:mechanical_drill/block"
+    },
+    "facing=north": {
+      "model": "prompt:mechanical_drill/block",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "prompt:mechanical_drill/block",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "prompt:mechanical_drill/block",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "prompt:mechanical_drill/block",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

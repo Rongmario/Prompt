@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "prompt:limestone_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "prompt:limestone_pillar"
+    },
+    "axis=z": {
+      "model": "prompt:limestone_pillar",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "prompt:mechanical_harvester/block"
+    },
+    "facing=east": {
+      "model": "prompt:mechanical_harvester/block",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "prompt:mechanical_harvester/block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "prompt:mechanical_harvester/block",
+      "y": 270
+    }
+  }
+}

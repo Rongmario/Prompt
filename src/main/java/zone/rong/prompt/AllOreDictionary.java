@@ -27,21 +27,21 @@ import zone.rong.prompt.backport.registrate.BlockEntry;
 public enum AllOreDictionary {
 
     /** Comes along with whatever holds it up. */
-    BRITTLE("createBrittle"),
+    BRITTLE("promptBrittle"),
 
-    COPYCAT_ALLOW("createCopycatAllow"),
+    COPYCAT_ALLOW("promptCopycatAllow"),
 
-    COPYCAT_DENY("createCopycatDeny"),
+    COPYCAT_DENY("promptCopycatDeny"),
 
-    FAN_BLASTING("createFanProcessingCatalystsBlasting"),
+    FAN_BLASTING("promptFanProcessingCatalystsBlasting"),
 
-    FAN_SPLASHING("createFanProcessingCatalystsSplashing"),
+    FAN_SPLASHING("promptFanProcessingCatalystsSplashing"),
 
     /** Worth moving even though nothing collides with it. */
-    MOVABLE_EMPTY_COLLIDER("createMovableEmptyCollider"),
+    MOVABLE_EMPTY_COLLIDER("promptMovableEmptyCollider"),
 
     /** Stops any contraption that would take it. */
-    NON_MOVABLE("createNonMovable");
+    NON_MOVABLE("promptNonMovable");
 
     private static final Random RANDOM = new Random();
 

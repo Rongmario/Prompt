@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,inverted=false,powering=false": {
+      "model": "prompt:diodes/pulse_extender",
+      "y": 180
+    },
+    "facing=north,inverted=false,powering=true": {
+      "model": "prompt:pulse_extender_powering",
+      "y": 180
+    },
+    "facing=north,inverted=true,powering=false": {
+      "model": "prompt:pulse_extender_powering",
+      "y": 180
+    },
+    "facing=north,inverted=true,powering=true": {
+      "model": "prompt:diodes/pulse_extender",
+      "y": 180
+    },
+    "facing=south,inverted=false,powering=false": {
+      "model": "prompt:diodes/pulse_extender"
+    },
+    "facing=south,inverted=false,powering=true": {
+      "model": "prompt:pulse_extender_powering"
+    },
+    "facing=south,inverted=true,powering=false": {
+      "model": "prompt:pulse_extender_powering"
+    },
+    "facing=south,inverted=true,powering=true": {
+      "model": "prompt:diodes/pulse_extender"
+    },
+    "facing=west,inverted=false,powering=false": {
+      "model": "prompt:diodes/pulse_extender",
+      "y": 90
+    },
+    "facing=west,inverted=false,powering=true": {
+      "model": "prompt:pulse_extender_powering",
+      "y": 90
+    },
+    "facing=west,inverted=true,powering=false": {
+      "model": "prompt:pulse_extender_powering",
+      "y": 90
+    },
+    "facing=west,inverted=true,powering=true": {
+      "model": "prompt:diodes/pulse_extender",
+      "y": 90
+    },
+    "facing=east,inverted=false,powering=false": {
+      "model": "prompt:diodes/pulse_extender",
+      "y": 270
+    },
+    "facing=east,inverted=false,powering=true": {
+      "model": "prompt:pulse_extender_powering",
+      "y": 270
+    },
+    "facing=east,inverted=true,powering=false": {
+      "model": "prompt:pulse_extender_powering",
+      "y": 270
+    },
+    "facing=east,inverted=true,powering=true": {
+      "model": "prompt:diodes/pulse_extender",
+      "y": 270
+    }
+  }
+}

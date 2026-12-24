@@ -42,6 +42,6 @@ public final class AllSpriteShifts {
     }
 
     private static ResourceLocation block(String name) {
-        return new ResourceLocation(Prompt.NAMESPACE, "block/" + name);
+        return new ResourceLocation(Prompt.ID, "block/" + name);
     }
 }

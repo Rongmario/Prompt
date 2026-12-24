@@ -19,7 +19,7 @@ public class StationPoweredCondition extends ScheduleWaitCondition {
 
     @Override
     public ResourceLocation getId() {
-        return new ResourceLocation(Prompt.NAMESPACE, "powered");
+        return new ResourceLocation(Prompt.ID, "powered");
     }
 
     @Override

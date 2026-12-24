@@ -176,7 +176,7 @@ public final class CouplingHandler {
     public static void status(@Nullable EntityPlayer player, String key) {
         if (player != null) {
             player.sendStatusMessage(
-                new TextComponentTranslation("create.minecart_coupling." + key), true);
+                new TextComponentTranslation("prompt.minecart_coupling." + key), true);
         }
     }
 }

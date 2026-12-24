@@ -37,19 +37,19 @@ public final class BackportCodecsSelfCheck {
     }
 
     private static void resourceLocations() {
-        ResourceLocation id = new ResourceLocation("create", "cogwheel");
+        ResourceLocation id = new ResourceLocation("prompt", "cogwheel");
         assert id.equals(roundTrip(BackportCodecs.RESOURCE_LOCATION, id));
         assert id.equals(roundTripStream(BackportCodecs.RESOURCE_LOCATION_STREAM, id));
         // 1.12.2 itself accepts any string here, so the codec is the only thing that catches a typo.
-        for (String invalid : new String[] { "Not Valid", "create: belt", "", "create:", "create:a b" }) {
+        for (String invalid : new String[] { "Not Valid", "prompt: belt", "", "prompt:", "prompt:a b" }) {
             assert BackportCodecs.RESOURCE_LOCATION.parse(NbtOps.INSTANCE, NbtOps.INSTANCE.createString(invalid))
                 .isError() : "expected a rejection for " + invalid;
         }
         // 1.12.2 lower cases both parts in the constructor, so case is normalised, not rejected.
-        assert new ResourceLocation("create:cogwheel")
-            .equals(roundTrip(BackportCodecs.RESOURCE_LOCATION, new ResourceLocation("create:Cogwheel")));
-        assert new ResourceLocation("create:block/cogwheel")
-            .equals(roundTrip(BackportCodecs.RESOURCE_LOCATION, new ResourceLocation("create:block/cogwheel")))
+        assert new ResourceLocation("prompt:cogwheel")
+            .equals(roundTrip(BackportCodecs.RESOURCE_LOCATION, new ResourceLocation("prompt:Cogwheel")));
+        assert new ResourceLocation("prompt:block/cogwheel")
+            .equals(roundTrip(BackportCodecs.RESOURCE_LOCATION, new ResourceLocation("prompt:block/cogwheel")))
             : "a slash is valid in a path";
     }
 

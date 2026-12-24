@@ -266,7 +266,7 @@ public final class KineticMachinesCheck implements WorldCheck {
 
     private void readGearboxes(List<String> failures) {
         BlockPos pos = this.at(1, 0, 21);
-        Item upright = Item.getByNameOrId("create:gearbox");
+        Item upright = Item.getByNameOrId("prompt:gearbox");
         Item sideways = AllItems.VERTICAL_GEARBOX.get();
         for (EnumFacing.Axis axis : EnumFacing.Axis.values()) {
             IBlockState state = axis(AllBlocks.GEARBOX.getDefaultState(), axis);
@@ -403,15 +403,15 @@ public final class KineticMachinesCheck implements WorldCheck {
         files.put("item_application", "'ingredients': [" + reed + "," + paper + "], 'results': ["
             + paper + "]");
         files.put("sequenced_assembly", "'ingredient': " + reed + ", 'transitional_item': " + paper
-            + ", 'loops': 3, 'sequence': [{'type': 'create:pressing', 'ingredients': [" + paper
-            + "], 'results': [" + paper + "]}, {'type': 'create:deploying', 'ingredients': [" + paper
+            + ", 'loops': 3, 'sequence': [{'type': 'prompt:pressing', 'ingredients': [" + paper
+            + "], 'results': [" + paper + "]}, {'type': 'prompt:deploying', 'ingredients': [" + paper
             + "," + reed + "], 'results': [" + paper + "]}], 'results': [{'item': 'minecraft:book',"
             + "'chance': 3}, {'item': 'minecraft:bread'}]");
 
         for (String type : files.keySet()) {
-            loadRecipe("{'type': 'create:" + type + "'," + files.get(type) + "}", type, failures);
+            loadRecipe("{'type': 'prompt:" + type + "'," + files.get(type) + "}", type, failures);
             ProcessingRecipe loaded = ProcessingRecipes.get(new ResourceLocation("promptcheck", type));
-            if (loaded == null || !ProcessingRecipes.byName(new ResourceLocation("create", type)).all()
+            if (loaded == null || !ProcessingRecipes.byName(new ResourceLocation("prompt", type)).all()
                 .contains(loaded)) {
                 failures.add("no " + type + " recipe came out of its file");
                 return;
@@ -474,8 +474,8 @@ public final class KineticMachinesCheck implements WorldCheck {
             }
         }
         if (ProcessingRecipes.PRESSING.find(new ItemStack(Items.REEDS))
-            != ProcessingRecipes.get(new ResourceLocation("create", "pressing/reeds"))) {
-            failures.add("the press's own recipe for reeds is not called create:pressing/reeds");
+            != ProcessingRecipes.get(new ResourceLocation("prompt", "pressing/reeds"))) {
+            failures.add("the press's own recipe for reeds is not called prompt:pressing/reeds");
         }
         ProcessingRecipe charge = ProcessingRecipes.get(new ResourceLocation("shapeless/fire_charge"));
         ItemStack charcoal = new ItemStack(Items.COAL, 1, 1);
@@ -514,7 +514,7 @@ public final class KineticMachinesCheck implements WorldCheck {
     private void readBrass(List<String> failures) {
         OreDictionary.registerOre("ingotCopper", Items.RECORD_11);
         OreDictionary.registerOre("ingotZinc", Items.RECORD_13);
-        ProcessingRecipe brass = ProcessingRecipes.get(new ResourceLocation("create", "mixing/brass_ingot"));
+        ProcessingRecipe brass = ProcessingRecipes.get(new ResourceLocation("prompt", "mixing/brass_ingot"));
         if (brass == null) {
             failures.add("the brass recipe did not load from the mod's own files");
             return;
@@ -541,7 +541,7 @@ public final class KineticMachinesCheck implements WorldCheck {
         expect(failures, "copper left in the basin", 0,
             count(contents(basin.getInputInventory()), Items.RECORD_11));
 
-        ProcessingRecipe ice = ProcessingRecipes.get(new ResourceLocation("create", "compacting/ice"));
+        ProcessingRecipe ice = ProcessingRecipes.get(new ResourceLocation("prompt", "compacting/ice"));
         Item snow = Item.getItemFromBlock(Blocks.SNOW);
         basin.getInputInventory().setStackInSlot(0, new ItemStack(snow, 8));
         expect(failures, "ice from 8 snow blocks", 0, BasinRecipe.match(basin, ice) ? 1 : 0);
@@ -636,8 +636,8 @@ public final class KineticMachinesCheck implements WorldCheck {
         names.put("blockAndesiteAlloy", AllBlocks.ANDESITE_ALLOY_BLOCK.asStack());
         names.put("blockCardboard", AllBlocks.CARDBOARD_BLOCK.asStack());
         names.put("blockGlass", AllBlocks.FRAMED_GLASS.asStack());
-        names.put("paneGlass", new ItemStack(Item.getByNameOrId("create:oak_window_pane")));
-        names.put("paneGlassColorless", new ItemStack(Item.getByNameOrId("create:tiled_glass_pane")));
+        names.put("paneGlass", new ItemStack(Item.getByNameOrId("prompt:oak_window_pane")));
+        names.put("paneGlassColorless", new ItemStack(Item.getByNameOrId("prompt:tiled_glass_pane")));
         names.put("foodFlour", AllItems.WHEAT_FLOUR.asStack());
         names.forEach((name, stack) -> {
             if (!OreDictionary.containsMatch(false, OreDictionary.getOres(name, false), stack)) {
@@ -673,13 +673,13 @@ public final class KineticMachinesCheck implements WorldCheck {
                 FanProcessingType.SPLASHING.isValidAt(this.world, pos) ? 1 : 0);
             this.world.setBlockToAir(pos);
 
-            OreDictionary.registerOre("createBrittle", Blocks.BONE_BLOCK);
-            OreDictionary.registerOre("createNonMovable", Blocks.PURPUR_PILLAR);
-            OreDictionary.registerOre("createMovableEmptyCollider", Blocks.YELLOW_FLOWER);
-            OreDictionary.registerOre("createCopycatAllow", stairs);
-            OreDictionary.registerOre("createCopycatDeny", bricks);
-            OreDictionary.registerOre("createFanProcessingCatalystsBlasting", Blocks.NETHER_BRICK);
-            OreDictionary.registerOre("createFanProcessingCatalystsSplashing", Items.REPEATER);
+            OreDictionary.registerOre("promptBrittle", Blocks.BONE_BLOCK);
+            OreDictionary.registerOre("promptNonMovable", Blocks.PURPUR_PILLAR);
+            OreDictionary.registerOre("promptMovableEmptyCollider", Blocks.YELLOW_FLOWER);
+            OreDictionary.registerOre("promptCopycatAllow", stairs);
+            OreDictionary.registerOre("promptCopycatDeny", bricks);
+            OreDictionary.registerOre("promptFanProcessingCatalystsBlasting", Blocks.NETHER_BRICK);
+            OreDictionary.registerOre("promptFanProcessingCatalystsSplashing", Items.REPEATER);
         }
     }
 

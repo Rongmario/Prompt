@@ -1,0 +1,9 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "top": "prompt:block/railway_casing",
+    "bottom": "prompt:block/railway_casing",
+    "side": "prompt:block/railway_casing_side",
+    "particle": "prompt:block/railway_casing_side"
+  }
+}

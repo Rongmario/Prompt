@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "prompt:rotation_speed_controller/block"
+    },
+    "axis=x": {
+      "model": "prompt:rotation_speed_controller/block",
+      "y": 90
+    }
+  }
+}

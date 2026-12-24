@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "prompt:track/bogey/top"
+    },
+    "axis=x": {
+      "model": "prompt:track/bogey/top",
+      "y": 90
+    }
+  }
+}

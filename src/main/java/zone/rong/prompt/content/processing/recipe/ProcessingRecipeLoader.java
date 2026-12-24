@@ -61,7 +61,7 @@ public final class ProcessingRecipeLoader {
 
     public static void loadAll() {
         for (ModContainer mod : Loader.instance().getActiveModList()) {
-            String namespace = Prompt.ID.equals(mod.getModId()) ? Prompt.NAMESPACE : mod.getModId();
+            String namespace = Prompt.ID.equals(mod.getModId()) ? Prompt.ID : mod.getModId();
             CraftingHelper.findFiles(mod, "assets/" + namespace + "/" + FOLDER, null,
                 (root, file) -> {
                     loadFile(namespace, root, file);

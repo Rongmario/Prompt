@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "normal": [
+      {
+        "model": "prompt:asurine_natural_0"
+      },
+      {
+        "model": "prompt:asurine_natural_1"
+      },
+      {
+        "model": "prompt:asurine_natural_2"
+      },
+      {
+        "model": "prompt:asurine_natural_3"
+      }
+    ]
+  }
+}

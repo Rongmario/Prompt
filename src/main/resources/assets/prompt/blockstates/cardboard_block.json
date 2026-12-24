@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "prompt:cardboard_block"
+    },
+    "axis=x": {
+      "model": "prompt:cardboard_block",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "prompt:cardboard_block",
+      "x": 90
+    }
+  }
+}

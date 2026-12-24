@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "prompt:copycat_panel/bars_vertical"
+    },
+    "facing=up": {
+      "model": "prompt:copycat_panel/bars_vertical",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "prompt:copycat_panel/bars"
+    },
+    "facing=south": {
+      "model": "prompt:copycat_panel/bars",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "prompt:copycat_panel/bars",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "prompt:copycat_panel/bars",
+      "y": 90
+    }
+  }
+}

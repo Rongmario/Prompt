@@ -1,0 +1,36 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.foundation.damageTypes;
+
+import javax.annotation.Nullable;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.EntityDamageSourceIndirect;
+
+/**
+ * Create's damage types. Each name is the one Create's language file has a death message under, as
+ * {@code death.attack.<name>} and, for a victim somebody else had hurt, {@code .player}.
+ */
+public final class PromptDamageSources {
+
+    public static final DamageSource CRUSH =
+        new DamageSource("prompt.crush").setDamageBypassesArmor().setDifficultyScaled();
+
+    public static final DamageSource DRILL =
+        new DamageSource("prompt.mechanical_drill").setDamageBypassesArmor();
+
+    public static final DamageSource SAW =
+        new DamageSource("prompt.mechanical_saw").setDamageBypassesArmor();
+
+    public static final DamageSource FAN_LAVA =
+        new DamageSource("prompt.fan_lava").setDamageBypassesArmor().setFireDamage();
+
+    private PromptDamageSources() {}
+
+    public static DamageSource potatoCannon(Entity projectile, @Nullable Entity shooter) {
+        return new EntityDamageSourceIndirect("prompt.potato_cannon", projectile, shooter);
+    }
+}

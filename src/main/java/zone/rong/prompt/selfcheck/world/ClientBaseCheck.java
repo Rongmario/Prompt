@@ -95,7 +95,7 @@ import zone.rong.prompt.client.EncasedFanRenderer;
 import zone.rong.prompt.client.KineticBlockEntityRenderer;
 import zone.rong.prompt.client.PromptClient;
 import zone.rong.prompt.client.PromptRenderTypes;
-import zone.rong.prompt.client.lang.CreateLangLoader;
+import zone.rong.prompt.client.lang.PromptLangLoader;
 import zone.rong.prompt.content.contraptions.minecart.CouplingHandler;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
@@ -115,7 +115,7 @@ import zone.rong.prompt.foundation.gui.widget.Label;
 import zone.rong.prompt.foundation.gui.widget.ScrollInput;
 import zone.rong.prompt.foundation.gui.widget.SelectionScrollInput;
 import zone.rong.prompt.foundation.utility.AngleHelper;
-import zone.rong.prompt.foundation.utility.CreateLang;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.foundation.utility.FontHelper;
 import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
@@ -601,14 +601,14 @@ public final class ClientBaseCheck implements WorldCheck {
             named(key, I18n.format(key), failures);
         }
 
-        String chance = I18n.format("create.recipe.processing.chance", 50);
+        String chance = I18n.format("prompt.recipe.processing.chance", 50);
         if (!chance.equals("50% Chance")) {
             failures.add("a formatted entry reads " + chance);
         }
     }
 
     private static boolean isOurs(String namespace) {
-        return Prompt.NAMESPACE.equals(namespace);
+        return Prompt.ID.equals(namespace);
     }
 
     private static void named(String key, String name, List<String> failures) {
@@ -623,7 +623,7 @@ public final class ClientBaseCheck implements WorldCheck {
         String english = I18n.format(shaft);
         language(languages, "de_de");
         String german = I18n.format(shaft);
-        String number = CreateLang.number(1234.567D).string();
+        String number = PromptLang.number(1234.567D).string();
         language(languages, "en_us");
         if (!number.equals("1.234,57")) {
             failures.add("1234.567 is written " + number + " in German");
@@ -638,21 +638,21 @@ public final class ClientBaseCheck implements WorldCheck {
 
     /** What the text builder, the number format and the word wrap make of Create's own entries. */
     private static void text(List<String> failures) {
-        MutableComponent stress = CreateLang.number(1024.0D).translate("generic.unit.stress")
+        MutableComponent stress = PromptLang.number(1024.0D).translate("generic.unit.stress")
             .style(TextFormatting.AQUA).space()
-            .add(CreateLang.translate("gui.goggles.at_current_speed").color(0x5391E1)).component();
+            .add(PromptLang.translate("gui.goggles.at_current_speed").color(0x5391E1)).component();
         same("a stress line", stress.getString(), "1,024su at current speed", failures);
         same("a stress line's colours", stress.getFormattedText().replace('\u00a7', '&'),
             "&b1,024&r&bsu&r&b &r&9at current speed&r", failures);
-        same("a vanishing number", CreateLang.number(-1.0E-9D).string(), "0", failures);
+        same("a vanishing number", PromptLang.number(-1.0E-9D).string(), "0", failures);
         same("a nested builder",
-            CreateLang.translate("generic.pitch", CreateLang.text("F").text("#")).string(),
+            PromptLang.translate("generic.pitch", PromptLang.text("F").text("#")).string(),
             "Pitch: F#", failures);
         same("an entry with a lone percent sign",
-            CreateLang.translate("gui.terrainzapper.pattern.chance25").string(), "25% Roll", failures);
+            PromptLang.translate("gui.terrainzapper.pattern.chance25").string(), "25% Roll", failures);
 
         List<MutableComponent> goggles = new ArrayList<>();
-        CreateLang.text("x").forGoggles(goggles, 1);
+        PromptLang.text("x").forGoggles(goggles, 1);
         same("a goggle line", goggles.get(0).getString(), "     x", failures);
 
         List<MutableComponent> wrapped = FontHelper.cutStringTextComponent(
@@ -787,12 +787,12 @@ public final class ClientBaseCheck implements WorldCheck {
     /** Twenty options with the eleventh chosen leaves some out at both ends. */
     private static void selection(List<String> failures) {
         SelectionScrollInput input = new SelectionScrollInput(0, 0, 20, 20);
-        input.forOptions(CreateLang.translatedOptions(null, IntStream.range(0, 20)
+        input.forOptions(PromptLang.translatedOptions(null, IntStream.range(0, 20)
             .mapToObj(i -> "option" + i).toArray(String[]::new))).setState(11);
         input.mouseScrolled(1);
         List<String> lines = input.getToolTip().stream().map(Component::getString).toList();
         if (lines.size() != 19 || !lines.get(1).equals("> ...") || !lines.get(17).equals("> ...")
-            || !lines.get(2).equals("> create.option3") || !lines.get(9).equals("-> create.option10")
+            || !lines.get(2).equals("> prompt.option3") || !lines.get(9).equals("-> prompt.option10")
             || !lines.get(18).equals("Scroll to Select")) {
             failures.add("a selection lists its options as " + lines);
         }
@@ -957,7 +957,7 @@ public final class ClientBaseCheck implements WorldCheck {
         IResourceManager resources = Minecraft.getMinecraft().getResourceManager();
         languages.setCurrentLanguage(languages.getLanguage(code));
         languages.onResourceManagerReload(resources);
-        new CreateLangLoader().onResourceManagerReload(resources);
+        new PromptLangLoader().onResourceManagerReload(resources);
     }
 
     /**

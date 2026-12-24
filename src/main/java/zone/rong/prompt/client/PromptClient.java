@@ -40,7 +40,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
-import zone.rong.prompt.client.lang.CreateLangLoader;
+import zone.rong.prompt.client.lang.PromptLangLoader;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
@@ -135,8 +135,8 @@ import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlockEntity;
 public final class PromptClient {
 
     /** Opens the ring of compartments the nearest toolbox offers. */
-    public static final KeyBinding TOOLBOX_MENU = new KeyBinding("create.keyinfo.toolbelt",
-        Keyboard.KEY_GRAVE, "Create");
+    public static final KeyBinding TOOLBOX_MENU = new KeyBinding("prompt.keyinfo.toolbelt",
+        Keyboard.KEY_GRAVE, "itemGroup.prompt");
 
     private PromptClient() {}
 
@@ -149,17 +149,17 @@ public final class PromptClient {
         // key binding has to be in place.
         ClientRegistry.registerKeyBinding(TOOLBOX_MENU);
         ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
-            .registerReloadListener(new CreateLangLoader());
+            .registerReloadListener(new PromptLangLoader());
 
         Item clipboard = Item.getItemFromBlock(AllBlocks.CLIPBOARD.get());
-        clipboard.addPropertyOverride(new ResourceLocation(Prompt.NAMESPACE, "written"),
+        clipboard.addPropertyOverride(new ResourceLocation(Prompt.ID, "written"),
             (stack, world, holder) -> ClipboardEntry.isWritten(stack) ? 1.0F : 0.0F);
 
         // Every item takes the model named after it. The few that borrow a blockstate variant
         // override this below.
         for (Item item : ForgeRegistries.ITEMS) {
             ResourceLocation name = item.getRegistryName();
-            if (name != null && Prompt.NAMESPACE.equals(name.getNamespace())) {
+            if (name != null && Prompt.ID.equals(name.getNamespace())) {
                 ModelLoader.setCustomModelResourceLocation(item, 0,
                     new ModelResourceLocation(name, "inventory"));
             }
@@ -196,7 +196,7 @@ public final class PromptClient {
             new ModelResourceLocation(AllBlocks.CRUSHING_WHEEL.get().getRegistryName(), "axis=y"));
 
         // The water wheel is an OBJ, which only loads once its domain is opted in.
-        OBJLoader.INSTANCE.addDomain(Prompt.NAMESPACE);
+        OBJLoader.INSTANCE.addDomain(Prompt.ID);
 
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
@@ -331,7 +331,7 @@ public final class PromptClient {
      */
     private static void wrapCopycats(ModelBakeEvent event) {
         for (ModelResourceLocation location : new ArrayList<>(event.getModelRegistry().getKeys())) {
-            if (!Prompt.NAMESPACE.equals(location.getNamespace())
+            if (!Prompt.ID.equals(location.getNamespace())
                 || !COPYCATS.contains(location.getPath())) {
                 continue;
             }

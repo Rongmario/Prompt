@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "prompt:small_scorchia_brick_slab"
+    },
+    "half=top,variant=default": {
+      "model": "prompt:small_scorchia_brick_slab_top"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "prompt:smart_chute/block"
+    },
+    "powered=true": {
+      "model": "prompt:smart_chute/block_powered"
+    }
+  }
+}

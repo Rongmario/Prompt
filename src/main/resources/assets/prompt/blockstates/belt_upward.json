@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,part=start": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=north,part=middle": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=north,part=end": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=north,part=pulley": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=south,part=start": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=south,part=middle": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=south,part=end": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=south,part=pulley": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=west,part=start": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=west,part=middle": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=west,part=end": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=west,part=pulley": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=east,part=start": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=east,part=middle": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=east,part=end": {
+      "model": "prompt:belt/particle"
+    },
+    "facing=east,part=pulley": {
+      "model": "prompt:belt/particle"
+    }
+  }
+}

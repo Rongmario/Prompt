@@ -1,0 +1,7 @@
+{
+  "parent": "prompt:block/connected_glass_pane/side",
+  "textures": {
+    "pane": "prompt:block/palettes/weathered_iron_window",
+    "edge": "prompt:block/palettes/weathered_iron_window_pane_top"
+  }
+}

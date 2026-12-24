@@ -125,11 +125,11 @@ public final class AllPartialModels {
     public static final PartialModel SHAFTLESS_LARGE_COGWHEEL = block("large_cogwheel_shaftless");
     public static final PartialModel COGWHEEL_SHAFT = block("cogwheel_shaft");
 
-    public static final PartialModel FLYWHEEL = PartialModel.of(Prompt.NAMESPACE,
+    public static final PartialModel FLYWHEEL = PartialModel.of(Prompt.ID,
         "block/flywheel/flywheel_shaftless.obj", model -> model
             .process(ImmutableMap.of("flip-v", "true"))
-            .retexture(ImmutableMap.of("#0", "create:block/flywheel",
-                "#1", "create:block/axis", "#2", "create:block/axis_top")));
+            .retexture(ImmutableMap.of("#0", "prompt:block/flywheel",
+                "#1", "prompt:block/axis", "#2", "prompt:block/axis_top")));
 
     public static final PartialModel GANTRY_COGS = block("gantry_carriage/wheels");
 
@@ -140,13 +140,13 @@ public final class AllPartialModels {
      * The whole wheel, because the block itself draws no chunk geometry.
      */
     public static final PartialModel CRUSHING_WHEEL =
-        PartialModel.of(Prompt.NAMESPACE, "block/crushing_wheel/crushing_wheel.obj", model -> model
+        PartialModel.of(Prompt.ID, "block/crushing_wheel/crushing_wheel.obj", model -> model
             .process(ImmutableMap.of("flip-v", "true"))
             .retexture(ImmutableMap.<String, String>builder()
-                .put("#plates", "create:block/crushing_wheel_plates")
-                .put("#insert", "create:block/crushing_wheel_insert")
-                .put("#axis", "create:block/axis")
-                .put("#axis_top", "create:block/axis_top")
+                .put("#plates", "prompt:block/crushing_wheel_plates")
+                .put("#insert", "prompt:block/crushing_wheel_insert")
+                .put("#axis", "prompt:block/axis")
+                .put("#axis_top", "prompt:block/axis_top")
                 .put("#spruce_log_top", "minecraft:block/spruce_log_top")
                 .build()));
 
@@ -159,9 +159,9 @@ public final class AllPartialModels {
 
     /** An OBJ, with its one material pointing at the wheel texture. */
     public static final PartialModel ROLLER_WHEEL =
-        PartialModel.of(Prompt.NAMESPACE, "block/mechanical_roller/wheel.obj", model -> model
+        PartialModel.of(Prompt.ID, "block/mechanical_roller/wheel.obj", model -> model
             .process(ImmutableMap.of("flip-v", "true"))
-            .retexture(ImmutableMap.of("#wheel", "create:block/roller_wheel")));
+            .retexture(ImmutableMap.of("#wheel", "prompt:block/roller_wheel")));
 
     /**
      * The bogey parts, all OBJs sharing one material file, so they share one texture wiring.
@@ -288,9 +288,9 @@ public final class AllPartialModels {
     }
 
     private static PartialModel valveHandle(String colorName) {
-        return PartialModel.of(Prompt.NAMESPACE, "block/valve_handle/valve_handle.obj", model -> model
+        return PartialModel.of(Prompt.ID, "block/valve_handle/valve_handle.obj", model -> model
             .process(ImmutableMap.of("flip-v", "true"))
-            .retexture(ImmutableMap.of("#3", "create:block/valve_handle/valve_handle_" + colorName)));
+            .retexture(ImmutableMap.of("#3", "prompt:block/valve_handle/valve_handle_" + colorName)));
     }
 
     public static ResourceLocation[] textures() {
@@ -308,12 +308,12 @@ public final class AllPartialModels {
      * Both wheels share one material file, so they share one texture wiring.
      */
     private static PartialModel wheel(String path) {
-        return PartialModel.of(Prompt.NAMESPACE, path, model -> model
+        return PartialModel.of(Prompt.ID, path, model -> model
             .process(ImmutableMap.of("flip-v", "true"))
             .retexture(ImmutableMap.<String, String>builder()
-                .put("#axis", "create:block/axis")
-                .put("#axis_top", "create:block/axis_top")
-                .put("#metal", "create:block/waterwheel_metal")
+                .put("#axis", "prompt:block/axis")
+                .put("#axis_top", "prompt:block/axis_top")
+                .put("#metal", "prompt:block/waterwheel_metal")
                 .put("#log", "minecraft:block/oak_log")
                 .put("#log_top", "minecraft:block/oak_log_top")
                 .put("#planks", "minecraft:block/oak_planks")
@@ -321,17 +321,17 @@ public final class AllPartialModels {
     }
 
     private static PartialModel bogeyPart(String name) {
-        return PartialModel.of(Prompt.NAMESPACE, "block/track/bogey/" + name + ".obj",
+        return PartialModel.of(Prompt.ID, "block/track/bogey/" + name + ".obj",
             model -> model
                 .process(ImmutableMap.of("flip-v", "true"))
                 .retexture(ImmutableMap.<String, String>builder()
-                    .put("#belt", "create:block/bogey/belt")
-                    .put("#bogey", "create:block/bogey/frame")
-                    .put("#bogey2", "create:block/bogey/frame2")
-                    .put("#piston", "create:block/bogey/piston")
-                    .put("#wheel", "create:block/bogey/wheel")
-                    .put("#axis", "create:block/axis")
-                    .put("#axis_top", "create:block/axis_top")
+                    .put("#belt", "prompt:block/bogey/belt")
+                    .put("#bogey", "prompt:block/bogey/frame")
+                    .put("#bogey2", "prompt:block/bogey/frame2")
+                    .put("#piston", "prompt:block/bogey/piston")
+                    .put("#wheel", "prompt:block/bogey/wheel")
+                    .put("#axis", "prompt:block/axis")
+                    .put("#axis_top", "prompt:block/axis_top")
                     .build()));
     }
 
@@ -344,10 +344,10 @@ public final class AllPartialModels {
     }
 
     private static PartialModel block(String path) {
-        return PartialModel.of(Prompt.NAMESPACE, "block/" + path);
+        return PartialModel.of(Prompt.ID, "block/" + path);
     }
 
     private static ResourceLocation texture(String name) {
-        return new ResourceLocation(Prompt.NAMESPACE, "block/" + name);
+        return new ResourceLocation(Prompt.ID, "block/" + name);
     }
 }

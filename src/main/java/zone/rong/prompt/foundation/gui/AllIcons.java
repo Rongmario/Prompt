@@ -18,7 +18,7 @@ import zone.rong.prompt.Prompt;
 public final class AllIcons implements ScreenElement {
 
     public static final ResourceLocation ICON_ATLAS =
-        new ResourceLocation(Prompt.NAMESPACE, "textures/gui/icons.png");
+        new ResourceLocation(Prompt.ID, "textures/gui/icons.png");
 
     public static final int ICON_ATLAS_SIZE = 256;
 

@@ -1,0 +1,125 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "OR": [
+          {
+            "shape": "zo"
+          },
+          {
+            "shape": "cr_o"
+          },
+          {
+            "shape": "cr_pdz"
+          },
+          {
+            "shape": "cr_ndz"
+          }
+        ]
+      },
+      "apply": {
+        "model": "prompt:track/straight"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shape": "xo"
+          },
+          {
+            "shape": "cr_o"
+          },
+          {
+            "shape": "cr_pdx"
+          },
+          {
+            "shape": "cr_ndx"
+          }
+        ]
+      },
+      "apply": {
+        "model": "prompt:track/straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shape": "pd"
+          },
+          {
+            "shape": "cr_d"
+          },
+          {
+            "shape": "cr_pdx"
+          },
+          {
+            "shape": "cr_pdz"
+          }
+        ]
+      },
+      "apply": {
+        "model": "prompt:track/diagonal"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shape": "nd"
+          },
+          {
+            "shape": "cr_d"
+          },
+          {
+            "shape": "cr_ndx"
+          },
+          {
+            "shape": "cr_ndz"
+          }
+        ]
+      },
+      "apply": {
+        "model": "prompt:track/diagonal",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "as"
+      },
+      "apply": {
+        "model": "prompt:track/ascending"
+      }
+    },
+    {
+      "when": {
+        "shape": "an"
+      },
+      "apply": {
+        "model": "prompt:track/ascending",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "ae"
+      },
+      "apply": {
+        "model": "prompt:track/ascending",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "aw"
+      },
+      "apply": {
+        "model": "prompt:track/ascending",
+        "y": 90
+      }
+    }
+  ]
+}

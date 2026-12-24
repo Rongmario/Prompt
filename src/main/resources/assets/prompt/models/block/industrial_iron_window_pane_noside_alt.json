@@ -1,0 +1,7 @@
+{
+  "parent": "prompt:block/connected_glass_pane/noside_alt",
+  "textures": {
+    "pane": "prompt:block/palettes/industrial_iron_window",
+    "edge": "prompt:block/palettes/industrial_iron_window_pane_top"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "prompt:exposed_copper_shingles",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "prompt:exposed_copper_shingles"
+    },
+    "axis=z": {
+      "model": "prompt:exposed_copper_shingles",
+      "x": 90
+    }
+  }
+}

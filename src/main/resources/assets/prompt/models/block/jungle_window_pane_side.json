@@ -1,0 +1,7 @@
+{
+  "parent": "prompt:block/connected_glass_pane/side",
+  "textures": {
+    "pane": "prompt:block/palettes/jungle_window",
+    "edge": "blocks/planks_jungle"
+  }
+}

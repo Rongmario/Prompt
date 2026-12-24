@@ -342,11 +342,11 @@ public final class KineticCoreCheck implements WorldCheck {
     /** An entry whose recording is missing loses it on load, so its weight comes up short. */
     private void checkSoundEvents(List<String> failures) {
         JsonObject entries = new JsonParser().parse(new InputStreamReader(
-            KineticCoreCheck.class.getResourceAsStream("/assets/create/sounds.json"),
+            KineticCoreCheck.class.getResourceAsStream("/assets/prompt/sounds.json"),
             StandardCharsets.UTF_8)).getAsJsonObject();
         int registered = 0;
         for (ResourceLocation id : ForgeRegistries.SOUND_EVENTS.getKeys()) {
-            if (!id.getNamespace().equals("create")) {
+            if (!id.getNamespace().equals("prompt")) {
                 continue;
             }
             registered++;
@@ -381,7 +381,7 @@ public final class KineticCoreCheck implements WorldCheck {
         for (String name : new String[] {
             "whistle", "desk_bell", "wrench_rotate", "wrench_remove", "wrench_remove_compounded_1"
         }) {
-            if (!log.heard.contains(new ResourceLocation("create", name))) {
+            if (!log.heard.contains(new ResourceLocation("prompt", name))) {
                 failures.add("never heard " + name + ", only " + log.heard);
             }
         }
@@ -575,7 +575,7 @@ public final class KineticCoreCheck implements WorldCheck {
     }
 
     private static Block block(String name) {
-        return Block.getBlockFromName(Prompt.NAMESPACE + ":" + name);
+        return Block.getBlockFromName(Prompt.ID + ":" + name);
     }
 
     private static void motor(WorldServer world, BlockPos pos, EnumFacing facing) {

@@ -23,10 +23,10 @@ import zone.rong.prompt.content.equipment.toolbox.ToolboxInventory;
 public class ToolboxScreen extends GuiContainer {
 
     private static final ResourceLocation BACKGROUND =
-        new ResourceLocation(Prompt.NAMESPACE, "textures/gui/toolbox.png");
+        new ResourceLocation(Prompt.ID, "textures/gui/toolbox.png");
 
     private static final ResourceLocation PLAYER_INVENTORY =
-        new ResourceLocation(Prompt.NAMESPACE, "textures/gui/player_inventory.png");
+        new ResourceLocation(Prompt.ID, "textures/gui/player_inventory.png");
 
     private static final int BOX_WIDTH = 188;
 

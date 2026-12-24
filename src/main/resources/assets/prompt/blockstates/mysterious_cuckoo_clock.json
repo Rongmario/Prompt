@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "prompt:cuckoo_clock/block"
+    },
+    "facing=south": {
+      "model": "prompt:cuckoo_clock/block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "prompt:cuckoo_clock/block",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "prompt:cuckoo_clock/block",
+      "y": 90
+    }
+  }
+}

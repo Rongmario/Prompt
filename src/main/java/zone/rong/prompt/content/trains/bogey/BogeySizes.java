@@ -47,7 +47,7 @@ public final class BogeySizes {
     }
 
     private static ResourceLocation id(String name) {
-        return new ResourceLocation(Prompt.NAMESPACE, name);
+        return new ResourceLocation(Prompt.ID, name);
     }
 
     public record BogeySize(ResourceLocation id, float wheelRadius) {

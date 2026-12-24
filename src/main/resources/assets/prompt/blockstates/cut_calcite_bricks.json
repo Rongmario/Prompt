@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "prompt:cut_calcite_bricks"
+    }
+  }
+}

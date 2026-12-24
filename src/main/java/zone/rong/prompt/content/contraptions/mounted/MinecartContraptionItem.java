@@ -154,7 +154,7 @@ public class MinecartContraptionItem extends BaseItem {
         }
         if (isTooLargeForPickup(stack)) {
             player.sendStatusMessage(
-                new TextComponentTranslation("create.contraption.minecart_contraption_too_big")
+                new TextComponentTranslation("prompt.contraption.minecart_contraption_too_big")
                     .setStyle(new Style().setColor(TextFormatting.RED)), true);
             return;
         }

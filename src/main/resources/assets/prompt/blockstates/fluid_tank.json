@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "bottom=false,shape=plain,top=false": {
+      "model": "prompt:fluid_tank/block_middle"
+    },
+    "bottom=true,shape=plain,top=false": {
+      "model": "prompt:fluid_tank/block_bottom"
+    },
+    "bottom=false,shape=plain,top=true": {
+      "model": "prompt:fluid_tank/block_top"
+    },
+    "bottom=true,shape=plain,top=true": {
+      "model": "prompt:fluid_tank/block_single"
+    },
+    "bottom=false,shape=window,top=false": {
+      "model": "prompt:fluid_tank/block_middle_window"
+    },
+    "bottom=true,shape=window,top=false": {
+      "model": "prompt:fluid_tank/block_bottom_window"
+    },
+    "bottom=false,shape=window,top=true": {
+      "model": "prompt:fluid_tank/block_top_window"
+    },
+    "bottom=true,shape=window,top=true": {
+      "model": "prompt:fluid_tank/block_single_window"
+    }
+  }
+}

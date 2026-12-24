@@ -1,0 +1,6 @@
+{
+  "parent": "block/wall_post",
+  "textures": {
+    "wall": "prompt:block/palettes/stone_types/brick/scorchia_cut_brick"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "axis_along_first=false,facing=down": {
+      "model": "prompt:deployer/horizontal",
+      "x": 270,
+      "y": 90
+    },
+    "axis_along_first=false,facing=up": {
+      "model": "prompt:deployer/horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis_along_first=false,facing=north": {
+      "model": "prompt:deployer/vertical",
+      "y": 180
+    },
+    "axis_along_first=false,facing=south": {
+      "model": "prompt:deployer/vertical"
+    },
+    "axis_along_first=false,facing=east": {
+      "model": "prompt:deployer/horizontal",
+      "y": 270
+    },
+    "axis_along_first=false,facing=west": {
+      "model": "prompt:deployer/horizontal",
+      "y": 90
+    },
+    "axis_along_first=true,facing=down": {
+      "model": "prompt:deployer/horizontal",
+      "x": 270
+    },
+    "axis_along_first=true,facing=up": {
+      "model": "prompt:deployer/horizontal",
+      "x": 90
+    },
+    "axis_along_first=true,facing=north": {
+      "model": "prompt:deployer/horizontal",
+      "y": 180
+    },
+    "axis_along_first=true,facing=south": {
+      "model": "prompt:deployer/horizontal"
+    },
+    "axis_along_first=true,facing=east": {
+      "model": "prompt:deployer/vertical",
+      "y": 270
+    },
+    "axis_along_first=true,facing=west": {
+      "model": "prompt:deployer/vertical",
+      "y": 90
+    }
+  }
+}

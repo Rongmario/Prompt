@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "prompt:chain_conveyor/block"
+    },
+    "axis=x": {
+      "model": "prompt:chain_conveyor/block",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "prompt:chain_conveyor/block",
+      "x": 90
+    }
+  }
+}

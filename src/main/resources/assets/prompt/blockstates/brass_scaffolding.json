@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "bottom=false": {
+      "model": "prompt:brass_scaffolding"
+    },
+    "bottom=true": {
+      "model": "prompt:brass_scaffolding_horizontal"
+    }
+  }
+}

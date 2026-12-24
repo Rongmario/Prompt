@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "prompt:nozzle/block",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "prompt:nozzle/block",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "prompt:nozzle/block",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "prompt:nozzle/block",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "prompt:nozzle/block"
+    },
+    "facing=west": {
+      "model": "prompt:nozzle/block",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

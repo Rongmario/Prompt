@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_column",
+  "textures": {
+    "end": "prompt:block/palettes/ornate_iron_window_end",
+    "side": "prompt:block/palettes/ornate_iron_window"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "variants": {
+    "face=floor,facing=north": {
+      "model": "prompt:placard"
+    },
+    "face=floor,facing=south": {
+      "model": "prompt:placard",
+      "y": 180
+    },
+    "face=floor,facing=west": {
+      "model": "prompt:placard",
+      "y": 270
+    },
+    "face=floor,facing=east": {
+      "model": "prompt:placard",
+      "y": 90
+    },
+    "face=ceiling,facing=north": {
+      "model": "prompt:placard",
+      "x": 180,
+      "y": 180
+    },
+    "face=ceiling,facing=south": {
+      "model": "prompt:placard",
+      "x": 180
+    },
+    "face=ceiling,facing=west": {
+      "model": "prompt:placard",
+      "x": 180,
+      "y": 90
+    },
+    "face=ceiling,facing=east": {
+      "model": "prompt:placard",
+      "x": 180,
+      "y": 270
+    },
+    "face=wall,facing=north": {
+      "model": "prompt:placard",
+      "x": 90
+    },
+    "face=wall,facing=south": {
+      "model": "prompt:placard",
+      "x": 90,
+      "y": 180
+    },
+    "face=wall,facing=west": {
+      "model": "prompt:placard",
+      "x": 90,
+      "y": 270
+    },
+    "face=wall,facing=east": {
+      "model": "prompt:placard",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

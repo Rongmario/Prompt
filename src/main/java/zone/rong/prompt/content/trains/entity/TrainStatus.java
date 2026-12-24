@@ -122,8 +122,8 @@ public class TrainStatus {
         if (owner == null) {
             return;
         }
-        ITextComponent header = new TextComponentTranslation("create.train.status",
-            new TextComponentTranslation("create.train.unnamed"));
+        ITextComponent header = new TextComponentTranslation("prompt.train.status",
+            new TextComponentTranslation("prompt.train.unnamed"));
         owner.sendStatusMessage(header.setStyle(new Style().setColor(TextFormatting.GOLD)), false);
         this.queued.forEach(lines -> lines.forEach(line -> owner.sendStatusMessage(line, false)));
         this.queued.clear();
@@ -141,7 +141,7 @@ public class TrainStatus {
     }
 
     private static ITextComponent line(TextFormatting color, String key, Object... args) {
-        ITextComponent text = new TextComponentTranslation("create.train.status." + key, args);
+        ITextComponent text = new TextComponentTranslation("prompt.train.status." + key, args);
         return new TextComponentString(" - ")
             .setStyle(new Style().setColor(TextFormatting.GRAY))
             .appendSibling(text.setStyle(new Style().setColor(color)));

@@ -29,7 +29,7 @@ import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
-import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
+import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
 import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
@@ -66,7 +66,7 @@ public enum FanProcessingType {
                 return;
             }
             entity.setFire(10);
-            entity.attackEntityFrom(CreateDamageSources.FAN_LAVA, 4.0F);
+            entity.attackEntityFrom(PromptDamageSources.FAN_LAVA, 4.0F);
         }
     },
 

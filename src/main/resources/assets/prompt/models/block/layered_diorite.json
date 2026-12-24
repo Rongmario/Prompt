@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_column",
+  "textures": {
+    "end": "prompt:block/palettes/stone_types/cap/diorite_cut_cap",
+    "side": "prompt:block/palettes/stone_types/layered/diorite_cut_layered"
+  }
+}

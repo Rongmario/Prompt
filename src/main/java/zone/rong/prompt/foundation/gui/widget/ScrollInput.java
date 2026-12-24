@@ -18,7 +18,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.backport.text.Component;
 import zone.rong.prompt.backport.text.MutableComponent;
-import zone.rong.prompt.foundation.utility.CreateLang;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A number the mouse wheel changes, from the minimum up to but not including the maximum. It draws
@@ -27,7 +27,7 @@ import zone.rong.prompt.foundation.utility.CreateLang;
 @SideOnly(Side.CLIENT)
 public class ScrollInput extends AbstractSimiWidget {
 
-    protected MutableComponent title = CreateLang.translateDirect("gui.scrollInput.defaultTitle");
+    protected MutableComponent title = PromptLang.translateDirect("gui.scrollInput.defaultTitle");
 
     protected MutableComponent hint;
 
@@ -203,7 +203,7 @@ public class ScrollInput extends AbstractSimiWidget {
     }
 
     protected void addInstruction(String key) {
-        this.toolTip.add(CreateLang.translateDirect(key)
+        this.toolTip.add(PromptLang.translateDirect(key)
             .withStyle(TextFormatting.ITALIC, TextFormatting.DARK_GRAY));
     }
 

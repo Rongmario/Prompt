@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "prompt:layered_deepslate",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "prompt:layered_deepslate"
+    },
+    "axis=z": {
+      "model": "prompt:layered_deepslate",
+      "x": 90
+    }
+  }
+}

@@ -40,7 +40,7 @@ public class DestinationInstruction extends ScheduleInstruction {
 
     @Override
     public ResourceLocation getId() {
-        return new ResourceLocation(Prompt.NAMESPACE, "destination");
+        return new ResourceLocation(Prompt.ID, "destination");
     }
 
     @Override

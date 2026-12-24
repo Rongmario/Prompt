@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "prompt:netherite_backtank/block",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "prompt:netherite_backtank/block"
+    },
+    "facing=south": {
+      "model": "prompt:netherite_backtank/block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "prompt:netherite_backtank/block",
+      "y": 270
+    }
+  }
+}

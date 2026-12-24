@@ -27,7 +27,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
-import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
+import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
 
 /**
  * Facing up it cuts items that land on it. Facing sideways it chews through the block in front.
@@ -92,7 +92,7 @@ public class SawBlock extends DirectionalAxisKineticBlock {
             return;
         }
         if (world.getTileEntity(pos) instanceof SawBlockEntity saw && saw.getSpeed() != 0) {
-            entity.attackEntityFrom(CreateDamageSources.SAW,
+            entity.attackEntityFrom(PromptDamageSources.SAW,
                 Math.min(10.0F, Math.abs(saw.getSpeed()) / 100.0F + 1.0F));
         }
     }

@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "prompt:portable_fluid_interface/block",
+      "x": 180
+    },
+    "facing=up": {
+      "model": "prompt:portable_fluid_interface/block"
+    },
+    "facing=north": {
+      "model": "prompt:portable_fluid_interface/block",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "prompt:portable_fluid_interface/block",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "prompt:portable_fluid_interface/block",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "prompt:portable_fluid_interface/block",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

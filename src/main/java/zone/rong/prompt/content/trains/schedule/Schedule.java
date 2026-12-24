@@ -46,12 +46,12 @@ public class Schedule {
 
     private static void registerInstruction(String name,
                                             Supplier<? extends ScheduleInstruction> factory) {
-        INSTRUCTION_TYPES.put(new ResourceLocation(Prompt.NAMESPACE, name), factory);
+        INSTRUCTION_TYPES.put(new ResourceLocation(Prompt.ID, name), factory);
     }
 
     private static void registerCondition(String name,
                                           Supplier<? extends ScheduleWaitCondition> factory) {
-        CONDITION_TYPES.put(new ResourceLocation(Prompt.NAMESPACE, name), factory);
+        CONDITION_TYPES.put(new ResourceLocation(Prompt.ID, name), factory);
     }
 
     /** An unknown id falls back to a destination, so a stale schedule still reads back. */

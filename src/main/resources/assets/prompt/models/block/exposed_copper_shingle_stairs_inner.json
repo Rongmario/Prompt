@@ -1,0 +1,8 @@
+{
+  "parent": "block/inner_stairs",
+  "textures": {
+    "bottom": "prompt:block/copper/exposed_copper_roof_top",
+    "top": "prompt:block/copper/exposed_copper_roof_top",
+    "side": "prompt:block/copper/exposed_copper_shingles"
+  }
+}

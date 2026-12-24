@@ -36,7 +36,7 @@ public class CartAssemblerBlockItem extends ItemBlock {
         IBlockState state = world.getBlockState(pos);
         if (!(state.getBlock() instanceof BlockRailBase rail)) {
             player.sendStatusMessage(
-                new TextComponentTranslation("create.block.cart_assembler.invalid"), true);
+                new TextComponentTranslation("prompt.block.cart_assembler.invalid"), true);
             return EnumActionResult.FAIL;
         }
 

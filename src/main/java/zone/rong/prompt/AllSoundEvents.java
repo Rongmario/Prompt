@@ -19,7 +19,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.registries.IForgeRegistry;
 
 /**
- * Create's sounds, with its volumes and pitches. {@code assets/create/sounds.json} says whether an
+ * Create's sounds, with its volumes and pitches. {@code assets/prompt/sounds.json} says whether an
  * event plays one of Create's recordings or a vanilla sound.
  */
 public final class AllSoundEvents {
@@ -126,7 +126,7 @@ public final class AllSoundEvents {
     private static SoundEntry create(String name, SoundCategory category, Layer... layers) {
         List<SoundEvent> events = new ArrayList<>();
         for (int i = 0; i < Math.max(1, layers.length); i++) {
-            ResourceLocation id = new ResourceLocation("create", i == 0 ? name : name + "_compounded_" + i);
+            ResourceLocation id = new ResourceLocation("prompt", i == 0 ? name : name + "_compounded_" + i);
             SoundEvent event = new SoundEvent(id).setRegistryName(id);
             events.add(event);
             EVENTS.add(event);

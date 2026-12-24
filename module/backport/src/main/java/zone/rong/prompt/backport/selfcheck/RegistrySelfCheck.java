@@ -22,15 +22,15 @@ public final class RegistrySelfCheck {
 
     /** Modern code compares keys with ==, so interning is part of the contract. */
     private static void keysAreInterned() {
-        ResourceKey<Object> first = ResourceKey.create(Registries.BLOCK, new ResourceLocation("create:cogwheel"));
-        ResourceKey<Object> second = ResourceKey.create(Registries.BLOCK, new ResourceLocation("create:cogwheel"));
+        ResourceKey<Object> first = ResourceKey.create(Registries.BLOCK, new ResourceLocation("prompt:cogwheel"));
+        ResourceKey<Object> second = ResourceKey.create(Registries.BLOCK, new ResourceLocation("prompt:cogwheel"));
         assert first == second : "keys are not interned";
 
-        ResourceKey<Object> otherRegistry = ResourceKey.create(Registries.ITEM, new ResourceLocation("create:cogwheel"));
+        ResourceKey<Object> otherRegistry = ResourceKey.create(Registries.ITEM, new ResourceLocation("prompt:cogwheel"));
         assert first != otherRegistry : "the registry is part of the key";
         assert first.isFor(Registries.BLOCK);
         assert !first.isFor(Registries.ITEM);
-        assert "create:cogwheel".equals(first.location().toString());
+        assert "prompt:cogwheel".equals(first.location().toString());
     }
 
     private static void directHolders() {

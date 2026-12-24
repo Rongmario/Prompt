@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "prompt:polished_cut_scoria_slab"
+    },
+    "half=top,variant=default": {
+      "model": "prompt:polished_cut_scoria_slab_top"
+    }
+  }
+}

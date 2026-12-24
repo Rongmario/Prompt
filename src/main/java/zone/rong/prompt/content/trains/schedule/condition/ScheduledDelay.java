@@ -30,7 +30,7 @@ public class ScheduledDelay extends ScheduleWaitCondition {
 
     @Override
     public ResourceLocation getId() {
-        return new ResourceLocation(Prompt.NAMESPACE, "delay");
+        return new ResourceLocation(Prompt.ID, "delay");
     }
 
     @Override

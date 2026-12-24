@@ -20,7 +20,7 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.AllSoundEvents;
-import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
+import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
 
 /**
  * A shot from the cannon. It carries the stack it was fired as, so both sides know what it looks
@@ -97,7 +97,7 @@ public class PotatoProjectileEntity extends EntityThrowable {
     }
 
     private void hit(EntityLivingBase target, PotatoProjectileType type) {
-        DamageSource source = CreateDamageSources.potatoCannon(this, this.getThrower());
+        DamageSource source = PromptDamageSources.potatoCannon(this, this.getThrower());
         if (!target.attackEntityFrom(source, type.getDamage())) {
             return;
         }

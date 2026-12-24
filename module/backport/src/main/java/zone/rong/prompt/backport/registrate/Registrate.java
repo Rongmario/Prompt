@@ -57,10 +57,7 @@ public final class Registrate {
         this.namespace = namespace;
     }
 
-    /**
-     * @param namespace the namespace every entry is registered under. For Prompt that is
-     *                  {@code create}, not the mod id, see {@code docs/research/09-assets.md}
-     */
+    /** @param namespace the namespace every entry is registered under */
     public static Registrate create(String namespace) {
         return new Registrate(namespace);
     }

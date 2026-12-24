@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "prompt:small_tuff_bricks"
+    }
+  }
+}

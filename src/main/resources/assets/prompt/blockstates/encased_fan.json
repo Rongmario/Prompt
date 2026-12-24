@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "prompt:encased_fan/block"
+    },
+    "facing=down": {
+      "model": "prompt:encased_fan/block",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "prompt:encased_fan/block",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "prompt:encased_fan/block",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "prompt:encased_fan/block",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "prompt:encased_fan/block",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

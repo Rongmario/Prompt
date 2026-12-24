@@ -21,7 +21,7 @@ import zone.rong.prompt.content.trains.signal.SignalEdgeGroup;
 /** Where the track networks live between sessions. */
 public class RailwaySavedData extends WorldSavedData {
 
-    private static final String NAME = "create_tracks";
+    private static final String NAME = "prompt_tracks";
 
     private Map<UUID, TrackGraph> trackNetworks = new HashMap<>();
     private Map<UUID, SignalEdgeGroup> signalEdgeGroups = new HashMap<>();

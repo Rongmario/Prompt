@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "bottom=false": {
+      "model": "prompt:copper_scaffolding"
+    },
+    "bottom=true": {
+      "model": "prompt:copper_scaffolding_horizontal"
+    }
+  }
+}

@@ -1,7 +1,0 @@
-{
-  "variants": {
-    "variant=default": {
-      "model": "create:small_dripstone_bricks"
-    }
-  }
-}

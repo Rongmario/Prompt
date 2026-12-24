@@ -1,0 +1,12 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "prompt:item/empty_clipboard"
+  },
+  "overrides": [
+    {
+      "predicate": { "prompt:written": 1 },
+      "model": "prompt:item/clipboard_written"
+    }
+  ]
+}

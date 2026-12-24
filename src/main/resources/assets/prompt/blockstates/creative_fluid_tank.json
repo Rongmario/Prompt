@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "bottom=false,shape=plain,top=false": {
+      "model": "prompt:creative_middle"
+    },
+    "bottom=true,shape=plain,top=false": {
+      "model": "prompt:creative_bottom"
+    },
+    "bottom=false,shape=plain,top=true": {
+      "model": "prompt:creative_top"
+    },
+    "bottom=true,shape=plain,top=true": {
+      "model": "prompt:creative_single"
+    },
+    "bottom=false,shape=window,top=false": {
+      "model": "prompt:creative_middle_window"
+    },
+    "bottom=true,shape=window,top=false": {
+      "model": "prompt:creative_bottom_window"
+    },
+    "bottom=false,shape=window,top=true": {
+      "model": "prompt:creative_top_window"
+    },
+    "bottom=true,shape=window,top=true": {
+      "model": "prompt:creative_single_window"
+    }
+  }
+}

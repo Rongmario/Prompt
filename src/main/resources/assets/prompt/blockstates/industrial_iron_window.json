@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "prompt:industrial_iron_window"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "prompt:scoria_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "prompt:scoria_pillar"
+    },
+    "axis=z": {
+      "model": "prompt:scoria_pillar",
+      "x": 90
+    }
+  }
+}

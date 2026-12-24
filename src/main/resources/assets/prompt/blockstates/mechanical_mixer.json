@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "prompt:mechanical_mixer/block"
+    }
+  }
+}

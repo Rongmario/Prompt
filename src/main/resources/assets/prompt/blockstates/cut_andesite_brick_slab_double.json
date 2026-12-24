@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "variant=default": {
+      "model": "prompt:cut_andesite_bricks"
+    }
+  }
+}

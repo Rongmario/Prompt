@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "variant=default": {
+      "model": "prompt:weathered_copper_tiles"
+    }
+  }
+}

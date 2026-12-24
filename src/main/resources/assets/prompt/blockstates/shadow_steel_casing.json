@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "prompt:shadow_steel_casing"
+    }
+  }
+}
