@@ -12,10 +12,10 @@ import java.util.function.ToIntFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.backport.text.Component;
 import zone.rong.prompt.backport.text.MutableComponent;
 import zone.rong.prompt.foundation.utility.CreateLang;
@@ -26,9 +26,6 @@ import zone.rong.prompt.foundation.utility.CreateLang;
  */
 @SideOnly(Side.CLIENT)
 public class ScrollInput extends AbstractSimiWidget {
-
-    /** Create's scroll click is the note block's hat at this volume. */
-    private static final float SCROLL_VOLUME = 0.25F * 0.124F;
 
     protected MutableComponent title = CreateLang.translateDirect("gui.scrollInput.defaultTitle");
 
@@ -158,8 +155,8 @@ public class ScrollInput extends AbstractSimiWidget {
 
         if (!this.soundPlayed) {
             float pitch = 1.5F + 0.1F * (this.state - this.min) / (this.max - this.min);
-            Minecraft.getMinecraft().getSoundHandler().playSound(
-                PositionedSoundRecord.getRecord(SoundEvents.BLOCK_NOTE_HAT, pitch, SCROLL_VOLUME));
+            Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord
+                .getMasterRecord(AllSoundEvents.SCROLL_VALUE.getMainEvent(), pitch));
             this.soundPlayed = true;
         }
         this.onChanged();
