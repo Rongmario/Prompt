@@ -84,8 +84,7 @@ public class FluidPipeBlock extends BaseBlock {
     public static boolean canConnectTo(IBlockAccess world, BlockPos pos, EnumFacing side) {
         BlockPos neighbourPos = pos.offset(side);
         IBlockState neighbour = world.getBlockState(neighbourPos);
-        if (FluidNetwork.isOpenAt(neighbour, side)
-            || neighbour.getBlock() instanceof zone.rong.prompt.content.fluids.pump.PumpBlock) {
+        if (FluidNetwork.isOpenAt(neighbour, side)) {
             return true;
         }
         net.minecraft.tileentity.TileEntity blockEntity = world.getTileEntity(neighbourPos);

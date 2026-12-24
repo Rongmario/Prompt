@@ -15,6 +15,7 @@ import com.cleanroommc.assetmover.api.AssetRequest;
 import com.cleanroommc.assetmover.api.MoveAssetEvent;
 
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import zone.rong.prompt.foundation.utility.DyeNames;
 
@@ -1470,6 +1471,10 @@ private static void pistons() {
         blockModel("fluid_pipe/rd_z");
         blockModel("fluid_pipe/ru_z");
         blockModel("fluid_pipe/ud_z");
+        for (EnumFacing side : EnumFacing.VALUES) {
+            blockModel("fluid_pipe/connection/" + side);
+            blockModel("fluid_pipe/rim_connector/" + side);
+        }
         itemModel("fluid_pipe");
         blockModel("encased_fluid_pipe/block_flat");
         blockModel("encased_fluid_pipe/block_open");

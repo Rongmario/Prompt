@@ -96,16 +96,23 @@ public class ToolboxContainer extends Container {
 
     /**
      * An empty compartment clicked with an empty hand forgets what it held, which is how a filter
-     * is cleared.
+     * is cleared. More of what a compartment holds goes to its last stack, so a full first stack
+     * does not turn it away.
      */
     @Override
     public ItemStack slotClick(int index, int dragType, ClickType clickType, EntityPlayer player) {
         int toolboxSlots = this.toolbox.inventory.getSlots();
-        if (index >= 0 && index < toolboxSlots && clickType == ClickType.PICKUP
-            && player.inventory.getItemStack().isEmpty()
-            && this.inventorySlots.get(index).getStack().isEmpty()) {
-            this.toolbox.inventory.clearFilter(index / ToolboxInventory.STACKS_PER_COMPARTMENT);
-            this.toolbox.sendData();
+        if (index >= 0 && index < toolboxSlots && clickType == ClickType.PICKUP) {
+            int compartment = index / ToolboxInventory.STACKS_PER_COMPARTMENT;
+            ItemStack carried = player.inventory.getItemStack();
+            ItemStack clicked = this.inventorySlots.get(index).getStack();
+            if (carried.isEmpty() && clicked.isEmpty()) {
+                this.toolbox.inventory.clearFilter(compartment);
+                this.toolbox.sendData();
+            } else if (!carried.isEmpty() && !clicked.isEmpty()
+                && ToolboxInventory.canItemsShareCompartment(clicked, carried)) {
+                index = (compartment + 1) * ToolboxInventory.STACKS_PER_COMPARTMENT - 1;
+            }
         }
 
         ItemStack result = super.slotClick(index, dragType, clickType, player);

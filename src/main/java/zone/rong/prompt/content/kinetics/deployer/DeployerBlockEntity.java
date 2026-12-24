@@ -441,6 +441,15 @@ public class DeployerBlockEntity extends KineticBlockEntity {
         }
     }
 
+    /** The saved chunk keeps the hand and the overflow, so only the crack it draws goes. */
+    @Override
+    public void unload() {
+        super.unload();
+        if (this.player != null) {
+            this.player.clearBreakingProgress();
+        }
+    }
+
     @Override
     public boolean hasCapability(Capability<?> capability, @Nullable EnumFacing side) {
         return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY

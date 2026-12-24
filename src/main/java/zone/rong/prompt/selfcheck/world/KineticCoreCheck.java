@@ -38,6 +38,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmInteractionPoint;
+import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlockEntity;
@@ -85,17 +86,17 @@ public final class KineticCoreCheck implements WorldCheck {
         engine(world, plot.add(12, 1, 1), EnumFacing.EAST, AllBlocks.POWERED_SHAFT.getDefaultState()
             .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Z), 1);
 
-        world.setBlockState(plot.add(1, 0, 5), motor(EnumFacing.UP));
+        motor(world, plot.add(1, 0, 5), EnumFacing.UP);
         world.setBlockState(plot.add(1, 1, 5), AllBlocks.TURNTABLE.getDefaultState());
 
-        world.setBlockState(plot.add(5, 1, 5), motor(EnumFacing.EAST));
+        motor(world, plot.add(5, 1, 5), EnumFacing.EAST);
         world.setBlockState(plot.add(6, 1, 5), cog(EnumFacing.Axis.X));
         world.setBlockState(plot.add(6, 2, 6), AllBlocks.LARGE_COGWHEEL.getDefaultState()
             .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.X));
         world.setBlockState(plot.add(7, 2, 6), shaft(EnumFacing.Axis.X));
 
         BlockPos wheel = plot.add(12, 1, 5);
-        world.setBlockState(wheel.down(), motor(EnumFacing.UP));
+        motor(world, wheel.down(), EnumFacing.UP);
         world.setBlockState(wheel, AllBlocks.CHAIN_CONVEYOR.getDefaultState());
         world.setBlockState(wheel.east(6), AllBlocks.CHAIN_CONVEYOR.getDefaultState());
         world.setBlockState(wheel.east(6).down(), shaft(EnumFacing.Axis.Y));
@@ -104,7 +105,7 @@ public final class KineticCoreCheck implements WorldCheck {
             .addConnection(new BlockPos(-6, 0, 0));
 
         BlockPos cog = plot.add(4, 0, 10);
-        world.setBlockState(cog.north(), motor(EnumFacing.SOUTH));
+        motor(world, cog.north(), EnumFacing.SOUTH);
         world.setBlockState(cog, cog(EnumFacing.Axis.Z));
         for (int x = 1; x <= 3; x++) {
             for (int y = 0; y < 3; y++) {
@@ -116,7 +117,7 @@ public final class KineticCoreCheck implements WorldCheck {
             .withProperty(HorizontalKineticBlock.HORIZONTAL_FACING, EnumFacing.SOUTH));
 
         BlockPos armCog = plot.add(12, 1, 10);
-        world.setBlockState(armCog.down(), motor(EnumFacing.UP));
+        motor(world, armCog.down(), EnumFacing.UP);
         world.setBlockState(armCog, cog(EnumFacing.Axis.Y));
         arm(world, armCog.east(), armCog.add(1, 0, 2), armCog.east(3));
         world.setBlockState(armCog.west().down(), Blocks.REDSTONE_BLOCK.getDefaultState());
@@ -132,7 +133,7 @@ public final class KineticCoreCheck implements WorldCheck {
         world.setBlockState(pump.east(), AllBlocks.FLUID_PIPE.getDefaultState());
         world.setBlockState(pump.east(2), AllBlocks.FLUID_TANK.getDefaultState());
         world.setBlockState(pump.south(), cog(EnumFacing.Axis.X));
-        world.setBlockState(pump.south().east(), motor(EnumFacing.WEST));
+        motor(world, pump.south().east(), EnumFacing.WEST);
     }
 
     @Override
@@ -419,9 +420,10 @@ public final class KineticCoreCheck implements WorldCheck {
         return Block.getBlockFromName(Prompt.NAMESPACE + ":" + name);
     }
 
-    private static IBlockState motor(EnumFacing facing) {
-        return AllBlocks.CREATIVE_MOTOR.getDefaultState()
-            .withProperty(DirectionalKineticBlock.FACING, facing);
+    private static void motor(WorldServer world, BlockPos pos, EnumFacing facing) {
+        world.setBlockState(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, facing));
+        ((CreativeMotorBlockEntity) world.getTileEntity(pos)).setGeneratedSpeed(32);
     }
 
     private static IBlockState shaft(EnumFacing.Axis axis) {

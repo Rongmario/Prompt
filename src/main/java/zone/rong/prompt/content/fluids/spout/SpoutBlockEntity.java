@@ -18,6 +18,7 @@ import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
@@ -81,8 +82,12 @@ public class SpoutBlockEntity extends SmartBlockEntity {
             if (stack.isEmpty() || !this.canFill(stack)) {
                 continue;
             }
-            FluidActionResult result = FluidUtil.tryFillContainer(stack,
-                this.tank.getPrimaryHandler(), CAPACITY, null, true);
+            FluidActionResult result =
+                FluidBucketItem.tryFill(stack, this.tank.getPrimaryHandler());
+            if (!result.isSuccess()) {
+                result = FluidUtil.tryFillContainer(stack, this.tank.getPrimaryHandler(), CAPACITY,
+                    null, true);
+            }
             if (!result.isSuccess()) {
                 continue;
             }

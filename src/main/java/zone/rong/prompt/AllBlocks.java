@@ -1175,7 +1175,6 @@ public final class AllBlocks {
         .transform(metal())
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
-        .simpleItem()
         .register();
 
     public static final BlockEntry<LayeredBlock> CARDBOARD_BLOCK = Prompt.REGISTRATE
@@ -1579,7 +1578,8 @@ public final class AllBlocks {
         for (EnumDyeColor color : EnumDyeColor.values()) {
             boxes.put(color, Prompt.REGISTRATE
                 .block(DyeNames.of(color) + "_toolbox", p -> new ToolboxBlock(p, color))
-                .properties(properties -> properties.sound(SoundType.WOOD).strength(1.0F)
+                .initialProperties(Material.WOOD)
+                .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
                     .harvestTool("axe", 0))
                 .properties(BlockProperties::noOcclusion)
                 .simpleItem()

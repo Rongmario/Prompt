@@ -18,6 +18,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import zone.rong.prompt.content.fluids.pump.PumpBlock;
 import zone.rong.prompt.content.fluids.valve.FluidValveBlock;
 
 /**
@@ -99,13 +100,16 @@ public final class FluidNetwork {
         return handlers;
     }
 
-    /** Whether a pipe opens towards that side. A shut valve does, though nothing gets through. */
+    /** Whether a pipe or a pump opens towards that side. A shut valve does, though nothing gets through. */
     public static boolean isOpenAt(IBlockState state, EnumFacing side) {
         if (state.getBlock() instanceof FluidValveBlock) {
             return FluidValveBlock.getPipeAxis(state) == side.getAxis();
         }
         if (state.getBlock() instanceof GlassFluidPipeBlock) {
             return state.getValue(GlassFluidPipeBlock.AXIS) == side.getAxis();
+        }
+        if (state.getBlock() instanceof PumpBlock) {
+            return state.getValue(PumpBlock.FACING).getAxis() == side.getAxis();
         }
         return isPipe(state);
     }

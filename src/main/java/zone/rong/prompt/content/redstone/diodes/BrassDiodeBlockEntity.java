@@ -28,6 +28,8 @@ public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
 
     protected int maxState = 2;
 
+    private boolean powered;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 
@@ -37,6 +39,24 @@ public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
 
     public int getMaxState() {
         return this.maxState;
+    }
+
+    public boolean isPowered() {
+        return this.powered;
+    }
+
+    void setPowered(boolean powered) {
+        this.powered = powered;
+        this.notifyUpdate();
+    }
+
+    /** Older worlds have no input saved, so the diode looks for itself once it loads. */
+    @Override
+    public void initialize() {
+        super.initialize();
+        if (!this.world.isRemote && this.getBlockState().getBlock() instanceof BrassDiodeBlock diode) {
+            diode.updateInput(this.world, this.pos, this.getBlockState());
+        }
     }
 
     public float getProgress() {
@@ -67,10 +87,8 @@ public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
     @Override
     public void tick() {
         super.tick();
-        boolean powered = AbstractDiodeBlock.isPoweredAtBack(this.world, this.pos,
-            this.getBlockState());
         boolean powering = this.getBlockState().getValue(BrassDiodeBlock.POWERING);
-        this.updateState(powered, powering, this.state >= this.maxState, this.state <= 0);
+        this.updateState(this.powered, powering, this.state >= this.maxState, this.state <= 0);
     }
 
     @Override
@@ -95,6 +113,7 @@ public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setInteger("State", this.state);
         tag.setInteger("MaxState", this.maxState);
+        tag.setBoolean("Powered", this.powered);
         return super.write(tag, clientPacket);
     }
 
@@ -102,6 +121,7 @@ public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.state = tag.getInteger("State");
+        this.powered = tag.getBoolean("Powered");
         this.maxState = tag.hasKey("MaxState") ? tag.getInteger("MaxState") : this.defaultValue();
     }
 }

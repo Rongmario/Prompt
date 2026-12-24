@@ -31,6 +31,7 @@ import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.logistics.filter.FilterItem;
 import zone.rong.prompt.content.logistics.filter.FilterItemStack;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
@@ -41,7 +42,7 @@ import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
  *
  * <p>The way it hangs fills the metadata, so whether it is powered comes from the block entity.
  */
-public class PlacardBlock extends BaseBlock {
+public class PlacardBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyEnum<AnalogLeverBlock.Face> FACE = AnalogLeverBlock.FACE;
 

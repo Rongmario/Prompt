@@ -42,6 +42,7 @@ import zone.rong.prompt.content.equipment.symmetryWand.mirror.CrossPlaneMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.EmptyMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.PlaneMirror;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.SymmetryMirror;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
  * Places a mirror in the world, then copies anything built on one side of it to the other.
@@ -209,6 +210,7 @@ public class SymmetryWandItem extends Item {
             }
             placed.add(target);
         }
+        sendEffect(world, mirror, pos, placed);
         return placed;
     }
 
@@ -264,7 +266,17 @@ public class SymmetryWandItem extends Item {
             }
             removed.add(target);
         }
+        sendEffect(world, mirror, pos, removed);
         return removed;
+    }
+
+    /** Lights up the way from the mirror to the block the player changed and to each copy. */
+    private static void sendEffect(World world, SymmetryMirror mirror, BlockPos pos,
+                                   List<BlockPos> copies) {
+        List<BlockPos> positions = new ArrayList<>(copies);
+        positions.add(pos);
+        PromptNetwork.sendToClientsTracking(world, pos,
+            new SymmetryEffectPacket(new BlockPos(mirror.getPosition()), positions));
     }
 
     /**

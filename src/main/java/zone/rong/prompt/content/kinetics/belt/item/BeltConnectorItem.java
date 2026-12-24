@@ -129,16 +129,15 @@ public class BeltConnectorItem extends BaseItem {
                 part = BeltPart.PULLEY;
             }
 
-            BeltSlope segmentSlope = slope;
             if (pulley && existing.getValue(AbstractSimpleShaftBlock.AXIS) == EnumFacing.Axis.Y) {
-                segmentSlope = BeltSlope.SIDEWAYS;
+                slope = BeltSlope.SIDEWAYS;
             }
 
             if (!existing.getBlock().isReplaceable(world, pos) && !BeltBlock.isShaft(existing)) {
                 world.destroyBlock(pos, false);
             }
 
-            KineticBlockEntity.switchToBlockState(world, pos, AllBlocks.belt(segmentSlope).getDefaultState()
+            KineticBlockEntity.switchToBlockState(world, pos, AllBlocks.belt(slope).getDefaultState()
                 .withProperty(HorizontalKineticBlock.HORIZONTAL_FACING, facing)
                 .withProperty(BeltBlock.PART, part));
         }

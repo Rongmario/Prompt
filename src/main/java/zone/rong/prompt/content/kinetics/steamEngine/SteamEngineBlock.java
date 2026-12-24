@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.kinetics.steamEngine;
 
 import java.util.Arrays;
+import java.util.Map;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
@@ -21,6 +22,8 @@ import net.minecraft.world.World;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
 
@@ -31,6 +34,9 @@ import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
 public class SteamEngineBlock extends BaseBlock {
 
     public static final PropertyDirection FACING = BlockDirectional.FACING;
+
+    private static final Map<EnumFacing, VoxelShape> SHAPES =
+        Shapes.forDirectional(Shapes.boxPixels(1, 0, 1, 15, 15, 15));
 
     public SteamEngineBlock(BlockProperties properties) {
         super(properties);
@@ -116,22 +122,7 @@ public class SteamEngineBlock extends BaseBlock {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        EnumFacing facing = state.getValue(FACING);
-        double depth = 12 / 16.0D;
-        switch (facing) {
-            case UP: return new AxisAlignedBB(2 / 16.0D, 0, 2 / 16.0D, 14 / 16.0D, depth,
-                14 / 16.0D);
-            case DOWN: return new AxisAlignedBB(2 / 16.0D, 1 - depth, 2 / 16.0D, 14 / 16.0D, 1,
-                14 / 16.0D);
-            case NORTH: return new AxisAlignedBB(2 / 16.0D, 2 / 16.0D, 0, 14 / 16.0D, 14 / 16.0D,
-                depth);
-            case SOUTH: return new AxisAlignedBB(2 / 16.0D, 2 / 16.0D, 1 - depth, 14 / 16.0D,
-                14 / 16.0D, 1);
-            case WEST: return new AxisAlignedBB(0, 2 / 16.0D, 2 / 16.0D, depth, 14 / 16.0D,
-                14 / 16.0D);
-            default: return new AxisAlignedBB(1 - depth, 2 / 16.0D, 2 / 16.0D, 1, 14 / 16.0D,
-                14 / 16.0D);
-        }
+        return SHAPES.get(state.getValue(FACING)).bounds();
     }
 
     @Override

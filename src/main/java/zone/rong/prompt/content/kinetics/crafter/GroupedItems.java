@@ -56,16 +56,21 @@ public class GroupedItems {
         other.statsReady = false;
     }
 
+    /** The bounds of what is in the grid. Crafters with nothing in them do not count. */
     public void calcStats() {
         if (this.statsReady) {
             return;
         }
         this.statsReady = true;
-        this.minX = 0;
-        this.minY = 0;
-        this.maxX = 0;
-        this.maxY = 0;
-        for (long key : this.grid.keySet()) {
+        this.minX = Integer.MAX_VALUE;
+        this.minY = Integer.MAX_VALUE;
+        this.maxX = Integer.MIN_VALUE;
+        this.maxY = Integer.MIN_VALUE;
+        for (Map.Entry<Long, ItemStack> entry : this.grid.entrySet()) {
+            if (entry.getValue().isEmpty()) {
+                continue;
+            }
+            long key = entry.getKey();
             this.minX = Math.min(this.minX, x(key));
             this.minY = Math.min(this.minY, y(key));
             this.maxX = Math.max(this.maxX, x(key));

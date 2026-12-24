@@ -28,6 +28,7 @@ import zone.rong.prompt.content.contraptions.sync.GantryContraptionUpdatePacket;
 import zone.rong.prompt.content.contraptions.sync.MinecartControllerUpdatePacket;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEditPacket;
 import zone.rong.prompt.content.equipment.symmetryWand.ConfigureSymmetryWandPacket;
+import zone.rong.prompt.content.equipment.symmetryWand.SymmetryEffectPacket;
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.ConfigureWorldshaperPacket;
 import zone.rong.prompt.content.logistics.filter.FilterSettingsPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxEquipPacket;
@@ -72,7 +73,8 @@ public final class PromptNetwork {
         toServer(LinkedControllerInputPacket.class, id++);
         toClient(FunnelFlapPacket.class, id++);
         toClient(TunnelFlapPacket.class, id++);
-        toServer(EjectorTriggerPacket.class, id);
+        toServer(EjectorTriggerPacket.class, id++);
+        toClient(SymmetryEffectPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

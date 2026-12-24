@@ -22,6 +22,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.processing.burner.LitBlazeBurnerBlock;
 
 /**
  * The column of moving air in front of a fan.
@@ -177,7 +179,9 @@ public class AirCurrent {
             }
 
             net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
-            if (state.getCollisionBoundingBox(world, pos) == null) {
+            if (state.getCollisionBoundingBox(world, pos) == null
+                || state.getBlock() instanceof BlazeBurnerBlock
+                || state.getBlock() instanceof LitBlazeBurnerBlock) {
                 continue;
             }
             if (state.isFullCube()) {

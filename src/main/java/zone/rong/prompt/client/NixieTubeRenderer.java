@@ -79,7 +79,7 @@ public final class NixieTubeRenderer extends BlockEntityRenderer<NixieTubeBlockE
             pose.translate((charWidth - shadowOffset) / -2.0F, -height * 16.0F, 0.0F);
             drawString(pose, font, character, mirrored ? DARK_COLOR : BRIGHT_COLOR);
             pose.pushPose();
-            pose.translate(shadowOffset, shadowOffset, -1.0F);
+            pose.translate(mirrored ? -shadowOffset : shadowOffset, shadowOffset, -1 / 16.0F);
             drawString(pose, font, character, DARK_COLOR);
             pose.popPose();
             pose.popPose();

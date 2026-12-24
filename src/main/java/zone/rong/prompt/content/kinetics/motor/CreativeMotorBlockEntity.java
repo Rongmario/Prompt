@@ -14,7 +14,7 @@ import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
  */
 public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
 
-    public static final int DEFAULT_SPEED = 32;
+    public static final int DEFAULT_SPEED = 16;
 
     private int generatedSpeed = DEFAULT_SPEED;
 

@@ -162,6 +162,9 @@ public final class RecipeGridHandler {
         }
         InventoryCrafting crafting = new InventoryCrafting(DUMMY_CONTAINER, 3, 3);
         items.grid.forEach((key, stack) -> {
+            if (stack.isEmpty()) {
+                return;
+            }
             int x = GroupedItems.x(key) - items.minX;
             // The grid counts upwards, a recipe counts downwards.
             int y = items.maxY - GroupedItems.y(key);
