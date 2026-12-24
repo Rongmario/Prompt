@@ -24,6 +24,8 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.foundation.item.ItemHelper;
@@ -37,13 +39,16 @@ import zone.rong.prompt.foundation.item.ItemHelper;
  */
 public enum FanProcessingType {
 
-    /** Fire, lava or a magma block below the current. Runs the furnace's own recipes. */
+    /** Fire, lava, magma or a fed blaze burner in the current. Runs the furnace's own recipes. */
     BLASTING(EnumParticleTypes.FLAME) {
 
         @Override
         public boolean isValidAt(World world, BlockPos pos) {
             IBlockState state = world.getBlockState(pos);
             net.minecraft.block.Block block = state.getBlock();
+            if (block instanceof BlazeBurnerBlock) {
+                return state.getValue(BlazeBurnerBlock.HEAT_LEVEL).isAtLeast(HeatLevel.FADING);
+            }
             return block == Blocks.LAVA || block == Blocks.FLOWING_LAVA || block == Blocks.FIRE
                 || block == Blocks.MAGMA;
         }
