@@ -127,8 +127,8 @@ public abstract class BlockBreakingKineticBlockEntity extends KineticBlockEntity
     }
 
     @Override
-    public void remove() {
-        super.remove();
+    public void unload() {
+        super.unload();
         if (this.world != null && !this.world.isRemote && this.destroyProgress != 0
             && this.breakingPos != null) {
             this.world.sendBlockBreakProgress(this.breakerId, this.breakingPos, -1);

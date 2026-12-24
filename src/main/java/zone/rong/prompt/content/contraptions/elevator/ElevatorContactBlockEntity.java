@@ -88,14 +88,14 @@ public class ElevatorContactBlockEntity extends SmartBlockEntity {
     }
 
     @Override
-    public void remove() {
+    public void unload() {
         if (this.columnCoords != null) {
             ElevatorColumn column = ElevatorColumn.get(this.world, this.columnCoords);
             if (column != null) {
                 column.remove(this.pos);
             }
         }
-        super.remove();
+        super.unload();
     }
 
     @Override
