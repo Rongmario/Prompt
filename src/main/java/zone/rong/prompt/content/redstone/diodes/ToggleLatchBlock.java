@@ -5,12 +5,14 @@
 
 package zone.rong.prompt.content.redstone.diodes;
 
-import net.minecraft.block.Block;
+import java.util.Random;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
@@ -70,28 +72,49 @@ public class ToggleLatchBlock extends AbstractDiodeBlock {
             return false;
         }
         if (!world.isRemote) {
-            world.setBlockState(pos, state.cycleProperty(POWERING), 3);
             world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.3F,
                 state.getValue(POWERING) ? 0.5F : 0.6F);
+            this.change(world, pos, state.cycleProperty(POWERING));
         }
         return true;
     }
 
     @Override
-    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
-                                BlockPos fromPos) {
-        if (world.isRemote) {
-            return;
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
+                                EntityLivingBase placer, ItemStack stack) {
+        this.updateInput(world, pos, state);
+    }
+
+    @Override
+    protected void updateInput(World world, BlockPos pos, IBlockState state) {
+        if (isPoweredAtBack(world, pos, state) != state.getValue(POWERED)) {
+            this.schedule(world, pos, state.getValue(POWERED));
         }
+    }
+
+    /** One tick later, and a latch letting go runs ahead of one picking up, like a repeater. */
+    protected void schedule(World world, BlockPos pos, boolean lettingGo) {
+        if (!world.isRemote && !world.isBlockTickPending(pos, this)) {
+            world.updateBlockTick(pos, this, 1, lettingGo ? -2 : -1);
+        }
+    }
+
+    @Override
+    public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
         boolean powered = isPoweredAtBack(world, pos, state);
-        if (powered == state.getValue(POWERED)) {
-            return;
+        if (!state.getValue(POWERED)) {
+            // A pulse that is already over still flips the latch, and gets let go a tick later.
+            this.change(world, pos, state.withProperty(POWERED, true).cycleProperty(POWERING));
+            if (!powered) {
+                world.updateBlockTick(pos, this, 1, -1);
+            }
+        } else if (!powered) {
+            this.change(world, pos, state.withProperty(POWERED, false));
         }
-        IBlockState updated = state.withProperty(POWERED, powered);
-        // Only the rising edge flips the output, so releasing the input changes nothing.
-        if (powered) {
-            updated = updated.cycleProperty(POWERING);
-        }
-        world.setBlockState(pos, updated, 3);
+    }
+
+    protected void change(World world, BlockPos pos, IBlockState state) {
+        world.setBlockState(pos, state, 2);
+        notifyInFront(world, pos, state);
     }
 }

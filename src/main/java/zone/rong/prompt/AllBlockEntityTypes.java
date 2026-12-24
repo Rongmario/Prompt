@@ -47,6 +47,7 @@ import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlockEntity;
 import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlockEntity;
+import zone.rong.prompt.content.redstone.diodes.PoweredLatchBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseExtenderBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseRepeaterBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseTimerBlockEntity;
@@ -676,6 +677,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<ItemHatchBlockEntity> ITEM_HATCH = Prompt.REGISTRATE
         .blockEntity("item_hatch", ItemHatchBlockEntity.class, ItemHatchBlockEntity::new)
         .validBlocks(AllBlocks.ITEM_HATCH)
+        .register();
+
+    public static final BlockEntityEntry<PoweredLatchBlockEntity> POWERED_LATCH = Prompt.REGISTRATE
+        .blockEntity("powered_latch", PoweredLatchBlockEntity.class, PoweredLatchBlockEntity::new)
+        .validBlocks(AllBlocks.POWERED_LATCH)
         .register();
 
     private AllBlockEntityTypes() {}

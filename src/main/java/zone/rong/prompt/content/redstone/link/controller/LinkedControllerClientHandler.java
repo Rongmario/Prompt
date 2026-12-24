@@ -8,6 +8,7 @@ package zone.rong.prompt.content.redstone.link.controller;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -44,7 +45,15 @@ public final class LinkedControllerClientHandler {
 
     public static void toggleActive() {
         active = !active;
-        if (!active && !lastPressed.isEmpty()) {
+        if (active) {
+            return;
+        }
+        packetCooldown = 0;
+        // A key still held goes back to moving the player.
+        for (KeyBinding key : keys()) {
+            KeyBinding.setKeyBindState(key.getKeyCode(), GameSettings.isKeyDown(key));
+        }
+        if (!lastPressed.isEmpty()) {
             PromptNetwork.sendToServer(new LinkedControllerInputPacket(lastPressed, false));
             lastPressed = new ArrayList<>();
         }
@@ -52,6 +61,13 @@ public final class LinkedControllerClientHandler {
 
     public static boolean isActive() {
         return active;
+    }
+
+    private static KeyBinding[] keys() {
+        GameSettings settings = Minecraft.getMinecraft().gameSettings;
+        return new KeyBinding[] { settings.keyBindForward, settings.keyBindBack,
+            settings.keyBindLeft, settings.keyBindRight, settings.keyBindJump,
+            settings.keyBindSneak };
     }
 
     @SubscribeEvent
@@ -62,20 +78,18 @@ public final class LinkedControllerClientHandler {
         Minecraft minecraft = Minecraft.getMinecraft();
         EntityPlayer player = minecraft.player;
         if (player == null || minecraft.currentScreen != null || !isHoldingController(player)) {
-            if (active) {
-                toggleActive();
-            }
+            toggleActive();
             return;
         }
+        if (packetCooldown > 0) {
+            packetCooldown--;
+        }
 
-        KeyBinding[] keys = {
-            minecraft.gameSettings.keyBindForward, minecraft.gameSettings.keyBindBack,
-            minecraft.gameSettings.keyBindLeft, minecraft.gameSettings.keyBindRight,
-            minecraft.gameSettings.keyBindJump, minecraft.gameSettings.keyBindSneak };
-
+        KeyBinding[] keys = keys();
         List<Integer> pressed = new ArrayList<>();
         for (int slot = 0; slot < keys.length; slot++) {
-            if (keys[slot].isKeyDown()) {
+            // The binding itself is held up below, so the key is asked for directly.
+            if (GameSettings.isKeyDown(keys[slot])) {
                 pressed.add(slot);
             }
             // The player stands still while the controller has the keys.
@@ -87,7 +101,13 @@ public final class LinkedControllerClientHandler {
         if (!released.isEmpty()) {
             PromptNetwork.sendToServer(new LinkedControllerInputPacket(released, false));
         }
-        if (!pressed.isEmpty() && packetCooldown-- <= 0) {
+        List<Integer> added = new ArrayList<>(pressed);
+        added.removeAll(lastPressed);
+        if (!added.isEmpty()) {
+            packetCooldown = PACKET_RATE;
+            PromptNetwork.sendToServer(new LinkedControllerInputPacket(added, true));
+        }
+        if (!pressed.isEmpty() && packetCooldown == 0) {
             packetCooldown = PACKET_RATE;
             PromptNetwork.sendToServer(new LinkedControllerInputPacket(pressed, true));
         }

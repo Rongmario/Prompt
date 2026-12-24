@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.deskBell;
 
+import java.util.Map;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
@@ -22,6 +23,9 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
@@ -33,8 +37,8 @@ public class DeskBellBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyBool POWERED = PropertyBool.create("powered");
 
-    private static final AxisAlignedBB SHAPE =
-        new AxisAlignedBB(4 / 16.0, 0, 4 / 16.0, 12 / 16.0, 7 / 16.0, 12 / 16.0);
+    private static final Map<EnumFacing, VoxelShape> SHAPES =
+        Shapes.forDirectional(Shapes.boxPixels(3, 0, 3, 13, 9, 13));
 
     public DeskBellBlock(BlockProperties properties) {
         super(properties);
@@ -79,7 +83,7 @@ public class DeskBellBlock extends BaseBlock implements IWrenchable {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return SHAPE;
+        return SHAPES.get(state.getValue(FACING)).bounds();
     }
 
     @Override
@@ -102,7 +106,7 @@ public class DeskBellBlock extends BaseBlock implements IWrenchable {
             return true;
         }
         world.setBlockState(pos, state.withProperty(POWERED, true), 3);
-        world.notifyNeighborsOfStateChange(pos, this, false);
+        this.updateNeighbours(state, world, pos);
         TileEntity blockEntity = world.getTileEntity(pos);
         if (blockEntity instanceof DeskBellBlockEntity bell) {
             bell.ding();
@@ -112,7 +116,21 @@ public class DeskBellBlock extends BaseBlock implements IWrenchable {
 
     public void unPress(IBlockState state, World world, BlockPos pos) {
         world.setBlockState(pos, state.withProperty(POWERED, false), 3);
+        this.updateNeighbours(state, world, pos);
+    }
+
+    private void updateNeighbours(IBlockState state, World world, BlockPos pos) {
         world.notifyNeighborsOfStateChange(pos, this, false);
+        world.notifyNeighborsOfStateChange(pos.offset(state.getValue(FACING).getOpposite()), this,
+            false);
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        super.breakBlock(world, pos, state);
+        if (state.getValue(POWERED) && !Contraption.isLifting()) {
+            this.updateNeighbours(state, world, pos);
+        }
     }
 
     @Override

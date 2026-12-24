@@ -59,6 +59,10 @@ public class SmartObserverBlockEntity extends SmartBlockEntity {
 
         if (!this.filtering.isEmpty()) {
             ItemStack asStack = target.getBlock().getItem(this.world, targetPos, target);
+            if (asStack.isEmpty()) {
+                // A mob spawner names no item of its own, though it has one.
+                asStack = new ItemStack(target.getBlock());
+            }
             if (!asStack.isEmpty() && this.filtering.test(asStack)) {
                 this.activate(3);
                 return;

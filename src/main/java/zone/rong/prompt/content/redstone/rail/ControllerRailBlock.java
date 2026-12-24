@@ -18,8 +18,10 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.entity.item.EntityMinecartFurnace;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
@@ -30,6 +32,7 @@ import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
  * A rail that drives carts along it at a speed set by redstone, and only in the one direction it
@@ -39,7 +42,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * <p>The power lives on {@link ControllerRailBlockEntity}, because the shape and the direction
  * already fill 1.12.2's four metadata bits. See {@code docs/divergences.md}.
  */
-public class ControllerRailBlock extends BlockRailBase {
+public class ControllerRailBlock extends BlockRailBase implements IWrenchable {
 
     public static final PropertyEnum<BlockRailBase.EnumRailDirection> SHAPE =
         PropertyEnum.create("shape", BlockRailBase.EnumRailDirection.class,
@@ -203,9 +206,49 @@ public class ControllerRailBlock extends BlockRailBase {
 
     @Override
     protected void updateState(IBlockState state, World world, BlockPos pos, Block block) {
-        if (world.getTileEntity(pos) instanceof ControllerRailBlockEntity rail) {
-            rail.setPower(this.calculatePower(world, pos));
+        int power = this.calculatePower(world, pos);
+        if (world.getTileEntity(pos) instanceof ControllerRailBlockEntity rail
+            && rail.getPower() != power) {
+            rail.setPower(power);
+            world.updateComparatorOutputLevel(pos, this);
+            this.notifyRun(state, world, pos);
         }
+    }
+
+    /** Reaches the next rail along the run as well, which may sit a block lower or higher. */
+    private void notifyRun(IBlockState state, World world, BlockPos pos) {
+        world.notifyNeighborsOfStateChange(pos, this, false);
+        world.notifyNeighborsOfStateChange(pos.down(), this, false);
+        if (state.getValue(SHAPE).isAscending()) {
+            world.notifyNeighborsOfStateChange(pos.up(), this, false);
+        }
+    }
+
+    /** The wrench turns the rail to the next direction it has support for. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
+                                       EnumFacing face, EntityPlayer player) {
+        if (world.isRemote) {
+            return EnumActionResult.SUCCESS;
+        }
+        IBlockState turned = state.cycleProperty(BACKWARDS);
+        for (Rotation rotation : new Rotation[] { Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180,
+            Rotation.COUNTERCLOCKWISE_90 }) {
+            IBlockState candidate = this.withRotation(state, rotation);
+            if (isStableWith(candidate, world, pos)) {
+                turned = candidate;
+                break;
+            }
+        }
+        world.setBlockState(pos, turned, 3);
+        this.notifyRun(turned, world, pos);
+        return EnumActionResult.SUCCESS;
+    }
+
+    private static boolean isStableWith(IBlockState state, World world, BlockPos pos) {
+        return world.isSideSolid(pos.down(), EnumFacing.UP)
+            && (!state.getValue(SHAPE).isAscending()
+                || world.isSideSolid(pos.offset(getPointingTowards(state)), EnumFacing.UP));
     }
 
     /**

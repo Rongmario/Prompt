@@ -16,7 +16,9 @@ import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -24,12 +26,13 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
  * The rose quartz lamp. Powering one lamp lights it and darkens every other lamp in its cluster,
  * so a row of them works as a one-of-many selector.
  */
-public class RoseQuartzLampBlock extends BaseBlock {
+public class RoseQuartzLampBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyBool POWERED = PropertyBool.create("powered");
 
@@ -37,7 +40,7 @@ public class RoseQuartzLampBlock extends BaseBlock {
 
     public static final PropertyBool ACTIVATE = PropertyBool.create("activate");
 
-    /** How far a cluster reaches, in block steps. */
+    /** How far a cluster reaches, in steps along the axes. */
     private static final int CLUSTER_RANGE = 16;
 
     public RoseQuartzLampBlock(BlockProperties properties) {
@@ -117,8 +120,7 @@ public class RoseQuartzLampBlock extends BaseBlock {
             BlockPos pos = frontier.remove(0);
             for (EnumFacing direction : EnumFacing.values()) {
                 BlockPos next = pos.offset(direction);
-                if (next.distanceSq(origin) > CLUSTER_RANGE * CLUSTER_RANGE
-                    || !visited.add(next)) {
+                if (manhattanDistance(next, origin) > CLUSTER_RANGE || !visited.add(next)) {
                     continue;
                 }
                 IBlockState state = world.getBlockState(next);
@@ -131,6 +133,11 @@ public class RoseQuartzLampBlock extends BaseBlock {
         }
     }
 
+    private static int manhattanDistance(BlockPos from, BlockPos to) {
+        return Math.abs(from.getX() - to.getX()) + Math.abs(from.getY() - to.getY())
+            + Math.abs(from.getZ() - to.getZ());
+    }
+
     @Override
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
         boolean wasPowering = state.getValue(POWERING);
@@ -140,6 +147,23 @@ public class RoseQuartzLampBlock extends BaseBlock {
                 .withProperty(POWERING, shouldPower), 2);
         }
         world.notifyNeighborsOfStateChange(pos, this, false);
+    }
+
+    @Override
+    public IBlockState getRotatedBlockState(IBlockState state, EnumFacing face) {
+        return state.cycleProperty(POWERING);
+    }
+
+    /** The wrench flips the one lamp and has the rest of the cluster looked at again. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
+                                       EnumFacing face, EntityPlayer player) {
+        EnumActionResult result = IWrenchable.super.onWrenched(state, world, pos, face, player);
+        if (!world.isRemote) {
+            this.forEachInCluster(world, pos, (clusterPos, clusterState) ->
+                world.notifyNeighborsOfStateChange(clusterPos, this, false));
+        }
+        return result;
     }
 
     @Override

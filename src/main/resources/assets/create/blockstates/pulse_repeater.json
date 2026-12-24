@@ -1,32 +1,32 @@
 {
   "variants": {
     "facing=north,inverted=false,powering=false": {
-      "model": "create:diodes/pulse_repeater"
+      "model": "create:diodes/pulse_repeater",
+      "y": 180
     },
     "facing=north,inverted=false,powering=true": {
-      "model": "create:pulse_repeater_powering"
+      "model": "create:pulse_repeater_powering",
+      "y": 180
     },
     "facing=north,inverted=true,powering=false": {
-      "model": "create:pulse_repeater_powering"
+      "model": "create:pulse_repeater_powering",
+      "y": 180
     },
     "facing=north,inverted=true,powering=true": {
-      "model": "create:diodes/pulse_repeater"
+      "model": "create:diodes/pulse_repeater",
+      "y": 180
     },
     "facing=south,inverted=false,powering=false": {
-      "model": "create:diodes/pulse_repeater",
-      "y": 180
+      "model": "create:diodes/pulse_repeater"
     },
     "facing=south,inverted=false,powering=true": {
-      "model": "create:pulse_repeater_powering",
-      "y": 180
+      "model": "create:pulse_repeater_powering"
     },
     "facing=south,inverted=true,powering=false": {
-      "model": "create:pulse_repeater_powering",
-      "y": 180
+      "model": "create:pulse_repeater_powering"
     },
     "facing=south,inverted=true,powering=true": {
-      "model": "create:diodes/pulse_repeater",
-      "y": 180
+      "model": "create:diodes/pulse_repeater"
     },
     "facing=west,inverted=false,powering=false": {
       "model": "create:diodes/pulse_repeater",

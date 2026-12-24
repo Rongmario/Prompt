@@ -1,32 +1,32 @@
 {
   "variants": {
     "facing=north,powered=false,powering=false": {
-      "model": "create:powered_latch"
+      "model": "create:powered_latch",
+      "y": 180
     },
     "facing=north,powered=true,powering=false": {
-      "model": "create:powered_latch"
+      "model": "create:powered_latch",
+      "y": 180
     },
     "facing=north,powered=false,powering=true": {
-      "model": "create:powered_latch_powered"
+      "model": "create:powered_latch_powered",
+      "y": 180
     },
     "facing=north,powered=true,powering=true": {
-      "model": "create:powered_latch_powered"
+      "model": "create:powered_latch_powered",
+      "y": 180
     },
     "facing=south,powered=false,powering=false": {
-      "model": "create:powered_latch",
-      "y": 180
+      "model": "create:powered_latch"
     },
     "facing=south,powered=true,powering=false": {
-      "model": "create:powered_latch",
-      "y": 180
+      "model": "create:powered_latch"
     },
     "facing=south,powered=false,powering=true": {
-      "model": "create:powered_latch_powered",
-      "y": 180
+      "model": "create:powered_latch_powered"
     },
     "facing=south,powered=true,powering=true": {
-      "model": "create:powered_latch_powered",
-      "y": 180
+      "model": "create:powered_latch_powered"
     },
     "facing=west,powered=false,powering=false": {
       "model": "create:powered_latch",

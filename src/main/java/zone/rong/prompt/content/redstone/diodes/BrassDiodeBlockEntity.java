@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.redstone.diodes;
 
 import java.util.List;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
@@ -70,6 +71,14 @@ public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
             this.getBlockState());
         boolean powering = this.getBlockState().getValue(BrassDiodeBlock.POWERING);
         this.updateState(powered, powering, this.state >= this.maxState, this.state <= 0);
+    }
+
+    @Override
+    public void onBlockChanged(IBlockState oldState) {
+        super.onBlockChanged(oldState);
+        if (!this.world.isRemote) {
+            AbstractDiodeBlock.notifyInFront(this.world, this.pos, this.getBlockState());
+        }
     }
 
     protected abstract void updateState(boolean powered, boolean powering, boolean atMax,

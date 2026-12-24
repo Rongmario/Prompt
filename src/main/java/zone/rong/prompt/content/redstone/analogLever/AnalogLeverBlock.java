@@ -6,7 +6,9 @@
 package zone.rong.prompt.content.redstone.analogLever;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
+import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
@@ -26,6 +28,9 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.content.contraptions.Contraption;
 
 /**
  * A lever that holds any strength from 0 to 15. Clicking it winds the strength up and
@@ -38,11 +43,14 @@ public class AnalogLeverBlock extends BaseBlock {
     public static final PropertyDirection FACING =
         PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
 
-    private static final AxisAlignedBB WALL = new AxisAlignedBB(5 / 16.0, 4 / 16.0, 0,
-        11 / 16.0, 12 / 16.0, 6 / 16.0);
+    private static final Map<EnumFacing, VoxelShape> WALL_SHAPES =
+        Shapes.forHorizontal(Shapes.boxPixels(5, 4, 0, 11, 12, 6));
 
-    private static final AxisAlignedBB GROUND = new AxisAlignedBB(5 / 16.0, 0, 4 / 16.0,
-        11 / 16.0, 6 / 16.0, 12 / 16.0);
+    private static final Map<EnumFacing, VoxelShape> FLOOR_SHAPES =
+        Shapes.forHorizontal(Shapes.boxPixels(5, 0, 4, 11, 6, 12));
+
+    private static final Map<EnumFacing, VoxelShape> CEILING_SHAPES =
+        Shapes.forHorizontal(Shapes.boxPixels(5, 10, 4, 11, 16, 12));
 
     public AnalogLeverBlock(BlockProperties properties) {
         super(properties);
@@ -106,7 +114,33 @@ public class AnalogLeverBlock extends BaseBlock {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return state.getValue(FACE) == Face.WALL ? WALL : GROUND;
+        Map<EnumFacing, VoxelShape> shapes = switch (state.getValue(FACE)) {
+            case FLOOR -> FLOOR_SHAPES;
+            case CEILING -> CEILING_SHAPES;
+            case WALL -> WALL_SHAPES;
+        };
+        return shapes.get(state.getValue(FACING)).bounds();
+    }
+
+    private static boolean canSurvive(World world, BlockPos pos, EnumFacing facing) {
+        return world.isSideSolid(pos.offset(facing.getOpposite()), facing);
+    }
+
+    @Override
+    public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
+        return super.canPlaceBlockOnSide(world, pos, side) && canSurvive(world, pos, side);
+    }
+
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
+                                BlockPos fromPos) {
+        super.neighborChanged(state, world, pos, block, fromPos);
+        EnumFacing facing = getConnectedDirection(state);
+        if (!world.isRemote && fromPos.equals(pos.offset(facing.getOpposite()))
+            && !canSurvive(world, pos, facing)) {
+            this.dropBlockAsItem(world, pos, state, 0);
+            world.setBlockToAir(pos);
+        }
     }
 
     @Override
@@ -170,7 +204,7 @@ public class AnalogLeverBlock extends BaseBlock {
         boolean wasPowered = blockEntity instanceof AnalogLeverBlockEntity lever
             && lever.getState() != 0;
         super.breakBlock(world, pos, state);
-        if (wasPowered) {
+        if (wasPowered && !Contraption.isLifting()) {
             updateNeighbours(state, world, pos);
         }
     }
