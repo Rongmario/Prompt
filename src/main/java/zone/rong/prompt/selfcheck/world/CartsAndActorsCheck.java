@@ -111,6 +111,8 @@ public final class CartsAndActorsCheck implements WorldCheck {
 
     private int clientTicks;
 
+    private EntityItem rider;
+
     private volatile boolean clicksDone;
 
     @Override
@@ -189,6 +191,7 @@ public final class CartsAndActorsCheck implements WorldCheck {
         boolean start = event.phase == TickEvent.Phase.START;
         if (start) {
             this.clientTicks++;
+            this.watchRider(client.world);
         }
         switch (this.clientTicks) {
             case 10, 50 -> {
@@ -212,6 +215,23 @@ public final class CartsAndActorsCheck implements WorldCheck {
                 }
             }
             default -> { }
+        }
+    }
+
+    /** An item that only the client knows has to come to rest on the client's copy of the structure. */
+    private void watchRider(World client) {
+        if (this.clientTicks == 1) {
+            this.rider = new EntityItem(client, this.rig.getX() + 0.5D, this.rig.getY() + 2,
+                this.rig.getZ() + 0.5D, new ItemStack(Items.STICK));
+            this.rider.motionX = 0;
+            this.rider.motionZ = 0;
+            client.spawnEntity(this.rider);
+        } else if (this.clientTicks == 40) {
+            if (Math.abs(this.rider.posY - this.rig.getY() - 1) > 0.1D) {
+                this.clickFailures.add("an item on the client's structure came to rest at "
+                    + this.rider.posY + ", expected " + (this.rig.getY() + 1));
+            }
+            this.rider.setDead();
         }
     }
 
@@ -678,9 +698,15 @@ public final class CartsAndActorsCheck implements WorldCheck {
             foot.withProperty(BlockBed.PART, BlockBed.EnumPartType.HEAD), 2);
         glue(world, pos.add(0, 0, -2), pos.add(0, 1, -2));
 
+        // Dust tells everything around it when it is taken and when it is laid.
+        BlockPos[] loud = { pos.add(-1, 1, 0), pos.add(0, 1, 1), pos.add(1, 1, -1), pos.add(0, 1, -1) };
+        for (BlockPos dust : loud) {
+            world.setBlockState(dust, Blocks.REDSTONE_WIRE.getDefaultState());
+        }
+
         for (int turn = 0; turn < 4; turn++) {
             Contraption contraption = assemble(world, pos, EnumFacing.UP);
-            expect(failures, "blocks of " + what, 25 + 10 + 4 + 5 + 2, contraption.getBlocks().size());
+            expect(failures, "blocks of " + what, 25 + 10 + 4 + 5 + 2 + 4, contraption.getBlocks().size());
             contraption.removeBlocksFromWorld(world, BlockPos.ORIGIN);
             contraption.addBlocksToWorld(world, new StructureTransform(contraption.anchor, 0, 90, 0));
             int[] found = new int[4];

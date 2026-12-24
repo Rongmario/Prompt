@@ -18,6 +18,7 @@ import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBed;
 import net.minecraft.block.BlockButton;
 import net.minecraft.block.BlockChest;
 import net.minecraft.block.BlockDoor;
@@ -95,6 +96,12 @@ public abstract class Contraption {
     private static final String BOUNDS_KEY = "Bounds";
     private static final String CONTROLLER_KEY = "Controller";
     private static final String LAST_KNOWN_POS_KEY = "LastKnownPos";
+
+    private static final int FIRM = 0;
+
+    private static final int HANGING = 1;
+
+    private static final int PAIRED = 2;
 
     /** Clients told, neighbours not. A block leaving the world must not run its break logic. */
     private static final int REMOVE_FLAGS = 2;
@@ -1051,10 +1058,10 @@ public abstract class Contraption {
             cropped.add(null);
         }
 
-        for (boolean brittles : new boolean[] { true, false }) {
+        for (int stage : new int[] { HANGING, PAIRED, FIRM }) {
             for (var iterator = this.blocks.values().iterator(); iterator.hasNext(); ) {
                 StructureBlockInfo block = iterator.next();
-                if (brittles != BlockMovementChecks.isBrittle(block.state())) {
+                if (stage != stageOf(block.state())) {
                     continue;
                 }
 
@@ -1105,6 +1112,19 @@ public abstract class Contraption {
     }
 
     /**
+     * When a block is taken and put back, among the rest. A door or a bed breaks if a neighbour
+     * speaks up while only one half stands, and dust and levers speak up as they come and go, so
+     * the halves never share a pass with those.
+     */
+    private static int stageOf(IBlockState state) {
+        if (!BlockMovementChecks.isBrittle(state)) {
+            return FIRM;
+        }
+        return state.getBlock() instanceof BlockDoor || state.getBlock() instanceof BlockBed
+            ? PAIRED : HANGING;
+    }
+
+    /**
      * Puts the structure back, transformed to wherever the entity ended up.
      *
      * <p>Non-brittle blocks go first, so what hangs off them has something to hang off by the time
@@ -1123,9 +1143,9 @@ public abstract class Contraption {
             this.moveMultiblocks(transform);
         }
 
-        for (boolean nonBrittles : new boolean[] { true, false }) {
+        for (int stage : new int[] { FIRM, HANGING, PAIRED }) {
             for (StructureBlockInfo block : this.blocks.values()) {
-                if (nonBrittles == BlockMovementChecks.isBrittle(block.state())) {
+                if (stage != stageOf(block.state())) {
                     continue;
                 }
 
@@ -1145,7 +1165,7 @@ public abstract class Contraption {
                 world.destroyBlock(target, true);
                 // A door missing its other half breaks when it hears of a neighbour, so what hangs
                 // off something stays quiet until all of it stands.
-                world.setBlockState(target, state, nonBrittles ? PLACE_FLAGS : REMOVE_FLAGS);
+                world.setBlockState(target, state, stage == FIRM ? PLACE_FLAGS : REMOVE_FLAGS);
 
                 // A door or a rope would point somewhere it cannot exist, so it drops instead.
                 if (verticalRotation && (state.getBlock() instanceof BlockDoor

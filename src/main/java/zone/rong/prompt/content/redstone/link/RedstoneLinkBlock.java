@@ -32,6 +32,7 @@ import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
@@ -158,7 +159,9 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
     @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
         super.breakBlock(world, pos, state);
-        this.updateSelfAndAttached(state, world, pos);
+        if (!Contraption.isLifting()) {
+            this.updateSelfAndAttached(state, world, pos);
+        }
     }
 
     public void updateTransmittedSignal(IBlockState state, World world, BlockPos pos) {
