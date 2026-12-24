@@ -65,7 +65,7 @@ public class LinkedControllerItem extends Item {
         ItemStack stack = player.getHeldItem(hand);
         if (player.isSneaking()) {
             if (!world.isRemote) {
-                stack.setTagCompound(null);
+                clearBindings(stack);
                 player.sendStatusMessage(new TextComponentString("Bindings cleared"), true);
             }
             return new ActionResult<>(EnumActionResult.SUCCESS, stack);
@@ -75,6 +75,18 @@ public class LinkedControllerItem extends Item {
         }
         player.getCooldownTracker().setCooldown(this, 2);
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
+    }
+
+    private static void clearBindings(ItemStack stack) {
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null) {
+            return;
+        }
+        tag.removeTag("Frequencies");
+        tag.removeTag("NextSlot");
+        if (tag.isEmpty()) {
+            stack.setTagCompound(null);
+        }
     }
 
     /** Writes the pair into the next slot, wrapping round, and returns which slot that was. */
