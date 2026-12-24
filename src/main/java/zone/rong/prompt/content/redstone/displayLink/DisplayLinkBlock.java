@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.displayLink;
 
+import java.util.Map;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
@@ -16,11 +17,16 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.content.redstone.displayLink.source.RedstonePowerDisplaySource;
 
 /**
  * The display link. It reads the block behind it and writes what it reads to the first display it
@@ -31,6 +37,9 @@ public class DisplayLinkBlock extends BaseBlock implements IWrenchable {
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
 
     public static final PropertyBool POWERED = PropertyBool.create("powered");
+
+    private static final Map<EnumFacing, VoxelShape> SHAPES =
+        Shapes.forDirectional(Shapes.boxPixels(1, 0, 1, 15, 9, 15));
 
     public DisplayLinkBlock(BlockProperties properties) {
         super(properties);
@@ -67,6 +76,11 @@ public class DisplayLinkBlock extends BaseBlock implements IWrenchable {
     }
 
     @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return SHAPES.get(state.getValue(FACING)).bounds();
+    }
+
+    @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
                                             float hitX, float hitY, float hitZ, int meta,
                                             EntityLivingBase placer, EnumHand hand) {
@@ -80,8 +94,10 @@ public class DisplayLinkBlock extends BaseBlock implements IWrenchable {
         if (world.isRemote) {
             return;
         }
-        if (fromPos.equals(pos.offset(state.getValue(FACING).getOpposite()))) {
-            notifyGatherers(world, fromPos);
+        if (fromPos.equals(pos.offset(state.getValue(FACING).getOpposite()))
+            && world.getTileEntity(pos) instanceof DisplayLinkBlockEntity link
+            && link.getActiveSource() instanceof RedstonePowerDisplaySource) {
+            link.tickSource();
         }
         boolean powered = shouldBePowered(state, world, pos);
         if (state.getValue(POWERED) != powered) {
@@ -113,7 +129,7 @@ public class DisplayLinkBlock extends BaseBlock implements IWrenchable {
             BlockPos offsetPos = pos.offset(side);
             IBlockState state = world.getBlockState(offsetPos);
             if (!(state.getBlock() instanceof DisplayLinkBlock)
-                || state.getValue(FACING) != side.getOpposite()) {
+                || state.getValue(FACING) != side) {
                 continue;
             }
             TileEntity blockEntity = world.getTileEntity(offsetPos);

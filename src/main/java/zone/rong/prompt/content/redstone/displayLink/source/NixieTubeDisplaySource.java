@@ -14,7 +14,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplaySource;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
 
 /**
- * The strength a nixie pair is showing.
+ * The strength a nixie pair is showing, or the whole of its row's text.
  */
 public class NixieTubeDisplaySource extends DisplaySource {
 
@@ -31,6 +31,6 @@ public class NixieTubeDisplaySource extends DisplaySource {
     public List<String> provideText(DisplayLinkContext context, DisplayTargetStats stats) {
         TileEntity source = context.getSourceBlockEntity();
         return Collections.singletonList(source instanceof NixieTubeBlockEntity nixie
-            ? String.valueOf(nixie.getRedstoneStrength()) : "0");
+            ? nixie.getFullText() : "0");
     }
 }

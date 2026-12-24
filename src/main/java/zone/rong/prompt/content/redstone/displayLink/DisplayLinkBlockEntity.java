@@ -84,6 +84,10 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
         this.tickSource();
     }
 
+    public DisplaySource getActiveSource() {
+        return this.activeSource;
+    }
+
     public void tickSource() {
         this.refreshTicks = 0;
         IBlockState state = this.getBlockState();

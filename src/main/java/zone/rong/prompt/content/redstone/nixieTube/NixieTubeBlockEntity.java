@@ -44,6 +44,10 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
         return this.redstoneStrength;
     }
 
+    public String getFullText() {
+        return this.customText.isEmpty() ? String.valueOf(this.redstoneStrength) : this.customText;
+    }
+
     public String getFirstCharacter() {
         return this.firstCharacter;
     }
@@ -68,6 +72,7 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
         this.customText = text;
         this.nixieIndex = nixiePositionInRow;
         this.updateDisplayedStrings();
+        DisplayLinkBlock.notifyGatherers(this.world, this.pos);
         this.markDirty();
         this.sendData();
     }
