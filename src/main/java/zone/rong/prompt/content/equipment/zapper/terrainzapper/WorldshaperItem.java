@@ -17,6 +17,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
 import zone.rong.prompt.foundation.utility.RaycastHelper;
@@ -84,6 +85,19 @@ public class WorldshaperItem extends Item {
         tag.setString(BLOCK, String.valueOf(state.getBlock().getRegistryName()));
         tag.setInteger("Meta", state.getBlock().getMetaFromState(state));
         stack.setTagCompound(tag);
+    }
+
+    /** Takes the block the player looks at, however far the shaper reaches. */
+    public static void pickTarget(ItemStack stack, EntityPlayer player) {
+        if (player.isSneaking()) {
+            return;
+        }
+        Vec3d origin = player.getPositionEyes(1.0F);
+        RayTraceResult hit = player.world.rayTraceBlocks(origin,
+            RaycastHelper.getTraceTarget(player, RANGE, origin), false, false, false);
+        if (hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK) {
+            setBlock(stack, player.world.getBlockState(hit.getBlockPos()));
+        }
     }
 
     @Override

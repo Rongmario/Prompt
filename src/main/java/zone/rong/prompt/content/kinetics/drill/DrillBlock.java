@@ -13,7 +13,6 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -26,6 +25,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
 
 /**
  * Grinds through the block it faces, and hurts anything standing in front of it.
@@ -36,8 +36,6 @@ public class DrillBlock extends DirectionalKineticBlock {
 
     private static final Map<EnumFacing, VoxelShape> SHAPES =
         Shapes.forDirectional(Shapes.boxPixels(0, 0, 0, 16, 12, 16));
-
-    private static final DamageSource DRILL = new DamageSource("create.drill").setDamageBypassesArmor();
 
     public DrillBlock(BlockProperties properties) {
         super(properties);
@@ -64,7 +62,7 @@ public class DrillBlock extends DirectionalKineticBlock {
             return;
         }
         if (world.getTileEntity(pos) instanceof DrillBlockEntity drill && drill.getSpeed() != 0) {
-            entity.attackEntityFrom(DRILL, getDamage(drill.getSpeed()));
+            entity.attackEntityFrom(CreateDamageSources.DRILL, getDamage(drill.getSpeed()));
         }
     }
 

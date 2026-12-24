@@ -6,7 +6,6 @@
 package zone.rong.prompt.content.equipment.potatoCannon;
 
 import javax.annotation.Nullable;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.item.ItemStack;
@@ -22,6 +21,7 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.world.World;
+import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
 
 /**
  * A shot from the cannon. It carries the stack it was fired as, so both sides know what it looks
@@ -100,9 +100,7 @@ public class PotatoProjectileEntity extends EntityThrowable {
     }
 
     private void hit(EntityLivingBase target, PotatoProjectileType type) {
-        Entity thrower = this.getThrower();
-        DamageSource source = thrower != null
-            ? DamageSource.causeThrownDamage(this, thrower) : DamageSource.GENERIC;
+        DamageSource source = CreateDamageSources.potatoCannon(this, this.getThrower());
         if (!target.attackEntityFrom(source, type.getDamage())) {
             return;
         }

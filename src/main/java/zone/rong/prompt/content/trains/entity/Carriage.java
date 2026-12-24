@@ -101,6 +101,10 @@ public class Carriage {
         return this.trailingBogey().trailing();
     }
 
+    public int getDimension() {
+        return this.dimension;
+    }
+
     public @Nullable CarriageContraptionEntity getEntity() {
         return this.entity;
     }

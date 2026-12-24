@@ -136,6 +136,7 @@ public class Train {
      */
     public void earlyTick(World world) {
         this.world = world;
+        this.status.tick(world);
         if (this.graph == null && !this.migratingPoints.isEmpty()) {
             this.reattachToTracks();
         }

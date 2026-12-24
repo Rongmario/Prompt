@@ -48,7 +48,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  *
  * <p>Four rail types, two shapes and the powered flag come to exactly sixteen states, which is all
  * 1.12.2's metadata holds. Create also has a backwards flag, which only its own controller rail
- * uses, and that rail is not ported.
+ * uses, and the assembler cannot stand in for that rail here.
  */
 public class CartAssemblerBlock extends BlockRailBase {
 

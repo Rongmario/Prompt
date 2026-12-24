@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.BlockPos;
@@ -53,7 +56,14 @@ public final class PromptNetwork {
     private static final SimpleNetworkWrapper CHANNEL =
         NetworkRegistry.INSTANCE.newSimpleChannel(Prompt.ID);
 
+    private static final List<Class<? extends PromptPacket>> TYPES = new ArrayList<>();
+
     private PromptNetwork() {}
+
+    /** Every registered packet, in the order of its id. */
+    public static List<Class<? extends PromptPacket>> types() {
+        return Collections.unmodifiableList(TYPES);
+    }
 
     public static void register() {
         int id = 0;
@@ -74,7 +84,9 @@ public final class PromptNetwork {
         toClient(FunnelFlapPacket.class, id++);
         toClient(TunnelFlapPacket.class, id++);
         toServer(EjectorTriggerPacket.class, id++);
-        toClient(SymmetryEffectPacket.class, id);
+        toClient(SymmetryEffectPacket.class, id++);
+        toClient(RemoveBlockEntityPacket.class, id++);
+        toServer(LeftClickPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {
@@ -102,11 +114,13 @@ public final class PromptNetwork {
     // message parameter to be the exact class being registered.
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void toClient(Class<? extends PromptPacket> type, int id) {
+        TYPES.add(type);
         CHANNEL.registerMessage((Class) ClientHandler.class, (Class) type, id, Side.CLIENT);
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void toServer(Class<? extends PromptPacket> type, int id) {
+        TYPES.add(type);
         CHANNEL.registerMessage((Class) ServerHandler.class, (Class) type, id, Side.SERVER);
     }
 

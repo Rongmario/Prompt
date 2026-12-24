@@ -34,9 +34,8 @@ import zone.rong.prompt.foundation.fluid.SmartFluidTank;
  * Nine item slots and two fluid tanks in, the same again out. A machine two blocks above reads the
  * contents and runs a recipe over them.
  *
- * <p>Create lets a basin push its results into an adjacent inventory, which needs a wrench to aim
- * and the item movement behaviours Prompt has not ported, so the results stay in the basin for a
- * hand to take. See {@code docs/divergences.md}.
+ * <p>Create lets a basin push its results into an adjacent inventory. That is not ported, so the
+ * results stay in the basin for a hand to take. See {@code docs/divergences.md}.
  */
 public class BasinBlockEntity extends SmartBlockEntity {
 

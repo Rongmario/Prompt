@@ -27,8 +27,8 @@ import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
 
 /**
- * An arm on a shaft. Create aims and toggles it with a wrench, which is not ported, so sneaking on
- * it with an empty hand cycles between punching and using.
+ * An arm on a shaft. Create switches it between punching and using with a wrench. Prompt's wrench
+ * only turns it, and sneaking on it with an empty hand does the switching.
  */
 public class DeployerBlock extends DirectionalAxisKineticBlock {
 

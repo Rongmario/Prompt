@@ -13,6 +13,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.base.BlockBreakingMovementBehaviour;
+import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -22,8 +23,6 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  * not ported, so a moving saw takes one block at a time. See {@code docs/divergences.md}.
  */
 public class SawMovementBehaviour extends BlockBreakingMovementBehaviour {
-
-    private static final DamageSource DAMAGE_SOURCE = new DamageSource("create.saw");
 
     @Override
     public boolean isActive(MovementContext context) {
@@ -53,7 +52,7 @@ public class SawMovementBehaviour extends BlockBreakingMovementBehaviour {
 
     @Override
     protected DamageSource getDamageSource() {
-        return DAMAGE_SOURCE;
+        return CreateDamageSources.SAW;
     }
 
     @Override

@@ -20,7 +20,6 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
-import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -34,6 +33,7 @@ import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
 import zone.rong.prompt.foundation.item.ItemHelper;
 
 public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
@@ -43,8 +43,6 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
      * catching it again.
      */
     private static final String BYPASS = "BypassCrushingWheel";
-
-    private static final DamageSource CRUSH = new DamageSource("create.crush").setDamageBypassesArmor();
 
     /** Create's own default, half a heart short of five. */
     private static final int CRUSHING_DAMAGE = 4;
@@ -203,7 +201,7 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
             && living.getHealth() - CRUSHING_DAMAGE <= 0 && living.hurtTime <= 0) {
             this.processingEntity.setPosition(outPos.x, outPos.y, outPos.z);
         }
-        this.processingEntity.attackEntityFrom(CRUSH, CRUSHING_DAMAGE);
+        this.processingEntity.attackEntityFrom(CreateDamageSources.CRUSH, CRUSHING_DAMAGE);
         if (!this.processingEntity.isEntityAlive()) {
             this.processingEntity.setPosition(outPos.x, outPos.y, outPos.z);
         }

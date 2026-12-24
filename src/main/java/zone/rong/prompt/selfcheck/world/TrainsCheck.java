@@ -6,26 +6,43 @@
 package zone.rong.prompt.selfcheck.world;
 
 import com.mojang.authlib.GameProfile;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.storage.AnvilChunkLoader;
@@ -34,8 +51,22 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import zone.rong.imaginebreaker.Index;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.contraptions.sync.ContraptionInteractionPacket;
+import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
+import zone.rong.prompt.content.equipment.zapper.terrainzapper.WorldshaperItem;
+import zone.rong.prompt.content.kinetics.base.BlockBreakingMovementBehaviour;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.content.kinetics.drill.DrillMovementBehaviour;
+import zone.rong.prompt.content.kinetics.fan.FanProcessingType;
+import zone.rong.prompt.content.kinetics.saw.SawMovementBehaviour;
+import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
+import zone.rong.prompt.content.logistics.depot.EjectorTriggerPacket;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import zone.rong.prompt.content.trains.entity.Carriage;
@@ -63,6 +94,12 @@ import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackPropagator;
 import zone.rong.prompt.content.trains.track.TrackShape;
+import zone.rong.prompt.foundation.damageTypes.CreateDamageSources;
+import zone.rong.prompt.infrastructure.network.BlockEntityConfigurationPacket;
+import zone.rong.prompt.infrastructure.network.LeftClickPacket;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import zone.rong.prompt.infrastructure.network.PromptPacket;
+import zone.rong.prompt.infrastructure.network.RemoveBlockEntityPacket;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 /**
@@ -76,8 +113,13 @@ public final class TrainsCheck implements WorldCheck {
     private static final String NEAR = "Near";
     private static final String FAR = "Far";
 
+    /** A depot, clear of the tracks, for the packets that name a block entity. */
+    private static final BlockPos DEPOT = new BlockPos(20, 0, 12);
+
     @Override
-    public void build(WorldServer world, BlockPos plot) {}
+    public void build(WorldServer world, BlockPos plot) {
+        world.setBlockState(plot.add(DEPOT), AllBlocks.DEPOT.getDefaultState());
+    }
 
     @Override
     public void read(WorldServer world, BlockPos plot, List<String> failures) {
@@ -100,6 +142,17 @@ public final class TrainsCheck implements WorldCheck {
             what -> checkFlip(world, track, what, failures));
         attempt(world, track, "a station shut on a train", failures,
             what -> checkShutStation(world, track, what, failures));
+        attempt(world, track, "a schedule handed to a carriage", failures,
+            what -> checkHandover(world, track, what, failures));
+        attempt(world, track, "a packet", failures, what -> checkPackets(what, failures));
+        attempt(world, track, "a settings packet", failures,
+            what -> checkSettingsPacket(world, plot.add(DEPOT), what, failures));
+        attempt(world, track, "a left click on the air", failures,
+            what -> checkLeftClick(world, track, what, failures));
+        attempt(world, track, "a dropped block entity", failures,
+            what -> checkRemoval(plot.add(DEPOT), what, failures));
+        attempt(world, track, "a death by", failures,
+            what -> checkDeaths(world, what, failures));
 
         WorldServer nether = world.getMinecraftServer().getWorld(-1);
         BlockPos above = new BlockPos(track.getX(), 200, track.getZ());
@@ -123,6 +176,8 @@ public final class TrainsCheck implements WorldCheck {
             what -> checkGap(world, origin, what, failures));
         attempt(world, track, "a stop's filter", failures,
             what -> checkFilter(world, origin, what, failures));
+        attempt(world, track, "a train's owner", failures,
+            what -> checkStatus(world, origin, what, failures));
     }
 
     /** Breaking and laying track rebuilds the nodes a parked train stands on, and its station. */
@@ -569,6 +624,332 @@ public final class TrainsCheck implements WorldCheck {
         }
     }
 
+    private static void checkHandover(WorldServer world, BlockPos track, String what,
+                                      List<String> failures) {
+        Line line = Line.build(world, track);
+        ScheduleRuntime runtime = line.train.runtime;
+        Listener player = new Listener(world);
+        CarriageContraptionEntity entity = line.entity();
+        player.setPosition(entity.posX, entity.posY + 3, entity.posZ);
+
+        Schedule schedule = new Schedule();
+        schedule.entries.add(new ScheduleEntry(new DestinationInstruction(FAR)));
+        ItemStack item = new ItemStack(AllItems.SCHEDULE.get());
+        ScheduleItem.setSchedule(item, schedule);
+        player.setHeldItem(EnumHand.MAIN_HAND, item.copy());
+        ContraptionInteractionPacket click = new ContraptionInteractionPacket(entity,
+            EnumHand.MAIN_HAND, BlockPos.ORIGIN, EnumFacing.UP);
+
+        click.handle(player);
+        expect(runtime.getSchedule() != null && player.getHeldItemMainhand().isEmpty(),
+            what + ", was not taken", failures);
+        player.heard(what, List.of("Train is now following this Schedule"), failures);
+
+        player.setHeldItem(EnumHand.MAIN_HAND, item.copy());
+        click.handle(player);
+        expect(!player.getHeldItemMainhand().isEmpty(), what + ", was taken twice", failures);
+        player.heard(what, List.of("Remove current Schedule with an Empty Hand"), failures);
+
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        click.handle(player);
+        expect(runtime.getSchedule() == null
+            && player.inventory.hasItemStack(new ItemStack(AllItems.SCHEDULE.get())),
+            what + ", was not given back", failures);
+        player.heard(what, List.of("Schedule retrieved from Train"), failures);
+    }
+
+    /** Fills every field a packet sends, so a field that is not sent comes back different. */
+    private static void checkPackets(String what, List<String> failures) {
+        for (Class<? extends PromptPacket> type : PromptNetwork.types()) {
+            Constructor<? extends PromptPacket> blank = Index.get().declaredConstructor(type);
+            PromptPacket sent = Index.get().newInstance(blank);
+            PromptPacket received = Index.get().newInstance(blank);
+            List<Field> fields = new ArrayList<>();
+            for (Class<?> owner = type; owner != PromptPacket.class; owner = owner.getSuperclass()) {
+                for (Field field : owner.getDeclaredFields()) {
+                    if ((field.getModifiers() & (Modifier.STATIC | Modifier.FINAL)) == 0) {
+                        fields.add(field);
+                    }
+                }
+            }
+            for (int i = 0; i < fields.size(); i++) {
+                Index.get().set(sent, fields.get(i), sample(fields.get(i).getGenericType(), i + 2));
+            }
+
+            ByteBuf buffer = Unpooled.buffer();
+            sent.toBytes(buffer);
+            received.fromBytes(buffer);
+            String name = what + ", " + type.getSimpleName();
+            expect(!buffer.isReadable(), name + ", was not read to its end", failures);
+            for (Field field : fields) {
+                Object before = Index.get().get(sent, field);
+                Object after = Index.get().get(received, field);
+                expect(before.equals(after), name + ", sent " + field.getName() + " as " + before
+                    + " and got " + after, failures);
+            }
+        }
+    }
+
+    private static Object sample(Type type, int seed) {
+        if (type instanceof ParameterizedType list && list.getRawType() == List.class) {
+            Type element = list.getActualTypeArguments()[0];
+            return List.of(sample(element, seed), sample(element, seed + 1));
+        }
+        if (type == int.class || type == Integer.class) {
+            return seed;
+        }
+        if (type == float.class) {
+            return seed + 0.25F;
+        }
+        if (type == double.class) {
+            return seed + 0.25D;
+        }
+        if (type == boolean.class) {
+            return true;
+        }
+        if (type == BlockPos.class) {
+            return new BlockPos(seed, seed + 1, -seed);
+        }
+        if (type == Vec3d.class) {
+            return new Vec3d(seed, seed + 0.5D, -seed);
+        }
+        if (type == IBlockState.class) {
+            return Blocks.GOLD_BLOCK.getDefaultState();
+        }
+        if (type == NBTTagCompound.class) {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setInteger("Seed", seed);
+            return tag;
+        }
+        if (type instanceof Class<?> constants && constants.isEnum()) {
+            return constants.getEnumConstants()[1];
+        }
+        throw new IllegalStateException("no sample of " + type);
+    }
+
+    private static void checkSettingsPacket(WorldServer world, BlockPos pos, String what,
+                                            List<String> failures) {
+        Listener player = new Listener(world);
+        player.setPosition(pos.getX() + 20.5, pos.getY(), pos.getZ() + 0.5);
+        expect(CountingPacket.reaches(player, pos), what + ", did nothing twenty blocks away",
+            failures);
+        expect(!CountingPacket.reaches(player, pos.north()),
+            what + ", took a block with nothing to set", failures);
+        player.capabilities.allowEdit = false;
+        expect(!CountingPacket.reaches(player, pos), what + ", worked in adventure mode", failures);
+        player.capabilities.allowEdit = true;
+        player.spectator = true;
+        expect(!CountingPacket.reaches(player, pos), what + ", worked for a spectator", failures);
+        player.spectator = false;
+        player.setPosition(pos.getX() + 30.5, pos.getY(), pos.getZ() + 0.5);
+        expect(!CountingPacket.reaches(player, pos), what + ", worked out of reach", failures);
+
+        BlockPos unloaded = new BlockPos(100_000, 4, 100_000);
+        player.setPosition(unloaded.getX(), unloaded.getY(), unloaded.getZ());
+        new EjectorTriggerPacket(unloaded).handle(player);
+        expect(!world.isBlockLoaded(unloaded), what + ", loaded a chunk", failures);
+    }
+
+    private static final class CountingPacket
+        extends BlockEntityConfigurationPacket<DepotBlockEntity> {
+
+        private boolean applied;
+
+        private CountingPacket(BlockPos pos) {
+            super(DepotBlockEntity.class, pos);
+        }
+
+        @Override
+        protected void applySettings(EntityPlayer player, DepotBlockEntity depot) {
+            this.applied = true;
+        }
+
+        private static boolean reaches(EntityPlayer player, BlockPos pos) {
+            CountingPacket packet = new CountingPacket(pos);
+            packet.handle(player);
+            return packet.applied;
+        }
+    }
+
+    private static void checkLeftClick(WorldServer world, BlockPos track, String what,
+                                       List<String> failures) {
+        world.setBlockState(track, Blocks.GOLD_BLOCK.getDefaultState());
+        Listener player = new Listener(world);
+        player.setPosition(track.getX() + 0.5, track.getY() + 60, track.getZ() + 0.5);
+        player.rotationPitch = 90;
+        ItemStack shaper = new ItemStack(AllItems.WORLDSHAPER.get());
+        player.setHeldItem(EnumHand.MAIN_HAND, shaper);
+        for (boolean sneaking : new boolean[] { true, false }) {
+            player.setSneaking(sneaking);
+            new LeftClickPacket().handle(player);
+            boolean picked =
+                WorldshaperItem.getBlock(shaper, world).getBlock() == Blocks.GOLD_BLOCK;
+            expect(picked != sneaking, what + (picked ? ", picked a block while sneaking"
+                : ", did not pick the block sixty below"), failures);
+        }
+    }
+
+    /** Asks the client, which the server's thread can wait for because it never waits back. */
+    private static void checkRemoval(BlockPos pos, String what, List<String> failures) {
+        try {
+            Minecraft.getMinecraft().addScheduledTask(() -> {
+                World world = Minecraft.getMinecraft().world;
+                TileEntity before = world.getTileEntity(pos);
+                new RemoveBlockEntityPacket(pos).handle(null);
+                expect(before instanceof DepotBlockEntity && before.isInvalid(),
+                    what + ", stayed on the client as " + before, failures);
+            }).get(20, TimeUnit.SECONDS);
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void checkDeaths(WorldServer world, String what, List<String> failures) {
+        EntityPig attacker = new EntityPig(world);
+        attacker.setCustomNameTag("Hogan");
+        Map<String, DamageSource> sources = new LinkedHashMap<>();
+        sources.put("crushing wheels", CreateDamageSources.CRUSH);
+        sources.put("a drill", CreateDamageSources.DRILL);
+        sources.put("a saw", CreateDamageSources.SAW);
+        sources.put("a moving drill", hitBy(new DrillMovementBehaviour(), world));
+        sources.put("a moving saw", hitBy(new SawMovementBehaviour(), world));
+        EntityPig blown = new EntityPig(world);
+        FanProcessingType.BLASTING.affectEntity(blown, world);
+        sources.put("a fan", blown.getLastDamageSource());
+        sources.put("a stray potato",
+            CreateDamageSources.potatoCannon(new PotatoProjectileEntity(world), null));
+
+        sources.forEach((name, source) -> {
+            EntityPig victim = new EntityPig(world);
+            String alone = source.getDeathMessage(victim).getUnformattedText();
+            victim.setRevengeTarget(attacker);
+            String thrown = source.getDeathMessage(victim).getUnformattedText();
+            expect(source.getDamageType().startsWith("create.") && !alone.contains("death."), what + " " + name + ", reads " + alone, failures);
+            expect(name.contains("potato") || thrown.contains("Hogan"),
+                what + " " + name + ", leaves the attacker out of " + thrown, failures);
+        });
+
+        String shot = CreateDamageSources.potatoCannon(new PotatoProjectileEntity(world), attacker)
+            .getDeathMessage(new EntityPig(world)).getUnformattedText();
+        expect(shot.equals("Pig was shot by Hogan's Potato Cannon"),
+            what + " a potato, reads " + shot, failures);
+    }
+
+    /** Runs a breaking actor over a pig, and returns what the pig was hurt by. */
+    private static DamageSource hitBy(BlockBreakingMovementBehaviour actor, WorldServer world) {
+        BlockPos pos = new BlockPos(0, 200, 0);
+        EntityPig pig = new EntityPig(world);
+        pig.setPosition(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        world.spawnEntity(pig);
+        MovementContext context = new MovementContext(world,
+            new StructureBlockInfo(BlockPos.ORIGIN, Blocks.STONE.getDefaultState(), null),
+            new BearingContraption());
+        actor.damageEntities(context, pos, world);
+        pig.setDead();
+        return pig.getLastDamageSource();
+    }
+
+    private static void checkStatus(WorldServer world, Vec3d origin, String what,
+                                    List<String> failures) {
+        Listener owner = new Listener(world);
+        Straight straight = Straight.of(origin, 100);
+        Train plain = straight.train(UUID.randomUUID(), 40);
+        GlobalRailwayManager.get().removeTrain(plain.id);
+        OwnedTrain train = new OwnedTrain(plain);
+        GlobalRailwayManager.get().addTrain(train);
+
+        send(train, new DestinationInstruction("Nowhere"));
+        for (int i = 0; i < 100; i++) {
+            railway(world);
+        }
+        train.player = owner;
+        for (int i = 0; i < 200; i++) {
+            railway(world);
+        }
+        String header = "<i> Information about Train: Unnamed Train";
+        owner.heard(what, List.of(header, " - No station on graph matches 'Nowhere'"), failures);
+
+        // Lost track is a second problem, and a train that has none has to say so.
+        train.status.failedMigration();
+        railway(world);
+        owner.heard(what, List.of(header, " - Tracks are missing beneath the Train"), failures);
+        train.status.successfulMigration();
+        train.status.successfulNavigation();
+        train.status.failedNavigation();
+        railway(world);
+        owner.heard(what, List.of(header, " - Train is back on Track", " - Navigation succeeded",
+            " - No suitable path to the next Scheduled destination could be found"), failures);
+
+        train.status.endOfTrack();
+        train.status.trackOK();
+        train.status.highStress();
+        railway(world);
+        owner.heard(what, List.of(header, " - A Carriage has reached the end of its Track",
+            " - Forced stop due to Stress on Couplings"), failures);
+
+        BlockPos place = new BlockPos(train.carriages.get(0).positionAnchor);
+        train.crash();
+        railway(world);
+        owner.heard(what, List.of(header, " - Collision with other Train", " - In overworld near ["
+            + place.getX() + ", " + place.getY() + ", " + place.getZ() + "]"), failures);
+
+        train.player = null;
+        for (int i = 0; i < 4; i++) {
+            train.status.crash();
+        }
+        train.player = owner;
+        railway(world);
+        expect(owner.said.size() == 7, what + ", was told " + owner.said.size()
+            + " lines on coming back, not the last three wrecks", failures);
+        owner.said.clear();
+        railway(world);
+        expect(owner.said.isEmpty(), what + ", was told twice", failures);
+    }
+
+    /** The owner is looked up among the players online, where a fake player never is. */
+    private static final class OwnedTrain extends Train {
+
+        private @Nullable EntityPlayer player;
+
+        private OwnedTrain(Train train) {
+            super(UUID.randomUUID(), null, train.graph, train.carriages, train.carriageSpacing,
+                true);
+        }
+
+        @Override
+        public @Nullable EntityPlayer getOwner(World world) {
+            return this.player;
+        }
+    }
+
+    /** A player who remembers what they were told. */
+    private static final class Listener extends FakePlayer {
+
+        private final List<String> said = new ArrayList<>();
+
+        private boolean spectator;
+
+        private Listener(WorldServer world) {
+            super(world, new GameProfile(UUID.randomUUID(), "[Prompt check]"));
+        }
+
+        @Override
+        public void sendStatusMessage(ITextComponent message, boolean actionBar) {
+            this.said.add(message.getUnformattedText());
+        }
+
+        @Override
+        public boolean isSpectator() {
+            return this.spectator;
+        }
+
+        private void heard(String what, List<String> expected, List<String> failures) {
+            expect(this.said.equals(expected), what + ", said " + this.said + ", expected "
+                + expected, failures);
+            this.said.clear();
+        }
+    }
+
     /** A stop that counts how often it is asked for a route, and can stop answering after once. */
     private static final class CountingStop extends DestinationInstruction {
 
@@ -811,8 +1192,7 @@ public final class TrainsCheck implements WorldCheck {
     }
 
     private static void sneakClick(WorldServer world, BlockPos pos) {
-        FakePlayer player =
-            new FakePlayer(world, new GameProfile(UUID.randomUUID(), "[Prompt check]"));
+        Listener player = new Listener(world);
         player.setSneaking(true);
         IBlockState state = world.getBlockState(pos);
         state.getBlock().onBlockActivated(world, pos, state, player, EnumHand.MAIN_HAND,

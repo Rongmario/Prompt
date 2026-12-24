@@ -29,9 +29,8 @@ import net.minecraftforge.oredict.ShapelessOreRecipe;
 /**
  * Every processing recipe Prompt knows, grouped by the machine that runs it.
  *
- * <p>Create reads these from datapacks. Prompt holds the subset whose inputs and outputs all exist
- * in 1.12.2 vanilla, so the machines work without Create's own items being registered first. See
- * {@code docs/divergences.md}.
+ * <p>Create reads these from datapacks. Prompt holds a subset by hand, nearly all of it made of
+ * 1.12.2 vanilla items. See {@code docs/divergences.md}.
  */
 public final class ProcessingRecipes {
 

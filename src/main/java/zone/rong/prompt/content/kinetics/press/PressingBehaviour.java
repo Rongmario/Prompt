@@ -26,9 +26,9 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  * The pressing cycle: the head drops, something below is processed halfway through, the head
  * returns.
  *
- * <p>Create drives this from three sources, a belt, a basin and loose items on the ground. Only
- * the ground path is wired here, because the other two need subsystems Prompt has not ported. The
- * modes stay in the enum so the head still travels the right distance once they arrive.
+ * <p>Create drives this from three sources, a belt, a basin and loose items on the ground. The
+ * belt is not wired here, because its processing behaviour is not ported. Its mode stays in the
+ * enum. See {@code docs/divergences.md}.
  */
 public class PressingBehaviour extends BlockEntityBehaviour {
 

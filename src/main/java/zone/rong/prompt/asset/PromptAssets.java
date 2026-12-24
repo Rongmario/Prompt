@@ -1792,7 +1792,7 @@ private static void pistons() {
      */
     /**
      * Only the texture. Create's own track models are OBJ based or authored against a 32 pixel
-     * texture, neither of which 1.12.2's model loader reads, so the models are Prompt's own files.
+     * texture. Prompt uses plain cube models of its own instead.
      */
     private static void track() {
         blockTexture("standard_track");

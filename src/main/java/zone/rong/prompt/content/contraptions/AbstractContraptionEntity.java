@@ -382,8 +382,8 @@ public abstract class AbstractContraptionEntity extends Entity
     }
 
     /**
-     * A player has clicked a block inside the structure. Nothing calls this yet, because picking
-     * the block out of a click takes the ray trace that arrives with collision in stage 7e.
+     * A player has clicked a block inside the structure. The client calls this first, and the
+     * server again when the click reaches it.
      */
     public boolean handlePlayerInteraction(EntityPlayer player, EnumHand hand, BlockPos localPos) {
         if (this.contraption == null) {
@@ -393,11 +393,7 @@ public abstract class AbstractContraptionEntity extends Entity
         return behaviour != null && behaviour.handlePlayerInteraction(player, hand, localPos, this);
     }
 
-    /**
-     * Create sends the change to every client tracking the entity. Prompt sends the structure once,
-     * at spawn, so a block swapped mid-flight is only swapped on the server. See
-     * {@code docs/divergences.md}.
-     */
+    /** Called on the server, this also tells every client tracking the entity. */
     public void setBlock(BlockPos localPos, StructureBlockInfo info) {
         if (this.contraption == null) {
             return;

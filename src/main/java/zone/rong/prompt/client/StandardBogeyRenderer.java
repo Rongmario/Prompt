@@ -18,8 +18,8 @@ import zone.rong.prompt.backport.render.VertexConsumer;
  * The bogey Prompt ships. Both sizes draw a frame and a set of wheels that turn with travel; the
  * large one adds the drive it is named for.
  *
- * <p>Create scrolls the drive belt's texture along with the wheels. Prompt draws it still, because
- * the scroll needs a sprite shift on an OBJ material and the models are loaded by path.
+ * <p>Create scrolls the drive belt's texture along with the wheels. Prompt draws it still,
+ * with no sprite shift applied.
  */
 @SideOnly(Side.CLIENT)
 public final class StandardBogeyRenderer {

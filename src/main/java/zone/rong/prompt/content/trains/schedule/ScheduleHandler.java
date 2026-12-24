@@ -8,89 +8,87 @@ package zone.rong.prompt.content.trains.schedule;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.Style;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.AllItems;
-import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
 import zone.rong.prompt.content.trains.entity.Train;
 
 /**
  * Hands a schedule to a train and takes it back.
  *
- * <p>Create does this by giving the schedule to a conductor sitting in the train. Prompt has no
- * seats, so the carriage itself is what gets clicked. See {@code docs/divergences.md}.
+ * <p>Create does this by giving the schedule to a conductor sitting in the train. A carriage here
+ * carries no riders in its seats, so the carriage itself is what gets clicked. See
+ * {@code docs/divergences.md}.
  */
-@Mod.EventBusSubscriber(modid = Prompt.ID)
 public final class ScheduleHandler {
 
     private ScheduleHandler() {}
 
-    @SubscribeEvent
-    public static void onInteractWithCarriage(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getTarget() instanceof CarriageContraptionEntity carriageEntity)) {
-            return;
+    /**
+     * Runs on both sides. The client has no train to ask, so it passes on any click that could
+     * mean something to one.
+     *
+     * @return whether the click was used
+     */
+    public static boolean interact(EntityPlayer player, EnumHand hand,
+                                   CarriageContraptionEntity carriageEntity) {
+        ItemStack held = player.getHeldItem(hand);
+        if (!held.isEmpty() && !(held.getItem() instanceof ScheduleItem)) {
+            return false;
         }
-        if (event.getHand() == EnumHand.OFF_HAND || event.getWorld().isRemote) {
-            return;
+        if (player.world.isRemote) {
+            return true;
         }
-
-        EntityPlayer player = event.getEntityPlayer();
-        if (player == null || player.isSpectator()) {
-            return;
-        }
-        Train train = carriageEntity.getCarriage() == null
-            ? null : carriageEntity.getCarriage().train;
-        if (train == null) {
-            return;
-        }
-
-        ItemStack held = event.getItemStack();
-
-        if (held.getItem() instanceof ScheduleItem) {
-            event.setCanceled(true);
-            if (train.runtime.getSchedule() != null) {
-                say(player, "This train already has a schedule");
-                return;
-            }
-            Schedule schedule = ScheduleItem.getSchedule(held);
-            if (schedule == null || schedule.entries.isEmpty()) {
-                say(player, "This schedule has no stops");
-                return;
-            }
-            train.runtime.setSchedule(schedule);
-            held.shrink(1);
-            say(player, "Schedule applied");
-            return;
+        if (player.isSpectator() || carriageEntity.getCarriage() == null) {
+            return false;
         }
 
-        if (!held.isEmpty()) {
-            return;
-        }
-
-        event.setCanceled(true);
-        if (train.runtime.getSchedule() == null) {
-            say(player, "This train has no schedule");
-            return;
-        }
-        if (train.runtime.paused && !train.runtime.completed) {
-            train.runtime.paused = false;
-            say(player, "Schedule continued");
-            return;
-        }
-
-        Schedule returned = train.runtime.returnSchedule();
-        if (returned != null) {
-            ItemStack stack = new ItemStack(AllItems.SCHEDULE.get());
-            ScheduleItem.setSchedule(stack, returned);
-            player.inventory.placeItemBackInInventory(player.world, stack);
-        }
-        say(player, "Schedule removed");
+        ScheduleRuntime runtime = carriageEntity.getCarriage().train.runtime;
+        return held.isEmpty() ? take(player, runtime) : give(player, held, runtime);
     }
 
-    private static void say(EntityPlayer player, String message) {
-        player.sendStatusMessage(new TextComponentString(message), false);
+    private static boolean give(EntityPlayer player, ItemStack held, ScheduleRuntime runtime) {
+        Schedule schedule = ScheduleItem.getSchedule(held);
+        if (schedule == null) {
+            return false;
+        }
+        if (runtime.getSchedule() != null) {
+            say(player, "remove_with_empty_hand", TextFormatting.WHITE);
+            return true;
+        }
+        if (schedule.entries.isEmpty()) {
+            say(player, "no_stops", TextFormatting.WHITE);
+            return true;
+        }
+        runtime.setSchedule(schedule);
+        held.shrink(1);
+        say(player, "applied_to_train", TextFormatting.GREEN);
+        return true;
+    }
+
+    private static boolean take(EntityPlayer player, ScheduleRuntime runtime) {
+        if (runtime.getSchedule() == null) {
+            return false;
+        }
+        if (runtime.paused && !runtime.completed) {
+            runtime.paused = false;
+            say(player, "continued", TextFormatting.WHITE);
+            return true;
+        }
+
+        ItemStack stack = new ItemStack(AllItems.SCHEDULE.get());
+        ScheduleItem.setSchedule(stack, runtime.returnSchedule());
+        ItemHandlerHelper.giveItemToPlayer(player, stack);
+        say(player, "removed_from_train", TextFormatting.WHITE);
+        return true;
+    }
+
+    private static void say(EntityPlayer player, String key, TextFormatting color) {
+        ITextComponent message = new TextComponentTranslation("create.schedule." + key);
+        player.sendStatusMessage(message.setStyle(new Style().setColor(color)), true);
     }
 }

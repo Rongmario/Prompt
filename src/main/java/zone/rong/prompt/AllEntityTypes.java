@@ -21,13 +21,13 @@ import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
  */
 public final class AllEntityTypes {
 
-    /** Falls and is shoved about by its neighbours, so it is tracked like any loose entity. */
     /** The seat a rider actually sits on. It never moves, so it is tracked rarely. */
     public static final EntityEntry<SeatEntity> SEAT = Prompt.REGISTRATE
         .entity("seat", SeatEntity.class, SeatEntity::new)
         .tracker(64, 20, false)
         .register();
 
+    /** Falls and is shoved about by its neighbours, so it is tracked like any loose entity. */
     public static final EntityEntry<PackageEntity> PACKAGE = Prompt.REGISTRATE
         .entity("package", PackageEntity.class, PackageEntity::new)
         .tracker(64, 3, true)
