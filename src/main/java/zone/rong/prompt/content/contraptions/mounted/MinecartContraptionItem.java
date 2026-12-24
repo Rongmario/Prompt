@@ -47,8 +47,8 @@ import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
  * A cart contraption carried as an item. The whole structure travels in the stack's NBT, so putting
  * the item back on a rail rebuilds it on a fresh cart.
  *
- * <p>Create's wrench is what picks a cart contraption up. There is no wrench until stage 9, so
- * sneaking with an empty hand does it instead. See {@code docs/divergences.md}.
+ * <p>Create's wrench is what picks a cart contraption up. Prompt's wrench does not answer
+ * carts, so sneaking with an empty hand does it instead. See {@code docs/divergences.md}.
  */
 @Mod.EventBusSubscriber(modid = Prompt.ID)
 public class MinecartContraptionItem extends BaseItem {

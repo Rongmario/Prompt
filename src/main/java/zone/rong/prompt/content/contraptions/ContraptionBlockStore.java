@@ -23,7 +23,7 @@ import zone.rong.level.BlockStore;
  * position lookups, not a sweep. Rendering wants a sectioned copy instead, built once at assembly.
  *
  * <p>Block entities read as absent. The capture keeps their data as NBT rather than as live
- * instances, and nothing before stage 7b has anywhere to put instantiated ones.
+ * instances.
  */
 public class ContraptionBlockStore implements BlockStore {
 

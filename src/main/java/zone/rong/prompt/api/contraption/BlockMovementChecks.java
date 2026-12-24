@@ -72,8 +72,8 @@ import zone.rong.prompt.foundation.blockEntity.ConnectivityHandler;
  * Create keeps the lists and the fallbacks in separate classes behind an API facade; one class is
  * enough here.
  *
- * <p>The fallbacks are the 1.12.2 shape of Create's. Blocks from unported stages are absent rather
- * than stubbed, and each stage adds its own as it lands.
+ * <p>The fallbacks are the 1.12.2 shape of Create's. Blocks Prompt has not ported are absent rather
+ * than stubbed.
  */
 public final class BlockMovementChecks {
 

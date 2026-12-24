@@ -27,7 +27,7 @@ import zone.rong.prompt.content.fluids.valve.FluidValveBlock;
  */
 public final class FluidNetwork {
 
-    /** How far a pump will follow a pipe, as Create's own propagation is also capped. */
+    /** The most pipes one side of a pump will follow. Create instead stops sixteen blocks out. */
     public static final int MAX_PIPES = 256;
 
     private FluidNetwork() {}

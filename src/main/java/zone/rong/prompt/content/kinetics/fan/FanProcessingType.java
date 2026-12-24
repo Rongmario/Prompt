@@ -34,9 +34,8 @@ import zone.rong.prompt.foundation.item.ItemHelper;
 /**
  * What a block in the air current does to the items blown through it.
  *
- * <p>Create has four types. Smoking needs a campfire and haunting needs soul fire, neither of
- * which exists in 1.12.2, so only blasting and splashing are here. See
- * {@code docs/divergences.md}.
+ * <p>Create has four types. Smoking and haunting are not ported, so a smouldering or lit blaze
+ * burner does nothing here. See {@code docs/divergences.md}.
  */
 public enum FanProcessingType {
 
@@ -134,9 +133,7 @@ public enum FanProcessingType {
         return this.particle;
     }
 
-    /**
-     * Blasting wins over splashing where both apply, which is Create's priority order.
-     */
+    /** No block counts as both, so the order they are asked in does not matter. */
     public static @Nullable FanProcessingType getAt(World world, BlockPos pos) {
         for (FanProcessingType type : values()) {
             if (type.isValidAt(world, pos)) {

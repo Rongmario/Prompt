@@ -31,9 +31,9 @@ import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
  * about to occupy. A signal block entity may stand on either side, and two of them facing opposite
  * ways share one boundary, which is why the per-side state is kept here rather than on the block.
  *
- * <p>Create also has chain signals, which read the signals beyond them before turning green. The
- * signal type is cycled with a wrench, which Prompt does not have yet, so every signal here is an
- * entry signal. See {@code docs/divergences.md}.
+ * <p>Create also has chain signals, which read the signals beyond them before turning green. Its
+ * wrench cycles a signal between the two. That is not ported, so every signal here is an entry
+ * signal. See {@code docs/divergences.md}.
  */
 public class SignalBoundary extends TrackEdgePoint {
 

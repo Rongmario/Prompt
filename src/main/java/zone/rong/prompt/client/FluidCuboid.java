@@ -22,7 +22,7 @@ import zone.rong.prompt.backport.render.PoseStack;
 
 /**
  * A box of fluid, drawn straight to the fixed pipeline. Create draws its fluids through Flywheel,
- * which Prompt has no equivalent of, so the tanks and pipes share this.
+ * which Prompt has no equivalent of, so the tanks, spouts and drains share this.
  */
 @SideOnly(Side.CLIENT)
 public final class FluidCuboid {

@@ -27,8 +27,8 @@ import zone.rong.prompt.content.contraptions.minecart.capability.MinecartControl
  * knows which cart the player clicked first. The server is told once both ends are picked, and
  * checks the pair again before it couples anything.
  *
- * <p>Create's wrench takes a coupling off again. There is no wrench until stage 9, so sneaking with
- * the coupling in hand does it instead. See {@code docs/divergences.md}.
+ * <p>Create's wrench takes a coupling off again. Prompt's wrench does not answer carts, so sneaking
+ * with the coupling in hand does it instead. See {@code docs/divergences.md}.
  */
 @Mod.EventBusSubscriber(modid = Prompt.ID)
 public class MinecartCouplingItem extends BaseItem {

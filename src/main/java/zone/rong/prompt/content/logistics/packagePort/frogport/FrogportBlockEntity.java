@@ -18,8 +18,8 @@ import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
  * placed against.
  *
  * <p>Create's frogport hangs off a chain conveyor, plucks packages from it with an animated arm
- * and serves an inventory the player picks on a map. Prompt has no chain conveyor, so the port
- * takes deliveries through its item handler and serves the inventory it faces.
+ * and serves an inventory the player picks on a map. Prompt's hangs off nothing. It takes
+ * deliveries through its item handler and serves the inventory it faces.
  */
 public class FrogportBlockEntity extends PackagePortBlockEntity {
 

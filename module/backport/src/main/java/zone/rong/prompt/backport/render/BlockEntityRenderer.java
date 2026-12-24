@@ -34,7 +34,8 @@ public abstract class BlockEntityRenderer<T extends TileEntity> {
     }
 
     /**
-     * How far away this renderer still draws, in blocks.
+     * How far away this renderer means to draw, in blocks. Nothing reads it yet, so a renderer
+     * draws as far as 1.12.2 asks the block entity to.
      */
     public int getViewDistance() {
         return 64;

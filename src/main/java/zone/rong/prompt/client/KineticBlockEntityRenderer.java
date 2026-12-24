@@ -20,9 +20,8 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 /**
  * Draws a quad turning at the component's own speed.
  *
- * <p>Placeholder geometry. Create re-emits the block's baked model, which needs the captured-model
- * buffer from stage 2b. Until then this makes a network's speed and direction visible, which is
- * what verifying the propagator needs, and it exercises the whole backport render path.
+ * <p>Placeholder geometry that shows a network's speed and direction. Create turns the block's own
+ * baked model instead, which {@code ModelBuffer} can do and this renderer does not do yet.
  */
 @SideOnly(Side.CLIENT)
 public final class KineticBlockEntityRenderer extends BlockEntityRenderer<KineticBlockEntity> {

@@ -17,7 +17,7 @@ import zone.rong.prompt.content.kinetics.saw.SawMovementBehaviour;
  * Which blocks do something while they ride a contraption. Mirrors Create's
  * {@code AllMovementBehaviours}.
  *
- * <p>The roller is absent: its paving needs the track network, which arrives in stage 8.
+ * <p>The roller is absent, because its paving is not ported.
  */
 public final class AllMovementBehaviours {
 

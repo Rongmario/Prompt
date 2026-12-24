@@ -30,7 +30,7 @@ import zone.rong.prompt.content.equipment.wrench.IWrenchable;
  * output leaves through the opposite face.
  *
  * <p>Create keeps the diode's own input in a POWERED block state. Four facings, inverted, powered
- * and powering is 32 metadata values, so the input is read from the world instead and the
+ * and powering is 32 metadata values, so the input stays out of the state and the
  * powered-input models are unused. See {@code docs/divergences.md}.
  */
 public abstract class AbstractDiodeBlock extends BaseBlock implements IWrenchable {

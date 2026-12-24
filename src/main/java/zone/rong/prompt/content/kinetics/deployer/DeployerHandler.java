@@ -30,7 +30,7 @@ import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity.Mode;
  * punch or right click the block two along.
  *
  * <p>Create's own handler covers a long list of special cases, among them its sand paper, its
- * sequenced assembly and belt handoff. Those subsystems are not ported, so this is the plain
+ * sequenced assembly and belt handoff. None of them are handled here, so this is the plain
  * interaction path. See {@code docs/divergences.md}.
  */
 public final class DeployerHandler {

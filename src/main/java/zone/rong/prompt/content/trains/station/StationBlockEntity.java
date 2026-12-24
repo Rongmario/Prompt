@@ -57,8 +57,8 @@ import zone.rong.prompt.infrastructure.config.TrainsConfig;
  * structures standing on them into a train. Out of assembly mode it reports the train standing at
  * it and hands it back as blocks when asked.
  *
- * <p>Create drives all of this from two screens. Prompt has no GUI infrastructure, so the station
- * is driven by clicking it and by redstone. See {@code docs/divergences.md}.
+ * <p>Create drives all of this from two screens. Neither is ported, so the station is driven by
+ * clicking it and by redstone. See {@code docs/divergences.md}.
  */
 public class StationBlockEntity extends SmartBlockEntity {
 
@@ -458,7 +458,7 @@ public class StationBlockEntity extends SmartBlockEntity {
             contraption.expandBoundsAroundAxis(EnumFacing.Axis.Y);
         }
 
-        // Prompt has no controls block, so a train may always be driven from either end.
+        // Assembly does not look for controls, so a train may always be driven from either end.
         Train train = new Train(UUID.randomUUID(), playerId, graph, carriages, spacing, true);
 
         for (int i = 0; i < contraptions.size(); i++) {

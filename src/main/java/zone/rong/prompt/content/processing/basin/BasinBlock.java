@@ -36,9 +36,8 @@ import zone.rong.prompt.foundation.item.ItemHelper;
  * An open container for the items and fluids a machine above works on.
  *
  * <p>Create gives the basin an output direction a wrench aims, so its results spout into an
- * adjacent inventory. That needs the wrench and the item movement behaviours Prompt has not
- * ported, so there is no facing here and the results wait for a hand. See
- * {@code docs/divergences.md}.
+ * adjacent inventory. This basin does not answer the wrench and has no facing, so the results
+ * wait for a hand. See {@code docs/divergences.md}.
  */
 public class BasinBlock extends BaseBlock {
 

@@ -35,8 +35,8 @@ import zone.rong.prompt.foundation.item.ItemHelper;
  * An item slides across the blade while its countdown runs, the recipe applies just before the
  * middle, and the results slide off the far side.
  *
- * <p>Create hands its results to a belt or a funnel where one is there to take them. Neither is
- * ported, so the saw always throws them. See {@code docs/divergences.md}.
+ * <p>Create hands its results to a belt or a funnel where one is there to take them. This saw
+ * looks for neither, so it always throws them. See {@code docs/divergences.md}.
  */
 public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
 

@@ -33,9 +33,9 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 /**
  * Reaches out two blocks and either punches or right clicks, through a fake player of its own.
  *
- * <p>Create gives it a filter, belt processing and its own recipe types. None of those subsystems
- * are ported, so this is the bare arm. The mode is toggled by sneaking on it with an empty hand,
- * since Create uses a wrench and there is none. See {@code docs/divergences.md}.
+ * <p>Create gives it a filter, belt processing and its own recipe types. Prompt's deployer has none
+ * of them, so this is the bare arm. Sneaking on it with an empty hand toggles the mode, where
+ * Create uses a wrench. See {@code docs/divergences.md}.
  */
 public class DeployerBlockEntity extends KineticBlockEntity {
 

@@ -10,8 +10,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 
 /**
- * An endless source of one item, and a sink that accepts nothing. The creative crate hands this
- * out, so a machine pulling from it never runs dry.
+ * An endless source of one item, and a sink that swallows whatever goes in. The creative
+ * crate hands this out, so a machine pulling from it never runs dry.
  */
 public class BottomlessItemHandler implements IItemHandler {
 

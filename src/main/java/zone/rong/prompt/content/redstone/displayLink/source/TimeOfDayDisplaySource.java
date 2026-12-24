@@ -14,8 +14,8 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetSt
 /**
  * The world's time of day, rounded down to five minutes.
  *
- * <p>Create reads this off a cuckoo clock, which Prompt has not recreated yet, so the link reads
- * the world itself.
+ * <p>Create reads this off a cuckoo clock. Prompt's clock offers no source, so the link reads the
+ * world itself.
  */
 public class TimeOfDayDisplaySource extends DisplaySource {
 

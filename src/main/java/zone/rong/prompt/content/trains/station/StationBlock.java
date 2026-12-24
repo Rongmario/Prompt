@@ -27,9 +27,9 @@ import zone.rong.prompt.content.trains.schedule.ScheduleItem;
 /**
  * The station block.
  *
- * <p>Every action a station needs is a click or a redstone pulse, because there is no screen to
- * put them in. An empty hand switches assembly mode on, assembles once it is on, and takes a
- * train apart when one is standing here. Sneaking turns the station round. A name tag renames it,
+ * <p>Every action a station needs is a click or a redstone pulse, because Create's station
+ * screen is not ported. An empty hand switches assembly mode on, assembles once it is on, and takes
+ * a train apart when one is standing here. Sneaking turns the station round. A name tag renames it,
  * and a schedule adds this station to the schedule's list of stops.
  */
 public class StationBlock extends BaseBlock {

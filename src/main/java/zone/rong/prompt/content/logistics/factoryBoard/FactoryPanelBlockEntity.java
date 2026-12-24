@@ -24,7 +24,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBeha
 
 /**
  * A factory gauge. It watches the inventory it is stuck to and asks its logistics network to top
- * the filtered item back up to the amount it was set to.
+ * the filtered item back up to one stack.
  *
  * <p>Create's board holds four panels per block, wires them to each other to drive whole crafting
  * chains, and reserves stock with promises while packages are in flight. Prompt keeps one panel

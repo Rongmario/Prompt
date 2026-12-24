@@ -422,10 +422,6 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
         return state.withProperty(HORIZONTAL_FACING, state.getValue(HORIZONTAL_FACING).getOpposite());
     }
 
-    /**
-     * Not ported: the belt slicer, casing, covers and dyeing, which all need interactions Prompt
-     * has no items for yet.
-     */
     public static boolean isShaft(IBlockState state) {
         return state.getBlock() instanceof ShaftBlock;
     }
