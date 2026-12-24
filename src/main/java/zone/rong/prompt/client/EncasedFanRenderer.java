@@ -10,10 +10,10 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
-import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
 
@@ -61,13 +61,10 @@ public final class EncasedFanRenderer extends BlockEntityRenderer<EncasedFanBloc
      */
     private void part(PartialModel model, EnumFacing facing, EnumFacing.Axis axis, float angle,
                       PoseStack pose, MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        pose.pushPose();
-        pose.translate(0.5F, 0.5F, 0.5F);
-        pose.mulPose(KineticBlockEntityRenderer.spin(axis, angle));
-        pose.mulPose(DeployerRenderer.aim(facing.getOpposite()));
-        pose.translate(-0.5F, -0.5F, -0.5F);
-        ModelBuffer.emit(model.get(), pose,
-            buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight, packedOverlay);
-        pose.popPose();
+        SuperByteBufferCache.partialFacing(model, facing.getOpposite())
+            .rotateCentered((float) Math.toRadians(angle), axis)
+            .light(packedLight)
+            .overlay(packedOverlay)
+            .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT));
     }
 }
