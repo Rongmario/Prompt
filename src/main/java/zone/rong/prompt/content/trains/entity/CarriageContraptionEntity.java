@@ -23,9 +23,9 @@ import zone.rong.prompt.content.trains.GlobalRailwayManager;
  * structure, but nothing it does comes from the block it was built on: a train walks the track
  * graph and tells its carriages where to be.
  *
- * <p>Until the train exists, a carriage entity holds still. That is why {@link #tickContraption}
- * is empty rather than deferring to the oriented entity, which would try to follow a vehicle the
- * carriage does not have.
+ * <p>The train also decides whether the entity exists. One that no train on the railway owns takes
+ * itself out of the world. The position never comes from {@link #tickContraption}, because the
+ * oriented entity would try to follow a vehicle the carriage does not have.
  */
 public class CarriageContraptionEntity extends OrientedContraptionEntity {
 
@@ -85,13 +85,18 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
 
     @Override
     protected void tickContraption() {
+        if (!this.world.isRemote && (this.carriage == null
+            || GlobalRailwayManager.get().getTrain(this.trainId) != this.carriage.train)) {
+            this.setDead();
+            return;
+        }
         if (this.nonDamageTicks > 0) {
             this.nonDamageTicks--;
         }
         this.tickActors();
 
         if (!this.world.isRemote) {
-            this.bindCarriage();
+            this.carriage.stalled = this.isStalled();
             this.dataManager.set(CARRIAGE_YAW, this.yaw);
             this.dataManager.set(CARRIAGE_PITCH, this.pitch);
             return;
@@ -109,20 +114,10 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         this.validForRender = true;
     }
 
-    /**
-     * An entity read back out of a chunk has a train id but no carriage, so it finds its carriage
-     * again rather than sitting where it was saved.
-     */
-    private void bindCarriage() {
-        if (this.carriage != null || this.trainId == null) {
-            return;
-        }
-        Train train = GlobalRailwayManager.get().getTrain(this.trainId);
-        if (train == null || train.carriages.size() <= this.carriageIndex) {
-            this.setDead();
-            return;
-        }
-        this.setCarriage(train.carriages.get(this.carriageIndex));
+    /** The railway data already holds every carriage, so a chunk must not keep a second copy. */
+    @Override
+    public boolean writeToNBTOptional(NBTTagCompound tag) {
+        return false;
     }
 
     @Override

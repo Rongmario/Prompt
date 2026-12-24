@@ -5,16 +5,861 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.chunk.storage.AnvilChunkLoader;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.relauncher.Side;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.content.trains.GlobalRailwayManager;
+import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
+import zone.rong.prompt.content.trains.entity.Carriage;
+import zone.rong.prompt.content.trains.entity.CarriageBogey;
+import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
+import zone.rong.prompt.content.trains.entity.Train;
+import zone.rong.prompt.content.trains.entity.TravellingPoint;
+import zone.rong.prompt.content.trains.graph.DiscoveredPath;
+import zone.rong.prompt.content.trains.graph.EdgePointType;
+import zone.rong.prompt.content.trains.graph.TrackEdge;
+import zone.rong.prompt.content.trains.graph.TrackGraph;
+import zone.rong.prompt.content.trains.graph.TrackNode;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
+import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
+import zone.rong.prompt.content.trains.schedule.Schedule;
+import zone.rong.prompt.content.trains.schedule.ScheduleEntry;
+import zone.rong.prompt.content.trains.schedule.ScheduleItem;
+import zone.rong.prompt.content.trains.schedule.ScheduleRuntime;
+import zone.rong.prompt.content.trains.schedule.condition.StationPoweredCondition;
+import zone.rong.prompt.content.trains.schedule.destination.DestinationInstruction;
+import zone.rong.prompt.content.trains.signal.SignalBoundary;
+import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
+import zone.rong.prompt.content.trains.station.GlobalStation;
+import zone.rong.prompt.content.trains.station.StationBlockEntity;
+import zone.rong.prompt.content.trains.track.TrackBlock;
+import zone.rong.prompt.content.trains.track.TrackPropagator;
+import zone.rong.prompt.content.trains.track.TrackShape;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
+/**
+ * Trains, ticked by hand in {@link #read}. Some run on real track in the plot. The rest have no
+ * blocks at all, only a graph above it, which gives them more room than the plot has.
+ */
 public final class TrainsCheck implements WorldCheck {
+
+    private static final Logger LOGGER = LogManager.getLogger("PromptWorldCheck");
+
+    private static final String NEAR = "Near";
+    private static final String FAR = "Far";
 
     @Override
     public void build(WorldServer world, BlockPos plot) {}
 
     @Override
-    public void read(WorldServer world, BlockPos plot, List<String> failures) {}
+    public void read(WorldServer world, BlockPos plot, List<String> failures) {
+        BlockPos track = plot.add(4, 1, 0);
+        attempt(world, track, "track work under a parked train", failures,
+            what -> checkParkedTrackWork(world, track, what, failures));
+        attempt(world, track, "track work under a moving train", failures,
+            what -> checkMovingTrackWork(world, track, what, failures));
+        attempt(world, track, "a station on one piece of track", failures,
+            what -> checkLonePiece(world, track, what, failures));
+        attempt(world, track, "a carriage in a saved chunk", failures,
+            what -> checkCarriageSave(world, track, what, failures));
+        attempt(world, track, "a drill on a train", failures,
+            what -> checkStall(world, track, what, failures));
+        attempt(world, track, "a reloaded train", failures,
+            what -> checkReload(world, track, what, failures));
+        attempt(world, track, "a scheduled train taken apart", failures,
+            what -> checkScheduleDrop(world, track, what, failures));
+        attempt(world, track, "a flipped station", failures,
+            what -> checkFlip(world, track, what, failures));
+        attempt(world, track, "a station shut on a train", failures,
+            what -> checkShutStation(world, track, what, failures));
+
+        WorldServer nether = world.getMinecraftServer().getWorld(-1);
+        BlockPos above = new BlockPos(track.getX(), 200, track.getZ());
+        attempt(nether, above, "a train in the nether", failures,
+            what -> checkNether(world, nether, above, what, failures));
+
+        Vec3d origin = new Vec3d(plot.getX(), plot.getY() + 100, plot.getZ());
+        attempt(world, track, "a split graph", failures,
+            what -> checkSplit(origin, what, failures));
+        attempt(world, track, "a long trip", failures,
+            what -> checkTrip(world, origin, what, failures));
+        attempt(world, track, "a wait at a signal", failures,
+            what -> checkWait(world, origin, what, failures));
+        attempt(world, track, "a queue at a signal", failures,
+            what -> checkQueue(world, origin, what, failures));
+        attempt(world, track, "a train driven by hand", failures,
+            what -> checkManual(world, origin, what, failures));
+        attempt(world, track, "a wreck", failures,
+            what -> checkWreck(world, origin, what, failures));
+        attempt(world, track, "a gap between carriages", failures,
+            what -> checkGap(world, origin, what, failures));
+        attempt(world, track, "a stop's filter", failures,
+            what -> checkFilter(world, origin, what, failures));
+    }
+
+    /** Breaking and laying track rebuilds the nodes a parked train stands on, and its station. */
+    private static void checkParkedTrackWork(WorldServer world, BlockPos track, String what,
+                                             List<String> failures) {
+        Line line = Line.build(world, track);
+        world.setBlockToAir(track.south(7));
+        line.tick(2);
+        expect(line.present() == line.train, what + ", lost its station when the line was cut",
+            failures);
+
+        lay(world, track.south(7), 1);
+        line.tick(2);
+        expect(line.present() == line.train, what + ", lost its station when the line was mended",
+            failures);
+        expect(line.train.graph != null && line.train.graph == line.graph(),
+            what + ", stayed on the old graph", failures);
+        line.near().tick();
+        expect(line.near().isTrainPresent(), what + ", reads as absent at the station", failures);
+
+        line.send(FAR);
+        expect(line.runUntil(1000, line::arrived), what + ", never reached the far station",
+            failures);
+    }
+
+    private static void checkMovingTrackWork(WorldServer world, BlockPos track, String what,
+                                             List<String> failures) {
+        Line line = Line.build(world, track);
+        line.send(FAR);
+        line.tick(40);
+        expect(line.train.speed != 0, what + ", never left", failures);
+
+        world.setBlockToAir(track.south(18));
+        lay(world, track.south(18), 1);
+        lay(world, track.south(24), 1);
+        line.tick(1);
+        expect(line.train.graph == line.graph(), what + ", stayed on the old graph", failures);
+        expect(line.runUntil(1000, line::arrived), what + ", never reached the far station",
+            failures);
+    }
+
+    /** A line this short loses its whole graph with its track. */
+    private static void checkLonePiece(WorldServer world, BlockPos track, String what,
+                                       List<String> failures) {
+        lay(world, track, 1);
+        world.setBlockState(track.east(), AllBlocks.TRACK_STATION.getDefaultState());
+        StationBlockEntity station = station(world, track.east());
+        station.tick();
+        expect(station.updateName(NEAR), what + ", never joined the network", failures);
+
+        world.setBlockToAir(track);
+        station.tick();
+        lay(world, track, 1);
+        station.tick();
+
+        TrackGraph graph = graphAt(world, track);
+        GlobalStation point = station.getStation();
+        expect(point != null && graph.getPoint(EdgePointType.STATION, point.getId()) == point,
+            what + ", never joined the new track", failures);
+        expect(point != null && NEAR.equals(point.name), what + ", lost its name", failures);
+    }
+
+    /** Puts the carriage through what a chunk does to it on the way out and back in. */
+    private static void checkCarriageSave(WorldServer world, BlockPos track, String what,
+                                          List<String> failures) {
+        Line line = Line.build(world, track);
+        CarriageContraptionEntity before = line.entity();
+
+        NBTTagCompound saved = new NBTTagCompound();
+        boolean chunkKeepsIt = before.writeToNBTOptional(saved);
+        expect(!chunkKeepsIt, what + ", is saved by the chunk as well", failures);
+
+        world.removeEntityDangerously(before);
+        if (chunkKeepsIt) {
+            AnvilChunkLoader.readWorldEntity(saved, world, true);
+        }
+        line.tick(3);
+
+        List<CarriageContraptionEntity> carriages = carriages(world, line.train);
+        expect(carriages.size() == 1 && carriages.get(0) == line.entity(),
+            what + ", came back as " + carriages.size() + " carriages, not the train's own one",
+            failures);
+
+        // Older worlds have copies in their chunks already.
+        NBTTagCompound stale = new NBTTagCompound();
+        before.writeToNBT(stale);
+        stale.setString("id", EntityList.getKey(before).toString());
+        stale.setUniqueId("UUID", UUID.randomUUID());
+        Entity copy = AnvilChunkLoader.readWorldEntity(stale, world, true);
+        if (copy == null) {
+            failures.add(what + ", could not be copied");
+            return;
+        }
+        copy.onUpdate();
+        expect(copy.isDead, what + ", leaves an old copy standing", failures);
+
+        line.send(FAR);
+        expect(line.runUntil(1000, line::arrived), what + ", never reached the far station",
+            failures);
+        expect(line.entity() != null
+            && line.entity().getPositionVector().distanceTo(line.carriage().positionAnchor) < 0.01,
+            what + ", left its entity behind", failures);
+    }
+
+    private static void checkStall(WorldServer world, BlockPos track, String what,
+                                   List<String> failures) {
+        world.setBlockState(track.add(0, 1, 5), AllBlocks.MECHANICAL_DRILL.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.SOUTH));
+        Line line = Line.build(world, track);
+        BlockPos stone = track.add(0, 1, 12);
+        world.setBlockState(stone, Blocks.STONE.getDefaultState());
+
+        boolean held = false;
+        boolean droveThrough = false;
+        line.send(FAR);
+        for (int i = 0; i < 2000 && !line.arrived(); i++) {
+            line.tick(1);
+            if (world.isAirBlock(stone)) {
+                continue;
+            }
+            held |= line.carriage().stalled && line.train.speed == 0;
+            droveThrough |= line.carriage().trailingAnchor.z + 1 > stone.getZ() + 1.5;
+        }
+        expect(held, what + ", never held the train at the stone", failures);
+        expect(!droveThrough, what + ", went through the stone", failures);
+        expect(world.isAirBlock(stone), what + ", left the stone standing", failures);
+        expect(line.arrived(), what + ", never reached the far station", failures);
+    }
+
+    private static void checkReload(WorldServer world, BlockPos track, String what,
+                                    List<String> failures) {
+        Line line = Line.build(world, track);
+        UUID observer = UUID.randomUUID();
+        line.train.occupiedObservers.add(observer);
+
+        TrackGraph graph = TrackGraph.read(line.train.graph.write());
+        Map<UUID, TrackGraph> graphs = new HashMap<>();
+        graphs.put(graph.id, graph);
+        Train train = Train.read(line.train.write(), graphs);
+
+        GlobalStation station =
+            graph.getPoint(EdgePointType.STATION, line.near().getStation().getId());
+        expect(train != null && station != null && station.getPresentTrain() == train,
+            what + ", reads as absent at its station", failures);
+        expect(train != null && train.occupiedObservers.contains(observer),
+            what + ", forgot the observer it stands on", failures);
+    }
+
+    private static void checkScheduleDrop(WorldServer world, BlockPos track, String what,
+                                          List<String> failures) {
+        Line line = Line.build(world, track);
+        line.send(NEAR, FAR, NEAR);
+        line.train.runtime.currentEntry = 2;
+        expect(line.near().tryDisassembleTrain(null), what + ", would not come apart", failures);
+
+        int found = 0;
+        for (EntityItem item : world.getEntitiesWithinAABB(EntityItem.class, area(track))) {
+            Schedule schedule = item.getItem().getItem() instanceof ScheduleItem
+                ? ScheduleItem.getSchedule(item.getItem()) : null;
+            if (schedule != null && schedule.entries.size() == 3 && schedule.savedProgress == 2) {
+                found += item.getItem().getCount();
+            }
+        }
+        expect(found == 1, what + ", gave back " + found + " schedules", failures);
+    }
+
+    private static void checkFlip(WorldServer world, BlockPos track, String what,
+                                  List<String> failures) {
+        lay(world, track, 24);
+        BlockPos pos = track.add(1, 0, 12);
+        world.setBlockState(pos, AllBlocks.TRACK_STATION.getDefaultState());
+        StationBlockEntity station = station(world, pos);
+        station.tick();
+        station.updateName(NEAR);
+
+        EnumFacing facing = station.getAssemblyDirection();
+        TrackNodeLocation from = station.getStation().edgeLocation[0];
+        sneakClick(world, pos);
+        station.tick();
+        expect(facing != null && station.getAssemblyDirection() == facing.getOpposite(),
+            what + ", still builds trains towards " + station.getAssemblyDirection(), failures);
+        GlobalStation point = station.getStation();
+        expect(point != null && point.edgeLocation[1].equals(from),
+            what + ", still takes trains from the old side", failures);
+        expect(point != null && NEAR.equals(point.name), what + ", lost its name", failures);
+        expect(point != null && graphAt(world, track).getPoints(EdgePointType.STATION).size() == 1,
+            what + ", left its old point behind", failures);
+
+        clear(world, track);
+        Line line = Line.build(world, track);
+        EnumFacing parked = line.near().getAssemblyDirection();
+        sneakClick(world, track.east());
+        line.tick(1);
+        expect(line.near().getAssemblyDirection() == parked && line.present() == line.train,
+            what + ", turned round under a parked train", failures);
+    }
+
+    private static void checkShutStation(WorldServer world, BlockPos track, String what,
+                                         List<String> failures) {
+        Line line = Line.build(world, track);
+        line.send(FAR);
+        line.tick(30);
+        expect(line.train.navigation.isActive(), what + ", never set off", failures);
+
+        expect(line.far().enterAssemblyMode(null), what + ", would not shut", failures);
+        expect(!line.train.navigation.isActive(), what + ", keeps the train coming", failures);
+
+        line.far().exitAssemblyMode();
+        expect(line.runUntil(1000, line::arrived), what + ", never got the train after all",
+            failures);
+    }
+
+    private static void checkNether(WorldServer overworld, WorldServer nether, BlockPos track,
+                                    String what, List<String> failures) {
+        Line line = Line.build(nether, track);
+        expect(line.entity() != null && line.entity().world == nether,
+            what + ", has its carriage in the wrong world", failures);
+        expect(carriages(nether, line.train).size() == 1 && carriages(overworld, line.train).isEmpty(),
+            what + ", has " + carriages(nether, line.train).size() + " carriages there and "
+                + carriages(overworld, line.train).size() + " in the overworld", failures);
+
+        StationPoweredCondition powered = new StationPoweredCondition();
+        nether.setBlockState(track.east(2), Blocks.REDSTONE_BLOCK.getDefaultState());
+        expect(powered.tickCompletion(overworld, line.train, new NBTTagCompound()),
+            what + ", does not see its station powered", failures);
+
+        line.send(FAR);
+        expect(line.runUntil(1000, line::arrived), what + ", never reached the far station",
+            failures);
+        expect(carriages(nether, line.train).size() == 1,
+            what + ", lost its carriage on the way", failures);
+
+        for (EntityPlayer player : overworld.playerEntities) {
+            Train owned = new Train(UUID.randomUUID(), player.getUniqueID(), null, new ArrayList<>(),
+                new ArrayList<>(), true);
+            expect(owned.getOwner(nether) == player,
+                what + ", cannot reach an owner in another world", failures);
+        }
+    }
+
+    /** Two halves with a train, a station and a signal each, pulled apart and joined again. */
+    private static void checkSplit(Vec3d origin, String what, List<String> failures) {
+        GlobalRailwayManager manager = GlobalRailwayManager.get();
+        TrackGraph whole = new TrackGraph();
+        manager.putGraph(whole);
+
+        List<Half> halves = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            TrackNode from = node(whole, origin.add(i * 20, 0, 0));
+            TrackNode to = node(whole, origin.add(i * 20, 0, 50));
+            whole.connectNodes(discovered(from), discovered(to));
+            GlobalStation station = stationOn(whole, FAR, from, to, 40);
+            SignalBoundary signal = signalOn(whole, from, to, 30, origin);
+            halves.add(new Half(from, station, signal, trainOn(UUID.randomUUID(), whole, from, to, 10)));
+        }
+
+        manager.updateSplitGraph(whole);
+        for (Half half : halves) {
+            TrackGraph owner = manager.getGraph(half.node.getLocation());
+            expect(half.train.graph == owner, what + ", left a train behind", failures);
+            expect(owner.getPoint(EdgePointType.STATION, half.station.getId()) == half.station,
+                what + ", left a station behind", failures);
+            expect(owner.getPoint(EdgePointType.SIGNAL, half.signal.getId()) == half.signal,
+                what + ", left a signal behind", failures);
+            expect(owner.getAllPoints().size() == 2,
+                what + ", has " + owner.getAllPoints().size() + " points in one half", failures);
+        }
+
+        TrackGraph first = manager.getGraph(halves.get(0).node.getLocation());
+        TrackGraph second = manager.getGraph(halves.get(1).node.getLocation());
+        expect(first != second, what + ", stayed in one piece", failures);
+        first.transferAll(second);
+        expect(halves.get(0).train.graph == second, what + ", left a train on the graph it lost",
+            failures);
+    }
+
+    /**
+     * Five hundred blocks. Create asks for a route when it sets off and again as the distance left
+     * passes 420, 320, 220 and 120.
+     */
+    private static void checkTrip(WorldServer world, Vec3d origin, String what,
+                                  List<String> failures) {
+        for (boolean blind : new boolean[] { false, true }) {
+            Straight straight = Straight.of(origin, 520);
+            GlobalStation station = straight.station(FAR, 510);
+            Train train = straight.train(UUID.randomUUID(), 10);
+            CountingStop stop = new CountingStop(FAR, blind);
+
+            // A cost counts to the end of the edge, ten blocks past the station.
+            DiscoveredPath path = train.navigation.findPathTo(station, Double.MAX_VALUE);
+            expect(path != null && Math.abs(path.cost - 510) < 0.01,
+                what + ", costs " + (path == null ? "nothing" : path.cost) + ", not 510",
+                failures);
+
+            send(train, stop);
+            boolean arriving = false;
+            for (int i = 0; i < 2000 && train.getCurrentStation() != station; i++) {
+                railway(world);
+                double left = train.navigation.distanceToDestination;
+                if (left > 12 && left < 45) {
+                    arriving |= train.getNavigationPenalty() == Train.Penalties.ARRIVING_TRAIN;
+                }
+            }
+            expect(train.getCurrentStation() == station,
+                what + (blind ? ", was called off when a new route was not found"
+                    : ", never ended"), failures);
+            if (!blind) {
+                expect(stop.runs == 5, what + ", asked for " + stop.runs + " routes, not 5", failures);
+                expect(arriving, what + ", never counted as arriving", failures);
+            }
+            clearRailway();
+        }
+    }
+
+    /** The train stops with 103 blocks left, where a refresh every tick would forget the wait. */
+    private static void checkWait(WorldServer world, Vec3d origin, String what,
+                                  List<String> failures) {
+        Straight straight = Straight.of(origin, 300);
+        straight.signal(100, origin);
+        GlobalStation station = straight.station(FAR, 203);
+        Train train = straight.train(UUID.randomUUID(), 40);
+        Train blocker = straight.train(UUID.randomUUID(), 150);
+
+        send(train, new CountingStop(FAR, false));
+        for (int i = 0; i < 600; i++) {
+            railway(world);
+        }
+        double left = train.navigation.distanceToDestination;
+        expect(Math.abs(left - 103) < 1, what + ", stopped with " + left + " blocks left", failures);
+        expect(train.navigation.ticksWaitingForSignal > 200, what + ", counts only "
+            + train.navigation.ticksWaitingForSignal + " ticks", failures);
+        expect(train.getNavigationPenalty() > Train.Penalties.WAITING_TRAIN + 5,
+            what + ", costs other trains only " + train.getNavigationPenalty(), failures);
+
+        GlobalRailwayManager.get().removeTrain(blocker.id);
+        for (int i = 0; i < 1000 && train.getCurrentStation() != station; i++) {
+            railway(world);
+        }
+        expect(train.getCurrentStation() == station, what + ", never ended", failures);
+    }
+
+    /** Two legs into one block. The ids make a hash map hand out the late train first. */
+    private static void checkQueue(WorldServer world, Vec3d origin, String what,
+                                   List<String> failures) {
+        TrackGraph graph = new TrackGraph();
+        GlobalRailwayManager.get().putGraph(graph);
+        TrackNode junction = node(graph, origin.add(0, 0, 100));
+        TrackNode end = node(graph, origin.add(0, 0, 200));
+        graph.connectNodes(discovered(junction), discovered(end));
+        stationOn(graph, FAR, junction, end, 30);
+        Train blocker = trainOn(UUID.randomUUID(), graph, junction, end, 60);
+
+        TrackNode leftLeg = node(graph, origin.add(-10, 0, 0));
+        TrackNode rightLeg = node(graph, origin.add(10, 0, 0));
+        for (TrackNode leg : new TrackNode[] { leftLeg, rightLeg }) {
+            graph.connectNodes(discovered(leg), discovered(junction));
+            signalOn(graph, leg, junction, 90, origin);
+        }
+        Train late = trainOn(new UUID(0, 1), graph, rightLeg, junction, 20);
+        Train early = trainOn(new UUID(0, 15), graph, leftLeg, junction, 80);
+
+        for (Train train : new Train[] { late, early }) {
+            send(train, new CountingStop(FAR, false));
+        }
+        for (int i = 0; i < 600; i++) {
+            railway(world);
+        }
+        expect(late.navigation.ticksWaitingForSignal > 0
+            && early.navigation.ticksWaitingForSignal > late.navigation.ticksWaitingForSignal,
+            what + ", never formed", failures);
+
+        GlobalRailwayManager.get().removeTrain(blocker.id);
+        railway(world);
+        railway(world);
+        expect(early.navigation.waitingForSignal == null, what + ", held back the first train",
+            failures);
+        expect(late.navigation.waitingForSignal != null, what + ", let the last train go first",
+            failures);
+    }
+
+    private static void checkManual(WorldServer world, Vec3d origin, String what,
+                                    List<String> failures) {
+        Straight straight = Straight.of(origin, 100);
+        GlobalStation station = straight.station(NEAR, 50);
+        Train train = straight.train(UUID.randomUUID(), 50);
+        train.setCurrentStation(station);
+        station.reserveFor(train);
+
+        train.manualTick = true;
+        train.targetSpeed = 1;
+        train.approachTargetSpeed(1);
+        expect(train.getCurrentStation() == null && station.getPresentTrain() == null,
+            what + ", never leaves the station", failures);
+
+        railway(world);
+        expect(!train.manualTick, what + ", counts as driven with nobody driving", failures);
+    }
+
+    private static void checkWreck(WorldServer world, Vec3d origin, String what,
+                                   List<String> failures) {
+        Straight straight = Straight.of(origin, 150);
+        Train wreck = straight.train(UUID.randomUUID(), 60);
+        wreck.crash();
+        Train train = straight.train(UUID.randomUUID(), 40);
+        train.speed = 1;
+        for (int i = 0; i < 60; i++) {
+            railway(world);
+        }
+        expect(train.derailed, what + ", let a train through", failures);
+    }
+
+    /** One line crosses another between two carriages that stand sixteen blocks apart. */
+    private static void checkGap(WorldServer world, Vec3d origin, String what,
+                                 List<String> failures) {
+        Straight straight = Straight.of(origin, 100);
+        straight.train(UUID.randomUUID(), 60, 42);
+
+        TrackNode from = node(straight.graph, origin.add(-50, 0, 50));
+        TrackNode to = node(straight.graph, origin.add(50, 0, 50));
+        straight.graph.connectNodes(discovered(from), discovered(to));
+        Train train = trainOn(UUID.randomUUID(), straight.graph, from, to, 30);
+        train.speed = 1;
+        for (int i = 0; i < 60; i++) {
+            railway(world);
+        }
+        expect(train.derailed, what + ", let a train through", failures);
+    }
+
+    private static void checkFilter(WorldServer world, Vec3d origin, String what,
+                                    List<String> failures) {
+        Straight straight = Straight.of(origin, 100);
+        straight.station("Depot North", 50);
+        straight.station("Yard [1]", 80);
+        Train train = straight.train(UUID.randomUUID(), 10);
+
+        for (String filter : new String[] { "Depot North", "Depot*", "Dep?t North",
+            "Depot {North,South}", "Yard [1]", "Yard \\[1\\]" }) {
+            expect(new DestinationInstruction(filter).start(train.runtime, world) != null,
+                what + ", does not take " + filter, failures);
+        }
+        for (String filter : new String[] { "Depot", "Dep?t", "Depot {South,West}", "Yard [2]" }) {
+            expect(new DestinationInstruction(filter).start(train.runtime, world) == null,
+                what + ", takes " + filter, failures);
+        }
+    }
+
+    /** A stop that counts how often it is asked for a route, and can stop answering after once. */
+    private static final class CountingStop extends DestinationInstruction {
+
+        private final boolean blind;
+        private int runs;
+
+        private CountingStop(String filter, boolean blind) {
+            super(filter);
+            this.blind = blind;
+        }
+
+        @Override
+        public @Nullable DiscoveredPath start(ScheduleRuntime runtime, World world) {
+            this.runs++;
+            return this.blind && this.runs > 1 ? null : super.start(runtime, world);
+        }
+    }
+
+    private record Half(TrackNode node, GlobalStation station, SignalBoundary signal, Train train) {}
+
+    /**
+     * Twenty-four pieces of track with a station at each end, and a one-carriage train standing at
+     * the near one.
+     */
+    private record Line(WorldServer world, BlockPos track, Train train) {
+
+        private static Line build(WorldServer world, BlockPos track) {
+            lay(world, track, 24);
+            IBlockState bogey = AllBlocks.SMALL_BOGEY.getDefaultState()
+                .withProperty(AbstractBogeyBlock.AXIS, EnumFacing.Axis.Z);
+            world.setBlockState(track.add(0, 1, 1), bogey);
+            world.setBlockState(track.add(0, 1, 2), Blocks.SLIME_BLOCK.getDefaultState());
+            world.setBlockState(track.add(0, 1, 3), Blocks.SLIME_BLOCK.getDefaultState());
+            world.setBlockState(track.add(0, 1, 4), bogey);
+
+            BlockPos nearPos = track.east();
+            BlockPos farPos = track.add(1, 0, 22);
+            for (BlockPos pos : new BlockPos[] { nearPos, farPos }) {
+                world.setBlockState(pos, AllBlocks.TRACK_STATION.getDefaultState());
+            }
+            StationBlockEntity near = station(world, nearPos);
+            StationBlockEntity far = station(world, farPos);
+            far.edgePoint.flipDirection();
+            near.tick();
+            far.tick();
+            if (!near.updateName(NEAR) || !far.updateName(FAR)) {
+                throw new IllegalStateException("a station never joined the network");
+            }
+
+            near.enterAssemblyMode(null);
+            near.assemble(null);
+            GlobalStation point = near.getStation();
+            if (point == null || point.getPresentTrain() == null) {
+                throw new IllegalStateException("no train: " + near.getLastException());
+            }
+            Line line = new Line(world, track, point.getPresentTrain());
+            line.tick(2);
+            return line;
+        }
+
+        private StationBlockEntity near() {
+            return station(this.world, this.track.east());
+        }
+
+        private StationBlockEntity far() {
+            return station(this.world, this.track.add(1, 0, 22));
+        }
+
+        private Carriage carriage() {
+            return this.train.carriages.get(0);
+        }
+
+        private @Nullable CarriageContraptionEntity entity() {
+            return this.carriage().getEntity();
+        }
+
+        private TrackGraph graph() {
+            return graphAt(this.world, this.track);
+        }
+
+        private @Nullable Train present() {
+            GlobalStation point = this.near().getStation();
+            return point == null ? null : point.getPresentTrain();
+        }
+
+        private boolean arrived() {
+            GlobalStation point = this.far().getStation();
+            return point != null && point.getPresentTrain() == this.train;
+        }
+
+        private void send(String... stops) {
+            DestinationInstruction[] instructions = new DestinationInstruction[stops.length];
+            for (int i = 0; i < stops.length; i++) {
+                instructions[i] = new DestinationInstruction(stops[i]);
+            }
+            TrainsCheck.send(this.train, instructions);
+        }
+
+        /** The order the server ticks them in. */
+        private void tick(int ticks) {
+            for (int i = 0; i < ticks; i++) {
+                railway(this.world.getMinecraftServer().getWorld(0));
+                for (Carriage carriage : this.train.carriages) {
+                    CarriageContraptionEntity entity = carriage.getEntity();
+                    if (entity != null && !entity.isDead) {
+                        entity.onUpdate();
+                    }
+                }
+                this.near().tick();
+                this.far().tick();
+            }
+        }
+
+        private boolean runUntil(int ticks, BooleanSupplier done) {
+            for (int i = 0; i < ticks && !done.getAsBoolean(); i++) {
+                this.tick(1);
+            }
+            return done.getAsBoolean();
+        }
+    }
+
+    /** One long edge with no blocks under it. Trains on it head for its far end. */
+    private record Straight(TrackGraph graph, TrackNode from, TrackNode to) {
+
+        private static Straight of(Vec3d origin, int length) {
+            TrackGraph graph = new TrackGraph();
+            GlobalRailwayManager.get().putGraph(graph);
+            TrackNode from = node(graph, origin);
+            TrackNode to = node(graph, origin.add(0, 0, length));
+            graph.connectNodes(discovered(from), discovered(to));
+            return new Straight(graph, from, to);
+        }
+
+        private GlobalStation station(String name, double position) {
+            return stationOn(this.graph, name, this.from, this.to, position);
+        }
+
+        private void signal(double position, Vec3d origin) {
+            signalOn(this.graph, this.from, this.to, position, origin);
+        }
+
+        private Train train(UUID id, double... fronts) {
+            return trainOn(id, this.graph, this.from, this.to, fronts);
+        }
+    }
+
+    private static TrackNode node(TrackGraph graph, Vec3d position) {
+        DiscoveredLocation location = new DiscoveredLocation(0, position);
+        graph.createNodeIfAbsent(location);
+        return graph.locateNode(location);
+    }
+
+    private static DiscoveredLocation discovered(TrackNode node) {
+        return new DiscoveredLocation(node.getLocation().getDimension(),
+            node.getLocation().getLocation());
+    }
+
+    private static GlobalStation stationOn(TrackGraph graph, String name, TrackNode from,
+                                           TrackNode to, double position) {
+        GlobalStation station = EdgePointType.STATION.create();
+        station.name = name;
+        return put(graph, EdgePointType.STATION, station, from, to, position);
+    }
+
+    /** A signal on each side. Neither has a block, only somewhere to pretend one is. */
+    private static SignalBoundary signalOn(TrackGraph graph, TrackNode from, TrackNode to,
+                                           double position, Vec3d block) {
+        SignalBoundary signal = EdgePointType.SIGNAL.create();
+        signal.blockEntities(true).put(new BlockPos(block), false);
+        signal.blockEntities(false).put(new BlockPos(block), false);
+        return put(graph, EdgePointType.SIGNAL, signal, from, to, position);
+    }
+
+    private static <T extends TrackEdgePoint> T put(TrackGraph graph, EdgePointType<T> type,
+                                                    T point, TrackNode from, TrackNode to,
+                                                    double position) {
+        point.setId(UUID.randomUUID());
+        point.setLocation(from.getLocation(), to.getLocation(), position);
+        graph.addPoint(type, point);
+        return point;
+    }
+
+    /** One bogey to a carriage, with its front wheel at each of {@code fronts}. */
+    private static Train trainOn(UUID id, TrackGraph graph, TrackNode from, TrackNode to,
+                                 double... fronts) {
+        TrackEdge edge = graph.getConnection(from, to);
+        List<Carriage> carriages = new ArrayList<>();
+        List<Integer> spacing = new ArrayList<>();
+        for (int i = 0; i < fronts.length; i++) {
+            if (i > 0) {
+                spacing.add((int) (fronts[i - 1] - 2 - fronts[i]));
+            }
+            CarriageBogey bogey = new CarriageBogey(AllBlocks.SMALL_BOGEY.get(), null,
+                new TravellingPoint(from, to, edge, fronts[i]),
+                new TravellingPoint(from, to, edge, fronts[i] - 2));
+            carriages.add(new Carriage(bogey, null, 0));
+        }
+        Train train = new Train(id, null, graph, carriages, spacing, true);
+        train.updateSignalBlocks = true;
+        GlobalRailwayManager.get().addTrain(train);
+        return train;
+    }
+
+    private static void send(Train train, DestinationInstruction... stops) {
+        Schedule schedule = new Schedule();
+        schedule.cyclic = false;
+        for (DestinationInstruction stop : stops) {
+            schedule.entries.add(new ScheduleEntry(stop));
+        }
+        train.runtime.setSchedule(schedule);
+    }
+
+    private static void railway(World overworld) {
+        GlobalRailwayManager.onWorldTick(new TickEvent.WorldTickEvent(Side.SERVER,
+            TickEvent.Phase.START, overworld));
+    }
+
+    private static void lay(WorldServer world, BlockPos from, int length) {
+        IBlockState track =
+            AllBlocks.TRACK.getDefaultState().withProperty(TrackBlock.SHAPE, TrackShape.ZO);
+        for (int z = 0; z < length; z++) {
+            world.setBlockState(from.south(z), track);
+        }
+        TrackPropagator.onRailAdded(world, from, track);
+    }
+
+    private static StationBlockEntity station(WorldServer world, BlockPos pos) {
+        return (StationBlockEntity) world.getTileEntity(pos);
+    }
+
+    /** The graph holding the node at the near end of the line. */
+    private static TrackGraph graphAt(WorldServer world, BlockPos track) {
+        return GlobalRailwayManager.get().getGraph(new TrackNodeLocation(
+            new Vec3d(track.getX() + 0.5, track.getY(), track.getZ())).in(world));
+    }
+
+    private static List<CarriageContraptionEntity> carriages(WorldServer world, Train train) {
+        return world.getEntities(CarriageContraptionEntity.class,
+            entity -> !entity.isDead && train.id.equals(entity.trainId));
+    }
+
+    private static void sneakClick(WorldServer world, BlockPos pos) {
+        FakePlayer player =
+            new FakePlayer(world, new GameProfile(UUID.randomUUID(), "[Prompt check]"));
+        player.setSneaking(true);
+        IBlockState state = world.getBlockState(pos);
+        state.getBlock().onBlockActivated(world, pos, state, player, EnumHand.MAIN_HAND,
+            EnumFacing.UP, 0.5F, 0.8F, 0.5F);
+    }
+
+    private static void expect(boolean condition, String failure, List<String> failures) {
+        if (!condition) {
+            failures.add(failure);
+        }
+    }
+
+    private static void attempt(WorldServer world, BlockPos track, String what,
+                                List<String> failures, Consumer<String> check) {
+        try {
+            check.accept(what);
+        } catch (RuntimeException e) {
+            LOGGER.error("{} threw", what, e);
+            failures.add(what + " threw " + e);
+        }
+        clearRailway();
+        clear(world, track);
+    }
+
+    private static void clearRailway() {
+        GlobalRailwayManager manager = GlobalRailwayManager.get();
+        for (Train train : new ArrayList<>(manager.getTrains())) {
+            manager.removeTrain(train.id);
+        }
+        for (TrackGraph graph : new ArrayList<>(manager.getTrackNetworks())) {
+            manager.removeGraph(graph);
+        }
+    }
+
+    private static void clear(WorldServer world, BlockPos track) {
+        for (BlockPos pos : BlockPos.getAllInBox(track.add(-3, 0, 0), track.add(5, 3, 24))) {
+            if (!world.isAirBlock(pos)) {
+                world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2);
+            }
+        }
+        for (Entity entity : world.getEntitiesWithinAABB(Entity.class, area(track),
+            entity -> !(entity instanceof EntityPlayer))) {
+            entity.setDead();
+        }
+    }
+
+    private static AxisAlignedBB area(BlockPos track) {
+        return new AxisAlignedBB(track.add(-3, -1, 0), track.add(6, 5, 25));
+    }
 }

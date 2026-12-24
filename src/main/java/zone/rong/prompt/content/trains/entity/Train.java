@@ -26,9 +26,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
 import zone.rong.prompt.content.trains.entity.TravellingPoint.IEdgePointListener;
 import zone.rong.prompt.content.trains.entity.TravellingPoint.SteerDirection;
+import zone.rong.prompt.content.trains.graph.DiscoveredPath;
 import zone.rong.prompt.content.trains.graph.EdgeData;
 import zone.rong.prompt.content.trains.graph.EdgePointType;
 import zone.rong.prompt.content.trains.graph.TrackEdge;
@@ -180,12 +182,12 @@ public class Train {
         GlobalRailwayManager.get().markTracksDirty();
 
         if (this.graph == null) {
-            this.carriages.forEach(carriage -> carriage.manageEntity(world));
+            this.carriages.forEach(Carriage::manageEntity);
             return;
         }
 
-        this.navigation.tick(world);
         this.runtime.tick(world);
+        this.navigation.tick(world);
         this.tickPassiveSlowdown();
         if (this.derailed) {
             this.tickDerailedSlowdown();
@@ -243,7 +245,7 @@ public class Train {
                 ? last ? Carriage.BOTH : Carriage.FIRST
                 : last ? Carriage.LAST : Carriage.MIDDLE;
 
-            double actual = carriage.travel(world, this.graph, distance + totalStress,
+            double actual = carriage.travel(this.graph, distance + totalStress,
                 toFollowForward, toFollowBackward, carriageType);
             blocked |= carriage.blocked;
 
@@ -256,7 +258,7 @@ public class Train {
 
             if (index == 0) {
                 distance = actual;
-                this.collideWithOtherTrains(world, carriage);
+                this.collideWithOtherTrains(carriage);
                 if (this.graph == null) {
                     return;
                 }
@@ -278,8 +280,7 @@ public class Train {
             this.status.trackOK();
         }
 
-        this.navigation.travelled(distance);
-        this.updateNavigationTarget(world);
+        this.updateNavigationTarget(world, distance);
         this.updateBogeyAngles(distance);
     }
 
@@ -355,20 +356,39 @@ public class Train {
     }
 
     /**
-     * Asks the current schedule entry for a fresh route now and then, so a train already under way
-     * reacts to a station filling up or a signal turning red ahead of it.
+     * Takes the distance just travelled off what is left, and asks the schedule for a fresh route
+     * once every hundred blocks, so a train under way reacts to a station filling up or a signal
+     * turning red. A signal it is slowing down for is looked at again every fifty.
      */
-    private void updateNavigationTarget(World world) {
-        if (this.navigation.destination == null || this.runtime.paused) {
+    private void updateNavigationTarget(World world, double distance) {
+        Navigation navigation = this.navigation;
+        if (navigation.destination == null) {
             return;
         }
-        if (!this.reservedSignalBlocks.isEmpty()) {
+
+        double toSubtract = navigation.destinationBehindTrain ? -distance : distance;
+        double previousDistance = navigation.distanceToDestination;
+        navigation.distanceToDestination -= toSubtract;
+
+        if (navigation.waitingForSignal != null) {
+            double previousToSignal = navigation.distanceToSignal;
+            navigation.distanceToSignal -= toSubtract;
+            if (previousToSignal % 50 > 5 && navigation.distanceToSignal % 50 < 5) {
+                navigation.waitingForSignal = null;
+            }
+        }
+
+        if (this.runtime.paused || !this.reservedSignalBlocks.isEmpty()) {
             return;
         }
-        if (this.navigation.distanceToDestination % 100 > 5) {
+        if (previousDistance <= 100 || previousDistance % 100 <= 20
+            || navigation.distanceToDestination % 100 > 20) {
             return;
         }
-        this.navigation.startNavigation(this.runtime.startCurrentInstruction(world));
+        DiscoveredPath preferred = this.runtime.startCurrentInstruction(world);
+        if (preferred != null) {
+            navigation.startNavigation(preferred);
+        }
     }
 
     /** Works out which signal blocks the train is standing in from scratch. */
@@ -476,11 +496,13 @@ public class Train {
         if (this.runtime.getSchedule() == null || this.runtime.paused) {
             return Penalties.IDLE_TRAIN;
         }
-        if (this.navigation.waitingForSignal != null) {
+        if (this.navigation.waitingForSignal != null
+            && this.navigation.ticksWaitingForSignal > 0) {
             return Penalties.WAITING_TRAIN
                 + Math.min(this.navigation.ticksWaitingForSignal / 20, 1000);
         }
-        if (this.navigation.distanceToDestination < 10) {
+        if (this.navigation.destination != null && this.navigation.distanceToDestination < 50
+            || this.navigation.distanceToSignal < 20) {
             return Penalties.ARRIVING_TRAIN;
         }
         return Penalties.ANY_TRAIN;
@@ -548,17 +570,20 @@ public class Train {
 
     /** With nobody driving and nowhere to be, a train rolls to a stop. */
     private void tickPassiveSlowdown() {
-        if (this.manualTick || this.navigation.isActive() || this.speed == 0) {
-            return;
+        if (!this.manualTick && !this.navigation.isActive() && this.speed != 0) {
+            double acceleration = this.acceleration();
+            this.speed = this.speed > 0
+                ? Math.max(this.speed - acceleration, 0) : Math.min(this.speed + acceleration, 0);
         }
-        double acceleration = this.acceleration();
-        this.speed = this.speed > 0
-            ? Math.max(this.speed - acceleration, 0) : Math.min(this.speed + acceleration, 0);
+        this.manualTick = false;
     }
 
     public void approachTargetSpeed(float accelerationMod) {
         if (Math.abs(this.targetSpeed - this.speed) < 1.0E-5D) {
             return;
+        }
+        if (this.manualTick) {
+            this.leaveStation();
         }
         double acceleration = this.acceleration() * accelerationMod;
         this.speed = this.speed < this.targetSpeed
@@ -568,15 +593,19 @@ public class Train {
 
     /**
      * Two trains meeting on the same stretch of track. The carriage's own span is tested against
-     * every carriage of every other train on the same graph, and a fast enough meeting explodes.
+     * every other train on the same graph and every wreck, and a fast enough meeting explodes.
      */
-    private void collideWithOtherTrains(World world, Carriage carriage) {
+    private void collideWithOtherTrains(Carriage carriage) {
         if (this.derailed || this.graph == null) {
             return;
         }
         TravellingPoint leading = carriage.getLeadingPoint();
         TravellingPoint trailing = carriage.getTrailingPoint();
         if (leading.edge == null || trailing.edge == null) {
+            return;
+        }
+        int dimension = leading.node1.getLocation().getDimension();
+        if (dimension != trailing.node1.getLocation().getDimension()) {
             return;
         }
 
@@ -586,10 +615,12 @@ public class Train {
         Train other = null;
         Vec3d at = null;
         for (Train candidate : GlobalRailwayManager.get().getTrains()) {
-            if (candidate == this || candidate.graph != this.graph) {
+            // A wreck has no graph, and it is still in the way.
+            if (candidate == this
+                || candidate.graph != null && candidate.graph != this.graph) {
                 continue;
             }
-            Vec3d hit = candidate.findCollisionWith(start, end);
+            Vec3d hit = candidate.findCollisionWith(start, end, dimension);
             if (hit != null) {
                 other = candidate;
                 at = hit;
@@ -602,7 +633,8 @@ public class Train {
         }
 
         double combinedSpeed = Math.abs(this.speed) + Math.abs(other.speed);
-        if (combinedSpeed > 0.2D) {
+        World world = DimensionManager.getWorld(dimension);
+        if (combinedSpeed > 0.2D && world != null) {
             world.createExplosion(null, at.x, at.y, at.z,
                 (float) Math.min(3 * combinedSpeed, 5), false);
         }
@@ -611,16 +643,17 @@ public class Train {
         other.crash();
     }
 
-    /** Where the given span crosses one of this train's carriages, if it does. */
-    private @Nullable Vec3d findCollisionWith(Vec3d start, Vec3d end) {
-        Vec3d diff = end.subtract(start);
-        Vec3d direction = diff.normalize();
+    /** Where the given span crosses this train, either a carriage or the gap before one. */
+    private @Nullable Vec3d findCollisionWith(Vec3d start, Vec3d end, int dimension) {
         double maxDistanceSqr = TrainsConfig.MAX_ASSEMBLY_LENGTH * TrainsConfig.MAX_ASSEMBLY_LENGTH;
+        Vec3d previousEnd = null;
 
         for (Carriage carriage : this.carriages) {
             TravellingPoint otherLeading = carriage.getLeadingPoint();
             TravellingPoint otherTrailing = carriage.getTrailingPoint();
-            if (otherLeading.edge == null || otherTrailing.edge == null) {
+            if (otherLeading.edge == null || otherTrailing.edge == null
+                || otherLeading.node1.getLocation().getDimension() != dimension
+                || otherTrailing.node1.getLocation().getDimension() != dimension) {
                 continue;
             }
 
@@ -628,47 +661,56 @@ public class Train {
             Vec3d end2 = otherTrailing.getPosition();
             if (Math.min(start2.squareDistanceTo(start), end2.squareDistanceTo(start))
                 > maxDistanceSqr) {
-                continue;
+                return null;
             }
 
-            // Three blocks apart vertically is a bridge over a line, not a collision.
-            if ((end.y < end2.y - 3 || end2.y < end.y - 3)
-                && (start.y < start2.y - 3 || start2.y < start.y - 3)) {
-                continue;
+            Vec3d hit = previousEnd == null
+                ? null : findIntersection(start, end, previousEnd, start2);
+            if (hit == null) {
+                hit = findIntersection(start, end, start2, end2);
             }
-
-            Vec3d diff2 = end2.subtract(start2);
-            Vec3d direction2 = diff2.normalize();
-            double[] intersect =
-                VecHelper.intersect(start, start2, direction, direction2, EnumFacing.Axis.Y);
-
-            if (intersect == null) {
-                // Parallel, so the two only meet if one span's start lies on the other.
-                Vec3d onLine = VecHelper.intersectSphere(start2, direction2, start, 0.125F);
-                if (onLine == null) {
-                    continue;
-                }
-                if (Math.abs(direction2.dotProduct(onLine.subtract(start2).normalize()) - 1)
-                    > 1.0E-4D) {
-                    continue;
-                }
-                intersect = new double[] {
-                    onLine.distanceTo(start) - 0.125D,
-                    onLine.distanceTo(start2) - 0.125D,
-                };
+            if (hit != null) {
+                return hit;
             }
-
-            if (intersect[0] < 0 || intersect[1] < 0) {
-                continue;
-            }
-            if (intersect[0] > diff.length() || intersect[1] > diff2.length()) {
-                continue;
-            }
-
-            return start.add(direction.scale(intersect[0]));
+            previousEnd = end2;
         }
 
         return null;
+    }
+
+    private static @Nullable Vec3d findIntersection(Vec3d start, Vec3d end, Vec3d start2,
+                                                    Vec3d end2) {
+        // Three blocks apart vertically is a bridge over a line, not a collision.
+        if ((end.y < end2.y - 3 || end2.y < end.y - 3)
+            && (start.y < start2.y - 3 || start2.y < start.y - 3)) {
+            return null;
+        }
+
+        Vec3d diff = end.subtract(start);
+        Vec3d diff2 = end2.subtract(start2);
+        Vec3d direction = diff.normalize();
+        Vec3d direction2 = diff2.normalize();
+        double[] intersect =
+            VecHelper.intersect(start, start2, direction, direction2, EnumFacing.Axis.Y);
+
+        if (intersect == null) {
+            // Parallel, so the two only meet if one span's start lies on the other.
+            Vec3d onLine = VecHelper.intersectSphere(start2, direction2, start, 0.125F);
+            if (onLine == null || Math.abs(
+                direction2.dotProduct(onLine.subtract(start2).normalize()) - 1) > 1.0E-4D) {
+                return null;
+            }
+            intersect = new double[] {
+                onLine.distanceTo(start) - 0.125D,
+                onLine.distanceTo(start2) - 0.125D,
+            };
+        }
+
+        if (intersect[0] < 0 || intersect[1] < 0
+            || intersect[0] > diff.length() || intersect[1] > diff2.length()) {
+            return null;
+        }
+        return start.add(direction.scale(intersect[0]));
     }
 
     public void crash() {
@@ -801,6 +843,16 @@ public class Train {
         }
         this.derailed = false;
         this.migrationCooldown = 0;
+
+        if (this.runtime.getSchedule() != null
+            && this.runtime.state == ScheduleRuntime.State.IN_TRANSIT) {
+            this.runtime.state = ScheduleRuntime.State.PRE_TRANSIT;
+        }
+        GlobalStation station = this.getCurrentStation();
+        if (station != null) {
+            station.reserveFor(this);
+        }
+        this.updateSignalBlocks = true;
     }
 
     public void forEachTravellingPoint(Consumer<TravellingPoint> callback) {
@@ -833,7 +885,8 @@ public class Train {
     }
 
     public @Nullable EntityPlayer getOwner(World world) {
-        return this.owner == null ? null : world.getPlayerEntityByUUID(this.owner);
+        return this.owner == null ? null
+            : world.getMinecraftServer().getPlayerList().getPlayerByUUID(this.owner);
     }
 
     public float maxSpeed() {
@@ -898,6 +951,14 @@ public class Train {
             reserved.appendTag(entry);
         }
         tag.setTag("ReservedSignalBlocks", reserved);
+
+        NBTTagList observers = new NBTTagList();
+        for (UUID observer : this.occupiedObservers) {
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setUniqueId("Id", observer);
+            observers.appendTag(entry);
+        }
+        tag.setTag("OccupiedObservers", observers);
         tag.setTag("Runtime", this.runtime.write());
 
         NBTTagList migrationList = new NBTTagList();
@@ -957,6 +1018,11 @@ public class Train {
         for (int i = 0; i < reserved.tagCount(); i++) {
             train.reservedSignalBlocks.add(reserved.getCompoundTagAt(i).getUniqueId("Id"));
         }
+
+        NBTTagList observers = tag.getTagList("OccupiedObservers", 10);
+        for (int i = 0; i < observers.tagCount(); i++) {
+            train.occupiedObservers.add(observers.getCompoundTagAt(i).getUniqueId("Id"));
+        }
         train.runtime.read(tag.getCompoundTag("Runtime"));
 
         NBTTagList migrationList = tag.getTagList("MigratingPoints", 10);
@@ -964,6 +1030,11 @@ public class Train {
             train.migratingPoints.add(TrainMigration.read(migrationList.getCompoundTagAt(i)));
         }
         train.navigation.read(tag.getCompoundTag("Navigation"), graph);
+
+        GlobalStation station = train.getCurrentStation();
+        if (station != null) {
+            station.reserveFor(train);
+        }
         return train;
     }
 }

@@ -5,7 +5,6 @@
 
 package zone.rong.prompt.content.trains.entity;
 
-import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
@@ -16,6 +15,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
 import zone.rong.prompt.content.trains.entity.TravellingPoint.IEdgePointListener;
 import zone.rong.prompt.content.trains.entity.TravellingPoint.ITrackSelector;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
@@ -46,6 +46,9 @@ public class Carriage {
 
     public int bogeySpacing;
 
+    /** The dimension the wheels are in, kept while the train is off the graph. */
+    private int dimension;
+
     /** The trailing bogey is null on a one-bogey carriage, which pivots on the leading one. */
     public final CarriageBogey leadingBogey;
     public final @Nullable CarriageBogey trailingBogey;
@@ -55,7 +58,8 @@ public class Carriage {
     public @Nullable Vec3d leadingAnchor;
     public @Nullable Vec3d trailingAnchor;
 
-    private WeakReference<CarriageContraptionEntity> entity = new WeakReference<>(null);
+    /** Held until it is saved, because the world drops an unloaded entity without a copy. */
+    private @Nullable CarriageContraptionEntity entity;
 
     private NBTTagCompound serialisedEntity = new NBTTagCompound();
 
@@ -98,7 +102,7 @@ public class Carriage {
     }
 
     public @Nullable CarriageContraptionEntity getEntity() {
-        return this.entity.get();
+        return this.entity;
     }
 
     /** Hands the freshly assembled structure to the carriage, which then owns the entity. */
@@ -119,7 +123,7 @@ public class Carriage {
      * <p>Each point follows the one in front of it, so only the very first and very last are free
      * to choose at a junction. Those two ask the train's navigation instead.
      */
-    public double travel(World world, TrackGraph graph, double distance,
+    public double travel(TrackGraph graph, double distance,
                          @Nullable TravellingPoint toFollowForward,
                          @Nullable TravellingPoint toFollowBackward, int type) {
         Function<TravellingPoint, ITrackSelector> forwardControl = toFollowForward == null
@@ -181,7 +185,7 @@ public class Carriage {
         }
 
         this.updateContraptionAnchors();
-        this.manageEntity(world);
+        this.manageEntity();
         return distanceMoved;
     }
 
@@ -207,6 +211,7 @@ public class Carriage {
             return;
         }
 
+        this.dimension = this.getLeadingPoint().node1.getLocation().getDimension();
         this.positionAnchor = this.leadingBogey.getAnchorPosition();
 
         if (this.isOnTwoBogeys()) {
@@ -221,22 +226,22 @@ public class Carriage {
 
     /**
      * Keeps the entity and the carriage in step: spawns one when the chunk is loaded, and saves it
-     * away again when the chunk goes or the entity dies.
+     * away again when the chunk or its dimension goes, or the entity dies.
      */
-    public void manageEntity(World world) {
-        if (world.isRemote) {
-            return;
-        }
-        CarriageContraptionEntity present = this.entity.get();
+    public void manageEntity() {
+        World world = DimensionManager.getWorld(this.dimension);
+        CarriageContraptionEntity present = this.entity;
 
         if (present == null) {
-            if (this.positionAnchor != null && isChunkLoaded(world, this.positionAnchor)) {
+            if (world != null && this.positionAnchor != null
+                && isChunkLoaded(world, this.positionAnchor)) {
                 this.createEntity(world);
             }
             return;
         }
 
-        if (present.isDead || !isChunkLoaded(world, present.getPositionVector())) {
+        if (present.isDead || present.world != world || !present.isAddedToWorld()
+            || !isChunkLoaded(world, present.getPositionVector())) {
             this.removeAndSaveEntity(present);
             return;
         }
@@ -260,16 +265,17 @@ public class Carriage {
             created.setPosition(this.positionAnchor.x, this.positionAnchor.y,
                 this.positionAnchor.z);
         }
-        this.entity = new WeakReference<>(created);
         this.alignEntity(created);
-        world.spawnEntity(created);
+        if (world.spawnEntity(created)) {
+            this.entity = created;
+        }
     }
 
     private void removeAndSaveEntity(CarriageContraptionEntity present) {
         this.serialisedEntity = new NBTTagCompound();
         present.writeToNBT(this.serialisedEntity);
         present.setDead();
-        this.entity.clear();
+        this.entity = null;
     }
 
     /** Puts the entity where the carriage's two ends say it should be, and turns it to match. */
@@ -309,8 +315,9 @@ public class Carriage {
         }
         tag.setInteger("Spacing", this.bogeySpacing);
         tag.setBoolean("Stalled", this.stalled);
+        tag.setInteger("Dimension", this.dimension);
 
-        CarriageContraptionEntity present = this.entity.get();
+        CarriageContraptionEntity present = this.entity;
         if (present != null) {
             this.serialisedEntity = new NBTTagCompound();
             present.writeToNBT(this.serialisedEntity);
@@ -349,6 +356,7 @@ public class Carriage {
 
         Carriage carriage = new Carriage(first, second, tag.getInteger("Spacing"));
         carriage.stalled = tag.getBoolean("Stalled");
+        carriage.dimension = tag.getInteger("Dimension");
         carriage.serialisedEntity = tag.getCompoundTag("Entity").copy();
         if (tag.hasKey("PositionAnchor")) {
             carriage.positionAnchor = readVec(tag.getCompoundTag("PositionAnchor"));

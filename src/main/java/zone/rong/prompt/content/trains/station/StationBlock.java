@@ -103,8 +103,9 @@ public class StationBlock extends BaseBlock {
         }
 
         if (player.isSneaking()) {
-            station.edgePoint.flipDirection();
-            station.tellPlayer(player, "Station now faces " + station.getAssemblyDirection());
+            station.tellPlayer(player, station.flip()
+                ? "Station now faces " + station.getAssemblyDirection()
+                : "A train is standing at the station");
             return true;
         }
 
