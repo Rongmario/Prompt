@@ -157,6 +157,9 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
                 player.inventory.writeToNBT(new NBTTagList()));
             context.blockEntityData.setTag("HeldItem",
                 player.getHeldItemMainhand().writeToNBT(new NBTTagCompound()));
+
+            // The copy from the last save is stale by now, and would win over the block's.
+            context.data.removeTag("HeldItem");
         }
         player.setDead();
         context.temporaryData = null;

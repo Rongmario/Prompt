@@ -490,6 +490,14 @@ public final class ContraptionCoreCheck implements WorldCheck {
             failures.add("a deployer that held a hoe came to rest with " + kept);
         }
         sweep(world, pos);
+
+        world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
+        contraption = this.moveDeployer(world, pos, Mode.USE, "HeldItem",
+            new ItemStack(Blocks.COBBLESTONE, 64));
+        expect(failures, "cobblestone in a deployer stopped twice after placing 5 of 64", 59,
+            new ItemStack(contraption.getBlocks().get(BlockPos.ORIGIN.up()).nbt()
+                .getCompoundTag("HeldItem")).getCount());
+        sweep(world, pos);
     }
 
     /** Takes a deployer on top of {@code pos} four blocks south, reaching east. */
@@ -503,11 +511,14 @@ public final class ContraptionCoreCheck implements WorldCheck {
         data.setInteger("Mode", mode.ordinal());
         data.setTag(slot, stack.writeToNBT(new NBTTagCompound()));
         ControlledContraptionEntity structure = hang(world, contraption);
+        contraption.writeNBT(new NBTTagCompound(), true);
         structure.onUpdate();
         for (int step = 0; step < 16; step++) {
             structure.move(0, 0, 0.25);
             structure.onUpdate();
         }
+        contraption.stop(world);
+        contraption.stop(world);
         structure.setDead();
         return contraption;
     }
