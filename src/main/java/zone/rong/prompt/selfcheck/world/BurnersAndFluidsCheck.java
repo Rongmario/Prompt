@@ -408,6 +408,7 @@ public final class BurnersAndFluidsCheck implements WorldCheck {
             .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Y));
         this.put(cog.down(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
             .withProperty(DirectionalKineticBlock.FACING, EnumFacing.UP));
+        ((CreativeMotorBlockEntity) this.world.getTileEntity(cog.down())).setGeneratedSpeed(32);
 
         BasinBlockEntity basin = (BasinBlockEntity) this.world.getTileEntity(pos);
         basin.getOutputTanks().forEach(segment -> segment.getTank()
