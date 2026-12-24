@@ -19,12 +19,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.obj.OBJLoader;
 import net.minecraftforge.fluids.Fluid;
@@ -151,6 +154,20 @@ public final class PromptClient {
     /** The slots Create's OBJ materials name, which the blockstates fill with real textures. */
     private static final String[] OBJ_TEXTURE_SLOTS = { "#0", "#1", "#2", "#3", "#axis",
         "#axis_top", "#insert", "#plates", "#spruce_log_top" };
+
+    /**
+     * The particle sprites of models that name theirs through another of their own textures, as in
+     * {@code "particle": "#0"}. 1.12.2 gives up on such a reference.
+     */
+    private static final Map<String, String> PARTICLES = Map.of(
+        "white_sail", "prompt:block/sail/canvas_white",
+        "sail_frame", "prompt:block/sail/frame",
+        "gantry_shaft", "prompt:block/gantry_shaft",
+        "controller_rail", "prompt:block/controller_rail_base",
+        "large_water_wheel", "minecraft:block/oak_planks",
+        "water_wheel_structural", "minecraft:block/oak_planks",
+        "extendo_grip", "prompt:item/extendo_grip",
+        "stockpile_switch", "prompt:block/threshold_switch/level_0");
 
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
@@ -334,6 +351,7 @@ public final class PromptClient {
     public static void onModelBake(ModelBakeEvent event) {
         PartialModel.bakeAll();
         wrapCopycats(event);
+        fixParticles(event);
         SuperByteBufferCache.invalidate();
     }
 
@@ -349,6 +367,27 @@ public final class PromptClient {
             IBakedModel baked = event.getModelRegistry().getObject(location);
             if (baked != null && !(baked instanceof CopycatModel)) {
                 event.getModelRegistry().putObject(location, new CopycatModel(baked));
+            }
+        }
+    }
+
+    private static void fixParticles(ModelBakeEvent event) {
+        TextureMap atlas = Minecraft.getMinecraft().getTextureMapBlocks();
+        for (ModelResourceLocation location : new ArrayList<>(event.getModelRegistry().getKeys())) {
+            String particle = Prompt.ID.equals(location.getNamespace())
+                ? PARTICLES.get(location.getPath()) : null;
+            if (particle == null) {
+                continue;
+            }
+            IBakedModel baked = event.getModelRegistry().getObject(location);
+            if (baked != null && baked.getParticleTexture() == atlas.getMissingSprite()) {
+                TextureAtlasSprite sprite = atlas.getAtlasSprite(particle);
+                event.getModelRegistry().putObject(location, new BakedModelWrapper<>(baked) {
+                    @Override
+                    public TextureAtlasSprite getParticleTexture() {
+                        return sprite;
+                    }
+                });
             }
         }
     }
