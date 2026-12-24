@@ -24,6 +24,8 @@ import net.minecraft.block.BlockChest;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockPistonExtension;
 import net.minecraft.block.BlockSlime;
+import net.minecraft.block.BlockTripWire;
+import net.minecraft.block.BlockTripWireHook;
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -52,6 +54,7 @@ import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.StabilizedContraption;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
+import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
 import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock;
@@ -335,7 +338,7 @@ public abstract class Contraption {
         }
 
         moveBelt(pos, state, frontier, visited);
-        this.moveBearing(pos, state, frontier, visited);
+        this.moveBearing(world, pos, state, frontier, visited);
         this.moveSticker(world, pos, state, frontier, visited);
         this.moveChestHalf(world, pos, state, frontier, visited);
         moveBogey(world, pos, state, frontier, visited);
@@ -413,11 +416,15 @@ public abstract class Contraption {
     /** An extended sticker holds whatever is in front of it. */
     /**
      * A bearing either comes along as blocks, or holds what is in front of it level. Which one it
-     * is depends on the structure being assembled, so the decision is the contraption's.
+     * is depends on the structure being assembled, so the decision is the contraption's. A running
+     * windmill puts its sails down first, and assembles again where it lands.
      */
-    private void moveBearing(BlockPos pos, IBlockState state, Set<BlockPos> frontier,
+    private void moveBearing(World world, BlockPos pos, IBlockState state, Set<BlockPos> frontier,
                              Set<BlockPos> visited) {
         if (state.getBlock() instanceof WindmillBearingBlock) {
+            if (world.getTileEntity(pos) instanceof WindmillBearingBlockEntity windmill) {
+                windmill.disassembleForMovement();
+            }
             BlockPos offset = pos.offset(state.getValue(WindmillBearingBlock.FACING));
             if (!visited.contains(offset)) {
                 frontier.add(offset);
@@ -447,8 +454,7 @@ public abstract class Contraption {
         EnumFacing facing = state.getValue(StickerBlock.FACING);
         BlockPos attached = pos.offset(facing);
         if (!visited.contains(attached)
-            && !BlockMovementChecks.isNotSupportive(world.getBlockState(attached),
-                facing.getOpposite())) {
+            && !BlockMovementChecks.isNotSupportive(world, attached, facing.getOpposite())) {
             frontier.add(attached);
         }
     }
@@ -643,9 +649,9 @@ public abstract class Contraption {
             boolean attached = BlockMovementChecks.isBlockAttachedTowards(neighbour, world,
                 neighbourPos, offset.getOpposite());
             boolean pushed = offset == forcedDirection
-                && !BlockMovementChecks.isNotSupportive(state, forcedDirection);
+                && !BlockMovementChecks.isNotSupportive(world, pos, forcedDirection);
 
-            if (glued || attached || pushed || sticks(state, neighbour, offset)) {
+            if (glued || attached || pushed || sticks(world, pos, state, neighbour, offset)) {
                 frontier.add(neighbourPos);
             }
         }
@@ -655,7 +661,8 @@ public abstract class Contraption {
      * Whether two adjacent blocks hold each other. One of them has to be sticky, neither may be
      * push-only, and neither may refuse to carry across that face.
      */
-    private static boolean sticks(IBlockState state, IBlockState neighbour, EnumFacing offset) {
+    private static boolean sticks(World world, BlockPos pos, IBlockState state,
+                                  IBlockState neighbour, EnumFacing offset) {
         if (BlockMovementChecks.isBrittle(neighbour)) {
             return false;
         }
@@ -665,8 +672,8 @@ public abstract class Contraption {
         if (pushOnly(state) || pushOnly(neighbour)) {
             return false;
         }
-        return !BlockMovementChecks.isNotSupportive(state, offset)
-            && !BlockMovementChecks.isNotSupportive(neighbour, offset.getOpposite());
+        return !BlockMovementChecks.isNotSupportive(world, pos, offset)
+            && !BlockMovementChecks.isNotSupportive(world, pos.offset(offset), offset.getOpposite());
     }
 
     /** 1.12.2 has slime but no honey, so there is nothing a slime block refuses to stick to. */
@@ -1112,9 +1119,13 @@ public abstract class Contraption {
     /**
      * When a block is taken and put back, among the rest. A door or a bed breaks if a neighbour
      * speaks up while only one half stands, and dust and levers speak up as they come and go, so
-     * the halves never share a pass with those.
+     * the halves never share a pass with those. A tripwire hook drops the moment it hears of a
+     * neighbour while the block behind it is gone.
      */
     private static int stageOf(IBlockState state) {
+        if (state.getBlock() instanceof BlockTripWireHook || state.getBlock() instanceof BlockTripWire) {
+            return HANGING;
+        }
         if (!BlockMovementChecks.isBrittle(state)) {
             return FIRM;
         }

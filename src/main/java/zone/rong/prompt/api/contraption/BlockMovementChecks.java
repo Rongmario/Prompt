@@ -17,6 +17,7 @@ import net.minecraft.block.BlockCake;
 import net.minecraft.block.BlockCarpet;
 import net.minecraft.block.BlockCocoa;
 import net.minecraft.block.BlockDoor;
+import net.minecraft.block.BlockFenceGate;
 import net.minecraft.block.BlockFlowerPot;
 import net.minecraft.block.BlockLadder;
 import net.minecraft.block.BlockLever;
@@ -26,8 +27,11 @@ import net.minecraft.block.BlockRedstoneWire;
 import net.minecraft.block.BlockSign;
 import net.minecraft.block.BlockStandingSign;
 import net.minecraft.block.BlockTorch;
+import net.minecraft.block.BlockTripWire;
+import net.minecraft.block.BlockTripWireHook;
 import net.minecraft.block.BlockVine;
 import net.minecraft.block.BlockWallSign;
+import net.minecraft.block.BlockWeb;
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.IBlockState;
@@ -38,10 +42,12 @@ import net.minecraft.world.World;
 import zone.rong.level.block.PropertyLookup;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlock;
+import zone.rong.prompt.content.contraptions.actors.roller.RollerBlock;
 import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
+import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
 import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
@@ -50,6 +56,7 @@ import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlock;
+import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
 import zone.rong.prompt.content.kinetics.fan.NozzleBlock;
@@ -62,6 +69,7 @@ import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.diodes.AbstractDiodeBlock;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlock;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
+import zone.rong.prompt.content.trains.station.StationBlock;
 import zone.rong.prompt.foundation.blockEntity.ConnectivityHandler;
 
 /**
@@ -163,6 +171,14 @@ public final class BlockMovementChecks {
      * Whether the block refuses to carry what sits that way, which stops the search spreading
      * through it.
      */
+    public static boolean isNotSupportive(World world, BlockPos pos, EnumFacing facing) {
+        return isNotSupportive(world.getBlockState(pos).getActualState(world, pos), facing);
+    }
+
+    /**
+     * @param state the actual state, because a sticker keeps {@link StickerBlock#EXTENDED} in its
+     *              block entity
+     */
     public static boolean isNotSupportive(IBlockState state, EnumFacing facing) {
         for (int index = NOT_SUPPORTIVE.size() - 1; index >= 0; index--) {
             CheckResult result = NOT_SUPPORTIVE.get(index).isNotSupportive(state, facing);
@@ -177,14 +193,19 @@ public final class BlockMovementChecks {
         if (isBrittle(state)) {
             return true;
         }
+        Block block = state.getBlock();
+        if (block instanceof BlockWeb || block instanceof BlockTripWire
+            || block instanceof BlockTripWireHook || block instanceof BlockFenceGate) {
+            return true;
+        }
         if (state.getCollisionBoundingBox(world, pos) == null) {
             return false;
         }
-        return !state.getBlock().isReplaceable(world, pos);
+        return !block.isReplaceable(world, pos);
     }
 
     private static boolean isMovementAllowedFallback(IBlockState state, World world, BlockPos pos) {
-        if (state.getBlockHardness(world, pos) == -1) {
+        if (state.getBlockHardness(world, pos) == -1 || state.getBlock() instanceof StationBlock) {
             return false;
         }
         // A mover that is carrying something of its own stays where it is.
@@ -304,11 +325,16 @@ public final class BlockMovementChecks {
             return direction.getAxis() != state.getValue(SailBlock.FACING).getAxis();
         }
         if (block instanceof FluidTankBlock) {
-            return direction.getAxis() == EnumFacing.Axis.Y
-                && world.getBlockState(pos.offset(direction)).getBlock() instanceof FluidTankBlock;
+            return world.getTileEntity(pos) instanceof FluidTankBlockEntity tank
+                && world.getTileEntity(pos.offset(direction)) instanceof FluidTankBlockEntity other
+                && tank.getController().equals(other.getController());
         }
         if (block instanceof ItemVaultBlock) {
             return ConnectivityHandler.isConnected(world, pos, pos.offset(direction));
+        }
+        if (block instanceof StickerBlock && StickerBlock.isExtended(world, pos)) {
+            return direction == state.getValue(StickerBlock.FACING)
+                && !isNotSupportive(world, pos.offset(direction), direction.getOpposite());
         }
         if (block instanceof AbstractBogeyBlock bogey) {
             return bogey.getStickySurfaces(world, pos, state).contains(direction);
@@ -326,7 +352,7 @@ public final class BlockMovementChecks {
             PropertyDirection direction = PropertyLookup.direction(state, "facing");
             return direction != null && state.getValue(direction) == facing;
         }
-        if (block instanceof AttachedActorBlock) {
+        if (block instanceof AttachedActorBlock && !(block instanceof RollerBlock)) {
             PropertyDirection direction = PropertyLookup.direction(state, "facing");
             return direction != null && state.getValue(direction) == facing;
         }
@@ -342,6 +368,9 @@ public final class BlockMovementChecks {
         }
         if (block instanceof SailBlock) {
             return facing.getAxis() == state.getValue(SailBlock.FACING).getAxis();
+        }
+        if (block instanceof StickerBlock && !state.getValue(StickerBlock.EXTENDED)) {
+            return facing == state.getValue(StickerBlock.FACING);
         }
 
         return isBrittle(state);

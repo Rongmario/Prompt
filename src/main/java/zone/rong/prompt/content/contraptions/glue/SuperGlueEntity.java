@@ -35,9 +35,14 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 import zone.rong.prompt.api.contraption.BlockMovementChecks;
+import zone.rong.prompt.content.contraptions.bearing.BearingBlock;
 import zone.rong.prompt.content.contraptions.chassis.AbstractChassisBlock;
 import zone.rong.prompt.content.contraptions.chassis.ChassisBlockEntity;
 import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
+import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
+import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock;
+import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -129,12 +134,13 @@ public class SuperGlueEntity extends Entity implements IEntityAdditionalSpawnDat
         if (!BlockMovementChecks.isMovementNecessary(state, world, pos)) {
             return false;
         }
-        return !BlockMovementChecks.isNotSupportive(state, direction);
+        return !BlockMovementChecks.isNotSupportive(world, pos, direction);
     }
 
     /**
-     * Whether a face sticks on its own, with no glue entity needed: a sticker pointing that way, a
-     * slime block, or a chassis face the player has glued.
+     * Whether a face sticks on its own, with no glue entity needed: the front of a sticker, a
+     * sticky piston, a bearing or a gantry carriage, the top of a cart assembler, a slime block, or
+     * a chassis face the player has glued.
      */
     public static boolean isSideSticky(World world, BlockPos pos, EnumFacing direction) {
         IBlockState state = world.getBlockState(pos);
@@ -142,6 +148,13 @@ public class SuperGlueEntity extends Entity implements IEntityAdditionalSpawnDat
 
         if (block instanceof StickerBlock) {
             return state.getValue(StickerBlock.FACING) == direction;
+        }
+        if (MechanicalPistonBlock.isStickyPiston(state) || block instanceof BearingBlock
+            || block instanceof GantryCarriageBlock) {
+            return state.getValue(DirectionalKineticBlock.FACING) == direction;
+        }
+        if (block instanceof CartAssemblerBlock) {
+            return direction == EnumFacing.UP;
         }
         if (block instanceof BlockSlime) {
             return true;

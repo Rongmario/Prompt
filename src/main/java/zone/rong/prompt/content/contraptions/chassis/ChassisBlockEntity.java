@@ -203,7 +203,7 @@ public class ChassisBlockEntity extends SmartBlockEntity implements Transformabl
 
                 positions.add(current);
 
-                if (BlockMovementChecks.isNotSupportive(currentState, facing)) {
+                if (BlockMovementChecks.isNotSupportive(this.world, current, facing)) {
                     break;
                 }
             }
@@ -255,7 +255,7 @@ public class ChassisBlockEntity extends SmartBlockEntity implements Transformabl
                     if (current.equals(this.pos) && offset != facing) {
                         continue;
                     }
-                    if (BlockMovementChecks.isNotSupportive(currentState, offset)) {
+                    if (BlockMovementChecks.isNotSupportive(this.world, current, offset)) {
                         continue;
                     }
                     frontier.add(current.offset(offset));

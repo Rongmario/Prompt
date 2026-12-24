@@ -252,7 +252,7 @@ public class PistonContraption extends TranslatingContraption {
             }
 
             frontier.add(current);
-            if (BlockMovementChecks.isNotSupportive(state, this.orientation)) {
+            if (BlockMovementChecks.isNotSupportive(world, current, this.orientation)) {
                 return true;
             }
         }
