@@ -7,7 +7,6 @@ package zone.rong.prompt.content.trains.schedule.destination;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import javax.annotation.Nullable;
 
@@ -19,10 +18,11 @@ import zone.rong.prompt.content.trains.graph.DiscoveredPath;
 import zone.rong.prompt.content.trains.graph.EdgePointType;
 import zone.rong.prompt.content.trains.schedule.ScheduleRuntime;
 import zone.rong.prompt.content.trains.station.GlobalStation;
+import zone.rong.prompt.foundation.utility.Glob;
 
 /**
- * Go to a station whose name matches a filter. A {@code *} in the filter stands for any run of
- * characters, so one entry can name a group of stations and the train takes the cheapest.
+ * Go to a station whose name matches a filter. The filter is a {@link Glob}, so one entry can name
+ * a group of stations and the train takes the cheapest.
  */
 public class DestinationInstruction extends ScheduleInstruction {
 
@@ -55,10 +55,11 @@ public class DestinationInstruction extends ScheduleInstruction {
             return null;
         }
 
-        String regex = toRegex(this.getFilter());
+        String regex = Glob.toRegexPattern(this.getFilter(), "");
         List<GlobalStation> candidates = new ArrayList<>();
         for (GlobalStation station : train.graph.getPoints(EdgePointType.STATION)) {
-            if (station.name.matches(regex)) {
+            // A stop added by clicking holds the name as it stands, wildcards and all.
+            if (station.name.equals(this.getFilter()) || station.name.matches(regex)) {
                 candidates.add(station);
             }
         }
@@ -74,17 +75,5 @@ public class DestinationInstruction extends ScheduleInstruction {
             return null;
         }
         return best;
-    }
-
-    /** The filter is a glob, so everything but {@code *} is matched literally. */
-    private static String toRegex(String filter) {
-        StringBuilder builder = new StringBuilder();
-        for (String part : filter.split("\\*", -1)) {
-            if (builder.length() > 0) {
-                builder.append(".*");
-            }
-            builder.append(Pattern.quote(part));
-        }
-        return builder.toString();
     }
 }
