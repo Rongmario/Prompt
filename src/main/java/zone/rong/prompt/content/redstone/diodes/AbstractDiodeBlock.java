@@ -151,8 +151,8 @@ public abstract class AbstractDiodeBlock extends BaseBlock implements IWrenchabl
         this.updateInput(world, pos, state);
     }
 
-    /** A neighbour changed, so the input may have. The brass diodes poll theirs instead. */
-    protected void updateInput(World world, BlockPos pos, IBlockState state) {}
+    /** A neighbour changed, so the input may have. */
+    protected abstract void updateInput(World world, BlockPos pos, IBlockState state);
 
     @Override
     public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,

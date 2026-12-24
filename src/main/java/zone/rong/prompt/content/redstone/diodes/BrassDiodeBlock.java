@@ -5,13 +5,17 @@
 
 package zone.rong.prompt.content.redstone.diodes;
 
+import java.util.Random;
 import java.util.function.Supplier;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
@@ -74,6 +78,51 @@ public class BrassDiodeBlock extends AbstractDiodeBlock {
     @Override
     protected int getOutputSignal(IBlockAccess world, BlockPos pos, IBlockState state) {
         return state.getValue(POWERING) ^ state.getValue(INVERTED) ? 15 : 0;
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
+                                EntityLivingBase placer, ItemStack stack) {
+        if (isPoweredAtBack(world, pos, state)) {
+            world.scheduleUpdate(pos, this, 1);
+        }
+    }
+
+    /** The diode sees a change two ticks late, and sees it let go ahead of others picking up. */
+    @Override
+    protected void updateInput(World world, BlockPos pos, IBlockState state) {
+        if (world.getTileEntity(pos) instanceof BrassDiodeBlockEntity diode
+            && isPoweredAtBack(world, pos, state) != diode.isPowered()
+            && !world.isBlockTickPending(pos, this)) {
+            world.updateBlockTick(pos, this, 2, diode.isPowered() ? -2 : -1);
+        }
+    }
+
+    @Override
+    public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
+        if (!(world.getTileEntity(pos) instanceof BrassDiodeBlockEntity diode)) {
+            return;
+        }
+        boolean powered = isPoweredAtBack(world, pos, state);
+        if (!diode.isPowered()) {
+            // A pulse that is already over still counts, and gets let go two ticks later.
+            diode.setPowered(true);
+            if (!powered) {
+                world.updateBlockTick(pos, this, 2, -1);
+            }
+        } else if (!powered) {
+            diode.setPowered(false);
+        }
+    }
+
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
+                                       EnumFacing face, EntityPlayer player) {
+        EnumActionResult result = super.onWrenched(state, world, pos, face, player);
+        if (!world.isRemote) {
+            this.updateInput(world, pos, world.getBlockState(pos));
+        }
+        return result;
     }
 
     @Override
