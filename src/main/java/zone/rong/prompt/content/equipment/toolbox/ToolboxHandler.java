@@ -59,7 +59,11 @@ public final class ToolboxHandler {
     }
 
     public static boolean withinRange(EntityPlayer player, BlockPos pos) {
-        return player.getDistanceSq(pos) < RANGE * RANGE;
+        return distanceSq(player, pos) < RANGE * RANGE;
+    }
+
+    private static double distanceSq(EntityPlayer player, BlockPos pos) {
+        return player.getDistanceSq(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
     }
 
     public static List<ToolboxBlockEntity> getNearest(World world, EntityPlayer player, int limit) {
@@ -73,8 +77,7 @@ public final class ToolboxHandler {
                 nearby.add(toolbox);
             }
         });
-        nearby.sort(Comparator.comparingDouble(toolbox ->
-            player.getDistanceSq(toolbox.getPos())));
+        nearby.sort(Comparator.comparingDouble(toolbox -> distanceSq(player, toolbox.getPos())));
         return nearby.size() > limit ? nearby.subList(0, limit) : nearby;
     }
 
