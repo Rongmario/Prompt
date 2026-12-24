@@ -215,10 +215,10 @@ public class CartAssemblerBlock extends BlockRailBase {
         return EnumPushReaction.BLOCK;
     }
 
-    /** Only {@link CartAssemblerBlockItem} puts it down, in place of a rail that already lies there. */
+    /** Unlike a rail, it does not need a block under it: a structure may be in the way. */
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
-        return false;
+        return true;
     }
 
     @Override
