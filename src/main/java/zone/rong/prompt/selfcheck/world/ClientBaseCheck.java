@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 
@@ -97,6 +98,7 @@ import zone.rong.prompt.foundation.gui.widget.IconButton;
 import zone.rong.prompt.foundation.gui.widget.Indicator;
 import zone.rong.prompt.foundation.gui.widget.Label;
 import zone.rong.prompt.foundation.gui.widget.ScrollInput;
+import zone.rong.prompt.foundation.gui.widget.SelectionScrollInput;
 import zone.rong.prompt.foundation.utility.CreateLang;
 import zone.rong.prompt.foundation.utility.FontHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
@@ -532,8 +534,23 @@ public final class ClientBaseCheck implements WorldCheck {
             failures.add("a scroll input on a window with slots does not scroll, or has no tooltip");
         }
 
+        selection(failures);
         history(mc, screen, failures);
         mc.displayGuiScreen(opened);
+    }
+
+    /** Twenty options with the eleventh chosen leaves some out at both ends. */
+    private static void selection(List<String> failures) {
+        SelectionScrollInput input = new SelectionScrollInput(0, 0, 20, 20);
+        input.forOptions(CreateLang.translatedOptions(null, IntStream.range(0, 20)
+            .mapToObj(i -> "option" + i).toArray(String[]::new))).setState(11);
+        input.mouseScrolled(1);
+        List<String> lines = input.getToolTip().stream().map(Component::getString).toList();
+        if (lines.size() != 19 || !lines.get(1).equals("> ...") || !lines.get(17).equals("> ...")
+            || !lines.get(2).equals("> create.option3") || !lines.get(9).equals("-> create.option10")
+            || !lines.get(18).equals("Scroll to Select")) {
+            failures.add("a selection lists its options as " + lines);
+        }
     }
 
     private static void history(Minecraft mc, TestScreen first, List<String> failures) {
