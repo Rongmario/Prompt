@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.gauge;
 
+import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
+import zone.rong.prompt.foundation.utility.ColorHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
@@ -15,24 +17,23 @@ public class SpeedGaugeBlockEntity extends GaugeBlockEntity {
     @Override
     public void onSpeedChanged(float previousSpeed) {
         super.onSpeedChanged(previousSpeed);
-        float speed = Math.abs(this.getSpeed());
-        this.dialTarget = Math.min(1.0F, speed / KineticsConfig.MAX_ROTATION_SPEED);
-        this.colour = colourFor(speed);
+        this.dialTarget = dialTargetFor(this.getSpeed());
+        this.colour = ColorHelper.mix(SpeedLevel.of(this.getSpeed()).getColor(), 0xFFFFFF, 0.25F);
         this.sendData();
         this.markDirty();
     }
 
-    /** White, green, yellow then red as the shaft runs faster, matching Create's tiers. */
-    private static int colourFor(float speed) {
-        if (speed == 0) {
-            return 0xFFFFFF;
+    /** Each speed level has its own stretch of the dial, and the fastest runs past the end of it. */
+    public static float dialTargetFor(float speed) {
+        float absolute = Math.abs(speed);
+        float medium = KineticsConfig.MEDIUM_SPEED;
+        float fast = KineticsConfig.FAST_SPEED;
+        if (absolute < medium) {
+            return absolute / medium * 0.45F;
         }
-        if (speed < KineticsConfig.MEDIUM_SPEED) {
-            return 0x7FFF7F;
+        if (absolute < fast) {
+            return 0.45F + (absolute - medium) / (fast - medium) * 0.3F;
         }
-        if (speed < KineticsConfig.FAST_SPEED) {
-            return 0xFFE75F;
-        }
-        return 0xFF5F5F;
+        return 0.75F + (absolute - fast) / (KineticsConfig.MAX_ROTATION_SPEED - fast) * 0.375F;
     }
 }

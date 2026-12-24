@@ -42,15 +42,15 @@ public abstract class DirectionalAxisKineticBlock extends DirectionalKineticBloc
                                             EnumHand hand) {
         return this.getDefaultState()
             .withProperty(FACING, facing)
-            .withProperty(AXIS_ALONG_FIRST_COORDINATE, alongFirstFor(world, pos, facing, placer));
+            .withProperty(AXIS_ALONG_FIRST_COORDINATE, this.alongFirstFor(world, pos, facing, placer));
     }
 
     /**
      * A neighbouring shaft decides the alignment where there is one. Otherwise the placer's own
      * facing does, so a saw dropped on the floor cuts across the direction they are looking.
      */
-    private static boolean alongFirstFor(World world, BlockPos pos, EnumFacing facing,
-                                         EntityLivingBase placer) {
+    private boolean alongFirstFor(World world, BlockPos pos, EnumFacing facing,
+                                  EntityLivingBase placer) {
         EnumFacing.Axis faceAxis = facing.getAxis();
 
         if (faceAxis.isHorizontal()) {
@@ -79,7 +79,12 @@ public abstract class DirectionalAxisKineticBlock extends DirectionalKineticBloc
             return preferred.getAxis() == EnumFacing.Axis.X;
         }
 
-        return placer != null && placer.getHorizontalFacing().getAxis() == EnumFacing.Axis.X;
+        return placer != null && this.isAlongFirstWhenFacing(placer.getHorizontalFacing());
+    }
+
+    /** Which way a block on a floor or ceiling is aligned when no shaft decides it. */
+    protected boolean isAlongFirstWhenFacing(EnumFacing look) {
+        return look.getAxis() == EnumFacing.Axis.X;
     }
 
     private static boolean prefersConnectionTo(IBlockAccess world, BlockPos pos, EnumFacing facing) {
