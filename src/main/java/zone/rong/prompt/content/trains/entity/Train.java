@@ -30,6 +30,7 @@ import net.minecraftforge.common.DimensionManager;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
 import zone.rong.prompt.content.trains.entity.TravellingPoint.IEdgePointListener;
 import zone.rong.prompt.content.trains.entity.TravellingPoint.SteerDirection;
+import zone.rong.prompt.content.trains.graph.DiscoveredPath;
 import zone.rong.prompt.content.trains.graph.EdgeData;
 import zone.rong.prompt.content.trains.graph.EdgePointType;
 import zone.rong.prompt.content.trains.graph.TrackEdge;
@@ -185,8 +186,8 @@ public class Train {
             return;
         }
 
-        this.navigation.tick(world);
         this.runtime.tick(world);
+        this.navigation.tick(world);
         this.tickPassiveSlowdown();
         if (this.derailed) {
             this.tickDerailedSlowdown();
@@ -279,8 +280,7 @@ public class Train {
             this.status.trackOK();
         }
 
-        this.navigation.travelled(distance);
-        this.updateNavigationTarget(world);
+        this.updateNavigationTarget(world, distance);
         this.updateBogeyAngles(distance);
     }
 
@@ -356,20 +356,39 @@ public class Train {
     }
 
     /**
-     * Asks the current schedule entry for a fresh route now and then, so a train already under way
-     * reacts to a station filling up or a signal turning red ahead of it.
+     * Takes the distance just travelled off what is left, and asks the schedule for a fresh route
+     * once every hundred blocks, so a train under way reacts to a station filling up or a signal
+     * turning red. A signal it is slowing down for is looked at again every fifty.
      */
-    private void updateNavigationTarget(World world) {
-        if (this.navigation.destination == null || this.runtime.paused) {
+    private void updateNavigationTarget(World world, double distance) {
+        Navigation navigation = this.navigation;
+        if (navigation.destination == null) {
             return;
         }
-        if (!this.reservedSignalBlocks.isEmpty()) {
+
+        double toSubtract = navigation.destinationBehindTrain ? -distance : distance;
+        double previousDistance = navigation.distanceToDestination;
+        navigation.distanceToDestination -= toSubtract;
+
+        if (navigation.waitingForSignal != null) {
+            double previousToSignal = navigation.distanceToSignal;
+            navigation.distanceToSignal -= toSubtract;
+            if (previousToSignal % 50 > 5 && navigation.distanceToSignal % 50 < 5) {
+                navigation.waitingForSignal = null;
+            }
+        }
+
+        if (this.runtime.paused || !this.reservedSignalBlocks.isEmpty()) {
             return;
         }
-        if (this.navigation.distanceToDestination % 100 > 5) {
+        if (previousDistance <= 100 || previousDistance % 100 <= 20
+            || navigation.distanceToDestination % 100 > 20) {
             return;
         }
-        this.navigation.startNavigation(this.runtime.startCurrentInstruction(world));
+        DiscoveredPath preferred = this.runtime.startCurrentInstruction(world);
+        if (preferred != null) {
+            navigation.startNavigation(preferred);
+        }
     }
 
     /** Works out which signal blocks the train is standing in from scratch. */
@@ -477,11 +496,13 @@ public class Train {
         if (this.runtime.getSchedule() == null || this.runtime.paused) {
             return Penalties.IDLE_TRAIN;
         }
-        if (this.navigation.waitingForSignal != null) {
+        if (this.navigation.waitingForSignal != null
+            && this.navigation.ticksWaitingForSignal > 0) {
             return Penalties.WAITING_TRAIN
                 + Math.min(this.navigation.ticksWaitingForSignal / 20, 1000);
         }
-        if (this.navigation.distanceToDestination < 10) {
+        if (this.navigation.destination != null && this.navigation.distanceToDestination < 50
+            || this.navigation.distanceToSignal < 20) {
             return Penalties.ARRIVING_TRAIN;
         }
         return Penalties.ANY_TRAIN;
@@ -549,17 +570,20 @@ public class Train {
 
     /** With nobody driving and nowhere to be, a train rolls to a stop. */
     private void tickPassiveSlowdown() {
-        if (this.manualTick || this.navigation.isActive() || this.speed == 0) {
-            return;
+        if (!this.manualTick && !this.navigation.isActive() && this.speed != 0) {
+            double acceleration = this.acceleration();
+            this.speed = this.speed > 0
+                ? Math.max(this.speed - acceleration, 0) : Math.min(this.speed + acceleration, 0);
         }
-        double acceleration = this.acceleration();
-        this.speed = this.speed > 0
-            ? Math.max(this.speed - acceleration, 0) : Math.min(this.speed + acceleration, 0);
+        this.manualTick = false;
     }
 
     public void approachTargetSpeed(float accelerationMod) {
         if (Math.abs(this.targetSpeed - this.speed) < 1.0E-5D) {
             return;
+        }
+        if (this.manualTick) {
+            this.leaveStation();
         }
         double acceleration = this.acceleration() * accelerationMod;
         this.speed = this.speed < this.targetSpeed

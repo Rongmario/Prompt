@@ -44,6 +44,11 @@ public class GlobalRailwayManager {
 
     private Map<UUID, TrackGraph> trackNetworks = new HashMap<>();
     private Map<UUID, Train> trains = new HashMap<>();
+
+    /** The trains again, split so the one that has waited longest at a signal ticks first. */
+    private final List<Train> waitingTrains = new ArrayList<>();
+    private final List<Train> movingTrains = new ArrayList<>();
+
     private Map<UUID, SignalEdgeGroup> signalEdgeGroups = new HashMap<>();
     private @Nullable RailwaySavedData savedData;
 
@@ -71,11 +76,15 @@ public class GlobalRailwayManager {
 
     public void addTrain(Train train) {
         this.trains.put(train.id, train);
+        this.movingTrains.add(train);
         this.markTracksDirty();
     }
 
     public void removeTrain(UUID id) {
-        if (this.trains.remove(id) != null) {
+        Train removed = this.trains.remove(id);
+        if (removed != null) {
+            this.waitingTrains.remove(removed);
+            this.movingTrains.remove(removed);
             this.markTracksDirty();
         }
     }
@@ -121,13 +130,26 @@ public class GlobalRailwayManager {
     }
 
     private void tickTrains(World world) {
-        for (Train train : new ArrayList<>(this.trains.values())) {
+        List<Train> order = new ArrayList<>(this.waitingTrains);
+        order.addAll(this.movingTrains);
+        for (Train train : order) {
             train.earlyTick(world);
         }
-        for (Train train : new ArrayList<>(this.trains.values())) {
+        for (Train train : order) {
             train.tick(world);
         }
-        this.trains.values().removeIf(train -> train.invalid);
+
+        for (Train train : order) {
+            if (train.invalid) {
+                this.removeTrain(train.id);
+                continue;
+            }
+            boolean waiting = train.navigation.waitingForSignal != null;
+            List<Train> from = waiting ? this.movingTrains : this.waitingTrains;
+            if (from.remove(train)) {
+                (waiting ? this.waitingTrains : this.movingTrains).add(train);
+            }
+        }
     }
 
     /** The overworld's save file holds every dimension's track, the same way Create does it. */
@@ -142,6 +164,7 @@ public class GlobalRailwayManager {
         INSTANCE.trackNetworks = INSTANCE.savedData.getTrackNetworks();
         INSTANCE.signalEdgeGroups = INSTANCE.savedData.getSignalEdgeGroups();
         INSTANCE.trains = INSTANCE.savedData.readTrains(INSTANCE.trackNetworks);
+        INSTANCE.movingTrains.addAll(INSTANCE.trains.values());
     }
 
     @SubscribeEvent
@@ -155,6 +178,8 @@ public class GlobalRailwayManager {
     public void cleanUp() {
         this.trackNetworks = new HashMap<>();
         this.trains = new HashMap<>();
+        this.waitingTrains.clear();
+        this.movingTrains.clear();
         this.signalEdgeGroups = new HashMap<>();
         this.savedData = null;
     }

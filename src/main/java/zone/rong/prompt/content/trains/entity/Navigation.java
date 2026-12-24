@@ -245,18 +245,6 @@ public class Navigation {
         return group == null || !group.isOccupiedUnless(this.train);
     }
 
-    /** Takes the distance just travelled off what is left to the destination. */
-    public void travelled(double distance) {
-        if (this.destination == null) {
-            return;
-        }
-        double toSubtract = this.destinationBehindTrain ? -distance : distance;
-        this.distanceToDestination -= toSubtract;
-        if (this.waitingForSignal != null) {
-            this.distanceToSignal -= toSubtract;
-        }
-    }
-
     /** Starts along a route, and reports its cost, or -1 when there was nothing to start. */
     public double startNavigation(@Nullable DiscoveredPath path) {
         if (path == null) {
@@ -518,10 +506,13 @@ public class Navigation {
                 return;
             }
             initialPenalty += this.pointPenalty(point, initialNode2, signalWeight);
-            if (point instanceof GlobalStation station && station.canApproachFrom(initialNode2)
-                && stationTest.test(distanceToNode2, distanceToNode2 + initialPenalty, reachedVia,
-                    initialNode1, initialNode2, initialEdge, station)) {
-                return;
+            if (point instanceof GlobalStation station) {
+                if (station.canApproachFrom(initialNode2)
+                    && stationTest.test(distanceToNode2, distanceToNode2 + initialPenalty,
+                        reachedVia, initialNode1, initialNode2, initialEdge, station)) {
+                    return;
+                }
+                initialPenalty += this.passingPenalty(station);
             }
         }
 
@@ -582,11 +573,14 @@ public class Navigation {
                         continue search;
                     }
                     newPenalty += this.pointPenalty(point, newNode, signalWeight);
-                    if (point instanceof GlobalStation station && station.canApproachFrom(newNode)
-                        && stationTest.test(newDistance, newDistance + newPenalty, reachedVia,
-                            entry.node2, newNode, newEdge, station)) {
-                        hasDestination = true;
-                        break;
+                    if (point instanceof GlobalStation station) {
+                        if (station.canApproachFrom(newNode)
+                            && stationTest.test(newDistance, newDistance + newPenalty, reachedVia,
+                                entry.node2, newNode, newEdge, station)) {
+                            hasDestination = true;
+                            break;
+                        }
+                        newPenalty += this.passingPenalty(station);
                     }
                 }
 
@@ -604,7 +598,7 @@ public class Navigation {
         }
     }
 
-    /** What passing {@code point} from {@code side} adds to a route's cost. */
+    /** What reaching {@code point} from {@code side} adds to a route's cost. */
     private int pointPenalty(TrackEdgePoint point, TrackNode side, int[] signalWeight) {
         if (point instanceof SignalBoundary signal) {
             if (signal.isForcedRed(side)) {
@@ -613,7 +607,7 @@ public class Navigation {
             UUID group = signal.getGroup(side);
             SignalEdgeGroup edgeGroup =
                 group == null ? null : GlobalRailwayManager.get().getSignalEdgeGroups().get(group);
-            if (edgeGroup != null && edgeGroup.isOccupiedUnless(this.train)) {
+            if (edgeGroup != null && edgeGroup.isOccupiedUnless(signal)) {
                 int penalty = signalWeight[0];
                 // Each further red signal counts for less, because a line of them is one queue.
                 signalWeight[0] /= 2;
@@ -624,13 +618,16 @@ public class Navigation {
 
         if (point instanceof GlobalStation station) {
             Train present = station.getPresentTrain();
-            if (present != null && present != this.train) {
-                return Train.Penalties.STATION_WITH_TRAIN;
-            }
-            return present == this.train ? 0 : Train.Penalties.STATION;
+            return present != null && present != this.train
+                ? Train.Penalties.STATION_WITH_TRAIN : 0;
         }
 
         return 0;
+    }
+
+    /** What going on past a station adds, which the station a route ends at does not cost. */
+    private int passingPenalty(GlobalStation station) {
+        return station.getPresentTrain() == this.train ? 0 : Train.Penalties.STATION;
     }
 
     /** An optimistic distance still to cover, which is what makes the search cost-first. */
