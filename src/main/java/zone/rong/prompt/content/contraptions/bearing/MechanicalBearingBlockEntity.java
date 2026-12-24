@@ -7,6 +7,7 @@ package zone.rong.prompt.content.contraptions.bearing;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
@@ -223,8 +224,12 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
             return;
         }
         this.movedContraption.setAngle(this.angle);
-        this.movedContraption.setRotationAxis(
-            this.getBlockState().getValue(BearingBlock.FACING).getAxis());
+
+        // The block is already gone when breaking it brings the structure down.
+        IBlockState state = this.getBlockState();
+        if (state.getBlock() instanceof BearingBlock) {
+            this.movedContraption.setRotationAxis(state.getValue(BearingBlock.FACING).getAxis());
+        }
     }
 
     @Override

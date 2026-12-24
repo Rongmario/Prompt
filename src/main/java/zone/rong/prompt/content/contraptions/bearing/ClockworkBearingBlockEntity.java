@@ -7,6 +7,7 @@ package zone.rong.prompt.content.contraptions.bearing;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -241,13 +242,23 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
     }
 
     protected void applyRotations() {
-        EnumFacing.Axis axis = this.getBlockState().getValue(BearingBlock.FACING).getAxis();
         if (this.hourHand != null) {
             this.hourHand.setAngle(this.hourAngle);
-            this.hourHand.setRotationAxis(axis);
         }
         if (this.minuteHand != null) {
             this.minuteHand.setAngle(this.minuteAngle);
+        }
+
+        // The block is already gone when breaking it brings the hands down.
+        IBlockState state = this.getBlockState();
+        if (!(state.getBlock() instanceof BearingBlock)) {
+            return;
+        }
+        EnumFacing.Axis axis = state.getValue(BearingBlock.FACING).getAxis();
+        if (this.hourHand != null) {
+            this.hourHand.setRotationAxis(axis);
+        }
+        if (this.minuteHand != null) {
             this.minuteHand.setRotationAxis(axis);
         }
     }

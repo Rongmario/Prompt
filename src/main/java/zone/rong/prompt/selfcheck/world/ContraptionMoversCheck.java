@@ -127,6 +127,8 @@ public final class ContraptionMoversCheck implements WorldCheck {
         attempt(world, pos, "a gantry", failures, what -> checkGantry(world, pos, what, failures));
         attempt(world, pos, "a clockwork bearing", failures,
             what -> checkClockwork(world, pos, what, failures));
+        attempt(world, pos, "a clockwork bearing broken while it turns", failures,
+            what -> checkBrokenClockwork(world, pos, what, failures));
         attempt(world, pos, "a stabilized bearing", failures,
             what -> checkStabilized(world, pos, what, failures));
         attempt(world, pos, "a cart contraption", failures, what -> checkCart(world, pos, what, failures));
@@ -434,6 +436,20 @@ public final class ContraptionMoversCheck implements WorldCheck {
         run(world, pos, 2);
         expectSlab(world, pos.up(), EnumFacing.Axis.Y, what, failures);
         expect(failures, "items dropped by " + what, 0, drops(world, pos));
+    }
+
+    private static void checkBrokenClockwork(WorldServer world, BlockPos pos, String what,
+                                             List<String> failures) {
+        world.setBlockState(pos, AllBlocks.CLOCKWORK_BEARING.getDefaultState()
+            .withProperty(BearingBlock.FACING, EnumFacing.UP));
+        buildMotor(world, pos.down(), EnumFacing.UP);
+        buildSlab(world, pos.up(), EnumFacing.Axis.Y);
+        drive(world, pos.down(), SLOW);
+        run(world, pos, 15);
+        expect(failures, "structures moved by " + what, 1, contraptions(world, pos).size());
+        world.setBlockToAir(pos);
+        expect(failures, "structures left by " + what, 0, contraptions(world, pos).size());
+        expectSlab(world, pos.up(), EnumFacing.Axis.Y, what, failures);
     }
 
     /** Half a turn, with a chest held level on a second bearing at one edge of the slab. */
