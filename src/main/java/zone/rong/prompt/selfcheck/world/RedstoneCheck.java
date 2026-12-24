@@ -11,47 +11,96 @@ import com.cleanroommc.lwjgly.spi.WindowBridge;
 import com.mojang.authlib.GameProfile;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.BlockRailBase.EnumRailDirection;
 import net.minecraft.block.BlockRedstoneComparator;
 import net.minecraft.block.BlockRedstoneWire;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.inventory.ClickType;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTUtil;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.tileentity.TileEntityComparator;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.IWorldEventListener;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllFluids;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorColumn;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
+import zone.rong.prompt.content.decoration.placard.PlacardBlock;
+import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
+import zone.rong.prompt.content.equipment.symmetryWand.SymmetryWandItem;
+import zone.rong.prompt.content.equipment.symmetryWand.mirror.PlaneMirror;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxContainer;
+import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
+import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
+import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
+import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
+import zone.rong.prompt.content.kinetics.belt.BeltBlock;
+import zone.rong.prompt.content.kinetics.belt.BeltPart;
+import zone.rong.prompt.content.kinetics.belt.BeltSlope;
+import zone.rong.prompt.content.kinetics.belt.item.BeltConnectorItem;
+import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
+import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
+import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity;
+import zone.rong.prompt.content.kinetics.fan.FanProcessingType;
+import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
+import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlock;
+import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.redstone.RoseQuartzLampBlock;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlock;
 import zone.rong.prompt.content.redstone.diodes.AbstractDiodeBlock;
+import zone.rong.prompt.content.redstone.diodes.BrassDiodeBlock;
 import zone.rong.prompt.content.redstone.diodes.PoweredLatchBlock;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
@@ -65,11 +114,13 @@ import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlock;
 import zone.rong.prompt.content.redstone.thresholdSwitch.ThresholdSwitchBlock;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.item.SmartInventory;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 /**
- * Diodes, links, tubes, rails, bells and lamps. Each part builds its own corner of the plot and
- * then flips inputs and reads outputs at fixed ticks after the build.
+ * Diodes, links, tubes, rails, bells and lamps, and small fixes from all over that have no check of
+ * their own. Each part builds its own corner of the plot and then flips inputs and reads outputs at
+ * fixed ticks after the build.
  */
 public final class RedstoneCheck implements WorldCheck {
 
@@ -114,6 +165,23 @@ public final class RedstoneCheck implements WorldCheck {
         this.checkBells();
         this.checkLamps();
         this.checkController();
+        this.checkVerticalBelt();
+        this.checkToolbox();
+        this.checkLinkSlots();
+        this.checkDiodeTiming();
+        this.checkTankSplits();
+        this.checkBuckets();
+        this.checkFanBurners();
+        this.checkLavaReactions();
+        this.checkBurnerBox();
+        this.checkModelBounds();
+        this.checkPlacard();
+        this.checkEngineBoxes();
+        this.checkCrafters();
+        this.checkMotor();
+        this.checkPumpArms();
+        this.checkSymmetryEffect();
+        this.checkUnloads();
 
         MinecraftForge.EVENT_BUS.register(this);
     }
@@ -535,7 +603,7 @@ public final class RedstoneCheck implements WorldCheck {
         this.bindReceiver(this.back, Items.GOLD_INGOT, controller);
 
         ItemStack bound = controller.copy();
-        EntityPlayer real = this.world.getMinecraftServer().getPlayerList().getPlayers().get(0);
+        EntityPlayer real = this.realPlayer();
         this.after(10, () -> real.setHeldItem(EnumHand.OFF_HAND, bound));
 
         this.player.setHeldItem(EnumHand.MAIN_HAND, controller);
@@ -627,8 +695,7 @@ public final class RedstoneCheck implements WorldCheck {
     }
 
     private void readController() {
-        this.world.getMinecraftServer().getPlayerList().getPlayers().get(0)
-            .setHeldItem(EnumHand.OFF_HAND, ItemStack.EMPTY);
+        this.realPlayer().setHeldItem(EnumHand.OFF_HAND, ItemStack.EMPTY);
         this.expect("the controller's keys were let go", this.clientTicks > HELD_TICKS + 10, true);
         if (this.heldFor < HELD_TICKS / 2 || this.gaps > 0) {
             this.problems.add("a held key left its receiver dark for " + this.gaps + " of "
@@ -641,6 +708,545 @@ public final class RedstoneCheck implements WorldCheck {
             this.problems.add("a receiver stayed on for " + this.releaseLatency
                 + " ticks after its key");
         }
+    }
+
+    /** Two upright shafts with a third between them. */
+    private void checkVerticalBelt() {
+        BlockPos start = this.pos(0, 24, 0);
+        for (int z = 0; z <= 4; z += 2) {
+            this.put(start.south(z), AllBlocks.SHAFT.getDefaultState()
+                .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Y));
+        }
+        BeltConnectorItem.createBelts(this.world, start, start.south(4));
+        BeltPart[] parts = { BeltPart.START, BeltPart.MIDDLE, BeltPart.PULLEY, BeltPart.MIDDLE,
+            BeltPart.END };
+        for (int z = 0; z < parts.length; z++) {
+            IBlockState state = this.world.getBlockState(start.south(z));
+            this.expect("block of segment " + z + " between upright shafts", state.getBlock(),
+                AllBlocks.belt(BeltSlope.SIDEWAYS));
+            this.expect("part of segment " + z + " between upright shafts",
+                state.getValue(BeltBlock.PART), parts[z]);
+        }
+    }
+
+    private void checkToolbox() {
+        BlockPos pos = this.pos(2, 24, 0);
+        Block box = AllBlocks.toolbox(EnumDyeColor.RED).get();
+        this.put(pos, box.getDefaultState());
+        ToolboxContainer container = new ToolboxContainer(this.player.inventory,
+            (ToolboxBlockEntity) this.world.getTileEntity(pos));
+        for (int click = 0; click < 5; click++) {
+            this.player.inventory.setItemStack(new ItemStack(Blocks.COBBLESTONE, 64));
+            container.slotClick(0, 0, ClickType.PICKUP, this.player);
+        }
+        this.expect("cobblestone clicked into a compartment", container.compartmentCount(0), 256);
+        this.expect("cobblestone left on the cursor",
+            this.player.inventory.getItemStack().getCount(), 64);
+        this.player.inventory.setItemStack(ItemStack.EMPTY);
+
+        this.player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        this.expect("a bare hand harvests a toolbox",
+            box.canHarvestBlock(this.world, pos, this.player), true);
+        this.put(pos, AIR);
+    }
+
+    /**
+     * A receiver on the side of a stone with a lamp behind it. Both links take their frequencies
+     * from the real player, because a fake one always gets the nearer slot.
+     */
+    private void checkLinkSlots() {
+        BlockPos support = this.pos(5, 24, 2);
+        BlockPos receiver = support.east();
+        BlockPos lamp = support.west();
+        BlockPos transmitter = this.pos(8, 24, 2);
+        this.put(support, STONE);
+        this.put(lamp, Blocks.REDSTONE_LAMP.getDefaultState());
+        this.put(receiver, AllBlocks.REDSTONE_LINK.get().getDefaultState()
+            .withProperty(RedstoneLinkBlock.FACING, EnumFacing.EAST)
+            .withProperty(RedstoneLinkBlock.RECEIVER, true));
+        this.put(transmitter.down(), STONE);
+        this.put(transmitter, AllBlocks.REDSTONE_LINK.get().getDefaultState());
+
+        double near = 5.5D / 16.0D;
+        double far = 10.5D / 16.0D;
+        double out = 3.0D / 16.0D;
+        this.after(5, () -> {
+            this.tune(receiver, EnumFacing.EAST, Items.DIAMOND, new Vec3d(out, far, 0.5D));
+            this.tune(receiver, EnumFacing.EAST, Items.EMERALD, new Vec3d(out, near, 0.5D));
+            this.tune(receiver, EnumFacing.EAST, Items.STICK, new Vec3d(out, 0.1D, 0.2D));
+            this.tune(transmitter, EnumFacing.UP, Items.DIAMOND, new Vec3d(0.5D, out, far));
+            this.tune(transmitter, EnumFacing.UP, Items.EMERALD, new Vec3d(0.5D, out, near));
+            for (BlockPos pos : new BlockPos[] { receiver, transmitter }) {
+                RedstoneLinkBlockEntity link =
+                    (RedstoneLinkBlockEntity) this.world.getTileEntity(pos);
+                this.expect("first frequency clicked onto a link", link.getFirstFrequency().getItem(),
+                    Items.DIAMOND);
+                this.expect("second frequency clicked onto a link",
+                    link.getSecondFrequency().getItem(), Items.EMERALD);
+            }
+            this.put(transmitter.east(), POWER);
+        });
+        this.after(12, () -> {
+            this.expect("lamp behind a receiver's support", this.isLit(lamp), true);
+            this.put(transmitter.east(), AIR);
+        });
+        this.after(24, () -> {
+            this.expect("lamp behind the support of a silent receiver", this.isLit(lamp), false);
+            this.put(transmitter.east(), POWER);
+        });
+        this.after(32, () -> {
+            this.expect("lamp behind a receiver's support again", this.isLit(lamp), true);
+            this.put(receiver, AIR);
+        });
+        this.after(44, () ->
+            this.expect("lamp once its receiver broke", this.isLit(lamp), false));
+    }
+
+    private void tune(BlockPos pos, EnumFacing side, Item item, Vec3d hit) {
+        EntityPlayerMP real = this.realPlayer();
+        ItemStack before = real.getHeldItemMainhand();
+        ItemStack stack = new ItemStack(item);
+        real.setHeldItem(EnumHand.MAIN_HAND, stack);
+        real.interactionManager.processRightClickBlock(real, this.world, stack, EnumHand.MAIN_HAND,
+            pos, side, (float) hit.x, (float) hit.y, (float) hit.z);
+        real.setHeldItem(EnumHand.MAIN_HAND, before);
+    }
+
+    private EntityPlayerMP realPlayer() {
+        return this.world.getMinecraftServer().getPlayerList().getPlayers().get(0);
+    }
+
+    /** Create's diodes see a change two ticks after it, and hold a short pulse for two more. */
+    private void checkDiodeTiming() {
+        BlockPos extender = this.timedDiode(11, AllBlocks.PULSE_EXTENDER.get());
+        this.after(20, () -> this.put(extender.north(), POWER));
+        this.after(30, () -> this.put(extender.north(), AIR));
+        this.expectPowering("extender, held from 20 to 30", extender, 20, 40,
+            22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32);
+        this.after(40, () -> this.put(extender.north(), POWER));
+        this.after(41, () -> this.put(extender.north(), AIR));
+        this.expectPowering("extender, given a pulse at 40", extender, 40, 55, 42, 43, 44);
+
+        BlockPos repeater = this.timedDiode(13, AllBlocks.PULSE_REPEATER.get());
+        this.after(20, () -> this.put(repeater.north(), POWER));
+        this.after(30, () -> this.put(repeater.north(), AIR));
+        this.expectPowering("repeater, held from 20 to 30", repeater, 20, 40, 22, 23);
+
+        BlockPos timer = this.timedDiode(15, AllBlocks.PULSE_TIMER.get());
+        this.put(timer.north(), POWER);
+        this.after(20, () -> this.put(timer.north(), AIR));
+        this.expectPowering("timer, let go at 20", timer, 10, 50, 22, 41, 42);
+    }
+
+    private BlockPos timedDiode(int x, Block block) {
+        BlockPos diode = this.pos(x, 24, 2);
+        this.put(diode.down(), STONE);
+        this.put(diode, block.getDefaultState()
+            .withProperty(AbstractDiodeBlock.FACING, EnumFacing.NORTH));
+        return diode;
+    }
+
+    private void expectPowering(String what, BlockPos diode, int from, int to, Integer... wanted) {
+        List<Integer> on = new ArrayList<>();
+        for (int tick = from; tick < to; tick++) {
+            int now = tick;
+            this.after(tick, () -> {
+                if (this.world.getBlockState(diode).getValue(BrassDiodeBlock.POWERING)) {
+                    on.add(now);
+                }
+            });
+        }
+        this.after(to, () -> this.expect("ticks on of a pulse " + what, on, List.of(wanted)));
+    }
+
+    /** Three columns of three, each part filled, that lose a different tank. */
+    private void checkTankSplits() {
+        for (int broken = 0; broken < 3; broken++) {
+            BlockPos column = this.pos(19 + 2 * broken, 24, 0);
+            for (int y = 0; y < 3; y++) {
+                this.put(column.up(y), AllBlocks.FLUID_TANK.getDefaultState());
+            }
+            FluidTankBlockEntity bottom = (FluidTankBlockEntity) this.world.getTileEntity(column);
+            bottom.lazyTick();
+            bottom.getTank().setFluid(new FluidStack(FluidRegistry.WATER, 14_000));
+            this.put(column.up(broken), AIR);
+
+            int gone = broken;
+            this.after(20, () -> {
+                int[] held = new int[3];
+                for (int y = 0; y < 3; y++) {
+                    if (this.world.getTileEntity(column.up(y)) instanceof FluidTankBlockEntity tank
+                        && tank.isController()) {
+                        held[y] = tank.getTank().getFluidAmount();
+                    }
+                }
+                this.expect("water by height without tank " + gone, List.of(held[0], held[1],
+                    held[2]), gone == 0 ? List.of(0, 14_000, 0) : gone == 1
+                        ? List.of(8000, 0, 6000) : List.of(14_000, 0, 0));
+            });
+        }
+    }
+
+    private void checkBuckets() {
+        for (Fluid fluid : new Fluid[] { AllFluids.HONEY, AllFluids.CHOCOLATE }) {
+            Item bucket = fluid == AllFluids.HONEY ? AllItems.HONEY_BUCKET.get()
+                : AllItems.CHOCOLATE_BUCKET.get();
+            int z = fluid == AllFluids.HONEY ? 7 : 9;
+            BlockPos spout = this.pos(4, 25, z);
+            BlockPos depot = spout.down();
+            this.put(depot, AllBlocks.DEPOT.getDefaultState());
+            BlockPos tank = this.pos(0, 24, z);
+            this.put(tank, AllBlocks.FLUID_TANK.getDefaultState());
+            this.pour(tank, fluid);
+            this.fillBucket(tank, bucket);
+            BlockPos basin = this.pos(2, 24, z);
+            this.put(basin, AllBlocks.BASIN.getDefaultState());
+            ((BasinBlockEntity) this.world.getTileEntity(basin)).acceptOutputs(List.of(),
+                List.of(new FluidStack(fluid, Fluid.BUCKET_VOLUME)), false);
+            this.fillBucket(basin, bucket);
+            this.put(spout, AllBlocks.SPOUT.getDefaultState());
+            this.pour(spout, fluid);
+            this.fillBucket(spout, bucket);
+
+            this.pour(spout, fluid);
+            IItemHandler items = this.world.getTileEntity(depot)
+                .getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
+            items.insertItem(0, new ItemStack(Items.BUCKET), false);
+            this.after(60, () -> this.expect("bucket under a spout of " + fluid.getName(),
+                items.getStackInSlot(0).getItem(), bucket));
+        }
+    }
+
+    private void fillBucket(BlockPos pos, Item bucket) {
+        this.click(pos, new ItemStack(Items.BUCKET), false);
+        this.expect("bucket filled from " + this.name(pos),
+            this.player.getHeldItemMainhand().getItem(), bucket);
+        this.expect("whether " + this.name(pos) + " gave its fluid to the bucket",
+            this.fluids(pos).drain(1, false) == null, true);
+    }
+
+    private void pour(BlockPos pos, Fluid fluid) {
+        this.fluids(pos).fill(new FluidStack(fluid, Fluid.BUCKET_VOLUME), true);
+    }
+
+    private IFluidHandler fluids(BlockPos pos) {
+        return this.world.getTileEntity(pos)
+            .getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.UP);
+    }
+
+    /** Every heat a burner can have, and then an ore on the far side of a fed one. */
+    private void checkFanBurners() {
+        BlockPos pos = this.pos(8, 24, 7);
+        for (HeatLevel heat : HeatLevel.values()) {
+            this.put(pos, AllBlocks.BLAZE_BURNER.getDefaultState()
+                .withProperty(BlazeBurnerBlock.HEAT_LEVEL, heat));
+            this.expect("a fan over a burner that is " + heat + " blasts",
+                FanProcessingType.getAt(this.world, pos) == FanProcessingType.BLASTING,
+                heat.isAtLeast(HeatLevel.FADING));
+        }
+        this.put(pos, AllBlocks.LIT_BLAZE_BURNER.getDefaultState());
+        this.expect("a fan over a lit burner blasts",
+            FanProcessingType.getAt(this.world, pos) == FanProcessingType.BLASTING, false);
+        this.put(pos, AIR);
+
+        BlockPos motor = this.pos(0, 24, 12);
+        BlockPos burner = motor.east(2);
+        this.put(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
+        ((CreativeMotorBlockEntity) this.world.getTileEntity(motor)).setGeneratedSpeed(256);
+        this.put(motor.east(), AllBlocks.ENCASED_FAN.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
+        this.put(burner, AllBlocks.BLAZE_BURNER.getDefaultState()
+            .withProperty(BlazeBurnerBlock.HEAT_LEVEL, HeatLevel.SMOULDERING));
+        this.click(burner, new ItemStack(Items.COAL), false);
+        for (int x = 3; x <= 5; x++) {
+            this.put(motor.east(x).down(), STONE);
+        }
+        this.put(motor.east(6), STONE);
+        BlockPos stream = motor.east(4);
+        EntityItem ore = new EntityItem(this.world, stream.getX() + 0.5D, stream.getY(),
+            stream.getZ() + 0.5D, new ItemStack(Blocks.IRON_ORE));
+        ore.motionX = ore.motionY = ore.motionZ = 0;
+        this.world.spawnEntity(ore);
+        this.after(40, () -> this.expect("ore behind a fed burner is blasted", ore.getEntityData()
+            .getCompoundTag("PromptFanProcessing").getInteger("Type"),
+            FanProcessingType.BLASTING.ordinal() + 1));
+    }
+
+    /** A source of each fluid with still lava, running lava and falling lava against it. */
+    private void checkLavaReactions() {
+        for (Fluid fluid : new Fluid[] { AllFluids.HONEY, AllFluids.CHOCOLATE }) {
+            BlockPos source = this.pos(fluid == AllFluids.HONEY ? 11 : 16, 24, 10);
+            for (EnumFacing side : new EnumFacing[] { EnumFacing.DOWN, EnumFacing.NORTH,
+                EnumFacing.SOUTH }) {
+                this.put(source.offset(side), STONE);
+            }
+            for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+                this.put(source.up().offset(side), STONE);
+            }
+            this.put(source, fluid.getBlock().getDefaultState());
+            this.put(source.east(), Blocks.LAVA.getDefaultState());
+            this.put(source.west(), Blocks.FLOWING_LAVA.getDefaultState()
+                .withProperty(BlockLiquid.LEVEL, 2));
+
+            String made = fluid == AllFluids.HONEY ? "create:limestone" : "create:scoria";
+            this.expect("still lava beside " + fluid.getName(), this.name(source.east()),
+                "minecraft:obsidian");
+            this.expect("running lava beside " + fluid.getName(), this.name(source.west()), made);
+            this.put(source.up(), Blocks.FLOWING_LAVA.getDefaultState());
+            this.after(80, () -> {
+                this.expect("lava falling onto " + fluid.getName(), this.name(source), made);
+                this.put(source.up(), STONE);
+            });
+        }
+    }
+
+    private String name(BlockPos pos) {
+        return this.world.getBlockState(pos).getBlock().getRegistryName().toString();
+    }
+
+    private void checkBurnerBox() {
+        for (Block burner : new Block[] { AllBlocks.BLAZE_BURNER.get(),
+            AllBlocks.LIT_BLAZE_BURNER.get() }) {
+            this.expect("top of " + burner.getRegistryName(),
+                burner.getDefaultState().getBoundingBox(this.world, this.plot).maxY, 14 / 16.0D);
+        }
+        this.expect("item of a lit burner",
+            Item.getItemFromBlock(AllBlocks.LIT_BLAZE_BURNER.get()), Items.AIR);
+    }
+
+    /** What is drawn fills the box of a bare step, and a straight pipe runs from side to side. */
+    private void checkModelBounds() {
+        for (IBlockState state : AllBlocks.COPYCAT_STEP.get().getBlockState().getValidStates()) {
+            this.expectDrawn(state, state.getBoundingBox(this.world, this.plot));
+        }
+        IBlockState pipe = AllBlocks.FLUID_PIPE.getDefaultState();
+        for (EnumFacing side : EnumFacing.VALUES) {
+            Vec3d along = new Vec3d(side.getDirectionVec()).scale(0.25D);
+            AxisAlignedBB core = new AxisAlignedBB(0.25D, 0.25D, 0.25D, 0.75D, 0.75D, 0.75D);
+            IBlockState arm = pipe.withProperty(FluidPipeBlock.propertyOf(side), true);
+            this.expectDrawn(arm, core.expand(along.x, along.y, along.z));
+            this.expectDrawn(arm.withProperty(FluidPipeBlock.propertyOf(side.getOpposite()), true),
+                core.expand(along.x, along.y, along.z).expand(-along.x, -along.y, -along.z));
+        }
+    }
+
+    private void expectDrawn(IBlockState state, AxisAlignedBB wanted) {
+        IBakedModel model = Minecraft.getMinecraft().getBlockRendererDispatcher()
+            .getBlockModelShapes().getModelForState(state);
+        List<BakedQuad> quads = new ArrayList<>(model.getQuads(state, null, 0));
+        for (EnumFacing side : EnumFacing.VALUES) {
+            quads.addAll(model.getQuads(state, side, 0));
+        }
+        double[] min = { 9, 9, 9 };
+        double[] max = { -9, -9, -9 };
+        for (BakedQuad quad : quads) {
+            int[] data = quad.getVertexData();
+            for (int vertex = 0; vertex < 4; vertex++) {
+                for (int axis = 0; axis < 3; axis++) {
+                    float at = Float.intBitsToFloat(data[vertex * data.length / 4 + axis]);
+                    min[axis] = Math.min(min[axis], at);
+                    max[axis] = Math.max(max[axis], at);
+                }
+            }
+        }
+        AxisAlignedBB drawn = new AxisAlignedBB(min[0], min[1], min[2], max[0], max[1], max[2]);
+        if (!drawn.grow(0.001D).intersect(wanted).equals(wanted)
+            || !wanted.grow(0.001D).intersect(drawn).equals(drawn)) {
+            this.problems.add(state + " is drawn in " + drawn + ", expected " + wanted);
+        }
+    }
+
+    private void checkPlacard() {
+        BlockPos pos = this.pos(10, 24, 17);
+        Block placard = AllBlocks.PLACARD.get();
+        this.put(pos.north(), STONE);
+        this.put(pos, placard.getDefaultState().withProperty(PlacardBlock.FACING, EnumFacing.SOUTH));
+        ((PlacardBlockEntity) this.world.getTileEntity(pos))
+            .setHeldItem(new ItemStack(Items.EMERALD));
+
+        this.player.inventory.clear();
+        ItemStack wrench = new ItemStack(AllItems.WRENCH.get());
+        this.player.setHeldItem(EnumHand.MAIN_HAND, wrench);
+        this.player.setSneaking(true);
+        wrench.onItemUse(this.player, this.world, pos, EnumHand.MAIN_HAND, EnumFacing.SOUTH, 0.5F,
+            0.5F, 0.9F);
+        this.player.setSneaking(false);
+        this.expect("placard gone after a sneaking wrench", this.world.isAirBlock(pos), true);
+        this.expect("placards from a sneaking wrench", this.player.inventory.clearMatchingItems(
+            Item.getItemFromBlock(placard), -1, -1, null) + this.dropped(pos, placard), 1);
+        this.expect("emeralds from a sneaking wrench", this.dropped(pos, Items.EMERALD), 1);
+        this.player.inventory.clear();
+    }
+
+    private void checkEngineBoxes() {
+        for (EnumFacing facing : EnumFacing.VALUES) {
+            this.expectHugs(AllBlocks.STEAM_ENGINE.getDefaultState()
+                .withProperty(SteamEngineBlock.FACING, facing), facing);
+        }
+    }
+
+    /** Nine ingots in the middle of a grid five wide, and an ingot taken back by hand. */
+    private void checkCrafters() {
+        BlockPos chest = this.pos(3, 24, 16);
+        this.put(chest, Blocks.CHEST.getDefaultState());
+        for (int x = -2; x <= 2; x++) {
+            for (int y = 1; y <= 3; y++) {
+                BlockPos pos = chest.add(x, y, 0);
+                this.put(pos, crafter(x < 0 ? EnumFacing.EAST : x > 0 ? EnumFacing.WEST
+                    : EnumFacing.DOWN));
+                if (Math.abs(x) < 2) {
+                    ((MechanicalCrafterBlockEntity) this.world.getTileEntity(pos)).getInventory()
+                        .insertItem(0, new ItemStack(Items.IRON_INGOT), false);
+                }
+            }
+        }
+        BlockPos cog = chest.up(4);
+        this.put(cog, AllBlocks.COGWHEEL.getDefaultState()
+            .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Z));
+        this.put(cog.south(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.NORTH));
+        ((CreativeMotorBlockEntity) this.world.getTileEntity(cog.south())).setGeneratedSpeed(256);
+        this.after(10, () -> this.put(chest.add(-3, 3, 0), POWER));
+        this.after(110, () -> this.expect("crafted from nine ingots in a grid five wide",
+            ((TileEntityChest) this.world.getTileEntity(chest)).getStackInSlot(0).getItem(),
+            Item.getItemFromBlock(Blocks.IRON_BLOCK)));
+
+        BlockPos lone = this.pos(8, 24, 16);
+        this.put(lone, crafter(EnumFacing.DOWN));
+        SmartInventory inventory =
+            ((MechanicalCrafterBlockEntity) this.world.getTileEntity(lone)).getInventory();
+        inventory.insertItem(0, new ItemStack(Items.GOLD_INGOT), false);
+        this.player.inventory.clear();
+        this.player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        IBlockState state = this.world.getBlockState(lone);
+        state.getBlock().onBlockActivated(this.world, lone, state, this.player, EnumHand.MAIN_HAND,
+            EnumFacing.NORTH, 0.5F, 0.5F, 0);
+        this.expect("left in a crafter emptied by hand", inventory.getStackInSlot(0).getItem(),
+            Items.AIR);
+        this.expect("ingots taken out of a crafter", this.player.inventory.clearMatchingItems(
+            Items.GOLD_INGOT, -1, -1, null), 1);
+    }
+
+    private static IBlockState crafter(EnumFacing target) {
+        for (IBlockState state : AllBlocks.MECHANICAL_CRAFTER.get().getBlockState()
+            .getValidStates()) {
+            if (state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING) == EnumFacing.NORTH
+                && MechanicalCrafterBlock.getTargetDirection(state) == target) {
+                return state;
+            }
+        }
+        throw new AssertionError("no crafter points " + target);
+    }
+
+    private void checkMotor() {
+        BlockPos pos = this.pos(12, 24, 16);
+        this.put(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.UP));
+        this.after(20, () -> this.expect("speed of a new motor",
+            Math.abs(((CreativeMotorBlockEntity) this.world.getTileEntity(pos)).getSpeed()),
+            16.0F));
+    }
+
+    /** A pipe on every side of a pump that pushes east. */
+    private void checkPumpArms() {
+        BlockPos pump = this.pos(15, 24, 16);
+        this.put(pump, AllBlocks.MECHANICAL_PUMP.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
+        for (EnumFacing side : EnumFacing.VALUES) {
+            BlockPos pos = pump.offset(side);
+            this.put(pos, AllBlocks.FLUID_PIPE.getDefaultState());
+            this.expect("arm towards a pump from its " + side, this.world.getBlockState(pos)
+                .getActualState(this.world, pos)
+                .getValue(FluidPipeBlock.propertyOf(side.getOpposite())),
+                side.getAxis() == EnumFacing.Axis.X);
+        }
+    }
+
+    /** Mirrors a stone high above the real player, whose client draws a line to either end. */
+    private void checkSymmetryEffect() {
+        List<Integer> particles = Collections.synchronizedList(new ArrayList<>());
+        BlockPos centre = new BlockPos(this.realPlayer().posX, 60, this.realPlayer().posZ);
+        Minecraft minecraft = Minecraft.getMinecraft();
+        this.after(10, () -> minecraft.addScheduledTask(() ->
+            minecraft.world.addEventListener(listener("spawnParticle", arguments -> {
+                if (Math.abs((double) arguments[3] - centre.getY()) < 2) {
+                    particles.add((int) arguments[0]);
+                }
+            }))));
+        this.after(15, () -> {
+            PlaneMirror mirror = new PlaneMirror(new Vec3d(centre));
+            mirror.setOrientation(PlaneMirror.Align.YZ.ordinal());
+            ItemStack wand = new ItemStack(AllItems.WAND_OF_SYMMETRY.get());
+            SymmetryWandItem.setMirror(wand, mirror);
+            SymmetryWandItem.setEnabled(wand, true);
+            this.player.inventory.clear();
+            this.player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Blocks.STONE));
+            this.put(centre.east(6), STONE);
+            this.expect("copies of a stone", SymmetryWandItem.apply(this.world, wand, this.player,
+                centre.east(6), STONE), List.of(centre.west(6)));
+        });
+        this.after(40, () -> {
+            this.put(centre.east(6), AIR);
+            this.put(centre.west(6), AIR);
+            this.expect("dust from a mirror to two stones", Collections.frequency(particles,
+                EnumParticleTypes.REDSTONE.getParticleID()), 6);
+            this.expect("sparks from a mirror to two stones", Collections.frequency(particles,
+                EnumParticleTypes.END_ROD.getParticleID()), 4);
+        });
+    }
+
+    /** Hears one kind of world event. */
+    private static IWorldEventListener listener(String event, Consumer<Object[]> action) {
+        return (IWorldEventListener) Proxy.newProxyInstance(RedstoneCheck.class.getClassLoader(),
+            new Class<?>[] { IWorldEventListener.class }, (proxy, method, arguments) -> {
+                if (method.getName().equals(event)) {
+                    action.accept(arguments);
+                }
+                return null;
+            });
+    }
+
+    /** A chunk unload has to take the cracks off the blocks being broken, and the floor off the lift. */
+    private void checkUnloads() {
+        BlockPos deployer = this.pos(18, 24, 16);
+        BlockPos drill = this.pos(20, 24, 16);
+        BlockPos contact = this.pos(22, 24, 16);
+        this.put(deployer, AllBlocks.DEPLOYER.getDefaultState());
+        this.put(drill, AllBlocks.MECHANICAL_DRILL.getDefaultState());
+        this.put(contact, AllBlocks.ELEVATOR_CONTACT.getDefaultState());
+        List<BlockPos> cleared = new ArrayList<>();
+        this.world.addEventListener(listener("sendBlockBreakProgress", arguments -> {
+            if ((int) arguments[2] == -1) {
+                cleared.add((BlockPos) arguments[1]);
+            }
+        }));
+
+        this.after(20, () -> {
+            ((DeployerBlockEntity) this.world.getTileEntity(deployer)).getPlayer().breakingPos =
+                deployer.up();
+            TileEntity breaker = this.world.getTileEntity(drill);
+            NBTTagCompound tag = breaker.writeToNBT(new NBTTagCompound());
+            tag.setInteger("Progress", 5);
+            tag.setTag("Breaking", NBTUtil.createPosTag(drill.up()));
+            breaker.readFromNBT(tag);
+            ElevatorColumn.ColumnCoords coords =
+                ElevatorContactBlock.getColumnCoords(this.world, contact);
+            this.expect("a loaded contact has a column",
+                ElevatorColumn.get(this.world, coords) != null, true);
+
+            for (BlockPos pos : new BlockPos[] { deployer, drill, contact }) {
+                this.world.getTileEntity(pos).onChunkUnload();
+            }
+            this.expect("cracks cleared by an unloading deployer", cleared.contains(deployer.up()),
+                true);
+            this.expect("cracks cleared by an unloading drill", cleared.contains(drill.up()), true);
+            this.expect("an unloaded contact has a column",
+                ElevatorColumn.get(this.world, coords) != null, false);
+            for (BlockPos pos : new BlockPos[] { deployer, drill, contact }) {
+                this.put(pos, AIR);
+            }
+        });
     }
 
     private int received(BlockPos pos) {
@@ -697,10 +1303,14 @@ public final class RedstoneCheck implements WorldCheck {
     }
 
     private int dropped(BlockPos pos, Block block) {
+        return this.dropped(pos, Item.getItemFromBlock(block));
+    }
+
+    private int dropped(BlockPos pos, Item item) {
         int total = 0;
         for (EntityItem entity : this.world.getEntitiesWithinAABB(EntityItem.class,
             new AxisAlignedBB(pos).grow(2, 12, 2))) {
-            if (entity.getItem().getItem() == Item.getItemFromBlock(block)) {
+            if (entity.getItem().getItem() == item) {
                 total += entity.getItem().getCount();
             }
         }
