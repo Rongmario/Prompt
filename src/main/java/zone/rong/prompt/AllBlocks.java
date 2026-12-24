@@ -450,6 +450,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -457,6 +458,7 @@ public final class AllBlocks {
         .block("mechanical_roller", RollerBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -464,6 +466,7 @@ public final class AllBlocks {
         .block("cart_assembler", CartAssemblerBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new CartAssemblerBlockItem(block)).build()
         .register();
 
@@ -477,18 +480,21 @@ public final class AllBlocks {
     public static final BlockEntry<LinearChassisBlock> LINEAR_CHASSIS = Prompt.REGISTRATE
         .block("linear_chassis", LinearChassisBlock::new)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
     public static final BlockEntry<LinearChassisBlock> SECONDARY_LINEAR_CHASSIS = Prompt.REGISTRATE
         .block("secondary_linear_chassis", LinearChassisBlock::new)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
     public static final BlockEntry<RadialChassisBlock> RADIAL_CHASSIS = Prompt.REGISTRATE
         .block("radial_chassis", RadialChassisBlock::new)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -497,6 +503,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.STONE).strength(0.5F))
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -514,6 +521,7 @@ public final class AllBlocks {
         .initialProperties(() -> Blocks.STONE)
         .properties(p -> p.strength(1.0F).sound(SoundType.STONE))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -566,6 +574,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.ANVIL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -574,6 +583,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.ANVIL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -582,6 +592,7 @@ public final class AllBlocks {
         .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(0.5F))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new ClipboardBlockItem(block))
         .build()
         .register();
@@ -701,6 +712,7 @@ public final class AllBlocks {
             .properties(properties -> properties.sound(SoundType.WOOD).strength(0.5F)
                 .harvestTool("axe", 0))
             .transform(seeThrough())
+            .onRegister(block -> block.setCreativeTab(Prompt.TAB))
             .simpleItem()
             .register();
 
@@ -751,6 +763,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(0.8F)
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new TrackBlockItem(block))
         .build()
         .register();
@@ -760,6 +773,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(0.8F)
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -768,6 +782,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(0.7F)
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -791,6 +806,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -799,6 +815,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -807,6 +824,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -1525,6 +1543,7 @@ public final class AllBlocks {
         .block("redstone_contact", RedstoneContactBlock::new)
         .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
             .harvestTool("pickaxe", 0))
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
@@ -1636,6 +1655,7 @@ public final class AllBlocks {
                 .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
                     .harvestTool("axe", 0))
                 .properties(BlockProperties::noOcclusion)
+                .onRegister(block -> block.setCreativeTab(Prompt.TAB))
                 .simpleItem()
                 .register());
         }

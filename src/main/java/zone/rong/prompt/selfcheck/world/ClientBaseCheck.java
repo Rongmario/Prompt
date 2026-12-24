@@ -103,6 +103,7 @@ import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
 import zone.rong.prompt.content.kinetics.drill.DrillBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
+import zone.rong.prompt.content.processing.recipe.SequencedAssemblyItem;
 import zone.rong.prompt.foundation.gui.AbstractSimiScreen;
 import zone.rong.prompt.foundation.gui.AllGuiTextures;
 import zone.rong.prompt.foundation.gui.AllIcons;
@@ -158,6 +159,7 @@ public final class ClientBaseCheck implements WorldCheck {
                 spinning(this.clientFailures);
                 clock(this.clientFailures);
                 names(this.clientFailures);
+                creativeTab(this.clientFailures);
                 german(this.clientFailures);
                 text(this.clientFailures);
                 regions(this.clientFailures);
@@ -604,6 +606,15 @@ public final class ClientBaseCheck implements WorldCheck {
         String chance = I18n.format("prompt.recipe.processing.chance", 50);
         if (!chance.equals("50% Chance")) {
             failures.add("a formatted entry reads " + chance);
+        }
+    }
+
+    private static void creativeTab(List<String> failures) {
+        for (Item item : ForgeRegistries.ITEMS) {
+            if (isOurs(item.getRegistryName().getNamespace()) && item.getCreativeTab() != Prompt.TAB
+                && !(item instanceof SequencedAssemblyItem)) {
+                failures.add(item.getRegistryName() + " is not in Prompt's creative tab");
+            }
         }
     }
 
