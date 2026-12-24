@@ -74,6 +74,7 @@ import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.EntityRenderers;
 import zone.rong.prompt.backport.render.PartialModel;
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.content.contraptions.ContraptionHandler;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.trains.bogey.StandardBogeyBlockEntity;
@@ -310,6 +311,7 @@ public final class PromptClient {
     public static void onModelBake(ModelBakeEvent event) {
         PartialModel.bakeAll();
         wrapCopycats(event);
+        SuperByteBufferCache.invalidate();
     }
 
     /**

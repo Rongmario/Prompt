@@ -42,8 +42,8 @@ public final class DeployerRenderer extends BlockEntityRenderer<DeployerBlockEnt
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
 
     /**
-     * Turns a model authored pointing south so it points the given way. Shared with the drill and
-     * the fan, whose parts are aimed the same way.
+     * Turns a model authored pointing south so it points the given way. Shared with the pump, whose
+     * cog is aimed the same way.
      */
     public static Quaternionf aim(EnumFacing facing) {
         return new Quaternionf()

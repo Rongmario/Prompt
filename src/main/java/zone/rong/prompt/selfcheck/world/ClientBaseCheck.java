@@ -9,7 +9,9 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -26,6 +28,7 @@ import javax.imageio.ImageIO;
 import com.cleanroommc.lwjgly.spi.WindowBridge;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
@@ -47,11 +50,14 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.registry.RegistrySimple;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
+import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.model.pipeline.LightUtil;
 import net.minecraftforge.common.MinecraftForge;
@@ -62,6 +68,7 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
@@ -73,18 +80,28 @@ import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.BufferSource;
 import zone.rong.prompt.backport.render.ModelBuffer;
+import zone.rong.prompt.backport.render.OverlayTexture;
+import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SuperByteBuffer;
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.backport.render.VertexConsumer;
 import zone.rong.prompt.backport.text.Component;
 import zone.rong.prompt.backport.text.MutableComponent;
 import zone.rong.prompt.backport.util.Fields;
+import zone.rong.prompt.client.AllPartialModels;
+import zone.rong.prompt.client.DrillRenderer;
+import zone.rong.prompt.client.EncasedFanRenderer;
 import zone.rong.prompt.client.KineticBlockEntityRenderer;
 import zone.rong.prompt.client.PromptClient;
 import zone.rong.prompt.client.PromptRenderTypes;
 import zone.rong.prompt.client.lang.CreateLangLoader;
 import zone.rong.prompt.content.contraptions.minecart.CouplingHandler;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
+import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
+import zone.rong.prompt.content.kinetics.drill.DrillBlockEntity;
+import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import zone.rong.prompt.foundation.gui.AbstractSimiScreen;
@@ -98,6 +115,7 @@ import zone.rong.prompt.foundation.gui.widget.Indicator;
 import zone.rong.prompt.foundation.gui.widget.Label;
 import zone.rong.prompt.foundation.gui.widget.ScrollInput;
 import zone.rong.prompt.foundation.gui.widget.SelectionScrollInput;
+import zone.rong.prompt.foundation.utility.AngleHelper;
 import zone.rong.prompt.foundation.utility.CreateLang;
 import zone.rong.prompt.foundation.utility.FontHelper;
 import zone.rong.prompt.infrastructure.config.EquipmentConfig;
@@ -137,6 +155,8 @@ public final class ClientBaseCheck implements WorldCheck {
         Minecraft.getMinecraft().addScheduledTask(() -> {
             try {
                 shading(this.clientFailures);
+                buffers(this.clientFailures);
+                spinning(this.clientFailures);
                 clock(this.clientFailures);
                 names(this.clientFailures);
                 german(this.clientFailures);
@@ -298,6 +318,234 @@ public final class ClientBaseCheck implements WorldCheck {
             int expected = (int) (0xFF * LightUtil.diffuseLight(x, y, z));
             this.worstError = Math.max(this.worstError, Math.abs(this.red - expected));
             return this;
+        }
+    }
+
+    /** A cached buffer is baked once, and draws what {@link ModelBuffer} draws under the same pose. */
+    private static void buffers(List<String> failures) {
+        IBlockState stone = Blocks.STONE.getDefaultState();
+        PartialModel partial = AllPartialModels.ENCASED_FAN_INNER;
+        SuperByteBuffer block = SuperByteBufferCache.block(stone);
+        SuperByteBuffer still = SuperByteBufferCache.partial(partial);
+        SuperByteBuffer north = SuperByteBufferCache.partialFacing(partial, EnumFacing.NORTH);
+        if (block != SuperByteBufferCache.block(stone) || still != SuperByteBufferCache.partial(partial)
+            || north != SuperByteBufferCache.partialFacing(partial, EnumFacing.NORTH)) {
+            failures.add("a model is baked again each time it is asked for");
+        }
+        if (north == SuperByteBufferCache.partialFacing(partial, EnumFacing.EAST)
+            || north == SuperByteBufferCache.partialFacingVertical(partial, EnumFacing.NORTH)) {
+            failures.add("a model facing two ways shares one buffer");
+        }
+
+        PoseStack outer = new PoseStack();
+        outer.translate(3, 4, 5);
+        outer.mulPose(new Quaternionf().rotateY(0.4F));
+        ModelBuffer.UvShift shift = (u, v, out) -> {
+            out[0] = u / 2;
+            out[1] = v + 0.25F;
+        };
+        for (EnumFacing facing : EnumFacing.values()) {
+            for (boolean vertical : new boolean[] { false, true }) {
+                Vertices actual = new Vertices();
+                (vertical ? SuperByteBufferCache.partialFacingVertical(partial, facing)
+                    : SuperByteBufferCache.partialFacing(partial, facing))
+                    .translate(0.25F, 0, -0.5F).rotateCentered(0.7F, EnumFacing.Axis.Y)
+                    .rotate(0.3F, EnumFacing.Axis.X).scale(1, 2, 0.5F)
+                    .light(0xA00050).overlay(OverlayTexture.pack(3, 4)).color(200, 150, 100, 50).shiftUV(shift)
+                    .renderInto(outer, actual);
+
+                outer.pushPose();
+                outer.translate(0.25F, 0, -0.5F);
+                outer.rotateAround(new Quaternionf().rotateY(0.7F), 0.5F, 0.5F, 0.5F);
+                outer.mulPose(new Quaternionf().rotateX(0.3F));
+                outer.scale(1, 2, 0.5F);
+                outer.rotateAround(aim(facing).rotateX((float) Math.toRadians(vertical ? 90 : 0)),
+                    0.5F, 0.5F, 0.5F);
+                Vertices expected = new Vertices();
+                ModelBuffer.emit(partial.get(), outer, expected, 0xA00050, OverlayTexture.pack(3, 4),
+                    0x32C89664, shift);
+                outer.popPose();
+                actual.compare("a buffer facing " + facing + (vertical ? " from up" : ""), expected, failures);
+            }
+        }
+
+        Vertices again = new Vertices();
+        SuperByteBufferCache.partialFacingVertical(partial, EnumFacing.UP).renderInto(outer, again);
+        Vertices plain = new Vertices();
+        ModelBuffer.emit(partial.get(), outer, plain, 0, OverlayTexture.NO_OVERLAY);
+        again.compare("a buffer used before", plain, failures);
+
+        PoseStack inner = new PoseStack();
+        inner.scale(2, 1, 1);
+        inner.mulPose(new Quaternionf().rotateZ(0.6F));
+        Vertices nested = new Vertices();
+        block.transform(inner).renderInto(new PoseStack(), nested);
+        Vertices cube = new Vertices();
+        ModelBuffer.emit(Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(stone), inner,
+            cube, 0, OverlayTexture.NO_OVERLAY);
+        nested.compare("a block under another pose", cube, failures);
+
+        Vertices flat = new Vertices();
+        block.disableDiffuse().color(0x80FF40).renderInto(new PoseStack(), flat);
+        if (!flat.all.stream().allMatch(v -> v[3] == 0x80 && v[4] == 0xFF && v[5] == 0x40)) {
+            failures.add("a buffer that turns shading off is still shaded");
+        }
+
+        IBlockState grass = Blocks.GRASS.getDefaultState();
+        int tint = Minecraft.getMinecraft().getBlockColors().colorMultiplier(grass, null, null, 0);
+        Vertices lawn = new Vertices();
+        SuperByteBufferCache.block(grass).renderInto(new PoseStack(), lawn);
+        if (lawn.all.stream().noneMatch(v -> v[3] == (tint >> 16 & 0xFF) && v[5] == (tint & 0xFF))) {
+            failures.add("a cached grass block is not green");
+        }
+
+        levelLight(block, failures);
+
+        PromptClient.onModelBake(new ModelBakeEvent(null, new RegistrySimple<>(), null));
+        if (block == SuperByteBufferCache.block(stone) || still == SuperByteBufferCache.partial(partial)) {
+            failures.add("a cached model outlives the atlas it was baked for");
+        }
+    }
+
+    /** One block has full sky light, everything around it has none, and the buffer brings a lamp along. */
+    private static void levelLight(SuperByteBuffer block, List<String> failures) {
+        BlockPos lit = new BlockPos(-10, 64, 10);
+        IBlockAccess world = (IBlockAccess) Proxy.newProxyInstance(ClientBaseCheck.class.getClassLoader(),
+            new Class<?>[] { IBlockAccess.class }, (proxy, method, args) ->
+                method.getReturnType() == int.class ? lit.equals(args[0]) ? 0xF00000 : 0
+                    : Blocks.AIR.getDefaultState());
+        Matrix4f toWorld = new Matrix4f().translation(-10, 64, 10);
+        Vertices inside = new Vertices();
+        block.light(0x0000A0).useLevelLight(world, toWorld).renderInto(new PoseStack(), inside);
+        Vertices above = new Vertices();
+        block.translate(0, 1, 0).light(0x0000A0).useLevelLight(world, toWorld).renderInto(new PoseStack(), above);
+        if (!inside.all.stream().allMatch(v -> v[10] == 0xF000A0)
+            || !above.all.stream().allMatch(v -> v[10] == 0x0000A0)) {
+            failures.add("a buffer is not lit by the brighter of its own light and the block it stands in");
+        }
+    }
+
+    /** A drill and a fan turn the way their shaft does, whichever way they face. */
+    private static void spinning(List<String> failures) {
+        PoseStack pose = new PoseStack();
+        pose.translate(3, 4, 5);
+        for (EnumFacing facing : EnumFacing.values()) {
+            DrillBlockEntity drill = new DrillBlockEntity() {
+
+                @Override
+                public IBlockState getBlockState() {
+                    return AllBlocks.MECHANICAL_DRILL.getDefaultState()
+                        .withProperty(DirectionalKineticBlock.FACING, facing);
+                }
+
+                @Override
+                public float getSpeed() {
+                    return 64;
+                }
+            };
+            Vertices drawn = new Vertices();
+            new DrillRenderer().render(drill, 0.5F, pose, type -> drawn, 0xF000F0, 0);
+            Vertices expected = new Vertices();
+            spun(AllPartialModels.DRILL_HEAD, facing.getAxis(),
+                KineticBlockEntityRenderer.angle(drill, 0.5F, 64), facing, pose, expected);
+            drawn.compare("a drill facing " + facing, expected, failures);
+
+            EncasedFanBlockEntity fan = new EncasedFanBlockEntity() {
+
+                @Override
+                public IBlockState getBlockState() {
+                    return AllBlocks.ENCASED_FAN.getDefaultState()
+                        .withProperty(DirectionalKineticBlock.FACING, facing);
+                }
+
+                @Override
+                public float getSpeed() {
+                    return 64;
+                }
+            };
+            Vertices fanDrawn = new Vertices();
+            new EncasedFanRenderer().render(fan, 0.5F, pose, type -> fanDrawn, 0xF000F0, 0);
+            Vertices fanExpected = new Vertices();
+            spun(AllPartialModels.SHAFT_HALF, facing.getAxis(),
+                KineticBlockEntityRenderer.angle(fan, 0.5F, 64), facing.getOpposite(), pose, fanExpected);
+            spun(AllPartialModels.ENCASED_FAN_INNER, facing.getAxis(),
+                KineticBlockEntityRenderer.angle(fan, 0.5F, 320), facing.getOpposite(), pose, fanExpected);
+            fanDrawn.compare("a fan facing " + facing, fanExpected, failures);
+        }
+    }
+
+    private static void spun(PartialModel model, EnumFacing.Axis axis, float degrees, EnumFacing facing,
+                             PoseStack pose, VertexConsumer out) {
+        pose.pushPose();
+        pose.rotateAround(KineticBlockEntityRenderer.spin(axis, degrees).mul(aim(facing)), 0.5F, 0.5F, 0.5F);
+        ModelBuffer.emit(model.get(), pose, out, 0xF000F0, 0);
+        pose.popPose();
+    }
+
+    /** Turns south to the given way. */
+    private static Quaternionf aim(EnumFacing facing) {
+        return new Quaternionf().rotateY(AngleHelper.rad(AngleHelper.horizontalAngle(facing)))
+            .rotateX(AngleHelper.rad(AngleHelper.verticalAngle(facing)));
+    }
+
+    /** Position, colour, texture coordinates, overlay, light and normal of every vertex written. */
+    private static final class Vertices implements VertexConsumer {
+
+        private final List<float[]> all = new ArrayList<>();
+
+        private void compare(String what, Vertices expected, List<String> failures) {
+            if (this.all.isEmpty() || this.all.size() != expected.all.size()) {
+                failures.add(what + " has " + this.all.size() + " vertices, not " + expected.all.size());
+                return;
+            }
+            for (int i = 0; i < this.all.size(); i++) {
+                float[] vertex = this.all.get(i);
+                float[] wanted = expected.all.get(i);
+                for (int j = 0; j < vertex.length; j++) {
+                    // A shade that lands on a whole number may be cut to either side of it.
+                    if (Math.abs(vertex[j] - wanted[j]) > (j >= 3 && j < 7 ? 1 : 1.0E-4F)) {
+                        failures.add(what + " writes vertex " + i + " as " + Arrays.toString(vertex) + ", not "
+                            + Arrays.toString(wanted));
+                        return;
+                    }
+                }
+            }
+        }
+
+        private VertexConsumer put(int at, float... values) {
+            System.arraycopy(values, 0, this.all.get(this.all.size() - 1), at, values.length);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            this.all.add(new float[14]);
+            return this.put(0, x, y, z);
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            return this.put(3, red, green, blue, alpha);
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            return this.put(7, u, v);
+        }
+
+        @Override
+        public VertexConsumer setOverlay(int packedOverlay) {
+            return this.put(9, packedOverlay);
+        }
+
+        @Override
+        public VertexConsumer setLight(int packedLight) {
+            return this.put(10, packedLight);
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            return this.put(11, x, y, z);
         }
     }
 
