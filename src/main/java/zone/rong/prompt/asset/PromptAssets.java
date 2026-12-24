@@ -304,6 +304,8 @@ public final class PromptAssets {
     }
 
     private static void drill() {
+        // The parent this model and several other machines name.
+        VERBATIM.add("assets/create/models/block/block.json");
         blockModel("mechanical_drill/block");
         blockModel("mechanical_drill/head");
         blockModel("mechanical_drill/item");
