@@ -9,13 +9,20 @@ import com.mojang.authlib.GameProfile;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.block.BlockChest;
+import net.minecraft.block.BlockFenceGate;
+import net.minecraft.block.BlockLadder;
+import net.minecraft.block.BlockTripWireHook;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityMinecart;
+import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
@@ -34,25 +41,48 @@ import net.minecraft.util.math.Vec3i;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.PlaySoundAtEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import zone.rong.prompt.backport.render.BufferSource;
+import zone.rong.prompt.backport.render.MultiBufferSource;
+import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.client.ContraptionEntityRenderer;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.contraptions.Contraption;
+import zone.rong.prompt.content.contraptions.ContraptionCollider;
+import zone.rong.prompt.content.contraptions.ContraptionWorld;
+import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
 import zone.rong.prompt.content.contraptions.StructureTransform;
+import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
+import zone.rong.prompt.content.contraptions.bearing.SailBlock;
+import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlockEntity;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.contraptions.chassis.StickerBlock;
+import zone.rong.prompt.content.contraptions.chassis.StickerBlockEntity;
+import zone.rong.prompt.content.contraptions.gantry.GantryContraption;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
 import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
+import zone.rong.prompt.content.contraptions.mounted.MountedContraption;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
@@ -63,6 +93,7 @@ import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.item.BeltConnectorItem;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
+import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity.Mode;
 import zone.rong.prompt.content.logistics.depot.DepotBlockEntity;
 import zone.rong.prompt.content.logistics.vault.ItemVaultBlockEntity;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
@@ -75,6 +106,8 @@ import zone.rong.prompt.selfcheck.WorldCheck;
 
 /** What a contraption keeps of itself, of its inventories and of the structures riding it. */
 public final class ContraptionCoreCheck implements WorldCheck {
+
+    private static final Logger LOGGER = LogManager.getLogger("PromptWorldCheck");
 
     private static final int BELT_LENGTH = 4;
 
@@ -90,11 +123,18 @@ public final class ContraptionCoreCheck implements WorldCheck {
     private static final BlockPos DROPPER = new BlockPos(5, 1, 1);
     private static final BlockPos SHULKER_BOX = new BlockPos(6, 1, 0);
 
+    private final List<String> clientFailures = Collections.synchronizedList(new ArrayList<>());
+
+    private final DrawnActor drawnActor = new DrawnActor();
+
+    private volatile boolean clientDone;
+
     @Override
     public void build(WorldServer world, BlockPos plot) {
         this.buildStorage(world, storage(plot));
         createBelt(world, belt(plot), BELT_LENGTH);
         this.buildWheel(world, wheel(plot));
+        this.drawActor(world, plot.add(12, 200, 12));
     }
 
     @Override
@@ -110,6 +150,422 @@ public final class ContraptionCoreCheck implements WorldCheck {
         this.checkBells(world, plot.add(12, 50, 12), failures);
         this.checkAttached(world, plot.add(12, 60, 12), failures);
         this.checkCrowdedTanks(world, plot.add(12, 70, 12), failures);
+
+        BlockPos pos = plot.add(12, 90, 12);
+        this.checkLeftBehind(world, pos, failures);
+        this.checkSupport(world, pos, failures);
+        this.checkStickyFaces(world, pos, failures);
+        this.checkWindmill(world, pos, failures);
+        this.checkPushed(world, pos, failures);
+        this.checkCarriedAlong(world, pos, failures);
+        this.checkClimbed(world, pos, failures);
+        this.checkCarts(world, pos, failures);
+        this.checkBlocked(world, pos, failures);
+        this.checkDeployer(world, pos, failures);
+        this.checkDisabledActors(world, pos, failures);
+        this.checkSound(world, pos, failures);
+
+        MovementBehaviour.REGISTRY.remove(AllBlocks.CUCKOO_CLOCK.get());
+        if (!this.clientDone) {
+            failures.add("the client never drew the actor");
+        }
+        failures.addAll(this.clientFailures);
+    }
+
+    /** Has the client draw a block both ways, by its block entity and by its movement. */
+    private void drawActor(WorldServer world, BlockPos pos) {
+        MovementBehaviour.REGISTRY.put(AllBlocks.CUCKOO_CLOCK.get(), this.drawnActor);
+        world.setBlockState(pos, AllBlocks.CUCKOO_CLOCK.getDefaultState());
+        NBTTagCompound tag = assemble(world, pos).writeNBT(new NBTTagCompound(), true);
+        world.setBlockToAir(pos);
+
+        Minecraft client = Minecraft.getMinecraft();
+        client.addScheduledTask(() -> {
+            try {
+                for (boolean drawsItself : new boolean[] { false, true }) {
+                    this.drawnActor.drawsItself = drawsItself;
+                    this.drawnActor.drawn = 0;
+                    OrientedContraptionEntity entity = new OrientedContraptionEntity(client.world);
+                    entity.setContraption(Contraption.fromNBT(client.world, tag.copy(), true));
+                    BufferSource buffers = new BufferSource();
+                    int[] asked = { 0 };
+                    new ContraptionEntityRenderer<OrientedContraptionEntity>().render(entity, 0, 1,
+                        new PoseStack(), type -> {
+                            asked[0]++;
+                            return buffers.getBuffer(type);
+                        }, 0);
+                    expect(this.clientFailures, "times an actor was drawn by its movement", 1,
+                        this.drawnActor.drawn);
+                    // The blocks take two buffers, and the block entity asks for its own on top.
+                    if (drawsItself == asked[0] > 2) {
+                        this.clientFailures.add("an actor's block entity was drawn "
+                            + (drawsItself ? "although its movement draws it" : "by nothing at all"));
+                    }
+                }
+            } catch (RuntimeException | LinkageError error) {
+                LOGGER.error("drawing an actor threw", error);
+                this.clientFailures.add("drawing an actor threw " + error);
+            }
+            this.clientDone = true;
+        });
+    }
+
+    /** What collides with nothing comes along anyway, and hooks and string keep their run. */
+    private void checkLeftBehind(WorldServer world, BlockPos pos, List<String> failures) {
+        IBlockState planks = Blocks.PLANKS.getDefaultState();
+        IBlockState hook = Blocks.TRIPWIRE_HOOK.getDefaultState();
+        for (int angle : new int[] { 0, 90 }) {
+            BlockPos wire = pos.south();
+            world.setBlockState(pos, planks);
+            world.setBlockState(pos.east(),
+                Blocks.OAK_FENCE_GATE.getDefaultState().withProperty(BlockFenceGate.OPEN, true));
+            world.setBlockState(pos.east(2), Blocks.WEB.getDefaultState());
+            world.setBlockState(wire, planks);
+            world.setBlockState(wire.east(4), planks);
+            world.setBlockState(wire.east(), hook.withProperty(BlockTripWireHook.FACING, EnumFacing.EAST));
+            world.setBlockState(wire.east(3),
+                hook.withProperty(BlockTripWireHook.FACING, EnumFacing.WEST));
+            world.setBlockState(wire.east(2), Blocks.TRIPWIRE.getDefaultState());
+            glue(world, pos, wire.east(4));
+
+            String how = "a web, a gate and a tripwire turned " + angle + " degrees";
+            Contraption contraption = assemble(world, pos);
+            expect(failures, "blocks around " + how, 8, contraption.getBlocks().size());
+            StructureTransform transform = land(world, contraption, 0, angle, 0);
+            contraption.getBlocks().forEach((local, info) -> {
+                IBlockState landed = world.getBlockState(transform.apply(local));
+                if (landed.getBlock() != info.state().getBlock()) {
+                    failures.add(info.state() + " landed as " + landed + " with " + how);
+                }
+            });
+            expect(failures, "items dropped by " + how, 0, drops(world, new AxisAlignedBB(pos).grow(6)));
+            sweep(world, pos);
+        }
+
+        world.setBlockState(pos, planks);
+        world.setBlockState(pos.east(), AllBlocks.TRACK_STATION.getDefaultState());
+        glue(world, pos, pos.east());
+        expect(failures, "blocks glued to a track station", 1, assemble(world, pos).getBlocks().size());
+        sweep(world, pos);
+    }
+
+    private void checkSupport(WorldServer world, BlockPos pos, List<String> failures) {
+        IBlockState slime = Blocks.SLIME_BLOCK.getDefaultState();
+        IBlockState planks = Blocks.PLANKS.getDefaultState();
+        for (boolean extended : new boolean[] { false, true }) {
+            for (IBlockState held : new IBlockState[] { slime, planks }) {
+                expect(failures, held + " in front of a sticker, extended: " + extended, extended ? 2 : 1,
+                    held(world, pos, held, sticker(EnumFacing.WEST), extended));
+            }
+            expect(failures, "slime behind a sticker, extended: " + extended, 2,
+                held(world, pos, slime, sticker(EnumFacing.EAST), extended));
+        }
+        expect(failures, "slime in front of a roller", 2, held(world, pos, slime,
+            AllBlocks.MECHANICAL_ROLLER.getDefaultState()
+                .withProperty(AttachedActorBlock.FACING, EnumFacing.WEST), false));
+        expect(failures, "slime in front of a harvester", 1, held(world, pos, slime,
+            AllBlocks.MECHANICAL_HARVESTER.getDefaultState()
+                .withProperty(AttachedActorBlock.FACING, EnumFacing.WEST), false));
+    }
+
+    /** How many blocks move when {@code held} does, with {@code holder} to the east of it. */
+    private static int held(WorldServer world, BlockPos pos, IBlockState held, IBlockState holder,
+                            boolean extended) {
+        world.setBlockState(pos, held);
+        world.setBlockState(pos.east(), holder, 2);
+        if (world.getTileEntity(pos.east()) instanceof StickerBlockEntity sticker) {
+            sticker.setExtended(extended);
+        }
+        int blocks = assemble(world, pos).getBlocks().size();
+        sweep(world, pos);
+        return blocks;
+    }
+
+    private static IBlockState sticker(EnumFacing facing) {
+        return AllBlocks.STICKER.getDefaultState().withProperty(StickerBlock.FACING, facing);
+    }
+
+    private void checkStickyFaces(WorldServer world, BlockPos pos, List<String> failures) {
+        world.setBlockState(pos.down(), Blocks.STONE.getDefaultState());
+        for (IBlockState state : new IBlockState[] {
+            AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState()
+                .withProperty(DirectionalKineticBlock.FACING, EnumFacing.UP),
+            AllBlocks.GANTRY_CARRIAGE.getDefaultState()
+                .withProperty(DirectionalKineticBlock.FACING, EnumFacing.UP),
+            bearing(), AllBlocks.CART_ASSEMBLER.getDefaultState() }) {
+            world.setBlockState(pos, state, 2);
+            for (EnumFacing side : new EnumFacing[] { EnumFacing.UP, EnumFacing.NORTH }) {
+                if (SuperGlueEntity.isSideSticky(world, pos, side) != (side == EnumFacing.UP)) {
+                    failures.add(state + " is wrong about whether it sticks " + side);
+                }
+            }
+        }
+        sweep(world, pos);
+    }
+
+    /** Its sails are a structure of their own, so they have to be blocks before anything lifts them. */
+    private void checkWindmill(WorldServer world, BlockPos pos, List<String> failures) {
+        world.setBlockState(pos, AllBlocks.WINDMILL_BEARING.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.UP));
+        for (BlockPos at : BlockPos.getAllInBox(pos.add(-1, 1, -1), pos.add(1, 1, 1))) {
+            world.setBlockState(at, AllBlocks.SAIL.getDefaultState()
+                .withProperty(SailBlock.FACING, EnumFacing.UP));
+        }
+        WindmillBearingBlockEntity windmill = (WindmillBearingBlockEntity) world.getTileEntity(pos);
+        windmill.assembleNextTick = true;
+        windmill.update();
+        if (!windmill.isRunning()) {
+            failures.add("the windmill never assembled");
+        }
+
+        world.setBlockState(pos.down(), Blocks.PLANKS.getDefaultState());
+        glue(world, pos.down(), pos);
+        Contraption contraption = assemble(world, pos.down());
+        expect(failures, "blocks lifted with a running windmill", 11, contraption.getBlocks().size());
+        land(world, contraption, 0, 0, 0);
+        WindmillBearingBlockEntity landed = (WindmillBearingBlockEntity) world.getTileEntity(pos);
+        for (int tick = 0; tick < 5; tick++) {
+            landed.update();
+        }
+        if (!landed.isRunning()) {
+            failures.add("a windmill that was carried did not start again");
+        }
+        expect(failures, "items dropped by a carried windmill", 0,
+            drops(world, new AxisAlignedBB(pos).grow(6)));
+        landed.disassemble();
+        sweep(world, pos);
+    }
+
+    /** One pig in front of a moving wall and one on a moving floor, with stone at the end of both. */
+    private void checkPushed(WorldServer world, BlockPos pos, List<String> failures) {
+        for (boolean riding : new boolean[] { false, true }) {
+            for (BlockPos stone : BlockPos.getAllInBox(pos.add(3, 0, -1), pos.add(3, 2, 1))) {
+                world.setBlockState(stone, Blocks.STONE.getDefaultState());
+            }
+            world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
+            ControlledContraptionEntity structure = hang(world, pos);
+            EntityPig pig = pig(world, pos.getX() + (riding ? 0.5 : 1.6), pos.getY() + (riding ? 1 : 0),
+                pos.getZ() + 0.5);
+            String what = riding ? "a pig on a moving floor" : "a pig in front of a moving wall";
+            double furthest = 0;
+            for (int step = 0; step < 24; step++) {
+                structure.onUpdate();
+                structure.move(0.1, 0, 0);
+                pig.motionY = riding ? -0.08 : 0;
+                ContraptionCollider.collideEntities(structure);
+                furthest = Math.max(furthest, pig.getEntityBoundingBox().maxX - pos.getX());
+            }
+            if (furthest < 2.9 || furthest > 3.001) {
+                failures.add(what + " got " + furthest + " blocks far, with stone 3 blocks away");
+            }
+            sweep(world, pos);
+        }
+    }
+
+    /** The tick a structure appears it has no last position, and that is not a jump from nowhere. */
+    private void checkCarriedAlong(WorldServer world, BlockPos pos, List<String> failures) {
+        world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
+        ControlledContraptionEntity structure = hang(world, pos);
+        EntityPig pig = pig(world, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+        pig.motionY = -0.08;
+        Vec3d before = pig.getPositionVector();
+        ContraptionCollider.collideEntities(structure);
+        Vec3d motion = new Vec3d(pig.motionX, pig.motionY, pig.motionZ);
+        if (motion.length() > 0.1 || pig.getPositionVector().distanceTo(before) > 0.1) {
+            failures.add("a pig on a new structure was moved from " + before + " to "
+                + pig.getPositionVector() + " at " + motion);
+        }
+        sweep(world, pos);
+
+        world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
+        Contraption contraption = assemble(world, pos);
+        OrientedContraptionEntity turned =
+            OrientedContraptionEntity.create(world, contraption, EnumFacing.NORTH);
+        turned.setPosition(pos.getX() + 3, pos.getY(), pos.getZ());
+        AxisAlignedBB bounds = contraption.bounds.offset(turned.getAnchorVec());
+        if (!turned.getEntityBoundingBox().equals(bounds)) {
+            failures.add("a structure that was moved has its bounds at " + turned.getEntityBoundingBox()
+                + ", expected " + bounds);
+        }
+        sweep(world, pos);
+    }
+
+    private void checkClimbed(WorldServer world, BlockPos pos, List<String> failures) {
+        for (boolean ladder : new boolean[] { true, false }) {
+            world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
+            if (ladder) {
+                world.setBlockState(pos.west(),
+                    Blocks.LADDER.getDefaultState().withProperty(BlockLadder.FACING, EnumFacing.WEST));
+            }
+            ControlledContraptionEntity structure = hang(world, pos);
+            structure.onUpdate();
+            EntityPig pig = pig(world, pos.getX() - (ladder ? 0.6 : 0.42), pos.getY() + 0.2,
+                pos.getZ() + 0.5);
+            pig.fallDistance = 5;
+            ContraptionCollider.collideEntities(structure);
+            double climbed = pig.posY - pos.getY() - 0.2;
+            if (ladder != climbed > 0.09 || ladder != (pig.fallDistance == 0)) {
+                failures.add("a pig against " + (ladder ? "a ladder" : "planks") + " rose " + climbed
+                    + " and still falls " + pig.fallDistance);
+            }
+            sweep(world, pos);
+        }
+    }
+
+    private void checkCarts(WorldServer world, BlockPos pos, List<String> failures) {
+        EntityMinecart cart = EntityMinecart.create(world, pos.getX() + 0.5, pos.getY(),
+            pos.getZ() + 0.5, EntityMinecart.Type.RIDEABLE);
+        for (Contraption contraption : new Contraption[] { new MountedContraption(),
+            new BearingContraption(false, EnumFacing.UP) }) {
+            ControlledContraptionEntity structure = new ControlledContraptionEntity(world);
+            structure.setContraption(contraption);
+            boolean mounted = contraption instanceof MountedContraption;
+            if (structure.canCollideWith(cart) == mounted) {
+                failures.add("a cart is wrong about being pushed by a structure "
+                    + (mounted ? "on another cart" : "on a bearing"));
+            }
+        }
+    }
+
+    private void checkBlocked(WorldServer world, BlockPos pos, List<String> failures) {
+        ControlledContraptionEntity[] structures = new ControlledContraptionEntity[2];
+        for (int i = 0; i < 2; i++) {
+            BlockPos at = pos.east(3 * i);
+            world.setBlockState(at, Blocks.PLANKS.getDefaultState());
+            GantryContraption contraption = new GantryContraption(EnumFacing.DOWN);
+            try {
+                contraption.assemble(world, at);
+            } catch (AssemblyException e) {
+                throw new IllegalStateException(e);
+            }
+            structures[i] = hang(world, contraption);
+            structures[i].setContraptionMotion(new Vec3d(i == 0 ? 0.1 : -0.1, 0, 0));
+            world.spawnEntity(structures[i]);
+        }
+        for (double gap : new double[] { 3, 1.1 }) {
+            structures[1].setPosition(pos.getX() + gap, pos.getY(), pos.getZ());
+            if (ContraptionCollider.collideBlocks(structures[0]) != gap < 2) {
+                failures.add("two structures driven at each other from " + gap + " blocks apart "
+                    + (gap < 2 ? "kept going" : "stopped"));
+            }
+        }
+        for (ControlledContraptionEntity structure : structures) {
+            world.removeEntityDangerously(structure);
+        }
+
+        world.setBlockState(pos.east(), Blocks.COCOA.getDefaultState(), 2);
+        if (ContraptionCollider.collideBlocks(structures[0])) {
+            failures.add("a cocoa pod stopped a structure");
+        }
+        world.setBlockState(pos.east(), Blocks.STONE.getDefaultState());
+        if (!ContraptionCollider.collideBlocks(structures[0])) {
+            failures.add("stone did not stop a structure");
+        }
+        sweep(world, pos);
+    }
+
+    private void checkDeployer(WorldServer world, BlockPos pos, List<String> failures) {
+        world.setBlockState(pos, Blocks.CHEST.getDefaultState());
+        fill(world, pos, 0, Item.getItemFromBlock(Blocks.DIRT), 64);
+        fill(world, pos, 1, Item.getItemFromBlock(Blocks.COBBLESTONE), 64);
+        Contraption contraption = this.moveDeployer(world, pos, Mode.USE, "Filter",
+            new ItemStack(Blocks.COBBLESTONE));
+        expect(failures, "dirt left by a deployer that may only take cobblestone", 64,
+            count(contraption.getStorage().getItems(), Item.getItemFromBlock(Blocks.DIRT)));
+        int placed = 0;
+        for (BlockPos at : BlockPos.getAllInBox(pos.add(2, 1, 0), pos.add(2, 1, 4))) {
+            placed += world.getBlockState(at).getBlock() == Blocks.COBBLESTONE ? 1 : 0;
+        }
+        expect(failures, "cobblestone placed by a moving deployer", 5, placed);
+        sweep(world, pos);
+
+        world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
+        contraption = this.moveDeployer(world, pos, Mode.PUNCH, "HeldItem",
+            new ItemStack(Items.DIAMOND_HOE));
+        expect(failures, "tools dropped by a deployer with nowhere to put them", 0,
+            drops(world, new AxisAlignedBB(pos).grow(8)));
+        ItemStack kept = new ItemStack(contraption.getBlocks().get(BlockPos.ORIGIN.up()).nbt()
+            .getCompoundTag("HeldItem"));
+        if (kept.getItem() != Items.DIAMOND_HOE) {
+            failures.add("a deployer that held a hoe came to rest with " + kept);
+        }
+        sweep(world, pos);
+    }
+
+    /** Takes a deployer on top of {@code pos} four blocks south, reaching east. */
+    private Contraption moveDeployer(WorldServer world, BlockPos pos, Mode mode, String slot,
+                                     ItemStack stack) {
+        world.setBlockState(pos.up(), AllBlocks.DEPLOYER.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
+        glue(world, pos, pos.up());
+        Contraption contraption = assemble(world, pos);
+        NBTTagCompound data = contraption.getBlocks().get(BlockPos.ORIGIN.up()).nbt();
+        data.setInteger("Mode", mode.ordinal());
+        data.setTag(slot, stack.writeToNBT(new NBTTagCompound()));
+        ControlledContraptionEntity structure = hang(world, contraption);
+        structure.onUpdate();
+        for (int step = 0; step < 16; step++) {
+            structure.move(0, 0, 0.25);
+            structure.onUpdate();
+        }
+        structure.setDead();
+        return contraption;
+    }
+
+    private void checkDisabledActors(WorldServer world, BlockPos pos, List<String> failures) {
+        world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
+        world.setBlockState(pos.east(), AllBlocks.MECHANICAL_DRILL.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
+        world.setBlockState(pos.up(), AllBlocks.MECHANICAL_SAW.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.UP));
+        glue(world, pos, pos.east());
+        glue(world, pos, pos.up());
+        Contraption contraption = assemble(world, pos);
+        ItemStack drill = new ItemStack(AllBlocks.MECHANICAL_DRILL.get());
+        contraption.forEachActor((behaviour, context) -> context.stall = true);
+        contraption.getDisabledActors().add(drill);
+        contraption.setActorsActive(drill, false);
+        expectActors(contraption, 1, "a structure", failures);
+        contraption.forEachActor((behaviour, context) -> {
+            if (context.stall == context.disabled) {
+                failures.add(context.state + " holds the structure up although it is switched off");
+            }
+        });
+        for (boolean spawnPacket : new boolean[] { false, true }) {
+            Contraption restored = copy(world, contraption, spawnPacket);
+            expectActors(restored, 1, spawnPacket ? "a client's structure" : "a reloaded structure",
+                failures);
+            if (!restored.isActorTypeDisabled(drill)
+                || restored.isActorTypeDisabled(new ItemStack(AllBlocks.MECHANICAL_SAW.get()))) {
+                failures.add("a structure came back with " + restored.getDisabledActors()
+                    + " switched off");
+            }
+        }
+        contraption.setActorsActive(ItemStack.EMPTY, true);
+        expectActors(contraption, 0, "a structure with everything switched on", failures);
+        sweep(world, pos);
+    }
+
+    private static void expectActors(Contraption contraption, int disabled, String how,
+                                     List<String> failures) {
+        int[] found = { 0, 0 };
+        contraption.forEachActor((behaviour, context) -> found[context.disabled ? 1 : 0]++);
+        expect(failures, "actors switched off on " + how, disabled, found[1]);
+        expect(failures, "actors left running on " + how, 2 - disabled, found[0]);
+    }
+
+    private void checkSound(WorldServer world, BlockPos pos, List<String> failures) {
+        world.setBlockState(pos, Blocks.PLANKS.getDefaultState());
+        ControlledContraptionEntity structure = hang(world, pos);
+        DisassemblySounds sounds = new DisassemblySounds();
+        MinecraftForge.EVENT_BUS.register(sounds);
+        try {
+            structure.disassemble();
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(sounds);
+        }
+        expect(failures, "sounds of a structure coming apart", 1, sounds.heard);
+        sweep(world, pos);
     }
 
     private void checkBounds(WorldServer world, BlockPos pos, List<String> failures) {
@@ -741,6 +1197,40 @@ public final class ContraptionCoreCheck implements WorldCheck {
         }
     }
 
+    /** Lifts what holds onto {@code pos} and leaves it hanging there, with nothing moving it. */
+    private static ControlledContraptionEntity hang(WorldServer world, BlockPos pos) {
+        return hang(world, assemble(world, pos));
+    }
+
+    private static ControlledContraptionEntity hang(WorldServer world, Contraption contraption) {
+        contraption.removeBlocksFromWorld(world, BlockPos.ORIGIN);
+        ControlledContraptionEntity entity = new ControlledContraptionEntity(world);
+        entity.setContraption(contraption);
+        entity.setPosition(contraption.anchor.getX(), contraption.anchor.getY(),
+            contraption.anchor.getZ());
+        return entity;
+    }
+
+    private static EntityPig pig(WorldServer world, double x, double y, double z) {
+        EntityPig pig = new EntityPig(world);
+        pig.setPosition(x, y, z);
+        world.spawnEntity(pig);
+        return pig;
+    }
+
+    private static void glue(WorldServer world, BlockPos from, BlockPos to) {
+        world.spawnEntity(new SuperGlueEntity(world, SuperGlueEntity.span(from, to)));
+    }
+
+    /** Clears the blocks and everything but players. */
+    private static void sweep(WorldServer world, BlockPos center) {
+        clear(world, center);
+        for (Entity entity : world.getEntitiesWithinAABB(Entity.class,
+            new AxisAlignedBB(center).grow(8), entity -> !(entity instanceof EntityPlayer))) {
+            world.removeEntityDangerously(entity);
+        }
+    }
+
     /** Lifts a structure and sets it down turned about its anchor. */
     private static StructureTransform land(WorldServer world, Contraption contraption, float x, float y,
                                            float z) {
@@ -833,6 +1323,38 @@ public final class ContraptionCoreCheck implements WorldCheck {
     private static void expect(List<String> failures, String what, int expected, int found) {
         if (expected != found) {
             failures.add(what + ": expected " + expected + ", found " + found);
+        }
+    }
+
+    private static final class DrawnActor implements MovementBehaviour {
+
+        private boolean drawsItself;
+
+        private int drawn;
+
+        @Override
+        public boolean disableBlockEntityRendering() {
+            return this.drawsItself;
+        }
+
+        @Override
+        public void renderInContraption(MovementContext context, ContraptionWorld renderWorld,
+                                        PoseStack pose, MultiBufferSource buffer, float partialTick,
+                                        int packedLight) {
+            this.drawn++;
+        }
+    }
+
+    public static final class DisassemblySounds {
+
+        private int heard;
+
+        @SubscribeEvent
+        public void onSound(PlaySoundAtEntityEvent event) {
+            if (FMLCommonHandler.instance().getEffectiveSide() == Side.SERVER
+                && event.getSound().getRegistryName().getPath().equals("contraption_disassemble")) {
+                this.heard++;
+            }
         }
     }
 }
