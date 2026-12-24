@@ -22,12 +22,14 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.BooleanOp;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
 import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
@@ -64,7 +66,8 @@ public class BasinBlock extends BaseBlock {
 
         ItemStack held = player.getHeldItem(hand);
         if (!held.isEmpty()) {
-            return FluidUtil.interactWithFluidHandler(player, hand, world, pos, facing);
+            IFluidHandler tanks = FluidUtil.getFluidHandler(world, pos, facing);
+            return tanks != null && FluidBucketItem.interact(player, hand, tanks);
         }
 
         if (world.isRemote) {

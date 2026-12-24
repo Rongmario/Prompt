@@ -14,9 +14,9 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.fluids.FluidUtil;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
 
 /**
  * The spout. It pours into whatever sits below it.
@@ -65,7 +65,6 @@ public class SpoutBlock extends BaseBlock {
             || player.getHeldItem(hand).isEmpty()) {
             return false;
         }
-        return FluidUtil.interactWithFluidHandler(player, hand,
-            spout.getTank().getPrimaryHandler());
+        return FluidBucketItem.interact(player, hand, spout.getTank().getPrimaryHandler());
     }
 }

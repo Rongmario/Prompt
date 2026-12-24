@@ -21,11 +21,11 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
 
 /**
  * A fluid tank. The shape says whether this block shows a window, and TOP and BOTTOM hide the rim
@@ -142,8 +142,8 @@ public class FluidTankBlock extends BaseBlock implements IWrenchable {
             return false;
         }
         FluidTankBlockEntity controller = tank.getController();
-        if (!player.getHeldItem(hand).isEmpty() && FluidUtil.interactWithFluidHandler(player,
-            hand, controller.getTank())) {
+        if (!player.getHeldItem(hand).isEmpty() && FluidBucketItem.interact(player, hand,
+            controller.getTank())) {
             return true;
         }
         if (!world.isRemote) {
