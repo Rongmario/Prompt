@@ -1131,6 +1131,8 @@ private static void pistons() {
             blockModel("cuckoo_clock/" + part);
         }
         blockTexture("cuckoo_clock");
+        vanillaTexture("1.21.1", "block/spruce_log");
+        vanillaTexture("1.21.1", "block/stripped_oak_log");
         itemModel("cuckoo_clock");
         itemModel("mysterious_cuckoo_clock");
     }
