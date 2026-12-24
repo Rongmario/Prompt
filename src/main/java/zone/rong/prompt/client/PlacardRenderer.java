@@ -11,6 +11,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.RenderItem;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
@@ -22,10 +23,11 @@ import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
+import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock.Face;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 
 /**
- * The item a placard is showing, flat against its frame.
+ * The item a placard is showing, flat against its frame. Blocks are drawn larger than flat items.
  */
 @SideOnly(Side.CLIENT)
 public final class PlacardRenderer extends BlockEntityRenderer<PlacardBlockEntity> {
@@ -46,10 +48,20 @@ public final class PlacardRenderer extends BlockEntityRenderer<PlacardBlockEntit
 
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
-        pose.mulPose(new Quaternionf().rotateY(AngleHelper.rad(
-            AngleHelper.horizontalAngle(state.getValue(PlacardBlock.FACING)) + 180)));
-        pose.translate(0, 0, -5 / 16.0F);
-        pose.scale(0.5F, 0.5F, 0.5F);
+        Face face = state.getValue(PlacardBlock.FACE);
+        float yaw = AngleHelper.horizontalAngle(state.getValue(PlacardBlock.FACING));
+        pose.mulPose(new Quaternionf()
+            .rotateY(AngleHelper.rad(face == Face.CEILING ? yaw : yaw + 180))
+            .rotateX(AngleHelper.rad(switch (face) {
+                case CEILING -> -90;
+                case FLOOR -> 90;
+                case WALL -> 0;
+            })));
+        pose.translate(0, 0, 4.5F / 16.0F);
+        RenderItem renderer = Minecraft.getMinecraft().getRenderItem();
+        float scale =
+            renderer.getItemModelWithOverrides(held, null, null).isGui3d() ? 0.5F : 0.375F;
+        pose.scale(scale, scale, scale);
 
         MATRIX.clear();
         pose.last().pose().get(MATRIX);
@@ -57,8 +69,7 @@ public final class PlacardRenderer extends BlockEntityRenderer<PlacardBlockEntit
         GlStateManager.pushMatrix();
         GlStateManager.multMatrix(MATRIX);
         RenderHelper.enableStandardItemLighting();
-        Minecraft.getMinecraft().getRenderItem()
-            .renderItem(held, ItemCameraTransforms.TransformType.FIXED);
+        renderer.renderItem(held, ItemCameraTransforms.TransformType.FIXED);
         RenderHelper.disableStandardItemLighting();
         GlStateManager.popMatrix();
         pose.popPose();

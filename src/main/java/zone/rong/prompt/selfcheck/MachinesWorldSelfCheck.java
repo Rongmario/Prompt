@@ -229,8 +229,8 @@ public final class MachinesWorldSelfCheck {
         if (placard.getHeldItem().getItem() != Items.DIAMOND) {
             failures.add("the placard did not keep the item put in it");
         }
-        if (!world.getBlockState(PLACARD).getValue(PlacardBlock.POWERED)) {
-            failures.add("the placard sent no signal when its item changed");
+        if (!placard.isPowered()) {
+            failures.add("the placard sent no signal when told to pulse");
         }
         if (world.getStrongPower(PLACARD) == 0 && world.getRedstonePower(PLACARD,
             EnumFacing.SOUTH) == 0) {
