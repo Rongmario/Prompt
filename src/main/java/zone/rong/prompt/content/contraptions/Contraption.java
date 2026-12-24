@@ -28,6 +28,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTUtil;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Rotation;
@@ -51,7 +52,9 @@ import zone.rong.prompt.content.contraptions.bearing.StabilizedContraption;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.storage.MountedStorageManager;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
+import zone.rong.prompt.content.logistics.vault.ItemVaultBlock;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
+import zone.rong.prompt.foundation.blockEntity.IMultiBlockEntityContainer;
 import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
@@ -79,6 +82,8 @@ public abstract class Contraption {
     private static final String STORAGE_KEY = "Storage";
     private static final String SUB_CONTRAPTIONS_KEY = "SubContraptions";
     private static final String BOUNDS_KEY = "Bounds";
+    private static final String CONTROLLER_KEY = "Controller";
+    private static final String LAST_KNOWN_POS_KEY = "LastKnownPos";
 
     /** Clients told, neighbours not. A block leaving the world must not run its break logic. */
     private static final int REMOVE_FLAGS = 2;
@@ -325,12 +330,29 @@ public abstract class Contraption {
         TileEntity blockEntity = world.getTileEntity(pos);
         if (blockEntity != null && captured.nbt() != null) {
             this.updateTags.put(this.toLocalPos(pos), blockEntity.getUpdateTag());
+            if (blockEntity instanceof IMultiBlockEntityContainer part) {
+                this.captureMultiblock(part, captured.nbt());
+            }
         }
         this.storage.capture(this.toLocalPos(pos), blockEntity);
         if (this.blocks.size() > MAX_BLOCKS) {
             throw AssemblyException.structureTooLarge(MAX_BLOCKS);
         }
         return true;
+    }
+
+    /**
+     * Points a part at its controller inside the structure. A part of a formed multiblock forgets
+     * where it stood, because one that remembers forms again wherever it lands.
+     */
+    private void captureMultiblock(IMultiBlockEntityContainer part, NBTTagCompound nbt) {
+        NBTTagCompound controller = NBTUtil.createPosTag(this.toLocalPos(part.getController()));
+        nbt.setTag(CONTROLLER_KEY, controller);
+        if (part.isController() && part.getWidth() <= 1 && part.getHeight() <= 1) {
+            nbt.setTag(LAST_KNOWN_POS_KEY, controller);
+        } else {
+            nbt.removeTag(LAST_KNOWN_POS_KEY);
+        }
     }
 
     /** A chassis brings the chasses it is joined to, plus everything within its range. */
@@ -942,6 +964,12 @@ public abstract class Contraption {
         }
         this.disassembled = true;
 
+        boolean verticalRotation = transform.rotation != Rotation.NONE
+            && (transform.rotationAxis == null || transform.rotationAxis.isHorizontal());
+        if (!verticalRotation) {
+            this.moveMultiblocks(transform);
+        }
+
         for (boolean nonBrittles : new boolean[] { true, false }) {
             for (StructureBlockInfo block : this.blocks.values()) {
                 if (nonBrittles == BlockMovementChecks.isBrittle(block.state())) {
@@ -964,10 +992,7 @@ public abstract class Contraption {
                 world.destroyBlock(target, true);
                 world.setBlockState(target, state, PLACE_FLAGS);
 
-                // A vertical turn leaves a door or a rope pointing somewhere it cannot exist, so
-                // it drops rather than surviving in a broken state.
-                boolean verticalRotation = transform.rotation != Rotation.NONE
-                    && (transform.rotationAxis == null || transform.rotationAxis.isHorizontal());
+                // A door or a rope would point somewhere it cannot exist, so it drops instead.
                 if (verticalRotation && state.getBlock() instanceof BlockDoor) {
                     world.destroyBlock(target, true);
                     continue;
@@ -980,6 +1005,11 @@ public abstract class Contraption {
                     data.setInteger("x", target.getX());
                     data.setInteger("y", target.getY());
                     data.setInteger("z", target.getZ());
+                    if (blockEntity instanceof IMultiBlockEntityContainer
+                        && (verticalRotation || data.hasKey(LAST_KNOWN_POS_KEY))) {
+                        data.removeTag(CONTROLLER_KEY);
+                        data.setTag(LAST_KNOWN_POS_KEY, NBTUtil.createPosTag(target.down()));
+                    }
                     blockEntity.readFromNBT(data);
                     transform.apply(blockEntity);
                 }
@@ -998,6 +1028,39 @@ public abstract class Contraption {
             Vec3d max = transform.apply(new Vec3d(box.maxX, box.maxY, box.maxZ));
             world.spawnEntity(new SuperGlueEntity(world, new AxisAlignedBB(min, max)));
         }
+    }
+
+    /**
+     * Points every part of a vault at where its controller lands. The controller is the corner with
+     * the lowest coordinates, so a turn can hand that role, and the size with it, to another part.
+     */
+    private void moveMultiblocks(StructureTransform transform) {
+        Map<BlockPos, List<StructureBlockInfo>> multiblocks = new HashMap<>();
+        for (StructureBlockInfo block : this.blocks.values()) {
+            if (block.state().getBlock() instanceof ItemVaultBlock && block.nbt() != null
+                && !block.nbt().hasKey(LAST_KNOWN_POS_KEY)) {
+                multiblocks.computeIfAbsent(
+                    NBTUtil.getPosFromTag(block.nbt().getCompoundTag(CONTROLLER_KEY)),
+                    controller -> new ArrayList<>()).add(block);
+            }
+        }
+
+        multiblocks.forEach((controller, parts) -> {
+            BlockPos corner = parts.stream().map(part -> transform.apply(part.pos()))
+                .reduce((a, b) -> new BlockPos(Math.min(a.getX(), b.getX()),
+                    Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()))).get();
+            StructureBlockInfo from = this.blocks.get(controller);
+            StructureBlockInfo to = this.blocks.get(transform.unapply(corner));
+            NBTTagCompound cornerTag = NBTUtil.createPosTag(corner);
+            if (from == null || to == null) {
+                // Part of it was left behind, so what landed has to form again.
+                parts.forEach(part -> part.nbt().setTag(LAST_KNOWN_POS_KEY, cornerTag));
+                return;
+            }
+            parts.forEach(part -> part.nbt().setTag(CONTROLLER_KEY, cornerTag));
+            to.nbt().setTag("Size", from.nbt().getTag("Size"));
+            to.nbt().setTag("Length", from.nbt().getTag("Length"));
+        });
     }
 
     /**

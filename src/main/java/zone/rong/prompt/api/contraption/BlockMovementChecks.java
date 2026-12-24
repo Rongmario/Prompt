@@ -34,10 +34,13 @@ import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
+import zone.rong.prompt.content.fluids.tank.FluidTankBlock;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
 import zone.rong.prompt.content.kinetics.saw.SawBlock;
+import zone.rong.prompt.content.logistics.vault.ItemVaultBlock;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
+import zone.rong.prompt.foundation.blockEntity.ConnectivityHandler;
 import zone.rong.level.block.PropertyLookup;
 
 /**
@@ -238,6 +241,13 @@ public final class BlockMovementChecks {
         }
         if (block instanceof SailBlock) {
             return direction.getAxis() != state.getValue(SailBlock.FACING).getAxis();
+        }
+        if (block instanceof FluidTankBlock) {
+            return direction.getAxis() == EnumFacing.Axis.Y
+                && world.getBlockState(pos.offset(direction)).getBlock() instanceof FluidTankBlock;
+        }
+        if (block instanceof ItemVaultBlock) {
+            return ConnectivityHandler.isConnected(world, pos, pos.offset(direction));
         }
         if (block instanceof AbstractBogeyBlock bogey) {
             return bogey.getStickySurfaces(world, pos, state).contains(direction);

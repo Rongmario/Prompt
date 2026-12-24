@@ -63,7 +63,7 @@ public class BlockStateTransform {
         }
 
         PropertyEnum<EnumFacing.Axis> stateAxis = PropertyLookup.axis(state, "axis");
-        if (stateAxis != null) {
+        if (stateAxis != null && stateAxis.getAllowedValues().size() == 3) {
             return state.withProperty(stateAxis, this.rotateAxis(state.getValue(stateAxis)));
         }
 

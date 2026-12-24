@@ -14,6 +14,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
@@ -100,6 +101,12 @@ public class ItemVaultBlock extends BaseBlock implements IWrenchable {
             ConnectivityHandler.splitMulti(vault);
         }
         super.breakBlock(world, pos, state);
+    }
+
+    @Override
+    public IBlockState withRotation(IBlockState state, Rotation rotation) {
+        return state.withProperty(HORIZONTAL_AXIS, rotation.rotate(EnumFacing.getFacingFromAxis(
+            EnumFacing.AxisDirection.POSITIVE, state.getValue(HORIZONTAL_AXIS))).getAxis());
     }
 
     @Nullable
