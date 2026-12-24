@@ -24,6 +24,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.IProjectile;
 import net.minecraft.entity.MoverType;
+import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTSizeTracker;
@@ -43,6 +44,7 @@ import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
+import zone.rong.prompt.content.contraptions.mounted.MountedContraption;
 import zone.rong.prompt.content.contraptions.sync.ContraptionBlockChangedPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionDisassemblyPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionStallPacket;
@@ -143,7 +145,8 @@ public abstract class AbstractContraptionEntity extends Entity
     }
 
     public Vec3d getPrevAnchorVec() {
-        return new Vec3d(this.prevPosX, this.prevPosY, this.prevPosZ);
+        return this.prevPosInvalid ? this.getPositionVector()
+            : new Vec3d(this.prevPosX, this.prevPosY, this.prevPosZ);
     }
 
     /**
@@ -502,7 +505,8 @@ public abstract class AbstractContraptionEntity extends Entity
 
     /**
      * Whether the structure's blocks push this entity at all. A projectile or a painting is left
-     * alone, and so is anything already riding it.
+     * alone, and so is anything already riding it. A structure on a cart ignores every cart, so
+     * coupled ones never shove each other.
      */
     public boolean canCollideWith(Entity entity) {
         if (entity instanceof EntityPlayer player && player.isSpectator()) {
@@ -511,6 +515,9 @@ public abstract class AbstractContraptionEntity extends Entity
         if (entity.noClip || entity instanceof EntityHanging || entity instanceof IProjectile
             || entity instanceof SuperGlueEntity || entity instanceof AbstractContraptionEntity) {
             return false;
+        }
+        if (entity instanceof EntityMinecart) {
+            return !(this.contraption instanceof MountedContraption);
         }
         if (entity.getRidingEntity() != null) {
             return false;
@@ -575,7 +582,7 @@ public abstract class AbstractContraptionEntity extends Entity
         this.posX = x;
         this.posY = y;
         this.posZ = z;
-        this.setEntityBoundingBox(this.contraption.bounds.offset(x, y, z));
+        this.setEntityBoundingBox(this.contraption.bounds.offset(this.getAnchorVec()));
     }
 
     /**

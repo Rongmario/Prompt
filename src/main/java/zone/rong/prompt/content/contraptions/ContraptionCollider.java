@@ -9,9 +9,11 @@ import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBed;
+import net.minecraft.block.BlockCocoa;
 import net.minecraft.block.BlockSlime;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -86,11 +88,10 @@ public final class ContraptionCollider {
             if (world.isRemote && ContraptionClientHooks.isOtherPlayer(entity)) {
                 continue;
             }
-            if (entity instanceof EntityPlayerMP player) {
-                // A player's own client moves them. The server only has to know they are not flying.
-                if (player.connection != null) {
-                    player.connection.floatingTickCount = 0;
-                }
+            // A player's own client moves them. The server only has to know they are not flying.
+            resetFloating(entity);
+            entity.getRecursivePassengers().forEach(ContraptionCollider::resetFloating);
+            if (entity instanceof EntityPlayerMP) {
                 continue;
             }
 
@@ -132,6 +133,15 @@ public final class ContraptionCollider {
             double slide = 0;
 
             if (!location.equals(Vec3d.ZERO)) {
+                BlockPos feet = new BlockPos(contraptionEntity.toLocalVector(entityPosition, 0));
+                StructureBlockInfo climbed = contraption.getBlocks().get(feet);
+                if (climbed != null && entity instanceof EntityLivingBase living
+                    && climbed.state().getBlock().isLadder(climbed.state(),
+                        contraption.getContraptionWorld(world), feet, living)) {
+                    surfaceCollision = true;
+                    response = response.add(0, 0.1D, 0);
+                }
+
                 // Halfway between the entity's feet and its centre, which is where a contact on a
                 // standing entity actually is.
                 Vec3d contact = location.add(entityPosition
@@ -193,28 +203,33 @@ public final class ContraptionCollider {
 
             if (!hardCollision && !surfaceCollision) {
                 applyMotion(entity, entityMotion);
-                report(world, entity, entityMotion);
                 continue;
             }
 
-            entity.setPosition(entityPosition.x + response.x, entityPosition.y + response.y,
-                entityPosition.z + response.z);
+            Vec3d allowed = collide(response, entity);
+            entity.setPosition(entityPosition.x + allowed.x, entityPosition.y + allowed.y,
+                entityPosition.z + allowed.z);
             entityPosition = entity.getPositionVector();
             entity.velocityChanged = true;
 
             if (surfaceCollision) {
                 contraptionEntity.registerColliding(entity);
                 entity.fallDistance = 0;
-                if (bounce != 0 || slide == 0) {
+                for (Entity rider : entity.getRecursivePassengers()) {
+                    report(world, rider, new Vec3d(rider.motionX, rider.motionY, rider.motionZ));
+                }
+                boolean canWalk = bounce != 0 || slide == 0;
+                if (canWalk) {
                     entity.onGround = true;
                 }
-                if (entity instanceof EntityItem) {
+                if (entity instanceof EntityItem && (canWalk || !rotation.hasVerticalRotation())) {
                     entityMotion = new Vec3d(entityMotion.x * 0.5F, entityMotion.y,
                         entityMotion.z * 0.5F);
                 }
                 // Dragged along by the surface under it, which is what makes a platform carry
                 // rather than just block.
-                Vec3d contactMotion = contraptionEntity.getContactPointMotion(entityPosition);
+                Vec3d contactMotion =
+                    collide(contraptionEntity.getContactPointMotion(entityPosition), entity);
                 entity.setPosition(entityPosition.x + contactMotion.x, entityPosition.y,
                     entityPosition.z + contactMotion.z);
             }
@@ -224,10 +239,82 @@ public final class ContraptionCollider {
         }
     }
 
+    private static void resetFloating(Entity entity) {
+        if (entity instanceof EntityPlayerMP player && player.connection != null) {
+            player.connection.floatingTickCount = 0;
+        }
+    }
+
     private static void report(World world, Entity entity, Vec3d motion) {
         if (world.isRemote && entity instanceof EntityPlayer) {
-            ContraptionClientHooks.reportMotion(entity, motion, entity.onGround);
+            ContraptionClientHooks.reportMotion(entity, motion, true);
         }
+    }
+
+    /**
+     * How much of a move the world leaves room for, so a structure never pushes an entity into a
+     * wall. The rules are the ones {@link Entity#move} walks by, step included.
+     */
+    private static Vec3d collide(Vec3d movement, Entity entity) {
+        AxisAlignedBB box = entity.getEntityBoundingBox();
+        Vec3d allowed = collide(movement, entity, box);
+        boolean landed = movement.y < 0 && movement.y != allowed.y;
+        if (entity.stepHeight <= 0 || !landed
+            || movement.x == allowed.x && movement.z == allowed.z) {
+            return allowed;
+        }
+
+        Vec3d stepped = collide(new Vec3d(movement.x, entity.stepHeight, movement.z), entity, box);
+        Vec3d up = collide(new Vec3d(0, entity.stepHeight, 0), entity,
+            box.expand(movement.x, 0, movement.z));
+        if (up.y < entity.stepHeight) {
+            Vec3d across =
+                collide(new Vec3d(movement.x, 0, movement.z), entity, box.offset(up)).add(up);
+            if (horizontalLengthSquared(across) > horizontalLengthSquared(stepped)) {
+                stepped = across;
+            }
+        }
+        if (horizontalLengthSquared(stepped) <= horizontalLengthSquared(allowed)) {
+            return allowed;
+        }
+        return stepped.add(
+            collide(new Vec3d(0, movement.y - stepped.y, 0), entity, box.offset(stepped)));
+    }
+
+    private static Vec3d collide(Vec3d movement, Entity entity, AxisAlignedBB box) {
+        if (movement.equals(Vec3d.ZERO)) {
+            return movement;
+        }
+        List<AxisAlignedBB> obstacles = entity.world.getCollisionBoxes(entity,
+            box.expand(movement.x, movement.y, movement.z));
+
+        double y = movement.y;
+        for (AxisAlignedBB obstacle : obstacles) {
+            y = obstacle.calculateYOffset(box, y);
+        }
+        box = box.offset(0, y, 0);
+
+        double x = movement.x;
+        double z = movement.z;
+        boolean zFirst = Math.abs(x) < Math.abs(z);
+        for (int pass = 0; pass < 2; pass++) {
+            if (zFirst == (pass == 0)) {
+                for (AxisAlignedBB obstacle : obstacles) {
+                    z = obstacle.calculateZOffset(box, z);
+                }
+                box = box.offset(0, 0, z);
+            } else {
+                for (AxisAlignedBB obstacle : obstacles) {
+                    x = obstacle.calculateXOffset(box, x);
+                }
+                box = box.offset(x, 0, 0);
+            }
+        }
+        return new Vec3d(x, y, z);
+    }
+
+    private static double horizontalLengthSquared(Vec3d vec) {
+        return vec.x * vec.x + vec.z * vec.z;
     }
 
     /**
@@ -258,7 +345,26 @@ public final class ContraptionCollider {
             gridPos = gridPos.offset(direction);
         }
 
-        return isCollidingWithWorld(world, contraption, gridPos, direction);
+        if (isCollidingWithWorld(world, contraption, gridPos, direction)) {
+            return true;
+        }
+
+        AxisAlignedBB bounds = contraptionEntity.getEntityBoundingBox();
+        for (ControlledContraptionEntity other : world.getEntitiesWithinAABB(
+            ControlledContraptionEntity.class, bounds.grow(1),
+            other -> other != contraptionEntity && other.supportsTerrainCollision())) {
+            if (!bounds.offset(motion).intersects(
+                other.getEntityBoundingBox().offset(other.getContraptionMotion()))) {
+                continue;
+            }
+            BlockPos offset = gridPos.subtract(other.getBlockPosition());
+            for (BlockPos pos : contraption.getOrCreateColliders(world, direction)) {
+                if (other.getContraption().getBlocks().containsKey(pos.add(offset))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public static boolean isCollidingWithWorld(World world, TranslatingContraption contraption,
@@ -270,6 +376,9 @@ public final class ContraptionCollider {
             }
 
             IBlockState collided = world.getBlockState(colliderPos);
+            if (collided.getBlock() instanceof BlockCocoa) {
+                continue;
+            }
             boolean passable = collided.getCollisionBoundingBox(world, colliderPos) == null;
             StructureBlockInfo info = contraption.getBlocks().get(pos);
             if (info == null) {
