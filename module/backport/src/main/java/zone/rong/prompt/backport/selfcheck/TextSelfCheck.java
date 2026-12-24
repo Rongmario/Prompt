@@ -92,6 +92,10 @@ public final class TextSelfCheck {
         assert "base".equals(plain.getString()) : "plainCopy drops siblings";
         assert plain.style().isEmpty() : "plainCopy drops the style";
 
+        // Vanilla formats a sibling from its copy, so the copy has to inherit as the sibling does.
+        String formatted = original.getFormattedText();
+        assert "\u00a76base\u00a7r\u00a76 tail\u00a7r".equals(formatted) : formatted;
+
         // createCopy is what vanilla calls, and it has to stay in our hierarchy.
         assert original.createCopy() instanceof MutableComponent : "a vanilla copy fell out of the hierarchy";
 

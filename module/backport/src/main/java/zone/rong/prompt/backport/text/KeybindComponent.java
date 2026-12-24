@@ -46,8 +46,11 @@ public final class KeybindComponent extends TextComponentKeybind implements Muta
         return copy;
     }
 
+    /** Keeps the parent style too, which vanilla resolves inherited colours through. */
     @Override
     public TextComponentKeybind createCopy() {
-        return (TextComponentKeybind) this.copy();
+        KeybindComponent copy = (KeybindComponent) this.copy();
+        copy.setStyle(this.getStyle().createShallowCopy());
+        return copy;
     }
 }

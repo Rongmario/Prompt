@@ -47,8 +47,11 @@ public final class TranslatableComponent extends TextComponentTranslation implem
         return copy;
     }
 
+    /** Keeps the parent style too, which vanilla resolves inherited colours through. */
     @Override
     public TextComponentTranslation createCopy() {
-        return (TextComponentTranslation) this.copy();
+        TranslatableComponent copy = (TranslatableComponent) this.copy();
+        copy.setStyle(this.getStyle().createShallowCopy());
+        return copy;
     }
 }

@@ -26,6 +26,7 @@ import net.minecraft.client.resources.LanguageManager;
 import net.minecraft.client.resources.Locale;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.translation.LanguageMap;
+import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.client.resource.IResourceType;
 import net.minecraftforge.client.resource.ISelectiveResourceReloadListener;
 import net.minecraftforge.client.resource.VanillaResourceType;
@@ -33,6 +34,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.util.Fields;
+import zone.rong.prompt.foundation.utility.LangNumberFormat;
 
 /**
  * Reads Create's {@code lang/*.json} files, which 1.12.2 does not look at, into the current locale.
@@ -52,6 +54,9 @@ public final class CreateLangLoader implements ISelectiveResourceReloadListener 
     /** {@code %d} and {@code %.2f}, which vanilla also turns into {@code %s} as it loads a file. */
     private static final Pattern NUMERIC = Pattern.compile("%(\\d+\\$)?[\\d.]*[df]");
 
+    /** A percent sign that formats nothing. 1.12.2 gives up on the entry and shows its key. */
+    private static final Pattern LONE_PERCENT = Pattern.compile("(?<!%)%(?!%|(\\d+\\$)?s)");
+
     @Override
     public void onResourceManagerReload(IResourceManager manager, Predicate<IResourceType> reloading) {
         if (!reloading.test(VanillaResourceType.LANGUAGES)) {
@@ -70,6 +75,7 @@ public final class CreateLangLoader implements ISelectiveResourceReloadListener 
         Map<String, String> locale = localeEntries();
         names.forEach(locale::putIfAbsent);
         LanguageMap.replaceWith(locale);
+        LangNumberFormat.update(MinecraftForgeClient.getLocale());
     }
 
     private static void load(IResourceManager manager, String language, Map<String, String> names) {
@@ -82,6 +88,7 @@ public final class CreateLangLoader implements ISelectiveResourceReloadListener 
                     Map<String, String> entries = GSON.fromJson(reader, TABLE);
                     entries.forEach((key, value) -> {
                         String text = NUMERIC.matcher(value).replaceAll("%$1s");
+                        text = LONE_PERCENT.matcher(text).replaceAll("%%");
                         names.put(key, text);
                         String legacy = legacyKey(key);
                         if (legacy != null) {

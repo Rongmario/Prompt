@@ -46,8 +46,11 @@ public final class LiteralComponent extends TextComponentString implements Mutab
         return copy;
     }
 
+    /** Keeps the parent style too, which vanilla resolves inherited colours through. */
     @Override
     public TextComponentString createCopy() {
-        return (TextComponentString) this.copy();
+        LiteralComponent copy = (LiteralComponent) this.copy();
+        copy.setStyle(this.getStyle().createShallowCopy());
+        return copy;
     }
 }
