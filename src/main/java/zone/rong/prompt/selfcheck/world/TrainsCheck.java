@@ -19,9 +19,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -789,19 +786,17 @@ public final class TrainsCheck implements WorldCheck {
         }
     }
 
-    /** Asks the client, which the server's thread can wait for because it never waits back. */
+    /**
+     * Leaves this to the client, which reports long after. Waiting for it here would hold the
+     * server's task queue, and the client may be waiting for that.
+     */
     private static void checkRemoval(BlockPos pos, String what, List<String> failures) {
-        try {
-            Minecraft.getMinecraft().addScheduledTask(() -> {
-                World world = Minecraft.getMinecraft().world;
-                TileEntity before = world.getTileEntity(pos);
-                new RemoveBlockEntityPacket(pos).handle(null);
-                expect(before instanceof DepotBlockEntity && before.isInvalid(),
-                    what + ", stayed on the client as " + before, failures);
-            }).get(20, TimeUnit.SECONDS);
-        } catch (InterruptedException | ExecutionException | TimeoutException e) {
-            throw new IllegalStateException(e);
-        }
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            TileEntity before = Minecraft.getMinecraft().world.getTileEntity(pos);
+            new RemoveBlockEntityPacket(pos).handle(null);
+            expect(before instanceof DepotBlockEntity && before.isInvalid(),
+                what + ", stayed on the client as " + before, failures);
+        });
     }
 
     private static void checkDeaths(WorldServer world, String what, List<String> failures) {

@@ -6,6 +6,7 @@
 package zone.rong.prompt.selfcheck;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.block.state.IBlockState;
@@ -141,7 +142,8 @@ public final class WorldSelfCheck {
 
     private static long verticesAtFraming;
 
-    private static final List<String> FAILURES = new ArrayList<>();
+    /** Both threads report here. */
+    private static final List<String> FAILURES = Collections.synchronizedList(new ArrayList<>());
 
     private WorldSelfCheck() {}
 
