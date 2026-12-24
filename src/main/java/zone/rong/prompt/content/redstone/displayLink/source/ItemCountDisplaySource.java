@@ -38,7 +38,7 @@ public class ItemCountDisplaySource extends DisplaySource {
             return Collections.singletonList("0");
         }
         InvManipulationBehaviour inventories =
-            observer.getBehaviour(InvManipulationBehaviour.TYPE);
+            observer.getBehaviour(InvManipulationBehaviour.EXTRACT);
         FilteringBehaviour filtering = observer.getBehaviour(FilteringBehaviour.TYPE);
         if (inventories == null || !inventories.hasInventory()) {
             return Collections.singletonList("0");
