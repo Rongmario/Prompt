@@ -9,6 +9,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.station.GlobalStation;
@@ -28,9 +29,10 @@ public class StationPoweredCondition extends ScheduleWaitCondition {
             return false;
         }
         BlockPos pos = station.getBlockEntityPos();
-        if (pos == null || !world.isBlockLoaded(pos)) {
+        World stationWorld = DimensionManager.getWorld(station.getBlockEntityDimension());
+        if (pos == null || stationWorld == null || !stationWorld.isBlockLoaded(pos)) {
             return false;
         }
-        return world.isBlockPowered(pos);
+        return stationWorld.isBlockPowered(pos);
     }
 }
