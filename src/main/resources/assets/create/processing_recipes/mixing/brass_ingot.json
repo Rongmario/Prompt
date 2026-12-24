@@ -1,0 +1,20 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "ingotZinc"
+    }
+  ],
+  "results": [
+    {
+      "item": "create:brass_ingot",
+      "count": 2
+    }
+  ]
+}

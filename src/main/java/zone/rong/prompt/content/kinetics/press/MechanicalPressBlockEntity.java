@@ -10,6 +10,7 @@ import java.util.List;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.content.kinetics.press.PressingBehaviour.PressingBehaviourSpecifics;
 import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
 import zone.rong.prompt.content.processing.basin.BasinOperatingBlockEntity;
@@ -95,8 +96,12 @@ public class MechanicalPressBlockEntity extends BasinOperatingBlockEntity
             return true;
         }
 
-        for (ItemStack ingredient : this.currentRecipe.getItemIngredients()) {
-            this.pressingBehaviour.particleItems.add(ingredient.copy());
+        IItemHandler inputs = basin.getInputInventory();
+        for (int slot = 0; slot < inputs.getSlots(); slot++) {
+            ItemStack input = inputs.getStackInSlot(slot);
+            if (!input.isEmpty()) {
+                this.pressingBehaviour.particleItems.add(input.copy());
+            }
         }
         this.applyBasinRecipe();
         return true;

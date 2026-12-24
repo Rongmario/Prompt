@@ -6,81 +6,78 @@
 package zone.rong.prompt.content.processing.recipe;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.oredict.OreDictionary;
 
 /**
  * Items and fluids in, a rolled list of items and fluids out, over a number of ticks.
  *
- * <p>Create's own {@code ProcessingRecipe} is a recipe type read from datapacks. This is the same
- * shape held in code, because Prompt has not ported the recipe system. See
- * {@code docs/divergences.md}.
- *
- * <p>The single ingredient machines, the press and the millstone and the crusher, only ever use
- * {@link #matches(ItemStack)}. The basin takes several of each and goes through
- * {@link BasinRecipe}.
+ * <p>What a recipe may hold depends on the machine it is for, and {@link ProcessingRecipes} checks
+ * that when the recipe is added. An ingredient is listed once per item it takes.
  */
 public class ProcessingRecipe {
 
-    private final List<ItemStack> itemIngredients;
+    private final List<Ingredient> itemIngredients;
     private final List<FluidIngredient> fluidIngredients;
     private final List<ProcessingOutput> results;
     private final List<FluidStack> fluidResults;
     private final int duration;
-    private final boolean requiresHeat;
+    private final HeatCondition requiredHeat;
+    private final boolean keepHeldItem;
+
+    @Nullable ResourceLocation id;
 
     /**
      * One item in, items out. The form every machine but the basin uses.
      */
     public ProcessingRecipe(ItemStack input, int duration, ProcessingOutput... results) {
-        this(Collections.singletonList(input), Collections.emptyList(), List.of(results),
-            Collections.emptyList(), duration, false);
+        this(builder().require(input).output(results).duration(duration));
     }
 
-    public ProcessingRecipe(List<ItemStack> itemIngredients, List<FluidIngredient> fluidIngredients,
-                            List<ProcessingOutput> results, List<FluidStack> fluidResults, int duration,
-                            boolean requiresHeat) {
-        this.itemIngredients = itemIngredients;
-        this.fluidIngredients = fluidIngredients;
-        this.results = results;
-        this.fluidResults = fluidResults;
-        this.duration = duration;
-        this.requiresHeat = requiresHeat;
+    protected ProcessingRecipe(Builder builder) {
+        this.itemIngredients = List.copyOf(builder.itemIngredients);
+        this.fluidIngredients = List.copyOf(builder.fluidIngredients);
+        this.results = List.copyOf(builder.results);
+        this.fluidResults = List.copyOf(builder.fluidResults);
+        this.duration = builder.duration;
+        this.requiredHeat = builder.requiredHeat;
+        this.keepHeldItem = builder.keepHeldItem;
     }
 
     public static Builder builder() {
         return new Builder();
     }
 
+    /** The name it was added under, or null when no machine has it. */
+    public @Nullable ResourceLocation getId() {
+        return this.id;
+    }
+
     /**
-     * Whether a single stack is this recipe's only ingredient.
+     * Whether the stack is the item this recipe works on, which is always the first ingredient.
      */
     public boolean matches(ItemStack stack) {
-        if (this.itemIngredients.size() != 1 || !this.fluidIngredients.isEmpty()) {
-            return false;
-        }
-        return matches(this.itemIngredients.get(0), stack);
+        return !stack.isEmpty() && !this.itemIngredients.isEmpty()
+            && this.itemIngredients.get(0).apply(stack);
     }
 
-    public static boolean matches(ItemStack ingredient, ItemStack stack) {
-        if (stack.isEmpty() || stack.getItem() != ingredient.getItem()) {
-            return false;
-        }
-        return ingredient.getMetadata() == OreDictionary.WILDCARD_VALUE
-            || ingredient.getMetadata() == stack.getMetadata();
-    }
-
-    public List<ItemStack> getItemIngredients() {
+    public List<Ingredient> getItemIngredients() {
         return this.itemIngredients;
     }
 
     public List<FluidIngredient> getFluidIngredients() {
         return this.fluidIngredients;
+    }
+
+    public List<ProcessingOutput> getResults() {
+        return this.results;
     }
 
     public List<FluidStack> getFluidResults() {
@@ -91,8 +88,13 @@ public class ProcessingRecipe {
         return this.duration;
     }
 
-    public boolean requiresHeat() {
-        return this.requiresHeat;
+    public HeatCondition getRequiredHeat() {
+        return this.requiredHeat;
+    }
+
+    /** Whether applying the second ingredient to the first leaves it in hand. */
+    public boolean shouldKeepHeldItem() {
+        return this.keepHeldItem;
     }
 
     public List<ItemStack> rollResults(Random random) {
@@ -108,21 +110,35 @@ public class ProcessingRecipe {
 
     public static class Builder {
 
-        private final List<ItemStack> itemIngredients = new ArrayList<>();
+        private final List<Ingredient> itemIngredients = new ArrayList<>();
         private final List<FluidIngredient> fluidIngredients = new ArrayList<>();
         private final List<ProcessingOutput> results = new ArrayList<>();
         private final List<FluidStack> fluidResults = new ArrayList<>();
 
-        private int duration = 100;
-        private boolean requiresHeat;
+        private int duration;
+        private HeatCondition requiredHeat = HeatCondition.NONE;
+        private boolean keepHeldItem;
 
+        /** Asks for as many of the item as the stack holds, and ignores the stack's own data. */
         public Builder require(ItemStack stack) {
-            this.itemIngredients.add(stack);
+            Ingredient ingredient = Ingredient.fromStacks(stack);
+            for (int item = 0; item < stack.getCount(); item++) {
+                this.require(ingredient);
+            }
+            return this;
+        }
+
+        public Builder require(Ingredient ingredient) {
+            this.itemIngredients.add(ingredient);
             return this;
         }
 
         public Builder require(FluidStack stack) {
-            this.fluidIngredients.add(new FluidIngredient(stack));
+            return this.require(new FluidIngredient(stack));
+        }
+
+        public Builder require(FluidIngredient ingredient) {
+            this.fluidIngredients.add(ingredient);
             return this;
         }
 
@@ -131,7 +147,11 @@ public class ProcessingRecipe {
         }
 
         public Builder output(ItemStack stack, float chance) {
-            this.results.add(new ProcessingOutput(stack, chance));
+            return this.output(new ProcessingOutput(stack, chance));
+        }
+
+        public Builder output(ProcessingOutput... outputs) {
+            this.results.addAll(List.of(outputs));
             return this;
         }
 
@@ -146,13 +166,21 @@ public class ProcessingRecipe {
         }
 
         public Builder requiresHeat() {
-            this.requiresHeat = true;
+            return this.requiresHeat(HeatCondition.HEATED);
+        }
+
+        public Builder requiresHeat(HeatCondition condition) {
+            this.requiredHeat = condition;
+            return this;
+        }
+
+        public Builder toolNotConsumed() {
+            this.keepHeldItem = true;
             return this;
         }
 
         public ProcessingRecipe build() {
-            return new ProcessingRecipe(this.itemIngredients, this.fluidIngredients, this.results,
-                this.fluidResults, this.duration, this.requiresHeat);
+            return new ProcessingRecipe(this);
         }
     }
 }
