@@ -121,6 +121,16 @@ public final class Prompt {
             REGISTRATE.registerItems(event.getRegistry());
         }
 
+        /** The lit burner had an item once, and Forge stops a server to ask about one that is gone. */
+        @SubscribeEvent
+        public static void onMissingItems(RegistryEvent.MissingMappings<Item> event) {
+            for (RegistryEvent.MissingMappings.Mapping<Item> mapping : event.getAllMappings()) {
+                if (mapping.key.equals(AllBlocks.LIT_BLAZE_BURNER.get().getRegistryName())) {
+                    mapping.remap(AllItems.EMPTY_BLAZE_BURNER.get());
+                }
+            }
+        }
+
         @SubscribeEvent
         public static void onRegisterEntities(RegistryEvent.Register<EntityEntry> event) {
             REGISTRATE.registerEntities(event.getRegistry());

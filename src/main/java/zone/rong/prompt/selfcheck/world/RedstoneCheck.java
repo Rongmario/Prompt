@@ -69,6 +69,7 @@ import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllFluids;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorColumn;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
@@ -745,8 +746,13 @@ public final class RedstoneCheck implements WorldCheck {
         this.player.inventory.setItemStack(ItemStack.EMPTY);
 
         this.player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
-        this.expect("a bare hand harvests a toolbox",
-            box.canHarvestBlock(this.world, pos, this.player), true);
+        for (Block block : Block.REGISTRY) {
+            if (block.getRegistryName().getNamespace().equals(Prompt.NAMESPACE)
+                && "axe".equals(block.getHarvestTool(block.getDefaultState()))) {
+                this.expect("a bare hand harvests " + block.getRegistryName(),
+                    block.getDefaultState().getMaterial().isToolNotRequired(), true);
+            }
+        }
         this.put(pos, AIR);
     }
 

@@ -673,6 +673,7 @@ public final class AllBlocks {
     public static final BlockEntry<PistonExtensionPoleBlock> PISTON_EXTENSION_POLE =
         Prompt.REGISTRATE
             .block("piston_extension_pole", PistonExtensionPoleBlock::new)
+            .initialProperties(Material.WOOD)
             .properties(properties -> properties.sound(SoundType.WOOD).strength(0.5F)
                 .harvestTool("axe", 0))
             .transform(seeThrough())
@@ -685,6 +686,7 @@ public final class AllBlocks {
     public static final BlockEntry<MechanicalPistonHeadBlock> MECHANICAL_PISTON_HEAD =
         Prompt.REGISTRATE
             .block("mechanical_piston_head", MechanicalPistonHeadBlock::new)
+            .initialProperties(Material.WOOD)
             .properties(properties -> properties.sound(SoundType.WOOD).strength(0.5F)
                 .harvestTool("axe", 0))
             .transform(seeThrough())
@@ -836,6 +838,7 @@ public final class AllBlocks {
 
     public static final BlockEntry<FrogportBlock> PACKAGE_FROGPORT = Prompt.REGISTRATE
         .block("package_frogport", FrogportBlock::new)
+        .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
             .harvestTool("axe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
@@ -844,6 +847,7 @@ public final class AllBlocks {
 
     public static final BlockEntry<RedstoneRequesterBlock> REDSTONE_REQUESTER = Prompt.REGISTRATE
         .block("redstone_requester", RedstoneRequesterBlock::new)
+        .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
             .harvestTool("axe", 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
@@ -853,6 +857,7 @@ public final class AllBlocks {
 
     public static final BlockEntry<FactoryPanelBlock> FACTORY_GAUGE = Prompt.REGISTRATE
         .block("factory_gauge", FactoryPanelBlock::new)
+        .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
             .harvestTool("axe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
@@ -1404,6 +1409,7 @@ public final class AllBlocks {
 
     public static final BlockEntry<StockTickerBlock> STOCK_TICKER = Prompt.REGISTRATE
         .block("stock_ticker", StockTickerBlock::new)
+        .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
             .harvestTool("axe", 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
@@ -1895,6 +1901,7 @@ public final class AllBlocks {
         for (EnumDyeColor color : EnumDyeColor.values()) {
             boxes.put(color, Prompt.REGISTRATE
                 .block(DyeNames.of(color) + "_postbox", p -> new PostboxBlock(p, color))
+                .initialProperties(Material.WOOD)
                 .properties(properties -> properties.sound(SoundType.WOOD).strength(1.0F)
                     .harvestTool("axe", 0))
                 .properties(BlockProperties::noOcclusion)
