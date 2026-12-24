@@ -5,32 +5,49 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import javax.annotation.Nullable;
+import javax.imageio.ImageIO;
 
+import com.cleanroommc.lwjgly.spi.WindowBridge;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.SimpleBakedModel;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.LanguageManager;
+import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.init.Blocks;
+import net.minecraft.inventory.Container;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
@@ -45,6 +62,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import org.joml.Quaternionf;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
+import zone.rong.imaginebreaker.Index;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllFluids;
 import zone.rong.prompt.Prompt;
@@ -54,6 +74,9 @@ import zone.rong.prompt.backport.render.BufferSource;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.backport.render.VertexConsumer;
+import zone.rong.prompt.backport.text.Component;
+import zone.rong.prompt.backport.text.MutableComponent;
+import zone.rong.prompt.backport.util.Fields;
 import zone.rong.prompt.client.KineticBlockEntityRenderer;
 import zone.rong.prompt.client.PromptClient;
 import zone.rong.prompt.client.PromptRenderTypes;
@@ -64,6 +87,18 @@ import zone.rong.prompt.content.equipment.toolbox.ToolboxHandler;
 import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
+import zone.rong.prompt.foundation.gui.AbstractSimiScreen;
+import zone.rong.prompt.foundation.gui.AllGuiTextures;
+import zone.rong.prompt.foundation.gui.AllIcons;
+import zone.rong.prompt.foundation.gui.ScreenOpener;
+import zone.rong.prompt.foundation.gui.menu.AbstractSimiContainerScreen;
+import zone.rong.prompt.foundation.gui.widget.AbstractSimiWidget;
+import zone.rong.prompt.foundation.gui.widget.IconButton;
+import zone.rong.prompt.foundation.gui.widget.Indicator;
+import zone.rong.prompt.foundation.gui.widget.Label;
+import zone.rong.prompt.foundation.gui.widget.ScrollInput;
+import zone.rong.prompt.foundation.utility.CreateLang;
+import zone.rong.prompt.foundation.utility.FontHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 import zone.rong.prompt.infrastructure.config.TrainsConfig;
 import zone.rong.prompt.selfcheck.WorldCheck;
@@ -74,6 +109,13 @@ public final class ClientBaseCheck implements WorldCheck {
     private static final BlockPos WHEEL = new BlockPos(2, 0, 2);
 
     private static final BlockPos CHAIN = new BlockPos(20, 0, 0);
+
+    private static final Set<String> BLANK =
+        Set.of("I_NONE", "STOCK_KEEPER_REQUEST_SAYS", "VALUE_SETTINGS_OUTER_BG");
+
+    private static final int SCREEN_WIDTH = 320;
+
+    private static final int SCREEN_HEIGHT = 240;
 
     private final List<String> clientFailures = Collections.synchronizedList(new ArrayList<>());
 
@@ -96,6 +138,9 @@ public final class ClientBaseCheck implements WorldCheck {
                 clock(this.clientFailures);
                 names(this.clientFailures);
                 german(this.clientFailures);
+                text(this.clientFailures);
+                regions(this.clientFailures);
+                screen(this.clientFailures);
             } catch (RuntimeException | LinkageError error) {
                 Prompt.LOGGER.error("client base check threw", error);
                 this.clientFailures.add("client base check threw " + error);
@@ -331,12 +376,317 @@ public final class ClientBaseCheck implements WorldCheck {
         String english = I18n.format(shaft);
         language(languages, "de_de");
         String german = I18n.format(shaft);
+        String number = CreateLang.number(1234.567D).string();
         language(languages, "en_us");
+        if (!number.equals("1.234,57")) {
+            failures.add("1234.567 is written " + number + " in German");
+        }
         if (german.equals(english) || german.equals(shaft)) {
             failures.add("a shaft is called " + german + " in German");
         }
         if (!I18n.format(shaft).equals(english)) {
             failures.add("a shaft lost its English name when the language went back");
+        }
+    }
+
+    /** What the text builder, the number format and the word wrap make of Create's own entries. */
+    private static void text(List<String> failures) {
+        MutableComponent stress = CreateLang.number(1024.0D).translate("generic.unit.stress")
+            .style(TextFormatting.AQUA).space()
+            .add(CreateLang.translate("gui.goggles.at_current_speed").color(0x5391E1)).component();
+        same("a stress line", stress.getString(), "1,024su at current speed", failures);
+        same("a stress line's colours", stress.getFormattedText().replace('\u00a7', '&'),
+            "&b1,024&r&bsu&r&b &r&9at current speed&r", failures);
+        same("a vanishing number", CreateLang.number(-1.0E-9D).string(), "0", failures);
+        same("a nested builder",
+            CreateLang.translate("generic.pitch", CreateLang.text("F").text("#")).string(),
+            "Pitch: F#", failures);
+        same("an entry with a lone percent sign",
+            CreateLang.translate("gui.terrainzapper.pattern.chance25").string(), "25% Roll", failures);
+
+        List<MutableComponent> goggles = new ArrayList<>();
+        CreateLang.text("x").forGoggles(goggles, 1);
+        same("a goggle line", goggles.get(0).getString(), "     x", failures);
+
+        List<MutableComponent> wrapped = FontHelper.cutStringTextComponent(
+            "Shows the _stress_ on a network, and _keeps lighting up what it said to light up even "
+                + "past the end_ of a line", FontHelper.Palette.STANDARD_CREATE);
+        StringBuilder lit = new StringBuilder();
+        for (MutableComponent line : wrapped) {
+            int width = Minecraft.getMinecraft().fontRenderer.getStringWidth(line.getString());
+            if (width > FontHelper.MAX_WIDTH_PER_LINE) {
+                failures.add("a wrapped line is " + width + " pixels wide");
+            }
+            for (ITextComponent part : line.getSiblings()) {
+                if (((MutableComponent) part).style().rgb() == 0xF1DD79) {
+                    lit.append(part.getUnformattedText());
+                }
+            }
+        }
+        if (wrapped.size() < 2) {
+            failures.add("a long text was not wrapped");
+        }
+        same("what stands between underscores", lit.toString(),
+            "stresskeeps lighting up what it said to light up even past the end", failures);
+    }
+
+    private static void same(String what, String actual, String expected, List<String> failures) {
+        if (!actual.equals(expected)) {
+            failures.add(what + " reads '" + actual + "', not '" + expected + "'");
+        }
+    }
+
+    /** Every picture lies inside its sheet, and has something on it unless Create left it empty. */
+    private static void regions(List<String> failures) {
+        Map<ResourceLocation, BufferedImage> sheets = new HashMap<>();
+        for (AllGuiTextures texture : AllGuiTextures.values()) {
+            region(texture.name(), sheets.computeIfAbsent(texture.location, ClientBaseCheck::sheet),
+                texture.getStartX(), texture.getStartY(), texture.getWidth(), texture.getHeight(), failures);
+        }
+        BufferedImage atlas = sheet(AllIcons.ICON_ATLAS);
+        for (Field field : AllIcons.class.getFields()) {
+            if (field.getType() == AllIcons.class) {
+                AllIcons icon = (AllIcons) Fields.get(null, field);
+                region(field.getName(), atlas, icon.iconX, icon.iconY, AllIcons.ICON_SIZE,
+                    AllIcons.ICON_SIZE, failures);
+            }
+        }
+    }
+
+    private static void region(String name, BufferedImage sheet, int x, int y, int width, int height,
+                               List<String> failures) {
+        if (sheet == null) {
+            failures.add(name + " has no texture");
+            return;
+        }
+        if (x < 0 || y < 0 || x + width > sheet.getWidth() || y + height > sheet.getHeight()) {
+            failures.add(name + " reaches outside its texture");
+            return;
+        }
+        for (int i = 0; i < width * height; i++) {
+            if (sheet.getRGB(x + i % width, y + i / width) >>> 24 != 0) {
+                return;
+            }
+        }
+        if (!BLANK.contains(name)) {
+            failures.add(name + " is blank");
+        }
+    }
+
+    @Nullable
+    private static BufferedImage sheet(ResourceLocation location) {
+        try (IResource resource = Minecraft.getMinecraft().getResourceManager().getResource(location)) {
+            return ImageIO.read(resource.getInputStream());
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** Draws a screen into a buffer of its own, one pixel to a unit, and turns the wheel over it. */
+    private static void screen(List<String> failures) {
+        Minecraft mc = Minecraft.getMinecraft();
+        GuiScreen opened = mc.currentScreen;
+        TestScreen screen = new TestScreen();
+        screen.setWorldAndResolution(mc, SCREEN_WIDTH, SCREEN_HEIGHT);
+        if (screen.input.x != 100 || screen.input.y != 80) {
+            failures.add("a window is not in the middle of its screen");
+        }
+
+        BufferedImage idle = draw(screen, 0, 0);
+        BufferedImage hovering = draw(screen, 105, 85);
+        BufferedImage onButton = draw(screen, 145, 85);
+        BufferedImage widgets = sheet(AllGuiTextures.BUTTON.location);
+        pictured("a button", idle, 140, 80, widgets, AllGuiTextures.BUTTON, 18, 1, failures);
+        pictured("a button under the mouse", onButton, 140, 80, widgets, AllGuiTextures.BUTTON_HOVER, 10,
+            1, failures);
+        pictured("a green lamp", idle, 140, 72, widgets, AllGuiTextures.INDICATOR_GREEN, 18, 6, failures);
+        int header = 0xFF000000 | AbstractSimiWidget.HEADER_RGB;
+        if (count(idle, header) != 0 || count(hovering, header) == 0) {
+            failures.add("a scroll input's tooltip does not follow the mouse, or its title is another colour");
+        }
+        if (count(onButton, 0xFFF1DD79) == 0) {
+            failures.add("a button shows no tooltip");
+        }
+
+        wheel(screen, 105, 85, 1.0F);
+        value(screen, "one notch", 1, failures);
+        wheel(screen, 145, 85, 1.0F);
+        value(screen, "a notch beside it", 1, failures);
+        wheel(screen, 105, 85, -1.0F);
+        wheel(screen, 105, 85, -1.0F);
+        value(screen, "two notches back", 0, failures);
+        for (int expected : new int[] { 10, 20, 24 }) {
+            screen.input.scroll(new ScrollInput.StepContext(screen.input.getState(), true, true, false));
+            value(screen, "a shifted notch", expected, failures);
+        }
+
+        screen.click(145, 85);
+        if (screen.clicks != 1) {
+            failures.add("a click on a button ran its callback " + screen.clicks + " times");
+        }
+
+        TestContainerScreen window = new TestContainerScreen(mc.player.inventoryContainer);
+        window.setWorldAndResolution(mc, SCREEN_WIDTH, SCREEN_HEIGHT);
+        wheel(window, 10, 10, 1.0F);
+        if (window.input.getState() != 1 || count(draw(window, 10, 10), header) == 0) {
+            failures.add("a scroll input on a window with slots does not scroll, or has no tooltip");
+        }
+
+        history(mc, screen, failures);
+        mc.displayGuiScreen(opened);
+    }
+
+    private static void history(Minecraft mc, TestScreen first, List<String> failures) {
+        ScreenOpener.open(null, first);
+        TestScreen second = new TestScreen();
+        ScreenOpener.open(second);
+        if (mc.currentScreen != second || !ScreenOpener.getScreenHistory().equals(List.of(first))) {
+            failures.add("the screen before last is not remembered");
+        }
+        ScreenOpener.openPreviousScreen();
+        if (mc.currentScreen != first || !ScreenOpener.getScreenHistory().isEmpty()) {
+            failures.add("going back does not open the screen before");
+        }
+    }
+
+    private static void value(TestScreen screen, String after, int expected, List<String> failures) {
+        if (screen.input.getState() != expected || screen.called != expected
+            || !screen.label.text.getString().equals("#" + expected)) {
+            failures.add("after " + after + " the input is at " + screen.input.getState() + ", told "
+                + screen.called + " and shows " + screen.label.text.getString() + ", not " + expected);
+        }
+    }
+
+    /** Hands the screen a wheel event the way the game does, through LWJGL's current event. */
+    private static void wheel(GuiScreen screen, int x, int y, float notches) {
+        Minecraft mc = Minecraft.getMinecraft();
+        Field current = Index.get().declaredField(Mouse.class, "current");
+        Object before = Index.get().get(null, current);
+        Index.get().set(null, current, new WindowBridge.MouseEvent(0, false,
+            (x + 0.5F) * mc.displayWidth / SCREEN_WIDTH, (y + 0.5F) * mc.displayHeight / SCREEN_HEIGHT,
+            0.0F, 0.0F, notches, 0L));
+        try {
+            screen.handleMouseInput();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            Index.get().set(null, current, before);
+        }
+    }
+
+    private static BufferedImage draw(GuiScreen screen, int mouseX, int mouseY) {
+        Framebuffer target = new Framebuffer(SCREEN_WIDTH, SCREEN_HEIGHT, true);
+        target.bindFramebuffer(true);
+        GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        GlStateManager.ortho(0.0D, SCREEN_WIDTH, SCREEN_HEIGHT, 0.0D, 1000.0D, 3000.0D);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        GlStateManager.translate(0.0F, 0.0F, -2000.0F);
+        GlStateManager.disableLighting();
+        GlStateManager.disableFog();
+        GlStateManager.enableTexture2D();
+        GlStateManager.enableAlpha();
+        try {
+            screen.drawScreen(mouseX, mouseY, 0.0F);
+            return ScreenShotHelper.createScreenshot(SCREEN_WIDTH, SCREEN_HEIGHT, target);
+        } finally {
+            GlStateManager.matrixMode(GL11.GL_PROJECTION);
+            GlStateManager.popMatrix();
+            GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+            GlStateManager.popMatrix();
+            GlStateManager.disableLighting();
+            target.deleteFramebuffer();
+            Minecraft.getMinecraft().getFramebuffer().bindFramebuffer(true);
+        }
+    }
+
+    /** Compares the picture's first rows, which nothing is drawn over. */
+    private static void pictured(String what, BufferedImage drawn, int x, int y, BufferedImage sheet,
+                                 AllGuiTextures texture, int width, int height, List<String> failures) {
+        for (int i = 0; i < width * height; i++) {
+            int expected = sheet.getRGB(texture.getStartX() + i % width, texture.getStartY() + i / width);
+            int actual = drawn.getRGB(x + i % width, y + i / width) | 0xFF000000;
+            if (expected >>> 24 == 0xFF && actual != expected) {
+                failures.add(what + " is drawn " + Integer.toHexString(actual) + " at " + i % width + ", "
+                    + i / width + ", not " + Integer.toHexString(expected));
+                return;
+            }
+        }
+    }
+
+    private static int count(BufferedImage image, int color) {
+        int found = 0;
+        for (int i = 0; i < image.getWidth() * image.getHeight(); i++) {
+            int pixel = image.getRGB(i % image.getWidth(), i / image.getWidth()) | 0xFF000000;
+            found += pixel == color ? 1 : 0;
+        }
+        return found;
+    }
+
+    /** One of every widget. The input counts to 24 and jumps by ten. */
+    private static final class TestScreen extends AbstractSimiScreen {
+
+        private ScrollInput input;
+
+        private Label label;
+
+        private int called;
+
+        private int clicks;
+
+        @Override
+        public void initGui() {
+            this.setWindowSize(120, 80);
+            super.initGui();
+            this.label = this.addButton(new Label(this.guiLeft + 4, this.guiTop + 4, Component.empty()));
+            this.input = this.addButton(new ScrollInput(this.guiLeft, this.guiTop, 30, 18)
+                .withRange(0, 25).withShiftStep(10).calling(value -> this.called = value)
+                .format(value -> Component.literal("#" + value)).writingTo(this.label).setState(0));
+
+            IconButton button = this.addButton(
+                new IconButton(this.guiLeft + 40, this.guiTop, AllIcons.I_CONFIRM));
+            button.withCallback(() -> this.clicks++);
+            button.setToolTip(Component.literal("Confirm").withStyle(style -> style.withColor(0xF1DD79)));
+            this.addButton(new Indicator(this.guiLeft + 40, this.guiTop - 8)).state =
+                Indicator.State.GREEN;
+        }
+
+        @Override
+        protected void renderWindow(int mouseX, int mouseY, float partialTicks) {
+            AllGuiTextures.BRASS_FRAME_TL.render(this.guiLeft, this.guiTop);
+        }
+
+        private void click(int mouseX, int mouseY) {
+            try {
+                this.mouseClicked(mouseX, mouseY, 0);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+    }
+
+    private static final class TestContainerScreen extends AbstractSimiContainerScreen<Container> {
+
+        private ScrollInput input;
+
+        private TestContainerScreen(Container menu) {
+            super(menu);
+        }
+
+        @Override
+        public void initGui() {
+            super.initGui();
+            this.input = this.addButton(new ScrollInput(0, 0, 20, 20));
+            this.input.withRange(0, 5).setState(0);
+        }
+
+        @Override
+        protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
+            this.renderPlayerInventory(this.guiLeft, this.guiTop);
         }
     }
 

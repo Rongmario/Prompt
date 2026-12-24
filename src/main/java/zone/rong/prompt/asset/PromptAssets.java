@@ -131,6 +131,7 @@ public final class PromptAssets {
         bells();
         ingredients();
         languages();
+        guiTextures();
     }
 
     private PromptAssets() {}
@@ -1875,6 +1876,19 @@ private static void pistons() {
     private static void languages() {
         for (String language : LANGUAGES) {
             VERBATIM.add("assets/create/lang/" + language + ".json");
+        }
+    }
+
+    /** The sheets the screens and overlays are cut from, less the three their own blocks bring. */
+    private static void guiTextures() {
+        for (String sheet : new String[] {
+            "assemble", "curiosities", "curiosities_2", "display_link", "factory_gauge", "filters",
+            "filters_2", "frogport_and_mailbox", "icons", "jei/widgets", "logo", "overlay",
+            "platform_icons/curseforge", "platform_icons/modrinth", "requester", "schedule",
+            "schedule_2", "schematics", "schematics_2", "sequencer", "stock_keeper",
+            "stock_keeper_categories", "threshold_switch", "trainmap_sprite_sheet",
+            "value_settings", "widgets" }) {
+            VERBATIM.add("assets/create/textures/gui/" + sheet + ".png");
         }
     }
 }
