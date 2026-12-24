@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.link;
 
+import java.util.Map;
 import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
@@ -14,16 +15,20 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
@@ -39,6 +44,15 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
 
     public static final PropertyBool RECEIVER = PropertyBool.create("receiver");
+
+    private static final Map<EnumFacing, VoxelShape> WALL_SHAPES =
+        Shapes.forHorizontal(Shapes.boxPixels(3, 1, 0, 13, 15, 3));
+
+    private static final AxisAlignedBB FLOOR_SHAPE =
+        Shapes.boxPixels(2, 0, 2, 14, 3, 14).bounds();
+
+    private static final AxisAlignedBB CEILING_SHAPE =
+        Shapes.boxPixels(2, 13, 2, 14, 16, 14).bounds();
 
     public RedstoneLinkBlock(BlockProperties properties) {
         super(properties);
@@ -75,6 +89,25 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
     }
 
     @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return switch (state.getValue(FACING)) {
+            case UP -> FLOOR_SHAPE;
+            case DOWN -> CEILING_SHAPE;
+            default -> WALL_SHAPES.get(state.getValue(FACING)).bounds();
+        };
+    }
+
+    private static boolean canSurvive(World world, BlockPos pos, EnumFacing facing) {
+        BlockPos support = pos.offset(facing.getOpposite());
+        return !world.getBlockState(support).getBlock().isReplaceable(world, support);
+    }
+
+    @Override
+    public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
+        return super.canPlaceBlockOnSide(world, pos, side) && canSurvive(world, pos, side);
+    }
+
+    @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
                                             float hitX, float hitY, float hitZ, int meta,
                                             EntityLivingBase placer, EnumHand hand) {
@@ -90,6 +123,11 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
                                 BlockPos fromPos) {
         if (world.isRemote) {
+            return;
+        }
+        EnumFacing facing = state.getValue(FACING);
+        if (fromPos.equals(pos.offset(facing.getOpposite())) && !canSurvive(world, pos, facing)) {
+            world.destroyBlock(pos, true);
             return;
         }
         if (!world.isUpdateScheduled(pos, this)) {
@@ -160,8 +198,11 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
         if (!(blockEntity instanceof RedstoneLinkBlockEntity link)) {
             return false;
         }
-        if (!world.isRemote) {
-            link.tuneTo(player, player.getHeldItem(hand), player.isSneaking());
+        ItemStack held = player.getHeldItem(hand);
+        if (player.isSneaking() && held.isEmpty()) {
+            this.toggleMode(state, world, pos);
+        } else if (!world.isRemote) {
+            link.tuneTo(player, held, player.isSneaking());
         }
         return true;
     }
@@ -170,8 +211,13 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
     @Override
     public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
                                        EnumFacing side, EntityPlayer player) {
+        this.toggleMode(state, world, pos);
+        return EnumActionResult.SUCCESS;
+    }
+
+    private void toggleMode(IBlockState state, World world, BlockPos pos) {
         if (world.isRemote) {
-            return EnumActionResult.SUCCESS;
+            return;
         }
         boolean receiver = !state.getValue(RECEIVER);
         world.setBlockState(pos, state.withProperty(RECEIVER, receiver));
@@ -183,6 +229,5 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
         world.notifyNeighborsOfStateChange(pos, this, false);
         world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK,
             SoundCategory.BLOCKS, 0.3F, receiver ? 0.7F : 0.5F);
-        return EnumActionResult.SUCCESS;
     }
 }
