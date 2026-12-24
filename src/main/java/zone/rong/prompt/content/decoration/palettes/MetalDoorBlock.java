@@ -7,8 +7,14 @@ package zone.rong.prompt.content.decoration.palettes;
 
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
@@ -34,6 +40,22 @@ public class MetalDoorBlock extends BlockDoor {
     public Item getItemDropped(IBlockState state, java.util.Random random, int fortune) {
         return state.getValue(HALF) == EnumDoorHalf.UPPER ? Items.AIR
             : Item.getItemFromBlock(this);
+    }
+
+    @Override
+    public ItemStack getItem(World world, BlockPos pos, IBlockState state) {
+        return new ItemStack(this);
+    }
+
+    /** {@link BlockDoor} turns a hand away from anything made of iron. */
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
+                                    float hitX, float hitY, float hitZ) {
+        if (!world.isRemote) {
+            this.toggleDoor(world, pos, !isOpen(world, pos));
+        }
+        return true;
     }
 
     private static final class Items {
