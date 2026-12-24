@@ -16,9 +16,11 @@ import zone.rong.prompt.infrastructure.network.PromptPacket;
 /** The server's settings, as a joining client has to play by them. */
 public class ConfigSyncPacket extends PromptPacket {
 
-    private Configuration values = new Configuration();
+    private final Configuration values;
 
-    public ConfigSyncPacket() {}
+    public ConfigSyncPacket() {
+        this(new Configuration());
+    }
 
     public ConfigSyncPacket(Configuration values) {
         this.values = values;

@@ -25,9 +25,10 @@ public class SpeedControllerBlockEntity extends KineticBlockEntity {
 
     /**
      * Create scrolls the target freely between the speed limits. Prompt has no value box UI, so
-     * clicking steps through this ladder instead. See {@code docs/divergences.md}.
+     * clicking doubles or halves it instead, down to this and up to the limit. See
+     * {@code docs/divergences.md}.
      */
-    private static final int[] LADDER = { -256, -128, -64, -32, -16, -8, -4, 4, 8, 16, 32, 64, 128, 256 };
+    private static final int LOWEST_SPEED = 4;
 
     private int targetSpeed = DEFAULT_SPEED;
 
@@ -47,14 +48,13 @@ public class SpeedControllerBlockEntity extends KineticBlockEntity {
      * speed reach both sides.
      */
     public int cycleTargetSpeed(boolean down) {
-        int index = 0;
-        for (int rung = 0; rung < LADDER.length; rung++) {
-            if (LADDER[rung] == this.targetSpeed) {
-                index = rung;
-                break;
-            }
-        }
-        this.targetSpeed = LADDER[MathHelper.clamp(index + (down ? -1 : 1), 0, LADDER.length - 1)];
+        int limit = (int) KineticsConfig.MAX_ROTATION_SPEED;
+        int rising = MathHelper.clamp(down ? -this.targetSpeed : this.targetSpeed, -limit, limit);
+        int next = rising > limit / 2 ? limit
+            : rising > 0 ? rising * 2
+            : rising > -2 * LOWEST_SPEED ? (rising > -LOWEST_SPEED - 1 ? LOWEST_SPEED : -LOWEST_SPEED)
+            : rising / 2;
+        this.targetSpeed = down ? -next : next;
         this.updateTargetRotation();
         return this.targetSpeed;
     }

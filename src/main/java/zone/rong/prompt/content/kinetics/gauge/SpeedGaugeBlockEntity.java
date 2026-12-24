@@ -12,14 +12,11 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  */
 public class SpeedGaugeBlockEntity extends GaugeBlockEntity {
 
-    /** Create's own ceiling for rotation, which is where the dial reads full. */
-    public static final float MAX_SPEED = 256.0F;
-
     @Override
     public void onSpeedChanged(float previousSpeed) {
         super.onSpeedChanged(previousSpeed);
         float speed = Math.abs(this.getSpeed());
-        this.dialTarget = Math.min(1.0F, speed / MAX_SPEED);
+        this.dialTarget = Math.min(1.0F, speed / KineticsConfig.MAX_ROTATION_SPEED);
         this.colour = colourFor(speed);
         this.sendData();
         this.markDirty();

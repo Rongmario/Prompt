@@ -15,6 +15,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -64,6 +65,7 @@ import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmInteractionPoint;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
+import zone.rong.prompt.content.kinetics.speedController.SpeedControllerBlockEntity;
 import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlock;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlockEntity;
@@ -169,7 +171,7 @@ public final class KineticCoreCheck implements WorldCheck {
         this.checkEngines(world, plot, failures);
         this.checkEnginePlacement(world, plot.add(16, 0, 19), failures);
         this.checkStressValues(failures);
-        this.checkConfigFile(failures);
+        this.checkConfigFile(world, plot, failures);
         this.checkConfigSync(failures);
         this.checkSoundEvents(failures);
         this.checkSoundsPlayed(world, plot.add(21, 1, 3), failures);
@@ -272,7 +274,7 @@ public final class KineticCoreCheck implements WorldCheck {
     }
 
     /** Edits the file the way a player would, then has it read again. */
-    private void checkConfigFile(List<String> failures) {
+    private void checkConfigFile(WorldServer world, BlockPos plot, List<String> failures) {
         Path file = Loader.instance().getConfigDir().toPath().resolve("prompt/server.cfg");
         try {
             String before = Files.readString(file);
@@ -283,6 +285,7 @@ public final class KineticCoreCheck implements WorldCheck {
                 edited.save();
                 AllConfigs.load();
                 expectSettings(failures, "after an edit of the file", 128, 3);
+                this.checkSpeedLimit(world, plot.add(0, 100, 0), failures);
             } finally {
                 Files.writeString(file, before);
                 AllConfigs.load();
@@ -291,6 +294,27 @@ public final class KineticCoreCheck implements WorldCheck {
             throw new UncheckedIOException(e);
         }
         expectSettings(failures, "after the edit was undone", 256, 0);
+    }
+
+    /** With the limit at 128, a controller stops there. */
+    private void checkSpeedLimit(WorldServer world, BlockPos pos, List<String> failures) {
+        world.setBlockState(pos, AllBlocks.ROTATION_SPEED_CONTROLLER.getDefaultState());
+        SpeedControllerBlockEntity controller =
+            (SpeedControllerBlockEntity) world.getTileEntity(pos);
+        for (boolean down : new boolean[] { false, true, false }) {
+            List<Integer> steps = new ArrayList<>();
+            for (int step = 0; step < 13; step++) {
+                steps.add(controller.cycleTargetSpeed(down));
+            }
+            expect(failures, "last speed of a controller stepped " + (down ? "down" : "up"),
+                down ? -128 : 128, steps.get(12));
+            if (down) {
+                if (!steps.equals(List.of(64, 32, 16, 8, 4, -4, -8, -16, -32, -64, -128, -128, -128))) {
+                    failures.add("a controller stepped down through " + steps);
+                }
+            }
+        }
+        world.setBlockToAir(pos);
     }
 
     /** A client plays by the server's settings until it leaves. */

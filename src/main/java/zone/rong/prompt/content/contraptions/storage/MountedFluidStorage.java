@@ -26,9 +26,16 @@ import zone.rong.prompt.infrastructure.config.FluidsConfig;
 public class MountedFluidStorage {
 
     private static final String CAPACITY_KEY = "Capacity";
+    private static final String HEIGHT_KEY = "Height";
+
+    /** What a block of tank held before the capacity became a setting. */
+    private static final int OLD_CAPACITY = 8_000;
 
     private final FluidTank[] tanks;
     private final CombinedTankWrapper handler;
+
+    /** How many blocks of tank were captured, whatever a block of tank holds by now. */
+    private final int columnHeight;
 
     public MountedFluidStorage(FluidTankBlockEntity blockEntity) {
         FluidTank source = blockEntity.getTank();
@@ -36,21 +43,26 @@ public class MountedFluidStorage {
         this.tanks = new FluidTank[] {
             new FluidTank(contents == null ? null : contents.copy(), source.getCapacity()) };
         this.handler = new CombinedTankWrapper(this.tanks);
+        this.columnHeight = blockEntity.getColumnHeight();
     }
 
-    private MountedFluidStorage(FluidTank[] tanks) {
+    private MountedFluidStorage(FluidTank[] tanks, int columnHeight) {
         this.tanks = tanks;
+        this.columnHeight = columnHeight;
         this.handler = new CombinedTankWrapper(tanks);
     }
 
     public static MountedFluidStorage read(NBTTagList list) {
         FluidTank[] tanks = new FluidTank[list.tagCount()];
+        int height = 0;
         for (int index = 0; index < tanks.length; index++) {
             NBTTagCompound entry = list.getCompoundTagAt(index);
             tanks[index] = new FluidTank(entry.getInteger(CAPACITY_KEY));
             tanks[index].readFromNBT(entry);
+            height = entry.hasKey(HEIGHT_KEY) ? entry.getInteger(HEIGHT_KEY)
+                : tanks[index].getCapacity() / OLD_CAPACITY;
         }
-        return new MountedFluidStorage(tanks);
+        return new MountedFluidStorage(tanks, height);
     }
 
     public IFluidHandler getHandler() {
@@ -84,7 +96,7 @@ public class MountedFluidStorage {
 
     /** Fills the tanks this column's blocks are part of now, taking what fits off the stack. */
     void pour(World world, BlockPos localPos, StructureTransform transform, FluidStack contents) {
-        for (int y = 0; y < this.columnHeight() && contents.amount > 0; y++) {
+        for (int y = 0; y < this.columnHeight && contents.amount > 0; y++) {
             if (world.getTileEntity(transform.apply(localPos.up(y))) instanceof FluidTankBlockEntity tank) {
                 FluidTankBlockEntity controller = tank.getController();
                 controller.lazyTick();
@@ -98,7 +110,7 @@ public class MountedFluidStorage {
      * that tank, and has its own fluid back once the two are apart.
      */
     void keep(World world, BlockPos localPos, StructureTransform transform, FluidStack contents) {
-        for (int y = 0; y < this.columnHeight() && contents.amount > 0; y++) {
+        for (int y = 0; y < this.columnHeight && contents.amount > 0; y++) {
             if (world.getTileEntity(transform.apply(localPos.up(y))) instanceof FluidTankBlockEntity tank
                 && !tank.isController()) {
                 tank.getTank().setCapacity(FluidsConfig.FLUID_TANK_CAPACITY);
@@ -107,16 +119,12 @@ public class MountedFluidStorage {
         }
     }
 
-    private int columnHeight() {
-        return this.tanks.length != 1 ? 0
-            : this.tanks[0].getCapacity() / FluidsConfig.FLUID_TANK_CAPACITY;
-    }
-
     public NBTTagList write() {
         NBTTagList list = new NBTTagList();
         for (FluidTank tank : this.tanks) {
             NBTTagCompound entry = tank.writeToNBT(new NBTTagCompound());
             entry.setInteger(CAPACITY_KEY, tank.getCapacity());
+            entry.setInteger(HEIGHT_KEY, this.columnHeight);
             list.appendTag(entry);
         }
         return list;

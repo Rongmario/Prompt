@@ -135,11 +135,14 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
         return this.columnHeight;
     }
 
-    /** How full the column is, for the window. */
+    /**
+     * How full the column is, for the window. A joining client can read a tank before it has the
+     * server's capacity, so this stops at full.
+     */
     public float getFillLevel() {
         FluidStack held = this.tank.getFluid();
         return held == null || this.tank.getCapacity() == 0 ? 0
-            : (float) held.amount / this.tank.getCapacity();
+            : Math.min(1, (float) held.amount / this.tank.getCapacity());
     }
 
     @Nullable

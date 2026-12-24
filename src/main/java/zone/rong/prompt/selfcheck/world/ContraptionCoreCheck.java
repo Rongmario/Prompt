@@ -69,6 +69,7 @@ import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlock;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.config.FluidsConfig;
 import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
@@ -394,6 +395,8 @@ public final class ContraptionCoreCheck implements WorldCheck {
             clear(world, pos);
         }
 
+        this.checkResizedTank(world, pos, failures);
+
         BlockPos top = pos.up();
         for (boolean creative : new boolean[] { false, true }) {
             world.setBlockState(top, creative ? AllBlocks.CREATIVE_FLUID_TANK.getDefaultState()
@@ -420,6 +423,25 @@ public final class ContraptionCoreCheck implements WorldCheck {
                 water(world, top));
             clear(world, pos);
         }
+    }
+
+    /** Fluid that was lifted before the capacity of a tank was doubled still comes down. */
+    private void checkResizedTank(WorldServer world, BlockPos pos, List<String> failures) {
+        world.setBlockState(pos, AllBlocks.FLUID_TANK.getDefaultState());
+        FluidTankBlockEntity tank = (FluidTankBlockEntity) world.getTileEntity(pos);
+        tank.lazyTick();
+        tank.getTank().setFluid(new FluidStack(FluidRegistry.WATER, 8_000));
+        Contraption contraption = assemble(world, pos);
+        int capacity = FluidsConfig.FLUID_TANK_CAPACITY;
+        FluidsConfig.FLUID_TANK_CAPACITY = 2 * capacity;
+        try {
+            land(world, contraption, 0, 0, 0);
+            expect(failures, "water in a tank whose capacity was doubled in the air", 8_000,
+                water(world, pos));
+        } finally {
+            FluidsConfig.FLUID_TANK_CAPACITY = capacity;
+        }
+        clear(world, pos);
     }
 
     /** Every kind of run, in both directions, after every turn that leaves it a belt. */
