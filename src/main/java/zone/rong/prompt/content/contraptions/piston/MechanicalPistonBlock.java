@@ -166,13 +166,14 @@ public class MechanicalPistonBlock extends DirectionalAxisKineticBlock {
      * driving them are not placeable on their own.
      */
     @Override
-    public void breakBlock(World world, BlockPos pos, IBlockState state) {
-        this.destroyExtension(world, pos, state, true);
-        super.breakBlock(world, pos, state);
+    public void onBlockHarvested(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
+        if (!world.isRemote) {
+            destroyExtension(world, pos, state.getValue(FACING), !player.capabilities.isCreativeMode);
+        }
+        super.onBlockHarvested(world, pos, state, player);
     }
 
-    private void destroyExtension(World world, BlockPos pos, IBlockState state, boolean drop) {
-        EnumFacing direction = state.getValue(FACING);
+    static void destroyExtension(World world, BlockPos pos, EnumFacing direction, boolean drop) {
         BlockPos head = null;
 
         for (int offset = 1; offset < KineticsConfig.MAX_PISTON_POLES; offset++) {

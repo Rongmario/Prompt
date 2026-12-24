@@ -81,7 +81,7 @@ public class MechanicalPistonHeadBlock extends BaseBlock {
     }
 
     @Override
-    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+    public void onBlockHarvested(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
         EnumFacing direction = state.getValue(FACING);
         BlockPos base = null;
 
@@ -99,8 +99,8 @@ public class MechanicalPistonHeadBlock extends BaseBlock {
             break;
         }
 
-        PistonExtensionPoleBlock.collapse(world, pos, base, pos);
-        super.breakBlock(world, pos, state);
+        PistonExtensionPoleBlock.collapse(world, pos, base, pos, player);
+        super.onBlockHarvested(world, pos, state, player);
     }
 
     @Override

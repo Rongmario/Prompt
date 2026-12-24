@@ -160,7 +160,7 @@ public class PistonContraption extends TranslatingContraption {
             }
         }
 
-        this.anchor = pos.offset(direction, inFront + 1);
+        this.anchor = pos.offset(direction);
         this.extensionLength = behind + inFront;
         this.initialExtensionProgress = inFront;
         this.pistonExtensionCollisionBox = new AxisAlignedBB(

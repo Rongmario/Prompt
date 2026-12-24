@@ -71,7 +71,7 @@ public class MechanicalPistonBlockEntity extends LinearActuatorBlockEntity {
             BlockPos.ORIGIN.offset(direction, contraption.getInitialExtensionProgress());
         EnumFacing travel = this.getMovementSpeed() < 0 ? direction.getOpposite() : direction;
         if (ContraptionCollider.isCollidingWithWorld(this.world, contraption,
-            this.pos.add(start).offset(travel), travel)) {
+            contraption.anchor.add(start).offset(travel), travel)) {
             return;
         }
 
@@ -101,6 +101,10 @@ public class MechanicalPistonBlockEntity extends LinearActuatorBlockEntity {
         if (this.movedContraption != null) {
             this.resetContraptionToOffset();
             this.movedContraption.disassemble();
+            if (this.removed) {
+                MechanicalPistonBlock.destroyExtension(this.world, this.pos,
+                    ((PistonContraption) this.movedContraption.getContraption()).getOrientation(), true);
+            }
             this.world.playSound(null, this.pos, SoundEvents.BLOCK_PISTON_CONTRACT,
                 SoundCategory.BLOCKS, 0.5F, 1.0F);
         }
@@ -142,11 +146,12 @@ public class MechanicalPistonBlockEntity extends LinearActuatorBlockEntity {
         return new Vec3d(facing.getDirectionVec()).scale(speed);
     }
 
+    /** Reads the facing off the structure, because a base that just broke has no state left. */
     @Override
     protected Vec3d toPosition(float offset) {
-        EnumFacing facing = this.getBlockState().getValue(MechanicalPistonBlock.FACING);
-        BlockPos anchor = this.movedContraption.getContraption().anchor;
-        return new Vec3d(facing.getDirectionVec()).scale(offset)
+        PistonContraption contraption = (PistonContraption) this.movedContraption.getContraption();
+        BlockPos anchor = contraption.anchor;
+        return new Vec3d(contraption.getOrientation().getDirectionVec()).scale(offset)
             .add(anchor.getX(), anchor.getY(), anchor.getZ());
     }
 

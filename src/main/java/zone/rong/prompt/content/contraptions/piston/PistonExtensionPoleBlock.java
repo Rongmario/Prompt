@@ -21,6 +21,7 @@ import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.Mirror;
@@ -67,10 +68,11 @@ public class PistonExtensionPoleBlock extends BaseBlock {
 
     /**
      * Breaking a pole in the middle of a run drops the rest of it and retracts the base, because
-     * the segments between a base and a head only exist as one piece.
+     * the segments between a base and a head only exist as one piece. Only a player does this. A
+     * piston takes its own run apart one block at a time.
      */
     @Override
-    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+    public void onBlockHarvested(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
         EnumFacing.Axis axis = state.getValue(FACING).getAxis();
         EnumFacing positive = EnumFacing.getFacingFromAxis(EnumFacing.AxisDirection.POSITIVE, axis);
         BlockPos head = null;
@@ -96,13 +98,14 @@ public class PistonExtensionPoleBlock extends BaseBlock {
             }
         }
 
-        collapse(world, pos, base, head);
-        super.breakBlock(world, pos, state);
+        collapse(world, pos, base, head, player);
+        super.onBlockHarvested(world, pos, state, player);
     }
 
     /** Shared with the head, which collapses the same run from the other end. */
-    static void collapse(World world, BlockPos pos, @Nullable BlockPos base, @Nullable BlockPos head) {
-        if (base == null || head == null) {
+    static void collapse(World world, BlockPos pos, @Nullable BlockPos base, @Nullable BlockPos head,
+                         EntityPlayer player) {
+        if (world.isRemote || base == null || head == null) {
             return;
         }
         if (world.getBlockState(head).getValue(MechanicalPistonHeadBlock.FACING)
@@ -112,7 +115,7 @@ public class PistonExtensionPoleBlock extends BaseBlock {
 
         for (BlockPos between : BlockPos.getAllInBoxMutable(base, head)) {
             if (!between.equals(pos) && !between.equals(base)) {
-                world.destroyBlock(between.toImmutable(), true);
+                world.destroyBlock(between.toImmutable(), !player.capabilities.isCreativeMode);
             }
         }
 
