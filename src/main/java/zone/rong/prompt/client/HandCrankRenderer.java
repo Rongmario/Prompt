@@ -42,9 +42,8 @@ public final class HandCrankRenderer extends BlockEntityRenderer<HandCrankBlockE
             return;
         }
 
-        float speed = blockEntity.getSpeed();
         this.draw(pose, buffer, AllPartialModels.HAND_CRANK_BASE, facing, aimUp(facing),
-            speed == 0 ? 0 : KineticBlockEntityRenderer.angle(blockEntity, partialTick, speed),
+            KineticBlockEntityRenderer.angle(blockEntity, partialTick, blockEntity.getSpeed()),
             packedLight, packedOverlay);
         this.draw(pose, buffer, AllPartialModels.HAND_CRANK_HANDLE, facing, aimNorth(facing),
             blockEntity.getIndependentAngle(partialTick), packedLight, packedOverlay);

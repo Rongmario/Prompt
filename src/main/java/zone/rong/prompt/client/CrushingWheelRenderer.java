@@ -26,12 +26,11 @@ public final class CrushingWheelRenderer extends BlockEntityRenderer<CrushingWhe
     public void render(CrushingWheelBlockEntity blockEntity, float partialTick, PoseStack pose,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
         EnumFacing.Axis axis = blockEntity.getBlockState().getValue(RotatedPillarKineticBlock.AXIS);
-        float speed = blockEntity.getSpeed();
 
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
         pose.mulPose(KineticBlockEntityRenderer.spin(axis,
-            speed == 0 ? 0 : KineticBlockEntityRenderer.angle(blockEntity, partialTick, speed)));
+            KineticBlockEntityRenderer.angle(blockEntity, partialTick, blockEntity.getSpeed())));
         // The wheel is modelled standing on Y, so it is first laid onto the block's own axis.
         pose.mulPose(aim(axis));
         pose.translate(-0.5F, -0.5F, -0.5F);

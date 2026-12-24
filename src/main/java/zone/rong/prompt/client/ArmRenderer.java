@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Quaternionf;
@@ -25,11 +26,12 @@ import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
 
 /**
- * The arm's segments, its claw, and whatever it is carrying.
+ * The arm's cog, its segments, its claw, and whatever it is carrying.
  */
 @SideOnly(Side.CLIENT)
 public final class ArmRenderer extends BlockEntityRenderer<ArmBlockEntity> {
@@ -43,6 +45,11 @@ public final class ArmRenderer extends BlockEntityRenderer<ArmBlockEntity> {
         if (!(state.getBlock() instanceof ArmBlock)) {
             return;
         }
+        KineticBlockEntityRenderer.renderRotating(SuperByteBufferCache.partial(AllPartialModels.ARM_COG),
+            blockEntity, EnumFacing.Axis.Y,
+            KineticBlockEntityRenderer.angle(blockEntity, partialTick, blockEntity.getSpeed()), pose,
+            buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight);
+
         boolean inverted = state.getValue(ArmBlock.CEILING);
         ItemStack held = blockEntity.heldItem;
 

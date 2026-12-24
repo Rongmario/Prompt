@@ -5,19 +5,25 @@
 
 package zone.rong.prompt.content.kinetics.turntable;
 
+import java.util.List;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.KineticBlock;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
@@ -26,11 +32,16 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  */
 public class TurntableBlock extends KineticBlock {
 
-    private static final AxisAlignedBB SHAPE =
-        new AxisAlignedBB(0, 0, 0, 1, 6 / 16.0D, 1);
+    private static final VoxelShape SHAPE = Shapes.or(Shapes.boxPixels(1, 4, 1, 15, 8, 15),
+        Shapes.boxPixels(5, 0, 5, 11, 4, 11));
 
     public TurntableBlock(BlockProperties properties) {
         super(properties);
+    }
+
+    @Override
+    public EnumBlockRenderType getRenderType(IBlockState state) {
+        return EnumBlockRenderType.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
@@ -56,7 +67,19 @@ public class TurntableBlock extends KineticBlock {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return SHAPE;
+        return SHAPE.bounds();
+    }
+
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area,
+                                      List<AxisAlignedBB> boxes, Entity entity, boolean isActualState) {
+        SHAPE.addBoxesTo(pos, area, boxes);
+    }
+
+    @Override
+    public RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos, Vec3d start,
+                                            Vec3d end) {
+        return SHAPE.clip(start, end, pos);
     }
 
     @Override
@@ -70,10 +93,10 @@ public class TurntableBlock extends KineticBlock {
     }
 
     @Override
-    public void onEntityWalk(World world, BlockPos pos, Entity entity) {
+    public void onEntityCollision(World world, BlockPos pos, IBlockState state, Entity entity) {
         TileEntity blockEntity = world.getTileEntity(pos);
         if (!(blockEntity instanceof TurntableBlockEntity turntable)
-            || entity.motionY > 0 || entity.posY < pos.getY() + 0.5F) {
+            || !entity.onGround || entity.motionY > 0 || entity.posY < pos.getY() + 0.5F) {
             return;
         }
         float speed = turntable.getSpeed() * 3 / 10;
@@ -82,6 +105,10 @@ public class TurntableBlock extends KineticBlock {
         }
 
         if (world.isRemote && entity instanceof EntityPlayer) {
+            // Only a player hanging over the rim is swept along. Nearer in, the view turns instead.
+            if (world.getBlockState(new BlockPos(entity)) == state) {
+                return;
+            }
             Vec3d origin = VecHelper.getCenterOf(pos);
             Vec3d offset = VecHelper.rotate(entity.getPositionVector().subtract(origin),
                 MathHelper.clamp(speed, -16, 16), EnumFacing.Axis.Y);
@@ -103,5 +130,6 @@ public class TurntableBlock extends KineticBlock {
             living.onGround = false;
             living.velocityChanged = true;
         }
+        entity.rotationYaw -= speed;
     }
 }

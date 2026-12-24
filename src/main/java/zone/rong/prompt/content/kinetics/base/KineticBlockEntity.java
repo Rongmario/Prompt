@@ -70,6 +70,8 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     protected float lastStressApplied;
     protected float lastCapacityProvided;
 
+    public final KineticEffectHandler effects = new KineticEffectHandler(this);
+
     private int flickerTally;
     private int networkSize;
     private int validationCountdown;
@@ -173,6 +175,7 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         this.preventSpeedUpdate = 0;
 
         if (this.world.isRemote) {
+            this.effects.tick();
             return;
         }
 
@@ -344,15 +347,9 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         super.read(tag, clientPacket);
 
         if (clientPacket && overStressedBefore != this.overStressed && this.speed != 0) {
-            this.onOverStressedChanged();
+            this.effects.triggerOverStressedEffect();
         }
     }
-
-    /**
-     * The client learned this component just became overstressed, or stopped being. Where the
-     * effect would play.
-     */
-    protected void onOverStressedChanged() {}
 
     public boolean needsSpeedUpdate() {
         return this.updateSpeed;
@@ -387,6 +384,11 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
 
     public void setSpeed(float speed) {
         this.speed = speed;
+    }
+
+    /** Degrees a component is drawn ahead of its neighbours on the same axis. */
+    public int getRotationAngleOffset(EnumFacing.Axis axis) {
+        return 0;
     }
 
     public boolean hasSource() {

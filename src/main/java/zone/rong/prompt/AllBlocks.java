@@ -212,6 +212,7 @@ public final class AllBlocks {
     public static final BlockEntry<CreativeMotorBlock> CREATIVE_MOTOR = Prompt.REGISTRATE
         .block("creative_motor", CreativeMotorBlock::new)
         .transform(kinetic(SoundType.METAL, 0.8F))
+        .properties(BlockProperties::noOcclusion)
         .transform(generatorCapacity(16384.0D))
         .simpleItem()
         .register();
@@ -219,6 +220,7 @@ public final class AllBlocks {
     public static final BlockEntry<GearboxBlock> GEARBOX = Prompt.REGISTRATE
         .block("gearbox", GearboxBlock::new)
         .transform(kinetic(SoundType.METAL, 0.8F))
+        .properties(BlockProperties::noOcclusion)
         .transform(noStressImpact())
         .simpleItem()
         .register();
@@ -226,6 +228,8 @@ public final class AllBlocks {
     public static final BlockEntry<ClutchBlock> CLUTCH = Prompt.REGISTRATE
         .block("clutch", ClutchBlock::new)
         .transform(kinetic(SoundType.METAL, 0.8F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .transform(noStressImpact())
         .simpleItem()
         .register();
@@ -233,6 +237,8 @@ public final class AllBlocks {
     public static final BlockEntry<GearshiftBlock> GEARSHIFT = Prompt.REGISTRATE
         .block("gearshift", GearshiftBlock::new)
         .transform(kinetic(SoundType.METAL, 0.8F))
+        .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .transform(noStressImpact())
         .simpleItem()
         .register();
@@ -412,6 +418,7 @@ public final class AllBlocks {
     public static final BlockEntry<SequencedGearshiftBlock> SEQUENCED_GEARSHIFT = Prompt.REGISTRATE
         .block("sequenced_gearshift", SequencedGearshiftBlock::new)
         .transform(kinetic(SoundType.METAL, 2.0F))
+        .properties(BlockProperties::noOcclusion)
         .simpleItem()
         .register();
 
@@ -1394,6 +1401,7 @@ public final class AllBlocks {
     public static final BlockEntry<MechanicalCrafterBlock> MECHANICAL_CRAFTER = Prompt.REGISTRATE
         .block("mechanical_crafter", MechanicalCrafterBlock::new)
         .transform(kinetic(SoundType.METAL, 2.0F))
+        .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(2.0D))
         .simpleItem()
         .register();

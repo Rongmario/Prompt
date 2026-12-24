@@ -15,6 +15,7 @@ import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlockEnti
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
+import zone.rong.prompt.content.kinetics.flywheel.FlywheelBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.NozzleBlockEntity;
@@ -148,7 +149,6 @@ public final class AllBlockEntityTypes {
             AllBlocks.ANDESITE_ENCASED_SHAFT, AllBlocks.BRASS_ENCASED_SHAFT,
             AllBlocks.ANDESITE_ENCASED_COGWHEEL, AllBlocks.BRASS_ENCASED_COGWHEEL,
             AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL, AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL,
-            AllBlocks.FLYWHEEL,
             AllBlocks.METAL_GIRDER_ENCASED_SHAFT)
         .register();
 
@@ -494,6 +494,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<CuckooClockBlockEntity> CUCKOO_CLOCK = Prompt.REGISTRATE
         .blockEntity("cuckoo_clock", CuckooClockBlockEntity.class, CuckooClockBlockEntity::new)
         .validBlocks(AllBlocks.CUCKOO_CLOCK, AllBlocks.MYSTERIOUS_CUCKOO_CLOCK)
+        .register();
+
+    public static final BlockEntityEntry<FlywheelBlockEntity> FLYWHEEL = Prompt.REGISTRATE
+        .blockEntity("flywheel", FlywheelBlockEntity.class, FlywheelBlockEntity::new)
+        .validBlocks(AllBlocks.FLYWHEEL)
         .register();
 
     public static final BlockEntityEntry<PoweredShaftBlockEntity> POWERED_SHAFT =

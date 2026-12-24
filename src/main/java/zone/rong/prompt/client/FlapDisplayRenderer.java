@@ -20,12 +20,13 @@ import org.lwjgl.BufferUtils;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlock;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 
 /**
- * The text on a display board. Only the board holding it draws, across the whole shape.
+ * A display board's cog and text. Only the board holding the text draws it, across the whole shape.
  */
 @SideOnly(Side.CLIENT)
 public final class FlapDisplayRenderer extends BlockEntityRenderer<FlapDisplayBlockEntity> {
@@ -40,14 +41,19 @@ public final class FlapDisplayRenderer extends BlockEntityRenderer<FlapDisplayBl
     @Override
     public void render(FlapDisplayBlockEntity blockEntity, float partialTick, PoseStack pose,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        if (!blockEntity.isController) {
-            return;
-        }
         IBlockState state = blockEntity.getBlockState();
         if (!(state.getBlock() instanceof FlapDisplayBlock)) {
             return;
         }
         EnumFacing facing = state.getValue(FlapDisplayBlock.HORIZONTAL_FACING);
+        KineticBlockEntityRenderer.renderRotating(
+            SuperByteBufferCache.partialFacingVertical(AllPartialModels.SHAFTLESS_COGWHEEL, facing),
+            blockEntity, facing.getAxis(),
+            KineticBlockEntityRenderer.angle(blockEntity, partialTick, blockEntity.getSpeed()), pose,
+            buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight);
+        if (!blockEntity.isController) {
+            return;
+        }
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
 
         GlStateManager.pushMatrix();

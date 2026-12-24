@@ -20,19 +20,6 @@ import zone.rong.prompt.backport.render.RenderType;
 public final class PromptRenderTypes {
 
     /**
-     * Cutout geometry lit by the world, which is what most of Create's own renderers want.
-     */
-    public static final RenderType CUTOUT_LIT = RenderType.builder("prompt:cutout_lit")
-        .format(DefaultVertexFormats.BLOCK)
-        .mode(GL11.GL_QUADS)
-        .bufferSize(0x10000)
-        .texture(new ResourceLocation("create", "textures/block/axis_top.png"))
-        .alphaThreshold(0.1F)
-        .lightmap()
-        .order(0)
-        .build();
-
-    /**
      * Cutout geometry read out of the block atlas, which is where a partial model's textures are
      * stitched. Mipmaps stay on, so a belt seen from across a base does not shimmer.
      */

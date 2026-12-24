@@ -551,6 +551,7 @@ private static void pistons() {
         blockModel("gantry_carriage/horizontal");
         blockModel("gantry_carriage/item");
         blockModel("gantry_carriage/vertical");
+        blockModel("gantry_carriage/wheels");
         blockModel("gantry_shaft/block_end");
         blockModel("gantry_shaft/block_middle");
         blockModel("gantry_shaft/block_single");
@@ -1148,6 +1149,7 @@ private static void pistons() {
 
         blockModel("flywheel/flywheel");
         objForItem("flywheel/flywheel");
+        VERBATIM.add("assets/create/models/block/flywheel/flywheel_shaftless.obj");
         blockTexture("flywheel");
 
         for (String part : new String[] {
@@ -1646,7 +1648,9 @@ private static void pistons() {
 
         blockModel("shaft");
         blockModel("cogwheel");
+        blockModel("cogwheel_shaft");
         blockModel("large_cogwheel");
+        blockModel("large_cogwheel_shaftless");
         blockModel("large_wheels");
         blockModel("creative_motor/block");
         blockModel("creative_motor/block_vertical");

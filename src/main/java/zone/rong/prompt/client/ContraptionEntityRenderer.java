@@ -33,6 +33,7 @@ import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.ContraptionWorld;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 
 /**
  * Draws a moving structure: its blocks baked once into two buffers, then re-emitted every frame
@@ -155,6 +156,10 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
             TileEntity blockEntity = TileEntity.create(structure, tag);
             if (blockEntity != null) {
                 blockEntity.setWorld(structure);
+                // A carried component is cut off from the network that turned it.
+                if (blockEntity instanceof KineticBlockEntity kinetic) {
+                    kinetic.setSpeed(0);
+                }
                 blockEntities.put(local, blockEntity);
             }
         }

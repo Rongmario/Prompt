@@ -7,6 +7,7 @@ package zone.rong.prompt.content.kinetics.steamEngine;
 
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
 
@@ -63,6 +64,17 @@ public class PoweredShaftBlockEntity extends GeneratingKineticBlockEntity {
     public float calculateAddedStressCapacity() {
         this.lastCapacityProvided = this.engineCapacity;
         return this.engineCapacity;
+    }
+
+    /** Two powered shafts in a row hold their cranks on opposite sides. */
+    @Override
+    public int getRotationAngleOffset(EnumFacing.Axis axis) {
+        int along = switch (axis) {
+            case X -> this.pos.getX();
+            case Y -> this.pos.getY();
+            case Z -> this.pos.getZ();
+        };
+        return along % 2 == 0 ? 180 : 0;
     }
 
     @Override

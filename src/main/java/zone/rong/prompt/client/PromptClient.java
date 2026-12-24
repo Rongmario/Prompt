@@ -55,6 +55,7 @@ import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlockEntity;
 import zone.rong.prompt.content.logistics.tunnel.BrassTunnelBlockEntity;
 import zone.rong.prompt.content.logistics.chute.SmartChuteBlockEntity;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
+import zone.rong.prompt.content.kinetics.flywheel.FlywheelBlockEntity;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlockEntity;
 import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
 import zone.rong.prompt.content.kinetics.clock.CuckooClockBlockEntity;
@@ -79,8 +80,11 @@ import zone.rong.prompt.content.contraptions.ContraptionHandler;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.trains.bogey.StandardBogeyBlockEntity;
 import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
+import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlockEntity;
+import zone.rong.prompt.content.kinetics.turntable.TurntableBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.LargeWaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.chainDrive.ChainGearshiftBlockEntity;
@@ -102,6 +106,7 @@ import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.kinetics.press.MechanicalPressBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
+import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencedGearshiftBlockEntity;
 import zone.rong.prompt.selfcheck.TrainWorldSelfCheck;
 import zone.rong.prompt.selfcheck.WorldSelfCheck;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
@@ -232,16 +237,23 @@ public final class PromptClient {
         RenderingRegistry.registerEntityRenderingHandler(BlueprintEntity.class,
             BlueprintRenderer::new);
 
-        KineticBlockEntityRenderer renderer = new KineticBlockEntityRenderer();
-        BlockEntityRenderers.register(SimpleKineticBlockEntity.class, renderer);
-        BlockEntityRenderers.register(CreativeMotorBlockEntity.class, renderer);
-        BlockEntityRenderers.register(GearboxBlockEntity.class, renderer);
-        BlockEntityRenderers.register(ClutchBlockEntity.class, renderer);
-        BlockEntityRenderers.register(GearshiftBlockEntity.class, renderer);
-        BlockEntityRenderers.register(ChainDriveBlockEntity.class, renderer);
-        BlockEntityRenderers.register(ChainGearshiftBlockEntity.class, renderer);
-        BlockEntityRenderers.register(GantryShaftBlockEntity.class, renderer);
-        BlockEntityRenderers.register(GantryCarriageBlockEntity.class, renderer);
+        BlockEntityRenderers.register(SimpleKineticBlockEntity.class, new SimpleKineticRenderer());
+        ShaftHalvesRenderer shaftHalves = new ShaftHalvesRenderer();
+        BlockEntityRenderers.register(CreativeMotorBlockEntity.class, shaftHalves);
+        BlockEntityRenderers.register(GearboxBlockEntity.class, shaftHalves);
+        BlockEntityRenderers.register(ClutchBlockEntity.class, shaftHalves);
+        BlockEntityRenderers.register(GearshiftBlockEntity.class, shaftHalves);
+        BlockEntityRenderers.register(SequencedGearshiftBlockEntity.class, shaftHalves);
+        ShaftRenderer<KineticBlockEntity> shaft = new ShaftRenderer<>();
+        BlockEntityRenderers.register(ChainDriveBlockEntity.class, shaft);
+        BlockEntityRenderers.register(ChainGearshiftBlockEntity.class, shaft);
+        KineticBlockEntityRenderer<KineticBlockEntity> wholeBlock =
+            new KineticBlockEntityRenderer<>();
+        BlockEntityRenderers.register(GantryShaftBlockEntity.class, wholeBlock);
+        BlockEntityRenderers.register(PoweredShaftBlockEntity.class, wholeBlock);
+        BlockEntityRenderers.register(TurntableBlockEntity.class, wholeBlock);
+        BlockEntityRenderers.register(FlywheelBlockEntity.class, new FlywheelRenderer());
+        BlockEntityRenderers.register(GantryCarriageBlockEntity.class, new GantryCarriageRenderer());
         BlockEntityRenderers.register(BeltBlockEntity.class, new BeltRenderer());
         WaterWheelRenderer waterWheel = new WaterWheelRenderer();
         BlockEntityRenderers.register(WaterWheelBlockEntity.class, waterWheel);
@@ -375,6 +387,13 @@ public final class PromptClient {
     public static void onClientWorldLoad(WorldEvent.Load event) {
         if (event.getWorld().isRemote) {
             AnimationTickHolder.reset();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.START) {
+            TurntableHandler.onRenderFrame(event.renderTickTime);
         }
     }
 

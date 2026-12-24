@@ -49,6 +49,7 @@ public final class AllPartialModels {
 
     public static final PartialModel EJECTOR_TOP = block("weighted_ejector/top");
 
+    public static final PartialModel ARM_COG = block("mechanical_arm/cog");
     public static final PartialModel ARM_BASE = block("mechanical_arm/base");
     public static final PartialModel ARM_LOWER_BODY = block("mechanical_arm/lower_body");
     public static final PartialModel ARM_UPPER_BODY = block("mechanical_arm/upper_body");
@@ -121,6 +122,17 @@ public final class AllPartialModels {
     public static final PartialModel ENCASED_FAN_INNER = block("encased_fan/propeller");
 
     public static final PartialModel SHAFTLESS_COGWHEEL = block("cogwheel_shaftless");
+    public static final PartialModel SHAFTLESS_LARGE_COGWHEEL = block("large_cogwheel_shaftless");
+    public static final PartialModel COGWHEEL_SHAFT = block("cogwheel_shaft");
+
+    public static final PartialModel FLYWHEEL = PartialModel.of(Prompt.NAMESPACE,
+        "block/flywheel/flywheel_shaftless.obj", model -> model
+            .process(ImmutableMap.of("flip-v", "true"))
+            .retexture(ImmutableMap.of("#0", "create:block/flywheel",
+                "#1", "create:block/axis", "#2", "create:block/axis_top")));
+
+    public static final PartialModel GANTRY_COGS = block("gantry_carriage/wheels");
+
     public static final PartialModel MECHANICAL_MIXER_POLE = block("mechanical_mixer/pole");
     public static final PartialModel MECHANICAL_MIXER_HEAD = block("mechanical_mixer/head");
 

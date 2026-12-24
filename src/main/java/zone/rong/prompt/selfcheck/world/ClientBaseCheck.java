@@ -102,7 +102,6 @@ import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
 import zone.rong.prompt.content.kinetics.drill.DrillBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
-import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import zone.rong.prompt.foundation.gui.AbstractSimiScreen;
 import zone.rong.prompt.foundation.gui.AllGuiTextures;
@@ -469,7 +468,7 @@ public final class ClientBaseCheck implements WorldCheck {
             spun(AllPartialModels.SHAFT_HALF, facing.getAxis(),
                 KineticBlockEntityRenderer.angle(fan, 0.5F, 64), facing.getOpposite(), pose, fanExpected);
             spun(AllPartialModels.ENCASED_FAN_INNER, facing.getAxis(),
-                KineticBlockEntityRenderer.angle(fan, 0.5F, 320), facing.getOpposite(), pose, fanExpected);
+                KineticBlockEntityRenderer.angle(0.5F, 320), facing.getOpposite(), pose, fanExpected);
             fanDrawn.compare("a fan facing " + facing, fanExpected, failures);
         }
     }
@@ -489,9 +488,9 @@ public final class ClientBaseCheck implements WorldCheck {
     }
 
     /** Position, colour, texture coordinates, overlay, light and normal of every vertex written. */
-    private static final class Vertices implements VertexConsumer {
+    static final class Vertices implements VertexConsumer {
 
-        private final List<float[]> all = new ArrayList<>();
+        final List<float[]> all = new ArrayList<>();
 
         private void compare(String what, Vertices expected, List<String> failures) {
             if (this.all.isEmpty() || this.all.size() != expected.all.size()) {
@@ -557,11 +556,9 @@ public final class ClientBaseCheck implements WorldCheck {
             AnimationTickHolder.tick();
         }
 
-        CreativeMotorBlockEntity motor = new CreativeMotorBlockEntity();
-        motor.setWorld(Minecraft.getMinecraft().world);
         float previous = -1;
         for (int step = 0; step < 64; step++) {
-            float angle = KineticBlockEntityRenderer.angle(motor, step / 64.0F, 1.0F);
+            float angle = KineticBlockEntityRenderer.angle(step / 64.0F, 1.0F);
             float expected = (float) ((last + step / 64.0D) * 0.3D % 360.0D);
             if (angle <= previous || Math.abs(angle - expected) > 1.0E-3F) {
                 failures.add("a shaft stands at " + angle + " degrees " + step
@@ -985,7 +982,7 @@ public final class ClientBaseCheck implements WorldCheck {
         @SubscribeEvent(priority = EventPriority.LOWEST)
         public void onRenderWorldLast(RenderWorldLastEvent event) {
             this.drawnLastFrame = BufferSource.verticesDrawn;
-            VertexConsumer solid = BlockEntityRenderers.buffers().getBuffer(PromptRenderTypes.CUTOUT_LIT);
+            VertexConsumer solid = BlockEntityRenderers.buffers().getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT);
             for (int i = 0; i < 4; i++) {
                 solid.addVertex(0.0F, 0.0F, 0.0F);
             }

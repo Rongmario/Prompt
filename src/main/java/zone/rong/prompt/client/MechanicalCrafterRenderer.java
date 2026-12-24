@@ -14,13 +14,14 @@ import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 import zone.rong.prompt.foundation.utility.Pointing;
 
 /**
- * The crafter's lid, and the arrow showing where it passes its items.
+ * The crafter's cog, its lid, and the arrow showing where it passes its items.
  *
  * <p>Create animates the belt and the lid while a chain runs, and draws the gathered grid on the
  * face. Prompt draws both parts still.
@@ -37,6 +38,12 @@ public final class MechanicalCrafterRenderer
             return;
         }
         EnumFacing facing = state.getValue(MechanicalCrafterBlock.HORIZONTAL_FACING);
+        KineticBlockEntityRenderer.renderRotating(
+            SuperByteBufferCache.partialFacingVertical(AllPartialModels.SHAFTLESS_COGWHEEL, facing),
+            blockEntity, facing.getAxis(),
+            KineticBlockEntityRenderer.angle(blockEntity, partialTick, blockEntity.getSpeed()), pose,
+            buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight);
+
         Pointing pointing = state.getValue(MechanicalCrafterBlock.POINTING);
 
         pose.pushPose();

@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.kinetics.simpleRelays;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -37,6 +38,11 @@ public class CogWheelBlock extends AbstractSimpleShaftBlock implements ICogWheel
     protected CogWheelBlock(BlockProperties properties, boolean large) {
         super(properties);
         this.large = large;
+    }
+
+    @Override
+    public EnumBlockRenderType getRenderType(IBlockState state) {
+        return EnumBlockRenderType.ENTITYBLOCK_ANIMATED;
     }
 
     public static CogWheelBlock small(BlockProperties properties) {

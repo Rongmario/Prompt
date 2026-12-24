@@ -6,6 +6,7 @@
 package zone.rong.prompt.client;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Quaternionf;
@@ -13,12 +14,13 @@ import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.clock.CuckooClockBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 
 /**
- * A cuckoo clock's two hands.
+ * A cuckoo clock's two hands, and the shaft out of its back.
  */
 @SideOnly(Side.CLIENT)
 public final class CuckooClockRenderer extends BlockEntityRenderer<CuckooClockBlockEntity> {
@@ -33,8 +35,14 @@ public final class CuckooClockRenderer extends BlockEntityRenderer<CuckooClockBl
         if (!(state.getBlock() instanceof HorizontalKineticBlock)) {
             return;
         }
-        float facingAngle = AngleHelper.horizontalAngle(
-            state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING));
+        EnumFacing facing = state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
+        KineticBlockEntityRenderer.renderRotating(
+            SuperByteBufferCache.partialFacing(AllPartialModels.SHAFT_HALF, facing.getOpposite()),
+            blockEntity, facing.getAxis(),
+            KineticBlockEntityRenderer.angle(blockEntity, partialTick, blockEntity.getSpeed()), pose,
+            buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight);
+
+        float facingAngle = AngleHelper.horizontalAngle(facing);
         float hourAngle = (blockEntity.getHours() % 12 + blockEntity.getMinutes() / 60.0F) / 12
             * 360;
         float minuteAngle = blockEntity.getMinutes() / 60.0F * 360;

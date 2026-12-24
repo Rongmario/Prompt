@@ -40,7 +40,7 @@ public final class EncasedFanRenderer extends BlockEntityRenderer<EncasedFanBloc
             pose, buffer, packedLight, packedOverlay);
 
         this.part(AllPartialModels.ENCASED_FAN_INNER, facing, axis,
-            KineticBlockEntityRenderer.angle(blockEntity, partialTick, propellerSpeed(speed)),
+            KineticBlockEntityRenderer.angle(partialTick, propellerSpeed(speed)),
             pose, buffer, packedLight, packedOverlay);
     }
 
