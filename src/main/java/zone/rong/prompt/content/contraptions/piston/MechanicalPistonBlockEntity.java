@@ -113,6 +113,15 @@ public class MechanicalPistonBlockEntity extends LinearActuatorBlockEntity {
         this.sendData();
     }
 
+    /** Whatever stopped it may be able to move, so it tries again with that picked up too. */
+    @Override
+    protected void collided() {
+        super.collided();
+        if (!this.running && this.getMovementSpeed() > 0) {
+            this.assembleNextTick = true;
+        }
+    }
+
     /**
      * The sign comes out of the facing. A piston pointing along a negative axis, or along Z at all,
      * travels the other way for a given rotation, which is Create's own correction.
