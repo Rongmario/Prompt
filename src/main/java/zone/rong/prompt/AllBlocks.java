@@ -522,6 +522,7 @@ public final class AllBlocks {
         .properties(p -> p.strength(1.0F).sound(SoundType.STONE))
         .properties(BlockProperties::noOcclusion)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 
@@ -560,6 +561,7 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 3.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .register();
 
     public static final BlockEntry<BacktankBlock> NETHERITE_BACKTANK = Prompt.REGISTRATE
@@ -567,6 +569,7 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 3.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .register();
 
     public static final BlockEntry<PeculiarBellBlock> PECULIAR_BELL = Prompt.REGISTRATE
@@ -607,12 +610,14 @@ public final class AllBlocks {
     public static final BlockEntry<BeltTunnelBlock> ANDESITE_TUNNEL = Prompt.REGISTRATE
         .block("andesite_tunnel", BeltTunnelBlock::new)
         .transform(funnel())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 
     public static final BlockEntry<BrassTunnelBlock> BRASS_TUNNEL = Prompt.REGISTRATE
         .block("brass_tunnel", BrassTunnelBlock::new)
         .transform(funnel())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 
@@ -637,6 +642,7 @@ public final class AllBlocks {
     public static final BlockEntry<AndesiteFunnelBlock> ANDESITE_FUNNEL = Prompt.REGISTRATE
         .block("andesite_funnel", AndesiteFunnelBlock::new)
         .transform(funnel())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .item((block, properties) -> new FunnelItem(block))
         .build()
         .register();
@@ -645,11 +651,13 @@ public final class AllBlocks {
         .block("andesite_belt_funnel",
             properties -> new BeltFunnelBlock(() -> ANDESITE_FUNNEL.get(), properties))
         .transform(funnel())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .register();
 
     public static final BlockEntry<BrassFunnelBlock> BRASS_FUNNEL = Prompt.REGISTRATE
         .block("brass_funnel", BrassFunnelBlock::new)
         .transform(funnel())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .item((block, properties) -> new FunnelItem(block))
         .build()
         .register();
@@ -658,6 +666,7 @@ public final class AllBlocks {
         .block("brass_belt_funnel",
             properties -> new BeltFunnelBlock(() -> BRASS_FUNNEL.get(), properties))
         .transform(funnel())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .register();
 
     public static final BlockEntry<DepotBlock> DEPOT = Prompt.REGISTRATE
@@ -873,8 +882,9 @@ public final class AllBlocks {
     public static final BlockEntry<PackagerBlock> PACKAGER = Prompt.REGISTRATE
         .block("packager", PackagerBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
-            .harvestTool("pickaxe", 0))
+            .harvestTool("pickaxe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 
@@ -902,6 +912,7 @@ public final class AllBlocks {
         .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
             .harvestTool("axe", 0).noOcclusion())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
         .build()
@@ -910,15 +921,18 @@ public final class AllBlocks {
     public static final BlockEntry<RepackagerBlock> REPACKAGER = Prompt.REGISTRATE
         .block("repackager", RepackagerBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
-            .harvestTool("pickaxe", 0))
+            .harvestTool("pickaxe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 
     public static final BlockEntry<BaseBlock> COPYCAT_BASE = Prompt.REGISTRATE
         .block("copycat_base", BaseBlock::new)
         .transform(metal())
+        .properties(BlockProperties::noOcclusion)
         .properties(properties -> properties.drops(only(List::of)))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 
@@ -1447,6 +1461,7 @@ public final class AllBlocks {
         .block("display_board", FlapDisplayBlock::new)
         .transform(kinetic(SoundType.WOOD, 2.0F))
         .properties(BlockProperties::noOcclusion)
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 
@@ -1463,6 +1478,7 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(2.0D))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 
@@ -1470,6 +1486,7 @@ public final class AllBlocks {
         .block("stock_link", PackagerLinkBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F)
             .harvestTool("pickaxe", 0).noOcclusion())
+        .addLayer(() -> BlockRenderLayer.CUTOUT)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
         .build()
@@ -1480,6 +1497,7 @@ public final class AllBlocks {
         .initialProperties(Material.WOOD)
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
             .harvestTool("axe", 0).noOcclusion())
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
         .build()
@@ -1490,6 +1508,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
             .harvestTool("pickaxe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .addLayer(() -> BlockRenderLayer.TRANSLUCENT)
         .simpleItem()
         .register();
 
@@ -1506,6 +1525,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
             .harvestTool("pickaxe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .simpleItem()
         .register();
 
@@ -1658,6 +1678,7 @@ public final class AllBlocks {
                     .harvestTool("axe", 0))
                 .properties(BlockProperties::noOcclusion)
                 .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+                .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
                 .simpleItem()
                 .register());
         }
@@ -1965,6 +1986,7 @@ public final class AllBlocks {
                 .properties(properties -> properties.sound(SoundType.CLOTH).strength(0.5F))
                 .properties(BlockProperties::noOcclusion)
                 .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+                .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
                 .simpleItem()
                 .register());
         }
@@ -2110,6 +2132,7 @@ public final class AllBlocks {
         return builder -> builder
             .properties(properties -> properties.sound(SoundType.STONE).strength(0.5F))
             .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
             .onRegister(block -> block.setCreativeTab(Prompt.TAB));
     }
 
@@ -2121,6 +2144,7 @@ public final class AllBlocks {
                 .strength(3.0F, 6.0F)
                 .harvestTool("pickaxe", 1))
             .properties(BlockProperties::noOcclusion)
+            .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
             .onRegister(block -> block.setCreativeTab(Prompt.TAB));
     }
 

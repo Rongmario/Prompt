@@ -70,6 +70,8 @@ import net.minecraft.client.renderer.BlockModelShapes;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.translation.LanguageMap;
@@ -892,6 +894,12 @@ public final class WorldSelfCheck {
                     FAILURES.add(state + " hides its neighbours' faces but does not fill its cube");
                     break;
                 }
+                // Create draws the speed controller in the solid layer too.
+                if (block != AllBlocks.ROTATION_SPEED_CONTROLLER.get()
+                    && block.canRenderInLayer(state, BlockRenderLayer.SOLID) && hasClearPixels(state, model)) {
+                    FAILURES.add(state + " draws clear pixels in the solid layer, where they turn black");
+                    break;
+                }
             }
         }
 
@@ -959,6 +967,41 @@ public final class WorldSelfCheck {
             }
         }
         return true;
+    }
+
+    /** Whether a face shows a part of its texture that is fully clear. */
+    private static boolean hasClearPixels(IBlockState state, IBakedModel model) {
+        List<BakedQuad> quads = new ArrayList<>(model.getQuads(state, null, 0));
+        for (EnumFacing side : EnumFacing.VALUES) {
+            quads.addAll(model.getQuads(state, side, 0));
+        }
+        for (BakedQuad quad : quads) {
+            TextureAtlasSprite sprite = quad.getSprite();
+            int width = sprite.getIconWidth();
+            int height = sprite.getIconHeight();
+            int[] pixels = sprite.getFrameTextureData(0)[0];
+            int[] data = quad.getVertexData();
+            float left = width;
+            float right = 0;
+            float top = height;
+            float bottom = 0;
+            for (int i = 0; i < data.length; i += data.length / 4) {
+                float u = sprite.getUnInterpolatedU(Float.intBitsToFloat(data[i + 4])) * width / 16;
+                float v = sprite.getUnInterpolatedV(Float.intBitsToFloat(data[i + 5])) * height / 16;
+                left = Math.min(left, u);
+                right = Math.max(right, u);
+                top = Math.min(top, v);
+                bottom = Math.max(bottom, v);
+            }
+            for (int y = Math.round(top); y < Math.round(bottom); y++) {
+                for (int x = Math.round(left); x < Math.round(right); x++) {
+                    if (pixels[y * width + x] >>> 24 == 0) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** An icon should draw something, and hang out of its 16 pixel slot by no more than Create's do. */
