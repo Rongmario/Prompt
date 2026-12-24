@@ -1,0 +1,18 @@
+{
+  "type": "prompt:item_application",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "logWood"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "ingotBrass"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:brass_casing"
+    }
+  ]
+}

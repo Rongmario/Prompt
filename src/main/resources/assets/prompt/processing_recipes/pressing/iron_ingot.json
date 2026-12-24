@@ -1,0 +1,14 @@
+{
+  "type": "prompt:pressing",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "ingotIron"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:iron_sheet"
+    }
+  ]
+}

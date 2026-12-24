@@ -1,0 +1,14 @@
+{
+  "type": "prompt:splashing",
+  "ingredients": [
+    {
+      "item": "minecraft:stained_glass_pane",
+      "data": 32767
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:glass_pane"
+    }
+  ]
+}

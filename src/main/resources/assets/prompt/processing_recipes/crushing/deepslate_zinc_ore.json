@@ -1,0 +1,27 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 350,
+  "ingredients": [
+    {
+      "item": "prompt:deepslate_zinc_ore"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_zinc",
+      "count": 2
+    },
+    {
+      "item": "prompt:crushed_raw_zinc",
+      "chance": 0.25
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    },
+    {
+      "item": "prompt:deepslate",
+      "chance": 0.125
+    }
+  ]
+}

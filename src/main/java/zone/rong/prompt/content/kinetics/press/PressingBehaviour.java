@@ -8,6 +8,8 @@ package zone.rong.prompt.content.kinetics.press;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
@@ -18,21 +20,19 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.kinetics.belt.behaviour.BeltProcessingBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
-import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /**
  * The pressing cycle: the head drops, something below is processed halfway through, the head
  * returns.
  *
- * <p>Create drives this from three sources, a belt, a basin and loose items on the ground. The
- * belt is not wired here, because its processing behaviour is not ported. Its mode stays in the
- * enum. See {@code docs/divergences.md}.
+ * <p>The work comes from three sources, a belt or depot, a basin, and loose items on the ground.
  */
-public class PressingBehaviour extends BlockEntityBehaviour {
-
-    public static final BehaviourType<PressingBehaviour> TYPE = new BehaviourType<>("Pressing");
+public class PressingBehaviour extends BeltProcessingBehaviour {
 
     /** Ticks a full cycle takes at speed 1. Faster rotation advances more than one per tick. */
     public static final int CYCLE = 240;
@@ -56,9 +56,48 @@ public class PressingBehaviour extends BlockEntityBehaviour {
         this.specifics = blockEntity;
         this.mode = Mode.WORLD;
         this.entityScanCooldown = ENTITY_SCAN;
+        this.whenItemEnters(this::onItemReceived);
+        this.whileItemHeld(this::whenItemHeld);
+    }
+
+    private ProcessingResult onItemReceived(TransportedItemStack transported,
+                                            TransportedItemStackHandlerBehaviour handler) {
+        if (this.specifics.getKineticSpeed() == 0) {
+            return ProcessingResult.PASS;
+        }
+        if (this.running) {
+            return ProcessingResult.HOLD;
+        }
+        if (this.specifics.tryProcessOnBelt(transported.stack, true) == null) {
+            return ProcessingResult.PASS;
+        }
+        this.start(Mode.BELT);
+        return ProcessingResult.HOLD;
+    }
+
+    private ProcessingResult whenItemHeld(TransportedItemStack transported,
+                                          TransportedItemStackHandlerBehaviour handler) {
+        if (this.specifics.getKineticSpeed() == 0 || !this.running) {
+            return ProcessingResult.PASS;
+        }
+        if (this.runningTicks != CYCLE / 2) {
+            return ProcessingResult.HOLD;
+        }
+
+        this.particleItems.clear();
+        List<ItemStack> results = this.specifics.tryProcessOnBelt(transported.stack, false);
+        if (results == null) {
+            return ProcessingResult.PASS;
+        }
+        handler.processOne(transported, results, true);
+        this.blockEntity.sendData();
+        return ProcessingResult.HOLD;
     }
 
     public interface PressingBehaviourSpecifics {
+
+        /** What one of the items turns into, or null when there is no recipe for it. */
+        @Nullable List<ItemStack> tryProcessOnBelt(ItemStack input, boolean simulate);
 
         boolean tryProcessInWorld(EntityItem itemEntity, boolean simulate);
 
@@ -71,11 +110,6 @@ public class PressingBehaviour extends BlockEntityBehaviour {
         int getParticleAmount();
 
         float getKineticSpeed();
-    }
-
-    @Override
-    public BehaviourType<?> getType() {
-        return TYPE;
     }
 
     @Override
@@ -203,6 +237,9 @@ public class PressingBehaviour extends BlockEntityBehaviour {
         }
         this.entityScanCooldown = ENTITY_SCAN;
 
+        if (BlockEntityBehaviour.get(world, pos.down(2), TransportedItemStackHandlerBehaviour.TYPE) != null) {
+            return;
+        }
         for (EntityItem itemEntity : world.getEntitiesWithinAABB(EntityItem.class,
             new AxisAlignedBB(pos.down()).shrink(0.125D))) {
             if (!itemEntity.isEntityAlive() || !itemEntity.onGround) {
@@ -256,11 +293,9 @@ public class PressingBehaviour extends BlockEntityBehaviour {
             return;
         }
         BlockPos pos = this.getPos();
-        if (this.mode == Mode.WORLD || this.mode == Mode.BASIN) {
-            double height = this.mode == Mode.BASIN ? -1.0D : -0.75D;
-            Vec3d at = new Vec3d(pos.getX() + 0.5D, pos.getY() + height, pos.getZ() + 0.5D);
-            this.particleItems.forEach(stack -> this.makePressingParticleEffect(at, stack));
-        }
+        double height = this.mode == Mode.WORLD ? -0.75D : -1.0D;
+        Vec3d at = new Vec3d(pos.getX() + 0.5D, pos.getY() + height, pos.getZ() + 0.5D);
+        this.particleItems.forEach(stack -> this.makePressingParticleEffect(at, stack));
         this.particleItems.clear();
     }
 

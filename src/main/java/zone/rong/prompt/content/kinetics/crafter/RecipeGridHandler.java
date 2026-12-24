@@ -7,7 +7,9 @@ package zone.rong.prompt.content.kinetics.crafter;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -18,14 +20,19 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 import zone.rong.prompt.infrastructure.config.RecipesConfig;
 
 /**
  * How a chain of crafters is walked, and how the grid it has gathered becomes a result.
  */
 public final class RecipeGridHandler {
+
+    /** The recipes only crafters can do, by name. */
+    public static final Map<ResourceLocation, ShapedOreRecipe> RECIPES = new LinkedHashMap<>();
 
     private RecipeGridHandler() {}
 
@@ -150,18 +157,15 @@ public final class RecipeGridHandler {
     }
 
     /**
-     * Runs the gathered grid through the crafting recipes. Null when nothing matches.
-     *
-     * <p>Create has mechanical crafting recipes of up to five by five next to the vanilla ones.
-     * Prompt only asks the vanilla manager, so the grid has to fit in three by three.
+     * Runs the gathered grid through the crafters' own recipes and then the crafting table's. Null
+     * when nothing matches.
      */
     @Nullable
     public static ItemStack tryToApplyRecipe(World world, GroupedItems items) {
         items.calcStats();
-        if (!RecipesConfig.ALLOW_REGULAR_CRAFTING_IN_CRAFTER || items.width > 3 || items.height > 3) {
-            return null;
-        }
-        InventoryCrafting crafting = new InventoryCrafting(DUMMY_CONTAINER, 3, 3);
+        int width = Math.max(3, items.width);
+        InventoryCrafting crafting =
+            new InventoryCrafting(DUMMY_CONTAINER, width, Math.max(3, items.height));
         items.grid.forEach((key, stack) -> {
             if (stack.isEmpty()) {
                 return;
@@ -169,8 +173,16 @@ public final class RecipeGridHandler {
             int x = GroupedItems.x(key) - items.minX;
             // The grid counts upwards, a recipe counts downwards.
             int y = items.maxY - GroupedItems.y(key);
-            crafting.setInventorySlotContents(y * 3 + x, stack.copy());
+            crafting.setInventorySlotContents(y * width + x, stack.copy());
         });
+        for (ShapedOreRecipe recipe : RECIPES.values()) {
+            if (recipe.matches(crafting, world)) {
+                return recipe.getCraftingResult(crafting);
+            }
+        }
+        if (!RecipesConfig.ALLOW_REGULAR_CRAFTING_IN_CRAFTER || items.width > 3 || items.height > 3) {
+            return null;
+        }
         ItemStack result = CraftingManager.findMatchingResult(crafting, world);
         return result.isEmpty() ? null : result;
     }

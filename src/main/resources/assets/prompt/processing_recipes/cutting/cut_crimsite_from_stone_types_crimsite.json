@@ -1,0 +1,55 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    [
+      {
+        "item": "prompt:cut_crimsite_stairs"
+      },
+      {
+        "item": "prompt:cut_crimsite_wall"
+      },
+      {
+        "item": "prompt:polished_cut_crimsite"
+      },
+      {
+        "item": "prompt:polished_cut_crimsite_stairs"
+      },
+      {
+        "item": "prompt:polished_cut_crimsite_wall"
+      },
+      {
+        "item": "prompt:cut_crimsite_bricks"
+      },
+      {
+        "item": "prompt:cut_crimsite_brick_stairs"
+      },
+      {
+        "item": "prompt:cut_crimsite_brick_wall"
+      },
+      {
+        "item": "prompt:small_crimsite_bricks"
+      },
+      {
+        "item": "prompt:small_crimsite_brick_stairs"
+      },
+      {
+        "item": "prompt:small_crimsite_brick_wall"
+      },
+      {
+        "item": "prompt:layered_crimsite"
+      },
+      {
+        "item": "prompt:crimsite_pillar"
+      },
+      {
+        "item": "prompt:crimsite"
+      }
+    ]
+  ],
+  "results": [
+    {
+      "item": "prompt:cut_crimsite"
+    }
+  ]
+}

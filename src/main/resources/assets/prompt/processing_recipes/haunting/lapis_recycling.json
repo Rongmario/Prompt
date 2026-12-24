@@ -1,0 +1,19 @@
+{
+  "type": "prompt:haunting",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "gemLapis"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:prismarine_shard",
+      "chance": 0.75
+    },
+    {
+      "item": "minecraft:prismarine_crystals",
+      "chance": 0.125
+    }
+  ]
+}

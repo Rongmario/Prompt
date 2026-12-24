@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.kinetics.belt;
 
 import java.util.List;
+import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
@@ -21,6 +22,8 @@ import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.IRotate;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
 import zone.rong.prompt.content.kinetics.belt.transport.BeltInventory;
 import zone.rong.prompt.content.kinetics.belt.transport.ItemHandlerBeltSegment;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
@@ -58,6 +61,16 @@ public class BeltBlockEntity extends KineticBlockEntity {
             .onlyInsertWhen(this::canInsertFrom)
             .setInsertionHandler(this::tryInsertingFromSide)
             .considerOccupiedWhen(this::isOccupied));
+        behaviours.add(new TransportedItemStackHandlerBehaviour(this, this::applyToAllItems));
+    }
+
+    private void applyToAllItems(float maxDistanceFromCenter,
+                                 Function<TransportedItemStack, TransportedResult> processFunction) {
+        BeltBlockEntity controllerBE = this.getControllerBE();
+        if (controllerBE != null && controllerBE.getInventory() != null) {
+            controllerBE.getInventory()
+                .applyToEachWithin(this.index + 0.5F, maxDistanceFromCenter, processFunction);
+        }
     }
 
     /** Items thrown off a breaking run still have to be placed along it. */

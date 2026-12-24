@@ -1,0 +1,55 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    [
+      {
+        "item": "prompt:cut_asurine"
+      },
+      {
+        "item": "prompt:cut_asurine_stairs"
+      },
+      {
+        "item": "prompt:cut_asurine_wall"
+      },
+      {
+        "item": "prompt:polished_cut_asurine"
+      },
+      {
+        "item": "prompt:polished_cut_asurine_stairs"
+      },
+      {
+        "item": "prompt:polished_cut_asurine_wall"
+      },
+      {
+        "item": "prompt:cut_asurine_bricks"
+      },
+      {
+        "item": "prompt:cut_asurine_brick_stairs"
+      },
+      {
+        "item": "prompt:cut_asurine_brick_wall"
+      },
+      {
+        "item": "prompt:small_asurine_bricks"
+      },
+      {
+        "item": "prompt:small_asurine_brick_wall"
+      },
+      {
+        "item": "prompt:layered_asurine"
+      },
+      {
+        "item": "prompt:asurine_pillar"
+      },
+      {
+        "item": "prompt:asurine"
+      }
+    ]
+  ],
+  "results": [
+    {
+      "item": "prompt:small_asurine_brick_stairs"
+    }
+  ]
+}

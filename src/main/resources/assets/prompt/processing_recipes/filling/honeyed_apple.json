@@ -1,0 +1,17 @@
+{
+  "type": "prompt:filling",
+  "ingredients": [
+    {
+      "item": "minecraft:apple"
+    },
+    {
+      "fluid": "honey",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:honeyed_apple"
+    }
+  ]
+}

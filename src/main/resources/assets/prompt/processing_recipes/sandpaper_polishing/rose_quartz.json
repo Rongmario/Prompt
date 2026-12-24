@@ -1,0 +1,13 @@
+{
+  "type": "prompt:sandpaper_polishing",
+  "ingredients": [
+    {
+      "item": "prompt:rose_quartz"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:polished_rose_quartz"
+    }
+  ]
+}

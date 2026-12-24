@@ -1,0 +1,30 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 250,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "oreLapis"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:dye",
+      "data": 4,
+      "count": 10
+    },
+    {
+      "item": "minecraft:dye",
+      "data": 4,
+      "chance": 0.5
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    },
+    {
+      "item": "minecraft:cobblestone",
+      "chance": 0.125
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "type": "prompt:mechanical_crafting",
+  "pattern": [
+    " G ",
+    "GEG",
+    " P ",
+    " B ",
+    " O "
+  ],
+  "key": {
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "ingotBrass"
+    },
+    "E": {
+      "type": "forge:ore_dict",
+      "ore": "enderpearl"
+    },
+    "G": {
+      "type": "forge:ore_dict",
+      "ore": "blockGlass"
+    },
+    "O": {
+      "type": "forge:ore_dict",
+      "ore": "obsidian"
+    },
+    "P": {
+      "item": "prompt:precision_mechanism"
+    }
+  },
+  "result": {
+    "item": "prompt:wand_of_symmetry"
+  },
+  "mirrored": true
+}

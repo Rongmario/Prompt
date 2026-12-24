@@ -1,0 +1,13 @@
+{
+  "type": "prompt:haunting",
+  "ingredients": [
+    {
+      "item": "prompt:peculiar_bell"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:haunted_bell"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 400,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "oreNickel"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_nickel"
+    },
+    {
+      "item": "prompt:crushed_raw_nickel",
+      "chance": 0.75
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.block.Block;
@@ -16,8 +17,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumFacing;
+import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
+import zone.rong.prompt.content.kinetics.belt.behaviour.BeltProcessingBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.BeltProcessingBehaviour.ProcessingResult;
 import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
@@ -51,6 +57,8 @@ public class DepotBehaviour extends BlockEntityBehaviour {
 
     private boolean allowMerge;
 
+    private final TransportedItemStackHandlerBehaviour transportedHandler;
+
     public DepotBehaviour(SmartBlockEntity blockEntity) {
         super(blockEntity);
         this.processingOutputBuffer = new ItemStackHandler(8) {
@@ -60,6 +68,8 @@ public class DepotBehaviour extends BlockEntityBehaviour {
                 blockEntity.sendData();
             }
         };
+        this.transportedHandler =
+            new TransportedItemStackHandlerBehaviour(blockEntity, this::applyToAllItems);
     }
 
     public void enableMerging() {
@@ -91,6 +101,7 @@ public class DepotBehaviour extends BlockEntityBehaviour {
             .allowingBeltFunnels()
             .setInsertionHandler(this::tryInsertingFromSide)
             .considerOccupiedWhen(this::isOccupied));
+        behaviours.add(this.transportedHandler);
     }
 
     @Override
@@ -112,9 +123,65 @@ public class DepotBehaviour extends BlockEntityBehaviour {
             iterator.remove();
             this.notifyUpdate();
         }
-        if (this.heldItem != null) {
-            this.slide(this.heldItem);
+        if (this.heldItem != null && this.slide(this.heldItem) && !this.getWorld().isRemote) {
+            this.process();
         }
+    }
+
+    /** Hands the held item to the machine two blocks above, if one stands there. */
+    private void process() {
+        BeltProcessingBehaviour machine = BlockEntityBehaviour.get(this.getWorld(),
+            this.getPos().up(2), BeltProcessingBehaviour.TYPE);
+        boolean wasLocked = this.heldItem.locked;
+        if (machine == null
+            || !wasLocked && BeltProcessingBehaviour.isBlocked(this.getWorld(), this.getPos())) {
+            this.heldItem.locked = false;
+            return;
+        }
+
+        ItemStack before = this.heldItem.stack;
+        ProcessingResult result = wasLocked
+            ? machine.handleHeldItem(this.heldItem, this.transportedHandler)
+            : machine.handleReceivedItem(this.heldItem, this.transportedHandler);
+        if (this.heldItem == null || result == ProcessingResult.REMOVE) {
+            this.heldItem = null;
+            this.notifyUpdate();
+            return;
+        }
+        this.heldItem.locked = result == ProcessingResult.HOLD;
+        if (this.heldItem.locked != wasLocked
+            || !ItemStack.areItemStacksEqual(before, this.heldItem.stack)) {
+            this.notifyUpdate();
+        }
+    }
+
+    private void applyToAllItems(float maxDistanceFromCenter,
+                                 Function<TransportedItemStack, TransportedResult> processFunction) {
+        if (this.heldItem == null || 0.5F - this.heldItem.beltPosition > maxDistanceFromCenter) {
+            return;
+        }
+        ItemStack before = this.heldItem.stack.copy();
+        TransportedResult result = processFunction.apply(this.heldItem);
+        if (result == null || result.didntChangeFrom(before)) {
+            return;
+        }
+
+        this.heldItem = null;
+        if (result.held() != null) {
+            this.setCenteredHeldItem(result.held());
+        }
+        for (TransportedItemStack added : result.outputs()) {
+            if (this.heldItem == null) {
+                this.setCenteredHeldItem(added);
+                continue;
+            }
+            ItemStack remainder =
+                ItemHandlerHelper.insertItemStacked(this.processingOutputBuffer, added.stack, false);
+            if (!remainder.isEmpty()) {
+                Block.spawnAsEntity(this.getWorld(), this.getPos().up(), remainder);
+            }
+        }
+        this.notifyUpdate();
     }
 
     /**

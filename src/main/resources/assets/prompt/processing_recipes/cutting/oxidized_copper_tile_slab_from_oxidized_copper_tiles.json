@@ -1,0 +1,16 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "prompt:oxidized_copper_tiles"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:oxidized_copper_tile_slab",
+      "data": 0,
+      "count": 2
+    }
+  ]
+}

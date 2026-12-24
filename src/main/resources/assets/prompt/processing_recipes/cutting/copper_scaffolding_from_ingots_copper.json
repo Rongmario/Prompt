@@ -1,0 +1,16 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:copper_scaffolding",
+      "count": 2
+    }
+  ]
+}

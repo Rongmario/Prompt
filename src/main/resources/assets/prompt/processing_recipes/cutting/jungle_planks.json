@@ -1,0 +1,17 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "minecraft:log",
+      "data": 3
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:planks",
+      "data": 3,
+      "count": 6
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "type": "prompt:mechanical_crafting",
+  "pattern": [
+    " AAA ",
+    "AAPAA",
+    "APSPA",
+    "AAPAA",
+    " AAA "
+  ],
+  "key": {
+    "A": {
+      "item": "prompt:andesite_alloy"
+    },
+    "P": {
+      "type": "forge:ore_dict",
+      "ore": "plankWood"
+    },
+    "S": {
+      "type": "forge:ore_dict",
+      "ore": "stone"
+    }
+  },
+  "result": {
+    "item": "prompt:crushing_wheel",
+    "count": 2
+  }
+}

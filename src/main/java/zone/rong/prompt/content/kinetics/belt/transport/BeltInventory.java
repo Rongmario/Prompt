@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
@@ -22,9 +23,15 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.BeltHelper;
+import zone.rong.prompt.content.kinetics.belt.BeltSlope;
+import zone.rong.prompt.content.kinetics.belt.behaviour.BeltProcessingBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.BeltProcessingBehaviour.ProcessingResult;
 import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /**
@@ -76,6 +83,7 @@ public class BeltInventory {
         EnumFacing movementFacing = this.belt.getMovementFacing();
         World world = this.belt.getWorld();
         boolean onClient = world.isRemote;
+        boolean horizontal = BeltBlock.getSlope(this.belt.getBlockState()) == BeltSlope.HORIZONTAL;
 
         Ending ending = Ending.UNRESOLVED;
         TransportedItemStack stackInFront = null;
@@ -128,6 +136,22 @@ public class BeltInventory {
                 : Math.max(movement, diffToEnd);
 
             float nextOffset = currentPos + limitedMovement;
+
+            if (!onClient && horizontal) {
+                ItemStack before = currentItem.stack;
+                if (this.processAndCheckIfRemoved(currentItem, nextOffset, noMovement)) {
+                    iterator.remove();
+                    this.belt.notifyUpdate();
+                    continue;
+                }
+                if (before != currentItem.stack) {
+                    this.belt.notifyUpdate();
+                }
+                if (currentItem.locked) {
+                    continue;
+                }
+            }
+
             if (BeltFunnelInteractionHandler.checkForFunnels(this, currentItem, nextOffset)) {
                 continue;
             }
@@ -178,6 +202,93 @@ public class BeltInventory {
 
             this.eject(currentItem);
             iterator.remove();
+            this.belt.notifyUpdate();
+        }
+    }
+
+    /** Hands the item to the machine two blocks above the belt, or to one it is about to pass. */
+    private boolean processAndCheckIfRemoved(TransportedItemStack item, float nextOffset,
+                                             boolean noMovement) {
+        if (item.locked) {
+            int segment = (int) item.beltPosition;
+            TransportedItemStackHandlerBehaviour handler = this.getHandlerAt(segment);
+            if (handler == null) {
+                return false;
+            }
+            BeltProcessingBehaviour machine = this.getProcessingAt(segment);
+            ProcessingResult result =
+                machine == null ? ProcessingResult.PASS : machine.handleHeldItem(item, handler);
+            if (result == ProcessingResult.PASS) {
+                item.locked = false;
+                this.belt.notifyUpdate();
+            }
+            return result == ProcessingResult.REMOVE;
+        }
+
+        if (noMovement || item.beltPosition <= 0.5F && !this.beltMovementPositive) {
+            return false;
+        }
+
+        int step = this.beltMovementPositive ? 1 : -1;
+        for (int segment = (int) (item.beltPosition + step * 0.5F);
+             this.beltMovementPositive ? segment + 0.5F <= nextOffset : segment + 0.5F >= nextOffset;
+             segment += step) {
+            BeltProcessingBehaviour machine = this.getProcessingAt(segment);
+            TransportedItemStackHandlerBehaviour handler = this.getHandlerAt(segment);
+            if (machine == null || handler == null || BeltProcessingBehaviour.isBlocked(
+                this.belt.getWorld(), BeltHelper.getPositionForOffset(this.belt, segment))) {
+                continue;
+            }
+
+            ProcessingResult result = machine.handleReceivedItem(item, handler);
+            if (result == ProcessingResult.REMOVE) {
+                return true;
+            }
+            if (result == ProcessingResult.HOLD) {
+                item.beltPosition = segment + 0.5F + step / 512.0F;
+                item.locked = true;
+                this.belt.notifyUpdate();
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private @Nullable BeltProcessingBehaviour getProcessingAt(int segment) {
+        return BlockEntityBehaviour.get(this.belt.getWorld(),
+            BeltHelper.getPositionForOffset(this.belt, segment).up(2), BeltProcessingBehaviour.TYPE);
+    }
+
+    private @Nullable TransportedItemStackHandlerBehaviour getHandlerAt(int segment) {
+        return BlockEntityBehaviour.get(this.belt.getWorld(),
+            BeltHelper.getPositionForOffset(this.belt, segment), TransportedItemStackHandlerBehaviour.TYPE);
+    }
+
+    public void applyToEachWithin(float position, float maxDistance,
+                                  Function<TransportedItemStack, TransportedResult> processFunction) {
+        boolean changed = false;
+        for (TransportedItemStack item : this.items) {
+            if (this.toRemove.contains(item)
+                || Math.abs(position - item.beltPosition) >= maxDistance) {
+                continue;
+            }
+            ItemStack before = item.stack.copy();
+            TransportedResult result = processFunction.apply(item);
+            if (result == null || result.didntChangeFrom(before)) {
+                continue;
+            }
+
+            changed = true;
+            if (result.held() != null) {
+                // Just short of the middle, so the machine catches it again.
+                result.held().beltPosition =
+                    (int) position + 0.5F - (this.beltMovementPositive ? 1 : -1) / 512.0F;
+                this.toInsert.add(result.held());
+            }
+            this.toInsert.addAll(result.outputs());
+            this.toRemove.add(item);
+        }
+        if (changed) {
             this.belt.notifyUpdate();
         }
     }

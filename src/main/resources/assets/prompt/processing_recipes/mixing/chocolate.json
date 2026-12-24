@@ -1,0 +1,23 @@
+{
+  "type": "prompt:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "item": "minecraft:sugar"
+    },
+    {
+      "item": "minecraft:dye",
+      "data": 3
+    },
+    {
+      "fluid": "milk",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "fluid": "chocolate",
+      "amount": 250
+    }
+  ]
+}

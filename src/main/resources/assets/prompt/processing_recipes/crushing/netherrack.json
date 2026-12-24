@@ -1,0 +1,18 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 250,
+  "ingredients": [
+    {
+      "item": "minecraft:netherrack"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:cinder_flour"
+    },
+    {
+      "item": "prompt:cinder_flour",
+      "chance": 0.5
+    }
+  ]
+}

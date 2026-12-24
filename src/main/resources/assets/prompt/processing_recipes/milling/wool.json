@@ -1,0 +1,15 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 100,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "wool"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:string"
+    }
+  ]
+}

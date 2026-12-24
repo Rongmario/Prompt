@@ -1,0 +1,14 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 250,
+  "ingredients": [
+    {
+      "item": "minecraft:gravel"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:flint"
+    }
+  ]
+}

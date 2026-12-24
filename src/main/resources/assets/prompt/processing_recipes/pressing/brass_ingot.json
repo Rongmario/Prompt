@@ -1,0 +1,14 @@
+{
+  "type": "prompt:pressing",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "ingotBrass"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:brass_sheet"
+    }
+  ]
+}

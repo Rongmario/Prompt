@@ -1,0 +1,17 @@
+{
+  "type": "prompt:filling",
+  "ingredients": [
+    {
+      "item": "prompt:blaze_cake_base"
+    },
+    {
+      "fluid": "lava",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:blaze_cake"
+    }
+  ]
+}

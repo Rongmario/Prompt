@@ -899,7 +899,7 @@ public final class RedstoneCheck implements WorldCheck {
                 : AllItems.CHOCOLATE_BUCKET.get();
             int z = fluid == AllFluids.HONEY ? 7 : 9;
             BlockPos spout = this.pos(4, 25, z);
-            BlockPos depot = spout.down();
+            BlockPos depot = spout.down(2);
             this.put(depot, AllBlocks.DEPOT.getDefaultState());
             BlockPos tank = this.pos(0, 24, z);
             this.put(tank, AllBlocks.FLUID_TANK.getDefaultState());

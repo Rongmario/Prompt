@@ -1,0 +1,15 @@
+{
+  "type": "prompt:splashing",
+  "ingredients": [
+    {
+      "item": "minecraft:sand",
+      "data": 0
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:clay_ball",
+      "chance": 0.25
+    }
+  ]
+}

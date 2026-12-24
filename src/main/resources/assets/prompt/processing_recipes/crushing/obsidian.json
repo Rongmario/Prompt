@@ -1,0 +1,18 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 500,
+  "ingredients": [
+    {
+      "item": "minecraft:obsidian"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:powdered_obsidian"
+    },
+    {
+      "item": "minecraft:obsidian",
+      "chance": 0.75
+    }
+  ]
+}

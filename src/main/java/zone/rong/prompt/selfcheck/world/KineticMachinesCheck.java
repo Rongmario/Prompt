@@ -474,8 +474,8 @@ public final class KineticMachinesCheck implements WorldCheck {
             }
         }
         if (ProcessingRecipes.PRESSING.find(new ItemStack(Items.REEDS))
-            != ProcessingRecipes.get(new ResourceLocation("prompt", "pressing/reeds"))) {
-            failures.add("the press's own recipe for reeds is not called prompt:pressing/reeds");
+            != ProcessingRecipes.get(new ResourceLocation("prompt", "pressing/sugar_cane"))) {
+            failures.add("the press's own recipe for reeds is not called prompt:pressing/sugar_cane");
         }
         ProcessingRecipe charge = ProcessingRecipes.get(new ResourceLocation("shapeless/fire_charge"));
         ItemStack charcoal = new ItemStack(Items.COAL, 1, 1);

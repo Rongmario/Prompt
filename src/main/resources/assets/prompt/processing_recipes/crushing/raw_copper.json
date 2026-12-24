@@ -1,0 +1,19 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 400,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "rawCopper"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_copper"
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    }
+  ]
+}

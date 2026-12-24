@@ -1,0 +1,19 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "minecraft:reeds"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:sugar",
+      "count": 2
+    },
+    {
+      "item": "minecraft:sugar",
+      "chance": 0.1
+    }
+  ]
+}

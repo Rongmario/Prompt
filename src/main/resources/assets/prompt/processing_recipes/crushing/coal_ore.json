@@ -1,0 +1,29 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 150,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "oreCoal"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:coal",
+      "data": 0
+    },
+    {
+      "item": "minecraft:coal",
+      "data": 0,
+      "chance": 0.75
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    },
+    {
+      "item": "minecraft:cobblestone",
+      "chance": 0.125
+    }
+  ]
+}

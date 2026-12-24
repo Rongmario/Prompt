@@ -1,0 +1,15 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 200,
+  "ingredients": [
+    {
+      "item": "prompt:andesite_alloy"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:shaft",
+      "count": 6
+    }
+  ]
+}

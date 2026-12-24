@@ -1,0 +1,16 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 150,
+  "ingredients": [
+    {
+      "item": "minecraft:sandstone",
+      "data": 0
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:sand",
+      "data": 0
+    }
+  ]
+}

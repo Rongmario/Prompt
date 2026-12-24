@@ -1,0 +1,17 @@
+{
+  "type": "prompt:item_application",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "logWood"
+    },
+    {
+      "item": "prompt:andesite_alloy"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:andesite_casing"
+    }
+  ]
+}

@@ -34,8 +34,10 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 import org.apache.commons.io.FilenameUtils;
 import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.kinetics.crafter.RecipeGridHandler;
 
 /**
  * Reads processing recipes from JSON.
@@ -52,6 +54,9 @@ import zone.rong.prompt.Prompt;
 public final class ProcessingRecipeLoader {
 
     private static final String FOLDER = "processing_recipes";
+
+    /** Written as Forge writes a shaped recipe, with room for more than three rows and columns. */
+    private static final String MECHANICAL_CRAFTING = Prompt.ID + ":mechanical_crafting";
 
     /** The machines a sequenced assembly can pass through. */
     private static final List<ProcessingRecipes> ASSEMBLY_STEPS = List.of(ProcessingRecipes.PRESSING,
@@ -103,6 +108,11 @@ public final class ProcessingRecipeLoader {
         JsonContext context = new JsonContext(id.getNamespace());
         if (!CraftingHelper.processConditions(json, "conditions", context)) {
             ProcessingRecipes.remove(id);
+            RecipeGridHandler.RECIPES.remove(id);
+            return;
+        }
+        if (MECHANICAL_CRAFTING.equals(JsonUtils.getString(json, "type"))) {
+            RecipeGridHandler.RECIPES.put(id, ShapedOreRecipe.factory(context, json));
             return;
         }
         ProcessingRecipes type = type(json);

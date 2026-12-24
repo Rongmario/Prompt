@@ -1,0 +1,14 @@
+{
+  "type": "prompt:splashing",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "foodFlour"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:dough"
+    }
+  ]
+}

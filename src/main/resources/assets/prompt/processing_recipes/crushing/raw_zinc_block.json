@@ -1,0 +1,21 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 400,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "blockRawZinc"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_zinc",
+      "count": 9
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "count": 9,
+      "chance": 0.75
+    }
+  ]
+}

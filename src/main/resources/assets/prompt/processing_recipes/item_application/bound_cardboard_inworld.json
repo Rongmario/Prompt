@@ -1,0 +1,17 @@
+{
+  "type": "prompt:item_application",
+  "ingredients": [
+    {
+      "item": "prompt:cardboard_block"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "string"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:bound_cardboard_block"
+    }
+  ]
+}

@@ -15,11 +15,14 @@ import net.minecraftforge.fluids.FluidActionResult;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
@@ -76,6 +79,17 @@ public class ItemDrainBlockEntity extends SmartBlockEntity {
             return;
         }
         ItemStack held = this.inventory.getStackInSlot(0);
+        ProcessingRecipe recipe = held.isEmpty() ? null : ProcessingRecipes.EMPTYING.find(held);
+        if (recipe != null) {
+            FluidStack fluid = recipe.getFluidResults().get(0);
+            IFluidHandler handler = this.tank.getPrimaryHandler();
+            if (handler.fill(fluid.copy(), false) == fluid.amount) {
+                handler.fill(fluid.copy(), true);
+                List<ItemStack> results = recipe.rollResults(this.world.rand);
+                this.inventory.setStackInSlot(0, results.isEmpty() ? ItemStack.EMPTY : results.get(0));
+            }
+            return;
+        }
         if (held.isEmpty() || FluidUtil.getFluidHandler(held.copy()) == null) {
             return;
         }

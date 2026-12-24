@@ -1,0 +1,27 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 350,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "oreDiamond"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:diamond"
+    },
+    {
+      "item": "minecraft:diamond",
+      "chance": 0.75
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    },
+    {
+      "item": "minecraft:cobblestone",
+      "chance": 0.125
+    }
+  ]
+}

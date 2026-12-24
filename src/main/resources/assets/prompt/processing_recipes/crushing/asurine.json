@@ -1,0 +1,19 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 250,
+  "ingredients": [
+    {
+      "item": "prompt:asurine"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_zinc",
+      "chance": 0.3
+    },
+    {
+      "item": "prompt:zinc_nugget",
+      "chance": 0.3
+    }
+  ]
+}

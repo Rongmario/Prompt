@@ -1,0 +1,14 @@
+{
+  "type": "prompt:compacting",
+  "ingredients": [
+    {
+      "fluid": "chocolate",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:bar_of_chocolate"
+    }
+  ]
+}

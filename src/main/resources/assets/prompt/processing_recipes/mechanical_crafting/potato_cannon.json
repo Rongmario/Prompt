@@ -1,0 +1,26 @@
+{
+  "type": "prompt:mechanical_crafting",
+  "pattern": [
+    "LRSSS",
+    "CC   "
+  ],
+  "key": {
+    "C": {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    },
+    "L": {
+      "item": "prompt:andesite_alloy"
+    },
+    "R": {
+      "item": "prompt:precision_mechanism"
+    },
+    "S": {
+      "item": "prompt:fluid_pipe"
+    }
+  },
+  "result": {
+    "item": "prompt:potato_cannon"
+  },
+  "mirrored": true
+}

@@ -1,0 +1,19 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 250,
+  "ingredients": [
+    {
+      "item": "prompt:ochrum"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_gold",
+      "chance": 0.2
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "chance": 0.2
+    }
+  ]
+}

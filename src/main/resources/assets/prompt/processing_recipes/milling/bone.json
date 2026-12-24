@@ -1,0 +1,27 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 100,
+  "ingredients": [
+    {
+      "item": "minecraft:bone"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:dye",
+      "data": 15,
+      "count": 3
+    },
+    {
+      "item": "minecraft:dye",
+      "data": 15,
+      "chance": 0.25
+    },
+    {
+      "item": "minecraft:dye",
+      "data": 15,
+      "count": 3,
+      "chance": 0.25
+    }
+  ]
+}

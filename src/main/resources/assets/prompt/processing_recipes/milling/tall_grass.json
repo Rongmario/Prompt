@@ -1,0 +1,16 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 100,
+  "ingredients": [
+    {
+      "item": "minecraft:double_plant",
+      "data": 2
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:wheat_seeds",
+      "chance": 0.5
+    }
+  ]
+}

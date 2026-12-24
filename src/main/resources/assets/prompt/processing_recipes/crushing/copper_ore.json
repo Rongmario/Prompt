@@ -1,0 +1,28 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 250,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "oreCopper"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_copper",
+      "count": 5
+    },
+    {
+      "item": "prompt:crushed_raw_copper",
+      "chance": 0.25
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    },
+    {
+      "item": "minecraft:cobblestone",
+      "chance": 0.125
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "type": "prompt:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "item": "prompt:bar_of_chocolate"
+    }
+  ],
+  "results": [
+    {
+      "fluid": "chocolate",
+      "amount": 250
+    }
+  ]
+}

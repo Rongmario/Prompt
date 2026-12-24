@@ -28,14 +28,21 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.content.equipment.sandPaper.SandPaperItem;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.kinetics.belt.behaviour.BeltProcessingBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.BeltProcessingBehaviour.ProcessingResult;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /**
  * Reaches out two blocks and either punches or right clicks, through a fake player of its own.
  *
- * <p>Create gives it a filter, belt processing and its own recipe types. Prompt's deployer has none
- * of them, so this is the bare arm. Sneaking on it with an empty hand toggles the mode, where
- * Create uses a wrench. See {@code docs/divergences.md}.
+ * <p>Create gives it a filter, which Prompt's deployer lacks. Sneaking on it with an empty hand
+ * toggles the mode, where Create uses a wrench. See {@code docs/divergences.md}.
  */
 public class DeployerBlockEntity extends KineticBlockEntity {
 
@@ -109,6 +116,83 @@ public class DeployerBlockEntity extends KineticBlockEntity {
     public int getTimerSpeed() {
         return this.getSpeed() == 0 ? 0
             : (int) MathHelper.clamp(Math.abs(this.getSpeed() * 2.0F), 8.0F, 512.0F);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(new BeltProcessingBehaviour(this)
+            .whenItemEnters(this::onItemReceived)
+            .whileItemHeld(this::whenItemHeld));
+    }
+
+    private @Nullable ProcessingRecipe getRecipe(ItemStack input) {
+        ItemStack held = this.player.getHeldItemMainhand();
+        if (held.getItem() instanceof SandPaperItem) {
+            ProcessingRecipe polishing = ProcessingRecipes.POLISHING.find(input);
+            if (polishing != null) {
+                return polishing;
+            }
+        }
+        ProcessingRecipe recipe = ProcessingRecipes.DEPLOYING.find(input, held);
+        return recipe != null ? recipe : ProcessingRecipes.ITEM_APPLICATION.find(input, held);
+    }
+
+    private ProcessingResult onItemReceived(TransportedItemStack transported,
+                                            TransportedItemStackHandlerBehaviour handler) {
+        if (this.getSpeed() == 0 || this.mode == Mode.PUNCH || this.getFacing() != EnumFacing.DOWN) {
+            return ProcessingResult.PASS;
+        }
+        if (this.state != State.WAITING) {
+            return ProcessingResult.HOLD;
+        }
+        if (this.redstoneLocked) {
+            return ProcessingResult.PASS;
+        }
+        if (this.player == null || this.player.getHeldItemMainhand().isEmpty()) {
+            return ProcessingResult.HOLD;
+        }
+        if (this.getRecipe(transported.stack) == null) {
+            return ProcessingResult.PASS;
+        }
+        this.start();
+        return ProcessingResult.HOLD;
+    }
+
+    private ProcessingResult whenItemHeld(TransportedItemStack transported,
+                                          TransportedItemStackHandlerBehaviour handler) {
+        if (this.getSpeed() == 0 || this.getFacing() != EnumFacing.DOWN) {
+            return ProcessingResult.PASS;
+        }
+        if (this.player == null || this.player.getHeldItemMainhand().isEmpty()) {
+            return ProcessingResult.HOLD;
+        }
+        ProcessingRecipe recipe = this.getRecipe(transported.stack);
+        if (recipe == null) {
+            return ProcessingResult.PASS;
+        }
+        if (this.state == State.RETRACTING && this.timer == STROKE) {
+            this.applyRecipe(transported, handler, recipe);
+        } else if (this.state == State.WAITING) {
+            if (this.redstoneLocked) {
+                return ProcessingResult.PASS;
+            }
+            this.start();
+        }
+        return ProcessingResult.HOLD;
+    }
+
+    private void applyRecipe(TransportedItemStack transported,
+                             TransportedItemStackHandlerBehaviour handler, ProcessingRecipe recipe) {
+        handler.processOne(transported, recipe.rollResults(this.world.rand), false);
+        if (!recipe.shouldKeepHeldItem()) {
+            ItemApplicationHandler.useUp(this.player, EnumHand.MAIN_HAND);
+        }
+        this.heldItem = this.player.getHeldItemMainhand();
+        this.world.playSound(null, this.pos, this.heldItem.isEmpty() ? SoundEvents.ENTITY_ITEM_BREAK
+            : SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.BLOCKS, 0.25F, 0.75F);
+        this.markDirty();
+        this.sendData();
     }
 
     public void onExtract(ItemStack stack) {
@@ -219,7 +303,7 @@ public class DeployerBlockEntity extends KineticBlockEntity {
 
         EnumFacing facing = this.getFacing();
         if (this.mode == Mode.USE
-            && !DeployerHandler.shouldActivate(held, this.world, this.pos.offset(facing, 2))) {
+            && !DeployerHandler.shouldActivate(held, this.world, this.pos.offset(facing, 2), facing)) {
             this.timer = this.getTimerSpeed() * 10;
             return;
         }
@@ -257,6 +341,12 @@ public class DeployerBlockEntity extends KineticBlockEntity {
     private void activate() {
         EnumFacing facing = this.getFacing();
         Vec3d center = new Vec3d(this.pos.getX() + 0.5D, this.pos.getY() + 0.5D, this.pos.getZ() + 0.5D);
+
+        // An item on a belt or a depot is worked on by whenItemHeld.
+        if (facing == EnumFacing.DOWN && BlockEntityBehaviour.get(this.world, this.pos.down(2),
+            TransportedItemStackHandlerBehaviour.TYPE) != null) {
+            return;
+        }
 
         this.player.rotationPitch = facing == EnumFacing.UP ? -90.0F : facing == EnumFacing.DOWN ? 90.0F : 0.0F;
         this.player.rotationYaw = facing.getAxis().isVertical() ? 0.0F : facing.getHorizontalAngle();

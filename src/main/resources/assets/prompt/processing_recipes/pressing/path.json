@@ -1,0 +1,14 @@
+{
+  "type": "prompt:pressing",
+  "ingredients": [
+    {
+      "item": "minecraft:dirt",
+      "data": 0
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:grass_path"
+    }
+  ]
+}

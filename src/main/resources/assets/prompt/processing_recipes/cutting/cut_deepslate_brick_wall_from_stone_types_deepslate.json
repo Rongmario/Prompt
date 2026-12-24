@@ -1,0 +1,55 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    [
+      {
+        "item": "prompt:cut_deepslate"
+      },
+      {
+        "item": "prompt:cut_deepslate_stairs"
+      },
+      {
+        "item": "prompt:cut_deepslate_wall"
+      },
+      {
+        "item": "prompt:polished_cut_deepslate"
+      },
+      {
+        "item": "prompt:polished_cut_deepslate_stairs"
+      },
+      {
+        "item": "prompt:polished_cut_deepslate_wall"
+      },
+      {
+        "item": "prompt:cut_deepslate_bricks"
+      },
+      {
+        "item": "prompt:cut_deepslate_brick_stairs"
+      },
+      {
+        "item": "prompt:small_deepslate_bricks"
+      },
+      {
+        "item": "prompt:small_deepslate_brick_stairs"
+      },
+      {
+        "item": "prompt:small_deepslate_brick_wall"
+      },
+      {
+        "item": "prompt:layered_deepslate"
+      },
+      {
+        "item": "prompt:deepslate_pillar"
+      },
+      {
+        "item": "prompt:deepslate"
+      }
+    ]
+  ],
+  "results": [
+    {
+      "item": "prompt:cut_deepslate_brick_wall"
+    }
+  ]
+}

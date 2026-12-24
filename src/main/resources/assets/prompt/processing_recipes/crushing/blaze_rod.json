@@ -1,0 +1,20 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 100,
+  "ingredients": [
+    {
+      "item": "minecraft:blaze_rod"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:blaze_powder",
+      "count": 3
+    },
+    {
+      "item": "minecraft:blaze_powder",
+      "count": 3,
+      "chance": 0.25
+    }
+  ]
+}

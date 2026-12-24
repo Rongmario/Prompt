@@ -1,0 +1,15 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 200,
+  "ingredients": [
+    {
+      "item": "minecraft:hardened_clay"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:sand",
+      "data": 1
+    }
+  ]
+}

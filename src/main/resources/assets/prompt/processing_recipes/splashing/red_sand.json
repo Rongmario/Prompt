@@ -1,0 +1,20 @@
+{
+  "type": "prompt:splashing",
+  "ingredients": [
+    {
+      "item": "minecraft:sand",
+      "data": 1
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 3,
+      "chance": 0.125
+    },
+    {
+      "item": "minecraft:deadbush",
+      "chance": 0.05
+    }
+  ]
+}

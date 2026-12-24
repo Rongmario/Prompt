@@ -1,0 +1,16 @@
+{
+  "type": "prompt:mixing",
+  "heat_requirement": "superheated",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "cobblestone"
+    }
+  ],
+  "results": [
+    {
+      "fluid": "lava",
+      "amount": 50
+    }
+  ]
+}

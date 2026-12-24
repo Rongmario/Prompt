@@ -1,0 +1,55 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    [
+      {
+        "item": "prompt:cut_calcite"
+      },
+      {
+        "item": "prompt:cut_calcite_stairs"
+      },
+      {
+        "item": "prompt:cut_calcite_wall"
+      },
+      {
+        "item": "prompt:polished_cut_calcite"
+      },
+      {
+        "item": "prompt:polished_cut_calcite_stairs"
+      },
+      {
+        "item": "prompt:polished_cut_calcite_wall"
+      },
+      {
+        "item": "prompt:cut_calcite_bricks"
+      },
+      {
+        "item": "prompt:cut_calcite_brick_stairs"
+      },
+      {
+        "item": "prompt:cut_calcite_brick_wall"
+      },
+      {
+        "item": "prompt:small_calcite_bricks"
+      },
+      {
+        "item": "prompt:small_calcite_brick_stairs"
+      },
+      {
+        "item": "prompt:layered_calcite"
+      },
+      {
+        "item": "prompt:calcite_pillar"
+      },
+      {
+        "item": "prompt:calcite"
+      }
+    ]
+  ],
+  "results": [
+    {
+      "item": "prompt:small_calcite_brick_wall"
+    }
+  ]
+}

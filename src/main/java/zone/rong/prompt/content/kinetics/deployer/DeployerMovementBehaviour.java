@@ -55,7 +55,8 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
 
         Mode mode = this.getMode(context);
         if (mode == Mode.USE
-            && !DeployerHandler.shouldActivate(player.getHeldItemMainhand(), context.world, pos)) {
+            && !DeployerHandler.shouldActivate(player.getHeldItemMainhand(), context.world, pos,
+                null)) {
             return;
         }
 

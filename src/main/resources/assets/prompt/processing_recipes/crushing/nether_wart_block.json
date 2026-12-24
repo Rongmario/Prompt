@@ -1,0 +1,15 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 150,
+  "ingredients": [
+    {
+      "item": "minecraft:nether_wart_block"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:nether_wart",
+      "chance": 0.25
+    }
+  ]
+}

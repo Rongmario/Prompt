@@ -1,0 +1,55 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    [
+      {
+        "item": "prompt:cut_dripstone"
+      },
+      {
+        "item": "prompt:cut_dripstone_stairs"
+      },
+      {
+        "item": "prompt:cut_dripstone_wall"
+      },
+      {
+        "item": "prompt:polished_cut_dripstone"
+      },
+      {
+        "item": "prompt:polished_cut_dripstone_stairs"
+      },
+      {
+        "item": "prompt:polished_cut_dripstone_wall"
+      },
+      {
+        "item": "prompt:cut_dripstone_bricks"
+      },
+      {
+        "item": "prompt:cut_dripstone_brick_stairs"
+      },
+      {
+        "item": "prompt:cut_dripstone_brick_wall"
+      },
+      {
+        "item": "prompt:small_dripstone_brick_stairs"
+      },
+      {
+        "item": "prompt:small_dripstone_brick_wall"
+      },
+      {
+        "item": "prompt:layered_dripstone"
+      },
+      {
+        "item": "prompt:dripstone_pillar"
+      },
+      {
+        "item": "prompt:dripstone_block"
+      }
+    ]
+  ],
+  "results": [
+    {
+      "item": "prompt:small_dripstone_bricks"
+    }
+  ]
+}

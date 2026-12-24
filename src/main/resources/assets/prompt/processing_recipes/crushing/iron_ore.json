@@ -1,0 +1,27 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 250,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "oreIron"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_iron"
+    },
+    {
+      "item": "prompt:crushed_raw_iron",
+      "chance": 0.75
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    },
+    {
+      "item": "minecraft:cobblestone",
+      "chance": 0.125
+    }
+  ]
+}

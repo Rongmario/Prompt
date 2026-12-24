@@ -1,0 +1,29 @@
+{
+  "type": "prompt:mechanical_crafting",
+  "pattern": [
+    " L ",
+    " R ",
+    "SSS",
+    "SSS",
+    " H "
+  ],
+  "key": {
+    "H": {
+      "item": "prompt:brass_hand"
+    },
+    "L": {
+      "type": "forge:ore_dict",
+      "ore": "ingotBrass"
+    },
+    "R": {
+      "item": "prompt:precision_mechanism"
+    },
+    "S": {
+      "type": "forge:ore_dict",
+      "ore": "stickWood"
+    }
+  },
+  "result": {
+    "item": "prompt:extendo_grip"
+  }
+}

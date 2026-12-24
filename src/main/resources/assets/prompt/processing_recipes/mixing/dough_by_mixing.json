@@ -1,0 +1,18 @@
+{
+  "type": "prompt:mixing",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "foodFlour"
+    },
+    {
+      "fluid": "water",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:dough"
+    }
+  ]
+}

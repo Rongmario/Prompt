@@ -28,6 +28,7 @@ import zone.rong.prompt.content.kinetics.gearbox.VerticalGearboxItem;
 import zone.rong.prompt.content.legacy.ChromaticCompoundItem;
 import zone.rong.prompt.content.logistics.filter.FilterItem;
 import zone.rong.prompt.content.materials.ExperienceNuggetItem;
+import zone.rong.prompt.content.processing.recipe.SequencedAssemblyItem;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import zone.rong.prompt.content.equipment.armor.CardboardArmorItem;
 import zone.rong.prompt.content.processing.burner.EmptyBlazeBurnerItem;
@@ -272,9 +273,10 @@ public final class AllItems {
 
     public static final ItemEntry<Item> GOLDEN_SHEET = ingredient("golden_sheet");
 
-    public static final ItemEntry<Item> INCOMPLETE_PRECISION_MECHANISM = ingredient("incomplete_precision_mechanism");
+    public static final ItemEntry<SequencedAssemblyItem> INCOMPLETE_PRECISION_MECHANISM =
+        assembly("incomplete_precision_mechanism");
 
-    public static final ItemEntry<Item> INCOMPLETE_TRACK = ingredient("incomplete_track");
+    public static final ItemEntry<SequencedAssemblyItem> INCOMPLETE_TRACK = assembly("incomplete_track");
 
     public static final ItemEntry<Item> IRON_SHEET = ingredient("iron_sheet");
 
@@ -300,7 +302,8 @@ public final class AllItems {
 
     public static final ItemEntry<Item> STURDY_SHEET = ingredient("sturdy_sheet");
 
-    public static final ItemEntry<Item> UNPROCESSED_OBSIDIAN_SHEET = ingredient("unprocessed_obsidian_sheet");
+    public static final ItemEntry<SequencedAssemblyItem> UNPROCESSED_OBSIDIAN_SHEET =
+        assembly("unprocessed_obsidian_sheet");
 
     public static final ItemEntry<Item> WHEAT_FLOUR = ingredient("wheat_flour");
 
@@ -400,6 +403,11 @@ public final class AllItems {
             .item(name, properties -> new Item())
             .onRegister(item -> item.setCreativeTab(Prompt.TAB))
             .register();
+    }
+
+    /** Left out of the creative tab, as in Create. */
+    private static ItemEntry<SequencedAssemblyItem> assembly(String name) {
+        return Prompt.REGISTRATE.item(name, properties -> new SequencedAssemblyItem()).register();
     }
 
     private static ItemEntry<ItemFood> food(String name, int nutrition, float saturation) {

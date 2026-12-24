@@ -1,0 +1,16 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "ingotBrass"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:brass_bars",
+      "count": 4
+    }
+  ]
+}

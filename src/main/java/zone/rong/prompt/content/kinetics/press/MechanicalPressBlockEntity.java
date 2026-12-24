@@ -7,6 +7,8 @@ package zone.rong.prompt.content.kinetics.press;
 
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -84,6 +86,19 @@ public class MechanicalPressBlockEntity extends BasinOperatingBlockEntity
         created.motionY = this.world.rand.nextDouble() * 0.1D;
         created.motionZ = (this.world.rand.nextDouble() - 0.5D) * 0.1D;
         this.world.spawnEntity(created);
+    }
+
+    @Override
+    public @Nullable List<ItemStack> tryProcessOnBelt(ItemStack input, boolean simulate) {
+        ProcessingRecipe recipe = ProcessingRecipes.PRESSING.find(input);
+        if (recipe == null) {
+            return null;
+        }
+        if (simulate) {
+            return List.of();
+        }
+        this.pressingBehaviour.particleItems.add(input.copy());
+        return recipe.rollResults(this.world.rand);
     }
 
     @Override

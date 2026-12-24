@@ -1,0 +1,37 @@
+{
+  "type": "prompt:compacting",
+  "ingredients": [
+    {
+      "item": "minecraft:snow"
+    },
+    {
+      "item": "minecraft:snow"
+    },
+    {
+      "item": "minecraft:snow"
+    },
+    {
+      "item": "minecraft:snow"
+    },
+    {
+      "item": "minecraft:snow"
+    },
+    {
+      "item": "minecraft:snow"
+    },
+    {
+      "item": "minecraft:snow"
+    },
+    {
+      "item": "minecraft:snow"
+    },
+    {
+      "item": "minecraft:snow"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:ice"
+    }
+  ]
+}

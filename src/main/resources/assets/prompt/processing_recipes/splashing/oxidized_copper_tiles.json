@@ -1,0 +1,13 @@
+{
+  "type": "prompt:splashing",
+  "ingredients": [
+    {
+      "item": "prompt:weathered_copper_tiles"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:oxidized_copper_tiles"
+    }
+  ]
+}

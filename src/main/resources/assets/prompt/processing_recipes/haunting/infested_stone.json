@@ -1,0 +1,15 @@
+{
+  "type": "prompt:haunting",
+  "ingredients": [
+    {
+      "item": "minecraft:stone",
+      "data": 0
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:monster_egg",
+      "data": 0
+    }
+  ]
+}

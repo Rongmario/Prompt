@@ -1,0 +1,14 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "prompt:copper_shingles"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:copper_shingle_stairs"
+    }
+  ]
+}

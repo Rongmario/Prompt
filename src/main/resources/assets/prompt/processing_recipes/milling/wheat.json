@@ -1,0 +1,23 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 150,
+  "ingredients": [
+    {
+      "item": "minecraft:wheat"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:wheat_flour"
+    },
+    {
+      "item": "prompt:wheat_flour",
+      "count": 2,
+      "chance": 0.25
+    },
+    {
+      "item": "minecraft:wheat_seeds",
+      "chance": 0.25
+    }
+  ]
+}

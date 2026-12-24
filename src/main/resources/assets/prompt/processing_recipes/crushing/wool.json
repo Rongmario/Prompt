@@ -1,0 +1,20 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 100,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "wool"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:string",
+      "chance": 0.5
+    }
+  ]
+}

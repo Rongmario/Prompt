@@ -1,0 +1,17 @@
+{
+  "type": "prompt:emptying",
+  "ingredients": [
+    {
+      "item": "prompt:builders_tea"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "fluid": "tea",
+      "amount": 250
+    }
+  ]
+}

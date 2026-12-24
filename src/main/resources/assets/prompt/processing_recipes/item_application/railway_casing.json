@@ -1,0 +1,17 @@
+{
+  "type": "prompt:item_application",
+  "ingredients": [
+    {
+      "item": "prompt:brass_casing"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "plateObsidian"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:railway_casing"
+    }
+  ]
+}

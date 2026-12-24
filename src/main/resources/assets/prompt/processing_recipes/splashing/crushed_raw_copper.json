@@ -1,0 +1,18 @@
+{
+  "type": "prompt:splashing",
+  "ingredients": [
+    {
+      "item": "prompt:crushed_raw_copper"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:copper_nugget",
+      "count": 9
+    },
+    {
+      "item": "minecraft:clay_ball",
+      "chance": 0.5
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "prompt:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "treeLeaves"
+    },
+    {
+      "fluid": "water",
+      "amount": 250
+    },
+    {
+      "fluid": "milk",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "fluid": "tea",
+      "amount": 500
+    }
+  ]
+}

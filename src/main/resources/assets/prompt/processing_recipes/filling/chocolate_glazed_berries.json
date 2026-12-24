@@ -1,0 +1,17 @@
+{
+  "type": "prompt:filling",
+  "ingredients": [
+    {
+      "item": "minecraft:melon"
+    },
+    {
+      "fluid": "chocolate",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:chocolate_glazed_berries"
+    }
+  ]
+}

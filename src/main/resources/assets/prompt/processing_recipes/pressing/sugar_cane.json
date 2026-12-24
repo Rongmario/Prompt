@@ -1,0 +1,13 @@
+{
+  "type": "prompt:pressing",
+  "ingredients": [
+    {
+      "item": "minecraft:reeds"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:paper"
+    }
+  ]
+}

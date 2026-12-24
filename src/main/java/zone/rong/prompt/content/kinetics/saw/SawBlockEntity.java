@@ -29,6 +29,8 @@ import zone.rong.prompt.content.kinetics.base.BlockBreakingKineticBlockEntity;
 import zone.rong.prompt.content.processing.recipe.ProcessingInventory;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
@@ -45,8 +47,28 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
     /** Cycles so an item with several cutting recipes gives a different one each pass. */
     private int recipeIndex;
 
+    private FilteringBehaviour filtering;
+
     public SawBlockEntity() {
         this.inventory.remainingTime = -1;
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(this.filtering = new FilteringBehaviour(this));
+    }
+
+    public FilteringBehaviour getFiltering() {
+        return this.filtering;
+    }
+
+    /** The recipes whose first result the filter lets through. */
+    private List<ProcessingRecipe> getRecipes(ItemStack input) {
+        List<ProcessingRecipe> recipes = ProcessingRecipes.CUTTING.findAll(input);
+        recipes.removeIf(recipe -> recipe.getResults().isEmpty()
+            || !this.filtering.test(recipe.getResults().get(0).stack()));
+        return recipes;
     }
 
     @Override
@@ -160,7 +182,7 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
             return;
         }
 
-        List<ProcessingRecipe> recipes = ProcessingRecipes.CUTTING.findAll(inserted);
+        List<ProcessingRecipe> recipes = this.getRecipes(inserted);
         if (recipes.isEmpty()) {
             this.inventory.remainingTime = this.inventory.recipeDuration = 10;
             this.inventory.appliedRecipe = false;
@@ -179,7 +201,7 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
 
     private void applyRecipe() {
         ItemStack input = this.inventory.getStackInSlot(0);
-        List<ProcessingRecipe> recipes = ProcessingRecipes.CUTTING.findAll(input);
+        List<ProcessingRecipe> recipes = this.getRecipes(input);
         if (recipes.isEmpty()) {
             return;
         }

@@ -1,0 +1,61 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    [
+      {
+        "item": "prompt:cut_granite"
+      },
+      {
+        "item": "prompt:cut_granite_stairs"
+      },
+      {
+        "item": "prompt:cut_granite_wall"
+      },
+      {
+        "item": "prompt:polished_cut_granite"
+      },
+      {
+        "item": "prompt:polished_cut_granite_stairs"
+      },
+      {
+        "item": "prompt:polished_cut_granite_wall"
+      },
+      {
+        "item": "prompt:cut_granite_bricks"
+      },
+      {
+        "item": "prompt:cut_granite_brick_stairs"
+      },
+      {
+        "item": "prompt:cut_granite_brick_wall"
+      },
+      {
+        "item": "prompt:small_granite_bricks"
+      },
+      {
+        "item": "prompt:small_granite_brick_stairs"
+      },
+      {
+        "item": "prompt:small_granite_brick_wall"
+      },
+      {
+        "item": "prompt:layered_granite"
+      },
+      {
+        "item": "prompt:granite_pillar"
+      },
+      {
+        "item": "minecraft:stone",
+        "data": 1
+      }
+    ]
+  ],
+  "results": [
+    {
+      "item": "prompt:polished_cut_granite_slab",
+      "data": 0,
+      "count": 2
+    }
+  ]
+}

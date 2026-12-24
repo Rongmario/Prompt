@@ -1,0 +1,19 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 250,
+  "ingredients": [
+    {
+      "item": "prompt:veridium"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_copper",
+      "chance": 0.8
+    },
+    {
+      "item": "prompt:copper_nugget",
+      "chance": 0.8
+    }
+  ]
+}

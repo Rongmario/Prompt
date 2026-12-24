@@ -1,0 +1,76 @@
+{
+  "type": "prompt:sequenced_assembly",
+  "ingredient": {
+    "item": "minecraft:stone_slab",
+    "data": 0
+  },
+  "transitional_item": {
+    "item": "prompt:incomplete_track"
+  },
+  "sequence": [
+    {
+      "type": "prompt:deploying",
+      "ingredients": [
+        {
+          "item": "prompt:incomplete_track"
+        },
+        [
+          {
+            "type": "forge:ore_dict",
+            "ore": "nuggetIron"
+          },
+          {
+            "type": "forge:ore_dict",
+            "ore": "nuggetZinc"
+          }
+        ]
+      ],
+      "results": [
+        {
+          "item": "prompt:incomplete_track"
+        }
+      ]
+    },
+    {
+      "type": "prompt:deploying",
+      "ingredients": [
+        {
+          "item": "prompt:incomplete_track"
+        },
+        [
+          {
+            "type": "forge:ore_dict",
+            "ore": "nuggetIron"
+          },
+          {
+            "type": "forge:ore_dict",
+            "ore": "nuggetZinc"
+          }
+        ]
+      ],
+      "results": [
+        {
+          "item": "prompt:incomplete_track"
+        }
+      ]
+    },
+    {
+      "type": "prompt:pressing",
+      "ingredients": [
+        {
+          "item": "prompt:incomplete_track"
+        }
+      ],
+      "results": [
+        {
+          "item": "prompt:incomplete_track"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:track"
+    }
+  ]
+}

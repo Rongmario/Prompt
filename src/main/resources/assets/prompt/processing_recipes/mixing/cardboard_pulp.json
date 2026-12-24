@@ -1,0 +1,54 @@
+{
+  "type": "prompt:mixing",
+  "ingredients": [
+    [
+      {
+        "type": "forge:ore_dict",
+        "ore": "sugarcane"
+      },
+      {
+        "type": "forge:ore_dict",
+        "ore": "treeSapling"
+      }
+    ],
+    [
+      {
+        "type": "forge:ore_dict",
+        "ore": "sugarcane"
+      },
+      {
+        "type": "forge:ore_dict",
+        "ore": "treeSapling"
+      }
+    ],
+    [
+      {
+        "type": "forge:ore_dict",
+        "ore": "sugarcane"
+      },
+      {
+        "type": "forge:ore_dict",
+        "ore": "treeSapling"
+      }
+    ],
+    [
+      {
+        "type": "forge:ore_dict",
+        "ore": "sugarcane"
+      },
+      {
+        "type": "forge:ore_dict",
+        "ore": "treeSapling"
+      }
+    ],
+    {
+      "fluid": "water",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:pulp"
+    }
+  ]
+}

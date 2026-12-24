@@ -1,0 +1,15 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "blockGlassColorless"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:vertical_framed_glass"
+    }
+  ]
+}

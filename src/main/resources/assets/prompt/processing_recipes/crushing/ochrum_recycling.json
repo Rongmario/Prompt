@@ -1,0 +1,63 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 250,
+  "ingredients": [
+    [
+      {
+        "item": "prompt:cut_ochrum"
+      },
+      {
+        "item": "prompt:cut_ochrum_stairs"
+      },
+      {
+        "item": "prompt:cut_ochrum_wall"
+      },
+      {
+        "item": "prompt:polished_cut_ochrum"
+      },
+      {
+        "item": "prompt:polished_cut_ochrum_stairs"
+      },
+      {
+        "item": "prompt:polished_cut_ochrum_wall"
+      },
+      {
+        "item": "prompt:cut_ochrum_bricks"
+      },
+      {
+        "item": "prompt:cut_ochrum_brick_stairs"
+      },
+      {
+        "item": "prompt:cut_ochrum_brick_wall"
+      },
+      {
+        "item": "prompt:small_ochrum_bricks"
+      },
+      {
+        "item": "prompt:small_ochrum_brick_stairs"
+      },
+      {
+        "item": "prompt:small_ochrum_brick_wall"
+      },
+      {
+        "item": "prompt:layered_ochrum"
+      },
+      {
+        "item": "prompt:ochrum_pillar"
+      },
+      {
+        "item": "prompt:ochrum"
+      }
+    ]
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_gold",
+      "chance": 0.2
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "chance": 0.2
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 350,
+  "ingredients": [
+    {
+      "item": "minecraft:stone",
+      "data": 3
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:quartz",
+      "chance": 0.25
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "prompt:deploying",
+  "ingredients": [
+    {
+      "item": "prompt:shaft"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "plankWood"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:cogwheel"
+    }
+  ]
+}

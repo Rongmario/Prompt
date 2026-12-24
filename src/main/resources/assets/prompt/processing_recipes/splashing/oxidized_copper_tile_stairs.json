@@ -1,0 +1,13 @@
+{
+  "type": "prompt:splashing",
+  "ingredients": [
+    {
+      "item": "prompt:weathered_copper_tile_stairs"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:oxidized_copper_tile_stairs"
+    }
+  ]
+}

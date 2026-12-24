@@ -1,0 +1,29 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "minecraft:double_plant",
+      "data": 4
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:dye",
+      "data": 1,
+      "count": 3
+    },
+    {
+      "item": "minecraft:dye",
+      "data": 2,
+      "count": 2,
+      "chance": 0.05
+    },
+    {
+      "item": "minecraft:dye",
+      "data": 1,
+      "count": 2,
+      "chance": 0.25
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 400,
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "oreOsmium"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_osmium"
+    },
+    {
+      "item": "prompt:crushed_raw_osmium",
+      "chance": 0.75
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    }
+  ]
+}

@@ -51,6 +51,16 @@ public class ProcessingRecipe {
         this.keepHeldItem = builder.keepHeldItem;
     }
 
+    protected ProcessingRecipe(ProcessingRecipe other) {
+        this.itemIngredients = other.itemIngredients;
+        this.fluidIngredients = other.fluidIngredients;
+        this.results = other.results;
+        this.fluidResults = other.fluidResults;
+        this.duration = other.duration;
+        this.requiredHeat = other.requiredHeat;
+        this.keepHeldItem = other.keepHeldItem;
+    }
+
     public static Builder builder() {
         return new Builder();
     }

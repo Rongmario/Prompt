@@ -1,0 +1,26 @@
+{
+  "type": "prompt:crushing",
+  "processing_time": 250,
+  "ingredients": [
+    {
+      "item": "prompt:zinc_ore"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:crushed_raw_zinc"
+    },
+    {
+      "item": "prompt:crushed_raw_zinc",
+      "chance": 0.75
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    },
+    {
+      "item": "minecraft:cobblestone",
+      "chance": 0.125
+    }
+  ]
+}

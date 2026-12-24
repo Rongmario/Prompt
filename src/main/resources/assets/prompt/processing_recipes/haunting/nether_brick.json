@@ -1,0 +1,13 @@
+{
+  "type": "prompt:haunting",
+  "ingredients": [
+    {
+      "item": "minecraft:brick"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:netherbrick"
+    }
+  ]
+}

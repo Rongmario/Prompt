@@ -1,0 +1,38 @@
+{
+  "type": "prompt:deploying",
+  "keep_held_item": true,
+  "ingredients": [
+    {
+      "item": "prompt:weathered_copper_tile_slab",
+      "data": 0
+    },
+    [
+      {
+        "item": "minecraft:wooden_axe",
+        "data": 32767
+      },
+      {
+        "item": "minecraft:stone_axe",
+        "data": 32767
+      },
+      {
+        "item": "minecraft:iron_axe",
+        "data": 32767
+      },
+      {
+        "item": "minecraft:golden_axe",
+        "data": 32767
+      },
+      {
+        "item": "minecraft:diamond_axe",
+        "data": 32767
+      }
+    ]
+  ],
+  "results": [
+    {
+      "item": "prompt:exposed_copper_tile_slab",
+      "data": 0
+    }
+  ]
+}

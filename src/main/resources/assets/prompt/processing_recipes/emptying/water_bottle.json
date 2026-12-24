@@ -1,0 +1,22 @@
+{
+  "type": "prompt:emptying",
+  "ingredients": [
+    {
+      "type": "minecraft:item_nbt",
+      "item": "minecraft:potion",
+      "data": 0,
+      "nbt": {
+        "Potion": "minecraft:water"
+      }
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "fluid": "water",
+      "amount": 250
+    }
+  ]
+}

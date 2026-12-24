@@ -1,0 +1,17 @@
+{
+  "type": "prompt:filling",
+  "ingredients": [
+    {
+      "item": "minecraft:bread"
+    },
+    {
+      "fluid": "milk",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:sweet_roll"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "type": "prompt:pressing",
+  "ingredients": [
+    {
+      "item": "prompt:pulp"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:cardboard"
+    }
+  ]
+}

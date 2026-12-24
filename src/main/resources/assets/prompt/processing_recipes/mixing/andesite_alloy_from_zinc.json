@@ -1,0 +1,18 @@
+{
+  "type": "prompt:mixing",
+  "ingredients": [
+    {
+      "item": "minecraft:stone",
+      "data": 5
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "nuggetZinc"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:andesite_alloy"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "minecraft:brick_block"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:stone_slab",
+      "data": 4,
+      "count": 2
+    }
+  ]
+}

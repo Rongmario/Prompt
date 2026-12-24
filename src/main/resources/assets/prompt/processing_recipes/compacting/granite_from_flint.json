@@ -1,0 +1,25 @@
+{
+  "type": "prompt:compacting",
+  "ingredients": [
+    {
+      "item": "minecraft:flint"
+    },
+    {
+      "item": "minecraft:flint"
+    },
+    {
+      "item": "minecraft:sand",
+      "data": 1
+    },
+    {
+      "fluid": "lava",
+      "amount": 100
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:stone",
+      "data": 1
+    }
+  ]
+}

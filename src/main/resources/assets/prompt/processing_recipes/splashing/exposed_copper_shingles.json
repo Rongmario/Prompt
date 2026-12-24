@@ -1,0 +1,13 @@
+{
+  "type": "prompt:splashing",
+  "ingredients": [
+    {
+      "item": "prompt:copper_shingles"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:exposed_copper_shingles"
+    }
+  ]
+}

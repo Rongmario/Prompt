@@ -1,0 +1,15 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "prompt:andesite_alloy"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:andesite_bars",
+      "count": 4
+    }
+  ]
+}

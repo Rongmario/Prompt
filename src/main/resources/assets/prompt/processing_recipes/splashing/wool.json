@@ -1,0 +1,15 @@
+{
+  "type": "prompt:splashing",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "wool"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:wool",
+      "data": 0
+    }
+  ]
+}

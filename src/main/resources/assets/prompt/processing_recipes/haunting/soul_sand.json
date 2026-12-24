@@ -1,0 +1,14 @@
+{
+  "type": "prompt:haunting",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "sand"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:soul_sand"
+    }
+  ]
+}

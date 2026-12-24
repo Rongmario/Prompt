@@ -71,6 +71,7 @@ import zone.rong.prompt.content.decoration.palettes.WindowPaneBlock;
 import zone.rong.prompt.content.kinetics.fan.NozzleBlock;
 import zone.rong.prompt.content.kinetics.gauge.GaugeBlock;
 import zone.rong.prompt.content.kinetics.turntable.TurntableBlock;
+import zone.rong.prompt.content.processing.AssemblyOperatorBlockItem;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.fluids.pipes.EncasedFluidPipeBlock;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlock;
@@ -401,7 +402,8 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .transform(stressImpact(4.0D))
-        .simpleItem()
+        .item((block, properties) -> new AssemblyOperatorBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<DrillBlock> MECHANICAL_DRILL = Prompt.REGISTRATE
@@ -417,7 +419,8 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(4.0D))
-        .simpleItem()
+        .item((block, properties) -> new AssemblyOperatorBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<EncasedFanBlock> ENCASED_FAN = Prompt.REGISTRATE
@@ -519,7 +522,8 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.STONE, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(8.0D))
-        .simpleItem()
+        .item((block, properties) -> new AssemblyOperatorBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<ValveHandleBlock> COPPER_VALVE_HANDLE = Prompt.REGISTRATE
@@ -1409,7 +1413,8 @@ public final class AllBlocks {
         .block("spout", SpoutBlock::new)
         .transform(pipe())
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
-        .simpleItem()
+        .item((block, properties) -> new AssemblyOperatorBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<ItemDrainBlock> ITEM_DRAIN = Prompt.REGISTRATE

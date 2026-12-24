@@ -1,0 +1,22 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 100,
+  "ingredients": [
+    {
+      "item": "minecraft:coal",
+      "data": 0
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:dye",
+      "data": 0,
+      "count": 2
+    },
+    {
+      "item": "minecraft:dye",
+      "data": 8,
+      "chance": 0.1
+    }
+  ]
+}

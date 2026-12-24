@@ -1,0 +1,14 @@
+{
+  "type": "prompt:cutting",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "prompt:exposed_copper_tiles"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:exposed_copper_tile_stairs"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "minecraft:red_flower",
+      "data": 0
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:dye",
+      "data": 1,
+      "count": 2
+    },
+    {
+      "item": "minecraft:dye",
+      "data": 2,
+      "chance": 0.05
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "minecraft:cactus"
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:dye",
+      "data": 2,
+      "count": 2
+    },
+    {
+      "item": "minecraft:dye",
+      "data": 2,
+      "chance": 0.1
+    }
+  ]
+}

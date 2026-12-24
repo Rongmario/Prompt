@@ -12,13 +12,16 @@ import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityBlaze;
 import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.monster.EntitySnowman;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.MobEffects;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
@@ -27,6 +30,7 @@ import net.minecraft.world.World;
 import zone.rong.prompt.AllOreDictionary;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
+import zone.rong.prompt.content.processing.burner.LitBlazeBurnerBlock;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
@@ -35,8 +39,8 @@ import zone.rong.prompt.foundation.item.ItemHelper;
 /**
  * What a block in the air current does to the items blown through it.
  *
- * <p>Create has four types. Smoking and haunting are not ported, so a smouldering or lit blaze
- * burner does nothing here. See {@code docs/divergences.md}.
+ * <p>Create has four types. Smoking is not ported, so a smouldering or lit blaze burner does nothing
+ * here. See {@code docs/divergences.md}.
  */
 public enum FanProcessingType {
 
@@ -83,15 +87,7 @@ public enum FanProcessingType {
 
         @Override
         public @Nullable List<ItemStack> process(ItemStack stack, World world) {
-            ProcessingRecipe recipe = ProcessingRecipes.SPLASHING.find(stack);
-            if (recipe == null) {
-                return null;
-            }
-            List<ItemStack> results = new ArrayList<>();
-            for (int roll = 0; roll < stack.getCount(); roll++) {
-                recipe.rollResults(world.rand).forEach(rolled -> ItemHelper.addToList(rolled, results));
-            }
-            return results;
+            return apply(ProcessingRecipes.SPLASHING, stack, world);
         }
 
         @Override
@@ -110,12 +106,48 @@ public enum FanProcessingType {
                     1.6F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.4F);
             }
         }
+    },
+
+    /** A burner lit with soul fire. Haunts items, and slows and blinds whoever stands in it. */
+    HAUNTING(EnumParticleTypes.SMOKE_NORMAL) {
+
+        @Override
+        public boolean isValidAt(World world, BlockPos pos) {
+            IBlockState state = world.getBlockState(pos);
+            return state.getBlock() instanceof LitBlazeBurnerBlock
+                && state.getValue(LitBlazeBurnerBlock.FLAME_TYPE) == LitBlazeBurnerBlock.FlameType.SOUL;
+        }
+
+        @Override
+        public @Nullable List<ItemStack> process(ItemStack stack, World world) {
+            return apply(ProcessingRecipes.HAUNTING, stack, world);
+        }
+
+        @Override
+        public void affectEntity(Entity entity, World world) {
+            if (!world.isRemote && entity instanceof EntityLivingBase living) {
+                living.addPotionEffect(new PotionEffect(MobEffects.BLINDNESS, 30, 0, false, false));
+                living.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 20, 1, false, false));
+            }
+        }
     };
 
     private final EnumParticleTypes particle;
 
     FanProcessingType(EnumParticleTypes particle) {
         this.particle = particle;
+    }
+
+    private static @Nullable List<ItemStack> apply(ProcessingRecipes recipes, ItemStack stack, World world) {
+        ProcessingRecipe recipe = recipes.find(stack);
+        if (recipe == null) {
+            return null;
+        }
+        List<ItemStack> results = new ArrayList<>();
+        for (int roll = 0; roll < stack.getCount(); roll++) {
+            recipe.rollResults(world.rand).forEach(rolled -> ItemHelper.addToList(rolled, results));
+        }
+        return results;
     }
 
     public abstract boolean isValidAt(World world, BlockPos pos);

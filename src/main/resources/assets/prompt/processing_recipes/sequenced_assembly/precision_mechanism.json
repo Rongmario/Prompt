@@ -1,0 +1,98 @@
+{
+  "type": "prompt:sequenced_assembly",
+  "ingredient": {
+    "type": "forge:ore_dict",
+    "ore": "plateGold"
+  },
+  "transitional_item": {
+    "item": "prompt:incomplete_precision_mechanism"
+  },
+  "loops": 5,
+  "sequence": [
+    {
+      "type": "prompt:deploying",
+      "ingredients": [
+        {
+          "item": "prompt:incomplete_precision_mechanism"
+        },
+        {
+          "item": "prompt:cogwheel"
+        }
+      ],
+      "results": [
+        {
+          "item": "prompt:incomplete_precision_mechanism"
+        }
+      ]
+    },
+    {
+      "type": "prompt:deploying",
+      "ingredients": [
+        {
+          "item": "prompt:incomplete_precision_mechanism"
+        },
+        {
+          "item": "prompt:large_cogwheel"
+        }
+      ],
+      "results": [
+        {
+          "item": "prompt:incomplete_precision_mechanism"
+        }
+      ]
+    },
+    {
+      "type": "prompt:deploying",
+      "ingredients": [
+        {
+          "item": "prompt:incomplete_precision_mechanism"
+        },
+        {
+          "type": "forge:ore_dict",
+          "ore": "nuggetIron"
+        }
+      ],
+      "results": [
+        {
+          "item": "prompt:incomplete_precision_mechanism"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:precision_mechanism",
+      "chance": 120.0
+    },
+    {
+      "item": "prompt:golden_sheet",
+      "chance": 8.0
+    },
+    {
+      "item": "prompt:andesite_alloy",
+      "chance": 8.0
+    },
+    {
+      "item": "prompt:cogwheel",
+      "chance": 5.0
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "chance": 3.0
+    },
+    {
+      "item": "prompt:shaft",
+      "chance": 2.0
+    },
+    {
+      "item": "prompt:crushed_raw_gold",
+      "chance": 2.0
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:clock"
+    }
+  ]
+}

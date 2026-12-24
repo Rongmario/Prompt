@@ -30,7 +30,7 @@ public final class SpoutRenderer extends BlockEntityRenderer<SpoutBlockEntity> {
             5 / 16.0F, 2 / 16.0F, 5 / 16.0F, 11 / 16.0F, 12 / 16.0F, 11 / 16.0F);
         if (blockEntity.getProcessingTicks() > 0) {
             FluidCuboid.render(pose, fluid, packedLight,
-                7 / 16.0F, -1.0F, 7 / 16.0F, 9 / 16.0F, 2 / 16.0F, 9 / 16.0F);
+                7 / 16.0F, -1.2F, 7 / 16.0F, 9 / 16.0F, 2 / 16.0F, 9 / 16.0F);
         }
     }
 }

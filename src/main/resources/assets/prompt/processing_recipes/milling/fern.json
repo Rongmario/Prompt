@@ -1,0 +1,20 @@
+{
+  "type": "prompt:milling",
+  "processing_time": 50,
+  "ingredients": [
+    {
+      "item": "minecraft:tallgrass",
+      "data": 2
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:dye",
+      "data": 2
+    },
+    {
+      "item": "minecraft:wheat_seeds",
+      "chance": 0.1
+    }
+  ]
+}

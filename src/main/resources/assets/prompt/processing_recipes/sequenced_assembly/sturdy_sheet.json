@@ -1,0 +1,60 @@
+{
+  "type": "prompt:sequenced_assembly",
+  "ingredient": {
+    "type": "forge:ore_dict",
+    "ore": "dustObsidian"
+  },
+  "transitional_item": {
+    "item": "prompt:unprocessed_obsidian_sheet"
+  },
+  "sequence": [
+    {
+      "type": "prompt:filling",
+      "ingredients": [
+        {
+          "item": "prompt:unprocessed_obsidian_sheet"
+        },
+        {
+          "fluid": "lava",
+          "amount": 500
+        }
+      ],
+      "results": [
+        {
+          "item": "prompt:unprocessed_obsidian_sheet"
+        }
+      ]
+    },
+    {
+      "type": "prompt:pressing",
+      "ingredients": [
+        {
+          "item": "prompt:unprocessed_obsidian_sheet"
+        }
+      ],
+      "results": [
+        {
+          "item": "prompt:unprocessed_obsidian_sheet"
+        }
+      ]
+    },
+    {
+      "type": "prompt:pressing",
+      "ingredients": [
+        {
+          "item": "prompt:unprocessed_obsidian_sheet"
+        }
+      ],
+      "results": [
+        {
+          "item": "prompt:unprocessed_obsidian_sheet"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:sturdy_sheet"
+    }
+  ]
+}

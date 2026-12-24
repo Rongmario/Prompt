@@ -7,6 +7,8 @@ package zone.rong.prompt.content.kinetics.deployer;
 
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -23,15 +25,17 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity.Mode;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /**
  * What a deployer actually does when it reaches out: interact with an entity in the way, else
  * punch or right click the block two along.
  *
- * <p>Create's own handler covers a long list of special cases, among them its sand paper, its
- * sequenced assembly and belt handoff. None of them are handled here, so this is the plain
- * interaction path. See {@code docs/divergences.md}.
+ * <p>Create's own handler covers a long list of special cases. None of them are handled here, so
+ * this is the plain interaction path. See {@code docs/divergences.md}.
  */
 public final class DeployerHandler {
 
@@ -41,12 +45,15 @@ public final class DeployerHandler {
      * Whether it is worth extending at all. Create's check, which stops a deployer placing the
      * same block over and over or emptying a bucket into the fluid it just poured.
      */
-    public static boolean shouldActivate(ItemStack held, World world, BlockPos target) {
+    public static boolean shouldActivate(ItemStack held, World world, BlockPos target,
+                                         @Nullable EnumFacing facing) {
         if (held.getItem() instanceof ItemBlock block
             && world.getBlockState(target).getBlock() == block.getBlock()) {
             return false;
         }
-        return true;
+        // The belt or depot says when an item is ready to be worked on.
+        return held.isEmpty() || facing != EnumFacing.DOWN || BlockEntityBehaviour.get(world, target,
+            TransportedItemStackHandlerBehaviour.TYPE) == null;
     }
 
     public static void activate(DeployerFakePlayer player, Vec3d center, BlockPos clickedPos,
@@ -145,6 +152,11 @@ public final class DeployerHandler {
         float hitX = 0.5F;
         float hitY = 0.5F;
         float hitZ = 0.5F;
+
+        if (ForgeHooks.onRightClickBlock(player, EnumHand.MAIN_HAND, pos, face,
+            new Vec3d(pos).add(hitX, hitY, hitZ)).isCanceled()) {
+            return;
+        }
 
         if (!held.isEmpty() && held.onItemUseFirst(player, world, pos, EnumHand.MAIN_HAND, face,
             hitX, hitY, hitZ) == EnumActionResult.SUCCESS) {
