@@ -195,6 +195,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(PumpBlockEntity.class, new PumpRenderer());
+        BlockEntityRenderers.register(FluidValveBlockEntity.class, new FluidValveRenderer());
         BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
         BlockEntityRenderers.register(PlacardBlockEntity.class, new PlacardRenderer());
         BlockEntityRenderers.register(ChainConveyorBlockEntity.class, new ChainConveyorRenderer());

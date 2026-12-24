@@ -1419,6 +1419,19 @@ private static void pistons() {
     private static void blazeBurner() {
         objForItem("blaze_burner/blaze_cage");
         blockTexture("blaze_heater_brazier");
+
+        // The burner item with its blaze showing.
+        objForItem("blaze_burner/item");
+        blockTexture("blaze_idle");
+
+        // The empty burner with a fire in it, and the blue flame particle.
+        objForItem("blaze_burner/campfire");
+        blockTexture("blaze_heater_brazier_soul");
+        for (String fire : new String[] { "block/campfire_fire", "block/soul_campfire_fire" }) {
+            vanillaTexture("1.21.1", fire);
+            VANILLA.get("1.21.1").add("assets/minecraft/textures/" + fire + ".png.mcmeta");
+        }
+        vanillaTexture("1.21.1", "particle/soul_fire_flame");
     }
 
     private static void fluids() {

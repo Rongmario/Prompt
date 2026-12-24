@@ -1,19 +1,28 @@
 {
   "forge_marker": 1,
   "defaults": {
-    "model": "create:block/blaze_burner/blaze_cage.obj",
+    "model": "create:block/blaze_burner/campfire.obj",
     "custom": {
       "flip-v": true
     },
     "textures": {
-      "#0": "create:block/blaze_heater_brazier",
       "particle": "create:block/dark_metal_block"
     }
   },
   "variants": {
     "flame_type": {
-      "regular": {},
-      "soul": {}
+      "regular": {
+        "textures": {
+          "#0": "create:block/blaze_heater_brazier",
+          "#1": "minecraft:block/campfire_fire"
+        }
+      },
+      "soul": {
+        "textures": {
+          "#0": "create:block/blaze_heater_brazier_soul",
+          "#1": "minecraft:block/soul_campfire_fire"
+        }
+      }
     }
   }
 }

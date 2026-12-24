@@ -11,6 +11,15 @@
     }
   },
   "variants": {
+    "inventory": [
+      {
+        "model": "create:block/blaze_burner/item.obj",
+        "transform": "forge:default-block",
+        "textures": {
+          "#1": "create:block/blaze_idle"
+        }
+      }
+    ],
     "blaze": {
       "none": {},
       "smouldering": {},
