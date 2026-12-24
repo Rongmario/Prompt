@@ -19,14 +19,21 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
  * 1.12.2 has no bell of its own, so the mounting and the swing live here rather than in vanilla.
  */
+@Mod.EventBusSubscriber(modid = Prompt.ID)
 public abstract class AbstractBellBlock extends BaseBlock {
 
     public static final PropertyEnum<Attachment> ATTACHMENT =
@@ -34,8 +41,11 @@ public abstract class AbstractBellBlock extends BaseBlock {
 
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
 
-    private static final AxisAlignedBB SHAPE =
-        new AxisAlignedBB(0.0D, 0.25D, 0.0D, 1.0D, 1.0D, 1.0D);
+    private static final AxisAlignedBB BODY =
+        new AxisAlignedBB(0.1875D, 0.0625D, 0.1875D, 0.8125D, 0.8125D, 0.8125D);
+
+    /** How far the body stands off the sides and the top of its block. */
+    private static final double GAP = 0.1875D;
 
     protected AbstractBellBlock(BlockProperties properties) {
         super(properties);
@@ -66,12 +76,16 @@ public abstract class AbstractBellBlock extends BaseBlock {
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
                                             float hitX, float hitY, float hitZ, int meta,
                                             EntityLivingBase placer, EnumHand hand) {
-        Attachment attachment = switch (facing) {
-            case UP -> Attachment.FLOOR;
-            case DOWN -> Attachment.CEILING;
-            default -> canHangFrom(world, pos, facing)
+        Attachment attachment;
+        if (facing.getAxis() == EnumFacing.Axis.Y) {
+            attachment = facing == EnumFacing.UP ? Attachment.FLOOR : Attachment.CEILING;
+        } else if (canHangFrom(world, pos, facing.getOpposite())) {
+            attachment = canHangFrom(world, pos, facing)
                 ? Attachment.DOUBLE_WALL : Attachment.SINGLE_WALL;
-        };
+        } else {
+            attachment = canHangFrom(world, pos, EnumFacing.DOWN)
+                ? Attachment.FLOOR : Attachment.CEILING;
+        }
         EnumFacing horizontal = facing.getAxis().isHorizontal()
             ? facing : placer.getHorizontalFacing();
         return this.getDefaultState()
@@ -81,7 +95,16 @@ public abstract class AbstractBellBlock extends BaseBlock {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return SHAPE;
+        EnumFacing facing = state.getValue(FACING);
+        double alongX = Math.abs(facing.getXOffset()) * GAP;
+        double alongZ = Math.abs(facing.getZOffset()) * GAP;
+        return switch (state.getValue(ATTACHMENT)) {
+            case FLOOR -> BODY.grow(alongZ, 0.0D, alongX).expand(0.0D, -BODY.minY, 0.0D);
+            case CEILING -> BODY.grow(alongZ, 0.0D, alongX).expand(0.0D, GAP, 0.0D);
+            case SINGLE_WALL ->
+                BODY.expand(-facing.getXOffset() * GAP, 0.0D, -facing.getZOffset() * GAP);
+            case DOUBLE_WALL -> BODY.grow(alongX, 0.0D, alongZ);
+        };
     }
 
     @Override
@@ -106,7 +129,23 @@ public abstract class AbstractBellBlock extends BaseBlock {
         if (!(world.getTileEntity(pos) instanceof AbstractBellBlockEntity bell)) {
             return false;
         }
-        return isProperHit(state, facing, hitY) && bell.ring(world, pos, facing);
+        return isProperHit(state, facing, hitY)
+            && (world.isRemote || bell.ring(world, pos, facing));
+    }
+
+    /** Anything thrown or shot at a bell rings it too. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onProjectileImpact(ProjectileImpactEvent event) {
+        World world = event.getEntity().world;
+        RayTraceResult hit = event.getRayTraceResult();
+        if (world.isRemote || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
+            return;
+        }
+        BlockPos pos = hit.getBlockPos();
+        if (world.getTileEntity(pos) instanceof AbstractBellBlockEntity bell && isProperHit(
+            world.getBlockState(pos), hit.sideHit, (float) hit.hitVec.y - pos.getY())) {
+            bell.ring(world, pos, hit.sideHit);
+        }
     }
 
     /** The clapper only swings one way, and the bar it hangs from does not ring. */
@@ -116,23 +155,25 @@ public abstract class AbstractBellBlock extends BaseBlock {
         }
         boolean alongFacing = side.getAxis() == state.getValue(FACING).getAxis();
         return switch (state.getValue(ATTACHMENT)) {
-            case FLOOR -> alongFacing;
+            case FLOOR, CEILING -> alongFacing;
             case SINGLE_WALL, DOUBLE_WALL -> !alongFacing;
-            case CEILING -> true;
         };
     }
 
     @Override
     public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
         return super.canPlaceBlockOnSide(world, pos, side)
-            && canHangFrom(world, pos, side.getOpposite());
+            && (canHangFrom(world, pos, side.getOpposite())
+                || side.getAxis().isHorizontal() && (canHangFrom(world, pos, EnumFacing.DOWN)
+                    || canHangFrom(world, pos, EnumFacing.UP)));
     }
 
+    /** A ceiling only has to hold the middle of the bell, so a fence will do. */
     private static boolean canHangFrom(World world, BlockPos pos, EnumFacing direction) {
         BlockPos support = pos.offset(direction);
         BlockFaceShape shape = world.getBlockState(support)
             .getBlockFaceShape(world, support, direction.getOpposite());
-        return direction.getAxis() == EnumFacing.Axis.Y
+        return direction == EnumFacing.UP
             ? shape != BlockFaceShape.UNDEFINED : shape == BlockFaceShape.SOLID;
     }
 
@@ -143,13 +184,15 @@ public abstract class AbstractBellBlock extends BaseBlock {
         return switch (state.getValue(ATTACHMENT)) {
             case FLOOR -> canHangFrom(world, pos, EnumFacing.DOWN) ? state : null;
             case CEILING -> canHangFrom(world, pos, EnumFacing.UP) ? state : null;
-            case SINGLE_WALL -> canHangFrom(world, pos, facing.getOpposite()) ? state : null;
-            case DOUBLE_WALL -> {
-                boolean behind = canHangFrom(world, pos, facing.getOpposite());
+            case SINGLE_WALL, DOUBLE_WALL -> {
                 boolean ahead = canHangFrom(world, pos, facing);
-                IBlockState single = state.withProperty(ATTACHMENT, Attachment.SINGLE_WALL);
-                yield behind && ahead ? state : behind ? single
-                    : ahead ? single.withProperty(FACING, facing.getOpposite()) : null;
+                if (canHangFrom(world, pos, facing.getOpposite())) {
+                    yield state.withProperty(ATTACHMENT,
+                        ahead ? Attachment.DOUBLE_WALL : Attachment.SINGLE_WALL);
+                }
+                yield ahead && state.getValue(ATTACHMENT) == Attachment.DOUBLE_WALL
+                    ? state.withProperty(ATTACHMENT, Attachment.SINGLE_WALL)
+                        .withProperty(FACING, facing.getOpposite()) : null;
             }
         };
     }
@@ -162,8 +205,7 @@ public abstract class AbstractBellBlock extends BaseBlock {
         }
         IBlockState supported = supported(world, pos, state);
         if (supported == null) {
-            this.dropBlockAsItem(world, pos, state, 0);
-            world.setBlockToAir(pos);
+            world.destroyBlock(pos, true);
             return;
         }
         if (supported != state) {
@@ -171,7 +213,11 @@ public abstract class AbstractBellBlock extends BaseBlock {
         }
         if (world.getTileEntity(pos) instanceof AbstractBellBlockEntity bell
             && bell.setPowered(world.isBlockPowered(pos))) {
-            bell.ring(world, pos, state.getValue(FACING));
+            EnumFacing facing = supported.getValue(FACING);
+            Attachment attachment = supported.getValue(ATTACHMENT);
+            bell.ring(world, pos,
+                attachment == Attachment.FLOOR || attachment == Attachment.CEILING
+                    ? facing : facing.rotateYCCW());
         }
     }
 

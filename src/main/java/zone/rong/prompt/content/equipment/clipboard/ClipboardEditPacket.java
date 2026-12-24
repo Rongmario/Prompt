@@ -20,11 +20,8 @@ import zone.rong.prompt.infrastructure.network.PromptPacket;
  */
 public class ClipboardEditPacket extends PromptPacket {
 
-    private static final int MAX_PAGES = 64;
-
-    private static final int MAX_LINES = 64;
-
-    private static final int MAX_LINE_LENGTH = 256;
+    /** How much further than their reach a player may be from the board they write on. */
+    private static final double SLACK = 20.0D;
 
     private int hotbarSlot;
 
@@ -69,7 +66,10 @@ public class ClipboardEditPacket extends PromptPacket {
         }
 
         if (this.pos != null) {
-            if (sender.getDistanceSq(this.pos) > 64.0D
+            double range = SLACK + sender.getEntityAttribute(EntityPlayer.REACH_DISTANCE)
+                .getAttributeValue();
+            if (!sender.world.isBlockLoaded(this.pos)
+                || sender.getDistanceSqToCenter(this.pos) > range * range
                 || !(sender.world.getTileEntity(this.pos) instanceof ClipboardBlockEntity board)) {
                 return;
             }
@@ -84,25 +84,19 @@ public class ClipboardEditPacket extends PromptPacket {
         if (held.getItem() != net.minecraft.item.Item.getItemFromBlock(AllBlocks.CLIPBOARD.get())) {
             return;
         }
-        held.setTagCompound(this.writeOnto(
-            held.hasTagCompound() ? held.getTagCompound() : new NBTTagCompound()));
+        NBTTagCompound tag = this.writeOnto(
+            held.hasTagCompound() ? held.getTagCompound() : new NBTTagCompound());
+        held.setTagCompound(tag.isEmpty() ? null : tag);
     }
 
-    /** Copies the pages alone, cut to size, so a client cannot set any other tag on the item. */
+    /** Copies the pages alone, so a client cannot set any other tag on the item. */
     private NBTTagCompound writeOnto(NBTTagCompound tag) {
-        List<List<ClipboardEntry>> pages = ClipboardEntry.readPages(this.data).stream()
-            .limit(MAX_PAGES)
-            .map(page -> page.stream().limit(MAX_LINES).toList())
-            .toList();
-        for (List<ClipboardEntry> page : pages) {
-            for (ClipboardEntry entry : page) {
-                entry.text = entry.text.substring(0, Math.min(entry.text.length(), MAX_LINE_LENGTH));
-                if (!entry.icon.isEmpty()) {
-                    entry.icon = new ItemStack(entry.icon.getItem(), 1, entry.icon.getMetadata());
-                }
-            }
+        List<List<ClipboardEntry>> pages = ClipboardEntry.readPages(this.data);
+        if (pages.isEmpty()) {
+            tag.removeTag("Pages");
+        } else {
+            ClipboardEntry.writePages(tag, pages);
         }
-        ClipboardEntry.writePages(tag, pages);
         return tag;
     }
 }

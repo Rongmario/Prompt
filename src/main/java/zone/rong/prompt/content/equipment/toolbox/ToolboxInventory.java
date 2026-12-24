@@ -9,14 +9,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import javax.annotation.Nonnull;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockShulkerBox;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 
 /**
  * Eight compartments of four stacks. The first item to land in a compartment becomes its filter,
- * and nothing else gets in until the compartment empties.
+ * and nothing else gets in until a player clears that filter in the window.
  */
 public class ToolboxInventory extends ItemStackHandler {
 
@@ -27,9 +30,6 @@ public class ToolboxInventory extends ItemStackHandler {
     public final List<ItemStack> filters = new ArrayList<>();
 
     private final ToolboxBlockEntity blockEntity;
-
-    /** Set while the inventory moves stacks about itself, where filters do not apply. */
-    private boolean settling;
 
     /** Set while a compartment is being filled on behalf of a player holding its tool. */
     private boolean limited;
@@ -42,7 +42,12 @@ public class ToolboxInventory extends ItemStackHandler {
         }
     }
 
+    /** Tools share by kind alone, so a borrowed one can come back worn. */
     public static boolean canItemsShareCompartment(ItemStack a, ItemStack b) {
+        if (!a.isStackable() && !b.isStackable() && a.isItemStackDamageable()
+            && b.isItemStackDamageable()) {
+            return a.getItem() == b.getItem();
+        }
         return !a.isEmpty() && !b.isEmpty() && a.getItem() == b.getItem()
             && a.getMetadata() == b.getMetadata() && ItemStack.areItemStackTagsEqual(a, b);
     }
@@ -55,8 +60,9 @@ public class ToolboxInventory extends ItemStackHandler {
 
     @Override
     public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-        if (this.settling) {
-            return true;
+        Block block = Block.getBlockFromItem(stack.getItem());
+        if (block instanceof BlockShulkerBox || block instanceof ToolboxBlock) {
+            return false;
         }
         ItemStack filter = this.filters.get(slot / STACKS_PER_COMPARTMENT);
         if (filter.isEmpty()) {
@@ -74,12 +80,29 @@ public class ToolboxInventory extends ItemStackHandler {
         ItemStack remainder = super.insertItem(slot, stack, simulate);
         if (!simulate && remainder.getCount() != stack.getCount()) {
             this.setFilter(slot / STACKS_PER_COMPARTMENT, stack);
+            this.settle(slot / STACKS_PER_COMPARTMENT);
         }
         return remainder;
     }
 
+    @Nonnull
+    @Override
+    public ItemStack extractItem(int slot, int amount, boolean simulate) {
+        ItemStack extracted = super.extractItem(slot, amount, simulate);
+        if (!simulate && !extracted.isEmpty()) {
+            this.settle(slot / STACKS_PER_COMPARTMENT);
+        }
+        return extracted;
+    }
+
+    @Override
+    public void setStackInSlot(int slot, @Nonnull ItemStack stack) {
+        super.setStackInSlot(slot, stack);
+        this.setFilter(slot / STACKS_PER_COMPARTMENT, stack);
+    }
+
     private void setFilter(int compartment, ItemStack sample) {
-        if (!this.filters.get(compartment).isEmpty()) {
+        if (sample.isEmpty() || !this.filters.get(compartment).isEmpty()) {
             return;
         }
         ItemStack filter = sample.copy();
@@ -93,37 +116,41 @@ public class ToolboxInventory extends ItemStackHandler {
 
     /**
      * Pushes a compartment's stacks together, so the last one is the part stack a player draws
-     * from and the rest are full.
+     * from and the rest are full. Stacks already in that order are left alone, and items that do
+     * not stack are moved whole, because each may be worn differently.
      */
     public void settle(int compartment) {
         int base = compartment * STACKS_PER_COMPARTMENT;
         int total = 0;
+        boolean shouldBeEmpty = false;
+        ItemStack sample = ItemStack.EMPTY;
         for (int i = 0; i < STACKS_PER_COMPARTMENT; i++) {
-            total += this.getStackInSlot(base + i).getCount();
-        }
-
-        ItemStack filter = this.filters.get(compartment);
-        if (total == 0) {
-            this.clearFilter(compartment);
-            return;
-        }
-        if (filter.isEmpty()) {
-            return;
-        }
-
-        this.settling = true;
-        int left = total;
-        for (int i = 0; i < STACKS_PER_COMPARTMENT; i++) {
-            int count = Math.min(left, filter.getMaxStackSize());
-            ItemStack stack = ItemStack.EMPTY;
-            if (count > 0) {
-                stack = filter.copy();
-                stack.setCount(count);
+            ItemStack stack = this.getStackInSlot(base + i);
+            total += stack.getCount();
+            if (shouldBeEmpty && !stack.isEmpty()) {
+                sample = stack;
             }
-            this.setStackInSlot(base + i, stack);
-            left -= count;
+            shouldBeEmpty |= stack.isEmpty() || stack.getCount() != stack.getMaxStackSize();
         }
-        this.settling = false;
+        if (sample.isEmpty()) {
+            return;
+        }
+
+        if (!sample.isStackable()) {
+            for (int from = 0, to = 0; from < STACKS_PER_COMPARTMENT; from++) {
+                ItemStack stack = this.getStackInSlot(base + from);
+                if (!stack.isEmpty()) {
+                    this.setStackInSlot(base + from, ItemStack.EMPTY);
+                    this.setStackInSlot(base + to++, stack);
+                }
+            }
+            return;
+        }
+        for (int i = 0; i < STACKS_PER_COMPARTMENT; i++) {
+            int count = Math.min(total, sample.getMaxStackSize());
+            this.setStackInSlot(base + i, ItemHandlerHelper.copyStackWithSize(sample, count));
+            total -= count;
+        }
     }
 
     /** Draws up to {@code amount} out of one compartment. */

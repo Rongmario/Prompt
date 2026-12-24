@@ -54,8 +54,11 @@ public class ToolboxEquipPacket extends PromptPacket {
             return;
         }
 
-        ToolboxHandler.unequip(sender, this.hotbarSlot, false);
-        if (this.compartment < 0 || this.compartment >= ToolboxInventory.COMPARTMENTS
+        if (this.compartment < 0) {
+            ToolboxHandler.unequip(sender, this.hotbarSlot, false);
+            return;
+        }
+        if (this.compartment >= ToolboxInventory.COMPARTMENTS
             || !ToolboxHandler.withinRange(sender, this.pos)) {
             return;
         }
@@ -65,10 +68,12 @@ public class ToolboxEquipPacket extends PromptPacket {
             return;
         }
         ItemStack filter = toolbox.inventory.filters.get(this.compartment);
-        if (filter.isEmpty()) {
+        if (filter.isEmpty() || toolbox.inventory.getStackInSlot(
+            this.compartment * ToolboxInventory.STACKS_PER_COMPARTMENT).isEmpty()) {
             return;
         }
 
+        ToolboxHandler.unequip(sender, this.hotbarSlot, false);
         ItemStack held = sender.inventory.getStackInSlot(this.hotbarSlot);
         if (!held.isEmpty() && !ToolboxInventory.canItemsShareCompartment(held, filter)
             && !this.stow(sender, toolbox, held)) {
@@ -85,7 +90,7 @@ public class ToolboxEquipPacket extends PromptPacket {
      */
     private boolean stow(EntityPlayer player, ToolboxBlockEntity toolbox, ItemStack held) {
         toolbox.inventory.inLimitedMode(inventory -> {
-            ItemStack left = ItemHandlerHelper.insertItem(inventory, held, false);
+            ItemStack left = ItemHandlerHelper.insertItemStacked(inventory, held, false);
             left = ItemHandlerHelper.insertItemStacked(new RangedWrapper(
                 new InvWrapper(player.inventory), 9, 36), left, false);
             player.inventory.setInventorySlotContents(this.hotbarSlot, left);

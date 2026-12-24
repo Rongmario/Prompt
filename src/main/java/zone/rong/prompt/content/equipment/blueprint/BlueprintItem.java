@@ -15,7 +15,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /**
- * Hangs a blueprint on the face that was clicked.
+ * Hangs a blueprint on the face that was clicked, or lays it there with its top away from the
+ * player.
  */
 public class BlueprintItem extends Item {
 
@@ -31,7 +32,8 @@ public class BlueprintItem extends Item {
             return EnumActionResult.FAIL;
         }
 
-        BlueprintEntity blueprint = new BlueprintEntity(world, target, facing);
+        BlueprintEntity blueprint = new BlueprintEntity(world, target, facing,
+            facing.getAxis().isHorizontal() ? EnumFacing.DOWN : player.getHorizontalFacing());
         if (!blueprint.onValidSurface()) {
             return EnumActionResult.FAIL;
         }

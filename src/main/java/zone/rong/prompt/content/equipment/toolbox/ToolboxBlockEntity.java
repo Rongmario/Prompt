@@ -19,6 +19,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -113,6 +114,10 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
                 EntityPlayer owner = player.getKey();
                 int hotbarSlot = player.getValue();
 
+                if (owner.isDead) {
+                    players.remove();
+                    continue;
+                }
                 if (!emptied && !ToolboxHandler.withinRange(owner, this)) {
                     continue;
                 }
@@ -125,6 +130,12 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
                     continue;
                 }
 
+                if (this.isOpenFor(owner) && this.wouldBalance(compartment, filter, held)) {
+                    players.remove();
+                    ToolboxHandler.unequip(owner, hotbarSlot,
+                        held.getCount() > borrowedCount(filter));
+                    continue;
+                }
                 this.balance(owner, hotbarSlot, compartment, filter, held);
             }
 
@@ -134,9 +145,28 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
         }
     }
 
+    /** Whoever moves borrowed items about in the window has ended the loan. */
+    private boolean isOpenFor(EntityPlayer player) {
+        return player.openContainer instanceof ToolboxContainer container
+            && container.toolbox == this;
+    }
+
+    private boolean wouldBalance(int compartment, ItemStack filter, ItemStack held) {
+        int surplus = held.getCount() - borrowedCount(filter);
+        return surplus < 0
+            ? !this.inventory.takeFromCompartment(-surplus, compartment, true).isEmpty()
+            : surplus > 0 && this.inventory.distributeToCompartment(
+                ItemHandlerHelper.copyStackWithSize(held, surplus), compartment, true)
+                .getCount() < surplus;
+    }
+
+    private static int borrowedCount(ItemStack filter) {
+        return (filter.getMaxStackSize() + 1) / 2;
+    }
+
     private void balance(EntityPlayer owner, int hotbarSlot, int compartment, ItemStack filter,
                          ItemStack held) {
-        int target = (filter.getMaxStackSize() + 1) / 2;
+        int target = borrowedCount(filter);
         int count = held.getCount();
 
         if (count < target) {
@@ -179,12 +209,18 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
         }
     }
 
-    /** Takes back what is on loan to players in range, for a toolbox about to be broken. */
+    /**
+     * Takes back what is on loan to players in range, for a toolbox about to be broken. A player
+     * who logged out or respawned leaves a dead entity behind, and its items are saved elsewhere.
+     */
     public void unequipTracked() {
         // Unequipping takes the player out of the map it came from.
         for (WeakHashMap<EntityPlayer, Integer> players : this.connectedPlayers.values()) {
-            new HashMap<>(players).forEach((player, hotbarSlot) ->
-                ToolboxHandler.unequip(player, hotbarSlot, false));
+            new HashMap<>(players).forEach((player, hotbarSlot) -> {
+                if (!player.isDead) {
+                    ToolboxHandler.unequip(player, hotbarSlot, false);
+                }
+            });
         }
         this.connectedPlayers.clear();
     }

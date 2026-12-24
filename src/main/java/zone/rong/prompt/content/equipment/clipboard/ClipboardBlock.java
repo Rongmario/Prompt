@@ -24,6 +24,8 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
@@ -102,7 +104,8 @@ public class ClipboardBlock extends BaseBlock {
             case DOWN -> Face.CEILING;
             default -> Face.WALL;
         };
-        EnumFacing horizontal = face == Face.WALL ? facing : placer.getHorizontalFacing();
+        EnumFacing horizontal =
+            face == Face.WALL ? facing : placer.getHorizontalFacing().getOpposite();
         return this.getDefaultState()
             .withProperty(FACE, face)
             .withProperty(FACING, horizontal)
@@ -111,17 +114,20 @@ public class ClipboardBlock extends BaseBlock {
 
     @Override
     public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
-        return world.getBlockState(pos.offset(side.getOpposite())).isSideSolid(world,
-            pos.offset(side.getOpposite()), side);
+        return super.canPlaceBlockOnSide(world, pos, side)
+            && holds(world, pos.offset(side.getOpposite()));
+    }
+
+    /** Anything that a placed block would not replace can hold a board. */
+    private static boolean holds(World world, BlockPos support) {
+        return !world.getBlockState(support).getBlock().isReplaceable(world, support);
     }
 
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos,
                                 net.minecraft.block.Block block, BlockPos from) {
-        BlockPos support = pos.offset(attachedTo(state));
-        if (!world.getBlockState(support).isSideSolid(world, support, attachedTo(state).getOpposite())) {
-            this.dropBlockAsItem(world, pos, state, 0);
-            world.setBlockToAir(pos);
+        if (!world.isRemote && !holds(world, pos.offset(attachedTo(state)))) {
+            world.destroyBlock(pos, true);
         }
     }
 
@@ -188,12 +194,15 @@ public class ClipboardBlock extends BaseBlock {
         }
     }
 
-    /** Takes the board down with what it says still on it. */
+    /** Hands the board to the player, in the selected slot when that is free. */
     private void breakAndCollect(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
+        if (player instanceof FakePlayer) {
+            return;
+        }
         ItemStack stack = asItem(world, pos);
-        world.setBlockToAir(pos);
-        if (!player.inventory.addItemStackToInventory(stack)) {
-            spawnAsEntity(world, pos, stack);
+        world.destroyBlock(pos, false);
+        if (world.getBlockState(pos) != state) {
+            ItemHandlerHelper.giveItemToPlayer(player, stack, player.inventory.currentItem);
         }
     }
 

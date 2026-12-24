@@ -20,6 +20,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.world.World;
@@ -28,14 +29,16 @@ import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 
 /**
- * Polishes what the other hand holds, or an item lying where the player looks. What is being polished rides along
- * in the paper's own tag while the player holds the button down.
+ * Polishes what the other hand holds, or an item lying where the player looks. What is being
+ * polished rides along in the paper's own tag while the player holds the button down.
  */
 public class SandPaperItem extends Item {
 
     private static final String POLISHING = "Polishing";
 
     private static final int USE_TICKS = 32;
+
+    private static final double PICKUP_RANGE = 3.0D;
 
     public SandPaperItem() {
         this.setMaxStackSize(1);
@@ -98,15 +101,17 @@ public class SandPaperItem extends Item {
         return new ActionResult<>(EnumActionResult.SUCCESS, paper);
     }
 
+    /** The first item to polish near where the player's view meets a block or runs out of reach. */
     private EntityItem findAimedAt(World world, EntityPlayer player) {
         RayTraceResult hit = this.rayTrace(world, player, false);
-        if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
-            return null;
-        }
-        AxisAlignedBB box = new AxisAlignedBB(hit.hitVec, hit.hitVec).grow(1.0D);
+        Vec3d aim = hit != null ? hit.hitVec : player.getPositionEyes(1.0F).add(
+            player.getLookVec().scale(player.getEntityAttribute(EntityPlayer.REACH_DISTANCE)
+                .getAttributeValue()));
+        AxisAlignedBB box = new AxisAlignedBB(aim, aim).grow(1.0D);
         List<EntityItem> items = world.getEntitiesWithinAABB(EntityItem.class, box);
         for (EntityItem item : items) {
-            if (item.isEntityAlive() && canPolish(item.getItem())) {
+            if (item.isEntityAlive() && item.getDistanceSq(player) <= PICKUP_RANGE * PICKUP_RANGE
+                && canPolish(item.getItem())) {
                 return item;
             }
         }
@@ -131,6 +136,8 @@ public class SandPaperItem extends Item {
                 give(player, result);
             }
             give(player, ForgeHooks.getContainerItem(toPolish));
+        } else {
+            give(player, toPolish);
         }
         setPolishing(paper, ItemStack.EMPTY);
         paper.damageItem(1, player);
@@ -171,6 +178,11 @@ public class SandPaperItem extends Item {
     @Override
     public EnumAction getItemUseAction(ItemStack stack) {
         return EnumAction.BOW;
+    }
+
+    @Override
+    public int getItemEnchantability() {
+        return 1;
     }
 
     @Override
