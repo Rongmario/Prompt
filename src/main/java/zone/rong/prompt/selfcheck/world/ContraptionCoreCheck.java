@@ -30,6 +30,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.Vec3i;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.WorldServer;
@@ -37,6 +38,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
@@ -51,6 +53,7 @@ import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
 import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
+import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
@@ -96,6 +99,10 @@ public final class ContraptionCoreCheck implements WorldCheck {
         this.checkStorage(world, storage(plot), failures);
         this.checkBelt(world, belt(plot), failures);
         this.checkPayloadLimits(world, plot.add(14, 1, 16), failures);
+        this.checkTurnedTanks(world, plot.add(12, 20, 12), failures);
+        this.checkTurnedBelts(world, plot.add(12, 30, 12), failures);
+        this.checkTurnedVaults(world, plot.add(12, 40, 12), failures);
+        this.checkBells(world, plot.add(12, 50, 12), failures);
     }
 
     private void checkBounds(WorldServer world, BlockPos pos, List<String> failures) {
@@ -310,6 +317,201 @@ public final class ContraptionCoreCheck implements WorldCheck {
         }
     }
 
+    /** Stands a column on its head, then lays it flat, where it is three tanks of one block each. */
+    private void checkTurnedTanks(WorldServer world, BlockPos pos, List<String> failures) {
+        for (int angle : new int[] { 180, 90 }) {
+            String how = "a tank column turned " + angle + " degrees";
+            for (int y = 0; y < 3; y++) {
+                world.setBlockState(pos.up(y), AllBlocks.FLUID_TANK.getDefaultState());
+            }
+            FluidTankBlockEntity controller = (FluidTankBlockEntity) world.getTileEntity(pos);
+            controller.lazyTick();
+            controller.getTank().setFluid(new FluidStack(FluidRegistry.WATER, WATER));
+            Contraption contraption = assemble(world, pos);
+            expect(failures, "blocks of " + how, 3, contraption.getBlocks().size());
+
+            StructureTransform transform = land(world, contraption, angle, 0, 0);
+            BlockPos last = transform.apply(new BlockPos(0, 2, 0));
+            for (String when : new String[] { " as it landed", " after a while" }) {
+                expect(failures, "water in " + how + when, WATER, angle == 180 ? water(world, last)
+                    : water(world, pos) + water(world, transform.apply(BlockPos.ORIGIN.up()))
+                        + water(world, last));
+                tickAll(world, contraption, transform);
+            }
+            clear(world, pos);
+        }
+
+        for (int angle : new int[] { 0, 180 }) {
+            for (int y = 0; y < 2; y++) {
+                world.setBlockState(pos.up(y), AllBlocks.CREATIVE_FLUID_TANK.getDefaultState());
+            }
+            ((FluidTankBlockEntity) world.getTileEntity(pos)).getTank()
+                .setFluid(new FluidStack(FluidRegistry.WATER, 1));
+            Contraption contraption = assemble(world, pos);
+            contraption.getStorage().getFluids().drain(Integer.MAX_VALUE, true);
+            StructureTransform transform = land(world, contraption, angle, 0, 0);
+            ((FluidTankBlockEntity) world.getTileEntity(pos)).getController().lazyTick();
+            expect(failures, "water in a drained creative tank turned " + angle + " degrees", 16_000,
+                water(world, transform.apply(BlockPos.ORIGIN.up())));
+            clear(world, pos);
+        }
+    }
+
+    /** Every kind of run, in both directions, after every turn that leaves it a belt. */
+    private void checkTurnedBelts(WorldServer world, BlockPos pos, List<String> failures) {
+        Vec3i[] runs = { new Vec3i(3, 0, 0), new Vec3i(0, 0, 3), new Vec3i(0, 3, 0),
+            new Vec3i(3, 3, 0), new Vec3i(0, 3, 3), new Vec3i(3, -3, 0), new Vec3i(0, -3, 3) };
+        for (Vec3i run : runs) {
+            for (EnumFacing.Axis shaft : EnumFacing.Axis.values()) {
+                boolean diagonal = run.getY() != 0 && run.getX() + run.getZ() != 0;
+                int alongShaft = switch (shaft) {
+                    case X -> run.getX();
+                    case Y -> diagonal ? 1 : run.getY();
+                    case Z -> run.getZ();
+                };
+                if (alongShaft != 0) {
+                    continue;
+                }
+                for (boolean backwards : new boolean[] { false, true }) {
+                    for (EnumFacing.Axis axis : EnumFacing.Axis.values()) {
+                        for (int angle = 90; angle < 360; angle += 90) {
+                            boolean climbsSideways = diagonal && angle != 180
+                                && axis != EnumFacing.Axis.Y && axis != shaft;
+                            if (!climbsSideways) {
+                                this.checkTurnedBelt(world, pos, pos.add(run), shaft, backwards, axis,
+                                    angle, failures);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void checkTurnedBelt(WorldServer world, BlockPos one, BlockPos other, EnumFacing.Axis shaft,
+                                 boolean backwards, EnumFacing.Axis axis, int angle,
+                                 List<String> failures) {
+        IBlockState shaftState = AllBlocks.SHAFT.getDefaultState()
+            .withProperty(RotatedPillarKineticBlock.AXIS, shaft);
+        world.setBlockState(one, shaftState);
+        world.setBlockState(other, shaftState);
+        if (shaft == EnumFacing.Axis.Y) {
+            // The connector only lays a segment on its side where there is a shaft.
+            for (BlockPos pos : BlockPos.getAllInBox(one, other)) {
+                world.setBlockState(pos, shaftState);
+            }
+        }
+        BlockPos start = backwards ? other : one;
+        BeltConnectorItem.createBelts(world, start, backwards ? one : other);
+        String how = "a " + BeltBlock.getSlope(world.getBlockState(start)) + " belt towards "
+            + (backwards ? one.subtract(other) : other.subtract(one)) + " with its shaft along " + shaft
+            + ", turned " + angle + " degrees about " + axis;
+        ((SmartBlockEntity) world.getTileEntity(start)).update();
+
+        Contraption contraption =
+            assemble(world, start, backwards ? EnumFacing.DOWN : EnumFacing.UP);
+        StructureTransform transform = land(world, contraption,
+            axis == EnumFacing.Axis.X ? angle : 0, axis == EnumFacing.Axis.Y ? angle : 0,
+            axis == EnumFacing.Axis.Z ? angle : 0);
+        tickAll(world, contraption, transform);
+        for (BlockPos local : contraption.getBlocks().keySet()) {
+            BlockPos at = transform.apply(local);
+            IBlockState state = world.getBlockState(at);
+            if (!BeltBlock.isBelt(state)) {
+                failures.add(how + ", landed as " + state);
+                break;
+            }
+            expect(failures, "length of " + how, 4, ((BeltBlockEntity) world.getTileEntity(at)).beltLength);
+            if (((BeltBlock) state.getBlock()).getRotationAxis(state) != transform.rotateAxis(shaft)) {
+                failures.add(how + ", has its shafts across " + state);
+            }
+        }
+        expect(failures, "items dropped by " + how, 0, drops(world, new AxisAlignedBB(start).grow(6)));
+        clear(world, start);
+    }
+
+    private void checkTurnedVaults(WorldServer world, BlockPos pos, List<String> failures) {
+        for (int[] turn : new int[][] { { 0, 180, 0 }, { 0, 90, 0 }, { 0, 0, 180 }, { 0, 0, 90 } }) {
+            String how = "a vault turned by " + turn[0] + ", " + turn[1] + ", " + turn[2];
+            for (int x = 0; x < 3; x++) {
+                world.setBlockState(pos.east(x), AllBlocks.ITEM_VAULT.getDefaultState());
+            }
+            for (int i = 0; i < 9; i++) {
+                ((SmartBlockEntity) world.getTileEntity(pos.east(i % 3))).update();
+            }
+            for (int x = 0; x < 3; x++) {
+                fill(world, pos, x * ItemVaultBlockEntity.SLOTS_PER_BLOCK, Items.IRON_INGOT, x + 1);
+            }
+
+            Contraption contraption = assemble(world, pos);
+            expect(failures, "blocks of " + how, 3, contraption.getBlocks().size());
+            StructureTransform transform = land(world, contraption, turn[0], turn[1], turn[2]);
+            BlockPos end = transform.apply(new BlockPos(2, 0, 0));
+            if (turn[2] == 0) {
+                expect(failures, "slots as it landed in " + how, 60, handler(world, end).getSlots());
+            }
+            for (int i = 0; i < 3; i++) {
+                tickAll(world, contraption, transform);
+            }
+            if (turn[2] == 90) {
+                int iron = 0;
+                for (BlockPos local : contraption.getBlocks().keySet()) {
+                    iron += count(handler(world, transform.apply(local)), Items.IRON_INGOT);
+                }
+                expect(failures, "iron in " + how, 6, iron);
+            } else {
+                for (BlockPos at : new BlockPos[] { pos, end }) {
+                    expect(failures, "slots in " + how, 60, handler(world, at).getSlots());
+                    expect(failures, "iron in " + how, 6, count(handler(world, at), Items.IRON_INGOT));
+                }
+            }
+            clear(world, pos);
+        }
+    }
+
+    private void checkBells(WorldServer world, BlockPos pos, List<String> failures) {
+        IBlockState planks = Blocks.PLANKS.getDefaultState();
+        IBlockState bell = AllBlocks.PECULIAR_BELL.getDefaultState();
+        IBlockState hanging = bell.withProperty(AbstractBellBlock.ATTACHMENT,
+            AbstractBellBlock.Attachment.CEILING);
+
+        // In the order a structure keeps these, the bell comes before what it hangs from.
+        world.setBlockState(pos, planks);
+        world.setBlockState(pos.add(-2, 0, 0), planks);
+        world.setBlockState(pos.add(-1, 1, 0), planks);
+        world.setBlockState(pos.add(-1, 0, 0), hanging);
+        world.spawnEntity(new SuperGlueEntity(world, SuperGlueEntity.span(pos.add(-2, 0, 0), pos.up())));
+        Contraption contraption = assemble(world, pos);
+        expect(failures, "blocks glued to a bell", 4, contraption.getBlocks().size());
+        land(world, contraption, 0, 0, 0);
+        if (world.getBlockState(pos.add(-1, 0, 0)) != hanging) {
+            failures.add("a hanging bell landed as " + world.getBlockState(pos.add(-1, 0, 0)));
+        }
+        expect(failures, "items dropped by a landed bell", 0, drops(world, new AxisAlignedBB(pos).grow(4)));
+        for (SuperGlueEntity glue : world.getEntitiesWithinAABB(SuperGlueEntity.class,
+            new AxisAlignedBB(pos).grow(4))) {
+            glue.setDead();
+        }
+        clear(world, pos);
+
+        world.setBlockState(pos, planks);
+        world.setBlockState(pos.up(), bell);
+        world.setBlockState(pos.down(), hanging);
+        world.setBlockState(pos.east(), bell.withProperty(AbstractBellBlock.FACING, EnumFacing.EAST)
+            .withProperty(AbstractBellBlock.ATTACHMENT, AbstractBellBlock.Attachment.SINGLE_WALL));
+        contraption = assemble(world, pos, EnumFacing.NORTH);
+        expect(failures, "bells carried by the block they are on", 4, contraption.getBlocks().size());
+        StructureTransform transform = land(world, contraption, 0, 90, 0);
+        world.notifyNeighborsOfStateChange(pos, Blocks.PLANKS, false);
+        for (BlockPos local : contraption.getBlocks().keySet()) {
+            if (world.isAirBlock(transform.apply(local))) {
+                failures.add("a bell at " + local + " fell off the block it was turned with");
+            }
+        }
+        clear(world, pos);
+        drops(world, new AxisAlignedBB(pos).grow(4));
+    }
+
     /**
      * Neither structure is spawned, because the held items are more than the client accepts for the
      * depot they came from.
@@ -421,11 +623,46 @@ public final class ContraptionCoreCheck implements WorldCheck {
         }
     }
 
+    /** Lifts a structure and sets it down turned about its anchor. */
+    private static StructureTransform land(WorldServer world, Contraption contraption, float x, float y,
+                                           float z) {
+        contraption.removeBlocksFromWorld(world, BlockPos.ORIGIN);
+        StructureTransform transform = new StructureTransform(contraption.anchor, x, y, z);
+        contraption.addBlocksToWorld(world, transform);
+        return transform;
+    }
+
+    private static void tickAll(WorldServer world, Contraption contraption, StructureTransform transform) {
+        for (BlockPos local : contraption.getBlocks().keySet()) {
+            if (world.getTileEntity(transform.apply(local)) instanceof SmartBlockEntity blockEntity) {
+                blockEntity.update();
+            }
+        }
+    }
+
+    private static void clear(WorldServer world, BlockPos center) {
+        for (BlockPos pos : BlockPos.getAllInBox(center.add(-4, -4, -4), center.add(4, 4, 4))) {
+            world.setBlockToAir(pos);
+        }
+        drops(world, new AxisAlignedBB(center).grow(6));
+    }
+
+    private static int water(WorldServer world, BlockPos pos) {
+        FluidStack held = world.getTileEntity(pos)
+            .getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null)
+            .drain(Integer.MAX_VALUE, false);
+        return held == null ? 0 : held.amount;
+    }
+
     /** Assembles whatever holds onto {@code pos}, as a bearing underneath it would. */
     private static Contraption assemble(WorldServer world, BlockPos pos) {
-        BearingContraption contraption = new BearingContraption(false, EnumFacing.UP);
+        return assemble(world, pos, EnumFacing.UP);
+    }
+
+    private static Contraption assemble(WorldServer world, BlockPos pos, EnumFacing bearing) {
+        BearingContraption contraption = new BearingContraption(false, bearing);
         try {
-            if (!contraption.assemble(world, pos.down())) {
+            if (!contraption.assemble(world, pos.offset(bearing.getOpposite()))) {
                 throw new IllegalStateException("nothing to assemble at " + pos);
             }
         } catch (AssemblyException e) {
