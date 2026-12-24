@@ -135,7 +135,6 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
             }
             if (this.movedContraption != null) {
                 this.movedContraption.disassemble();
-                AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(this.world, this.pos);
             }
         }
 

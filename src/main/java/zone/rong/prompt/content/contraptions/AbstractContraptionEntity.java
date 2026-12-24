@@ -40,6 +40,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 import zone.rong.collision.Matrix3d;
+import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
@@ -465,6 +466,7 @@ public abstract class AbstractContraptionEntity extends Entity
         if (!this.world.isRemote) {
             PromptNetwork.sendToClientsTracking(this,
                 new ContraptionDisassemblyPacket(this.getEntityId(), transform));
+            AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(this.world, this.getBlockPosition());
         }
         this.setDead();
     }
