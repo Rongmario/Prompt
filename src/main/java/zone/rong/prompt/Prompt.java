@@ -134,6 +134,7 @@ public final class Prompt {
         @SubscribeEvent
         public static void onRegisterItems(RegistryEvent.Register<Item> event) {
             REGISTRATE.registerItems(event.getRegistry());
+            AllOreDictionary.register();
         }
 
         /** The lit burner had an item once, and Forge stops a server to ask about one that is gone. */

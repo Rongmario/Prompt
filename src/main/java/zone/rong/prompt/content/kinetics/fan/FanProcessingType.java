@@ -24,6 +24,7 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.AllOreDictionary;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
@@ -50,7 +51,7 @@ public enum FanProcessingType {
                 return state.getValue(BlazeBurnerBlock.HEAT_LEVEL).isAtLeast(HeatLevel.FADING);
             }
             return block == Blocks.LAVA || block == Blocks.FLOWING_LAVA || block == Blocks.FIRE
-                || block == Blocks.MAGMA;
+                || block == Blocks.MAGMA || AllOreDictionary.FAN_BLASTING.matches(state);
         }
 
         @Override
@@ -74,8 +75,10 @@ public enum FanProcessingType {
 
         @Override
         public boolean isValidAt(World world, BlockPos pos) {
-            net.minecraft.block.Block block = world.getBlockState(pos).getBlock();
-            return block == Blocks.WATER || block == Blocks.FLOWING_WATER;
+            IBlockState state = world.getBlockState(pos);
+            net.minecraft.block.Block block = state.getBlock();
+            return block == Blocks.WATER || block == Blocks.FLOWING_WATER
+                || AllOreDictionary.FAN_SPLASHING.matches(state);
         }
 
         @Override
