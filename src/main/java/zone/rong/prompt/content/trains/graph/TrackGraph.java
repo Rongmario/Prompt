@@ -25,6 +25,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
+import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
 import zone.rong.prompt.content.trains.signal.SignalBoundary;
 import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
@@ -131,6 +132,12 @@ public class TrackGraph {
             return false;
         }
         this.nodesById.remove(removed.getNetId());
+
+        for (Train train : GlobalRailwayManager.get().getTrains()) {
+            if (train.graph == this && train.isTravellingOn(removed)) {
+                train.detachFromTracks();
+            }
+        }
 
         Map<TrackNode, TrackEdge> connections = this.connectionsByNode.remove(removed);
         if (connections == null) {
@@ -260,6 +267,12 @@ public class TrackGraph {
         this.nodes.clear();
         this.nodesById.clear();
         this.connectionsByNode.clear();
+
+        for (Train train : GlobalRailwayManager.get().getTrains()) {
+            if (train.graph == this) {
+                train.graph = other;
+            }
+        }
     }
 
     /**
@@ -306,6 +319,18 @@ public class TrackGraph {
         Map<TrackNode, TrackEdge> connections = this.getConnectionsFrom(node);
         if (!connections.isEmpty()) {
             target.connectionsByNode.put(node, connections);
+            for (TrackEdge edge : connections.values()) {
+                for (TrackEdgePoint point : edge.getEdgeData().getPoints()) {
+                    target.edgePoints.put(point.getType(), point);
+                    this.edgePoints.remove(point.getType(), point.getId());
+                }
+            }
+        }
+
+        for (Train train : GlobalRailwayManager.get().getTrains()) {
+            if (train.graph == this && train.isTravellingOn(node)) {
+                train.graph = target;
+            }
         }
 
         this.nodes.remove(node.getLocation());

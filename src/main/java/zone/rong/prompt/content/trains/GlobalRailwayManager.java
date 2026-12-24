@@ -17,6 +17,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -27,6 +28,7 @@ import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
 import zone.rong.prompt.content.trains.signal.SignalEdgeGroup;
+import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
 
 /**
  * Owns every track network on the server, and is what the track blocks talk to.
@@ -179,6 +181,13 @@ public class GlobalRailwayManager {
     public void removeGraph(TrackGraph graph) {
         this.trackNetworks.remove(graph.id);
         this.signalEdgeGroups.remove(graph.id);
+        // A short line loses every node to a rebuild, and its points have to find the new graph.
+        for (TrackEdgePoint point : graph.getAllPoints()) {
+            World world = DimensionManager.getWorld(point.edgeLocation[0].getDimension());
+            if (world != null) {
+                point.invalidate(world);
+            }
+        }
         this.markTracksDirty();
     }
 

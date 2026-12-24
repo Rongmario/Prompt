@@ -11,6 +11,7 @@ import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.content.trains.GlobalRailwayManager;
 import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.graph.TrackNode;
 import zone.rong.prompt.content.trains.signal.SingleBlockEntityEdgePoint;
@@ -39,6 +40,13 @@ public class GlobalStation extends SingleBlockEntityEdgePoint {
         IBlockState state = blockEntity.getBlockState();
         this.assembling = state.getBlock() instanceof StationBlock
             && state.getValue(StationBlock.ASSEMBLING);
+
+        // Track work puts a new point here under the old id, and a train may still be parked at it.
+        for (Train train : GlobalRailwayManager.get().getTrains()) {
+            if (this.id.equals(train.currentStation)) {
+                this.reserveFor(train);
+            }
+        }
     }
 
     public boolean canApproachFrom(TrackNode side) {

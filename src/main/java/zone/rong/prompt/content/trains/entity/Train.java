@@ -801,6 +801,16 @@ public class Train {
         }
         this.derailed = false;
         this.migrationCooldown = 0;
+
+        if (this.runtime.getSchedule() != null
+            && this.runtime.state == ScheduleRuntime.State.IN_TRANSIT) {
+            this.runtime.state = ScheduleRuntime.State.PRE_TRANSIT;
+        }
+        GlobalStation station = this.getCurrentStation();
+        if (station != null) {
+            station.reserveFor(this);
+        }
+        this.updateSignalBlocks = true;
     }
 
     public void forEachTravellingPoint(Consumer<TravellingPoint> callback) {
