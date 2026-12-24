@@ -8,6 +8,8 @@ package zone.rong.prompt.content.equipment.blueprint;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.stream.Stream;
+import net.minecraft.block.BlockRedstoneDiode;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.InventoryCrafting;
@@ -21,6 +23,7 @@ import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
@@ -31,8 +34,8 @@ import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.logistics.filter.FilterItemStack;
 
 /**
- * A recipe pinned to a wall. It holds nine ghost items, and crafts them from the player's own
- * inventory when clicked.
+ * A recipe pinned to a wall, a floor or a ceiling. It holds nine ghost items, and crafts them from
+ * the player's own inventory when clicked.
  */
 public class BlueprintEntity extends EntityHanging implements IEntityAdditionalSpawnData {
 
@@ -43,13 +46,63 @@ public class BlueprintEntity extends EntityHanging implements IEntityAdditionalS
             DataSerializers.ITEM_STACK))
         .limit(SLOTS).toList();
 
+    /** How far the middle of the sheet lies behind the middle of its block. */
+    private static final double DEPTH = 0.46875D;
+
+    /** The way the sheet is turned on a floor or a ceiling. */
+    private EnumFacing verticalOrientation = EnumFacing.DOWN;
+
     public BlueprintEntity(World world) {
         super(world);
     }
 
-    public BlueprintEntity(World world, BlockPos pos, EnumFacing facing) {
+    public BlueprintEntity(World world, BlockPos pos, EnumFacing facing,
+                           EnumFacing verticalOrientation) {
         super(world, pos);
+        this.verticalOrientation = verticalOrientation;
         this.updateFacingWithBoundingBox(facing);
+    }
+
+    /** {@link EntityHanging} only knows walls, so a floor and a ceiling are worked out here. */
+    @Override
+    protected void updateFacingWithBoundingBox(EnumFacing facing) {
+        if (facing.getAxis().isHorizontal()) {
+            super.updateFacingWithBoundingBox(facing);
+            return;
+        }
+        this.facingDirection = facing;
+        this.rotationPitch = -90 * facing.getYOffset();
+        this.rotationYaw = 180.0F + this.verticalOrientation.getHorizontalAngle();
+        this.prevRotationPitch = this.rotationPitch;
+        this.prevRotationYaw = this.rotationYaw;
+        this.updateBoundingBox();
+    }
+
+    @Override
+    protected void updateBoundingBox() {
+        if (this.facingDirection == null || this.facingDirection.getAxis().isHorizontal()) {
+            super.updateBoundingBox();
+            return;
+        }
+        this.posX = this.hangingPosition.getX() + 0.5D;
+        this.posY = this.hangingPosition.getY() + 0.5D - this.facingDirection.getYOffset() * DEPTH;
+        this.posZ = this.hangingPosition.getZ() + 0.5D;
+        this.setEntityBoundingBox(new AxisAlignedBB(this.posX, this.posY, this.posZ,
+            this.posX, this.posY, this.posZ).grow(0.5D, 0.5D - DEPTH, 0.5D));
+    }
+
+    @Override
+    public boolean onValidSurface() {
+        if (this.facingDirection.getAxis().isHorizontal()) {
+            return super.onValidSurface();
+        }
+        BlockPos support = this.hangingPosition.offset(this.facingDirection.getOpposite());
+        IBlockState state = this.world.getBlockState(support);
+        return (state.isSideSolid(this.world, support, this.facingDirection)
+            || state.getMaterial().isSolid() || BlockRedstoneDiode.isDiode(state))
+            && this.world.getCollisionBoxes(this, this.getEntityBoundingBox()).isEmpty()
+            && this.world.getEntitiesInAABBexcluding(this, this.getEntityBoundingBox(),
+                EntityHanging.class::isInstance).isEmpty();
     }
 
     @Override
@@ -173,32 +226,42 @@ public class BlueprintEntity extends EntityHanging implements IEntityAdditionalS
     @Override
     public void writeSpawnData(ByteBuf buffer) {
         buffer.writeByte(this.facingDirection.getIndex());
+        buffer.writeByte(this.verticalOrientation.getIndex());
     }
 
     @Override
     public void readSpawnData(ByteBuf buffer) {
-        this.updateFacingWithBoundingBox(EnumFacing.byIndex(buffer.readByte()));
+        EnumFacing facing = EnumFacing.byIndex(buffer.readByte());
+        this.verticalOrientation = EnumFacing.byIndex(buffer.readByte());
+        this.updateFacingWithBoundingBox(facing);
     }
 
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
-        tag.setByte("Facing", (byte) this.facingDirection.getIndex());
         NBTTagList list = new NBTTagList();
         for (int slot = 0; slot < SLOTS; slot++) {
             list.appendTag(this.getGhost(slot).writeToNBT(new NBTTagCompound()));
         }
         tag.setTag("Ghosts", list);
         super.writeEntityToNBT(tag);
+
+        // The superclass saves a horizontal index, which has no value for up or down.
+        if (this.facingDirection.getAxis().isVertical()) {
+            tag.setByte("VerticalFacing", (byte) this.facingDirection.getIndex());
+            tag.setByte("Orientation", (byte) this.verticalOrientation.getIndex());
+        }
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
-        this.facingDirection = EnumFacing.byIndex(tag.getByte("Facing"));
         NBTTagList list = tag.getTagList("Ghosts", 10);
         for (int slot = 0; slot < Math.min(SLOTS, list.tagCount()); slot++) {
             this.setGhost(slot, new ItemStack(list.getCompoundTagAt(slot)));
         }
         super.readEntityFromNBT(tag);
-        this.updateFacingWithBoundingBox(this.facingDirection);
+        if (tag.hasKey("VerticalFacing")) {
+            this.verticalOrientation = EnumFacing.byIndex(tag.getByte("Orientation"));
+            this.updateFacingWithBoundingBox(EnumFacing.byIndex(tag.getByte("VerticalFacing")));
+        }
     }
 }

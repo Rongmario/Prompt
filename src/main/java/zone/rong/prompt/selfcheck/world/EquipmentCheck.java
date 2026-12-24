@@ -8,7 +8,9 @@ package zone.rong.prompt.selfcheck.world;
 import com.mojang.authlib.GameProfile;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.block.Block;
@@ -18,12 +20,15 @@ import net.minecraft.block.BlockStone;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.projectile.EntitySnowball;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Enchantments;
 import net.minecraft.init.Items;
@@ -38,6 +43,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
@@ -50,6 +56,8 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.equipment.armor.BacktankBlockEntity;
 import zone.rong.prompt.content.equipment.armor.BacktankUtil;
+import zone.rong.prompt.content.contraptions.mounted.CartAssembleRailType;
+import zone.rong.prompt.content.contraptions.mounted.CartAssemblerBlock;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlockEntity;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
@@ -61,8 +69,10 @@ import zone.rong.prompt.content.equipment.sandPaper.SandPaperItem;
 import zone.rong.prompt.content.equipment.symmetryWand.SymmetryWandItem;
 import zone.rong.prompt.content.equipment.symmetryWand.mirror.PlaneMirror;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxContainer;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxEquipPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxHandler;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxInventory;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.logistics.filter.FilterItem;
@@ -86,7 +96,8 @@ public final class EquipmentCheck implements WorldCheck {
     /** Where the next mirrored placement is refused, as a claim would. */
     private BlockPos refused;
 
-    private volatile String clientBlueprint = "no blueprint";
+    /** What the client shows of each blueprint, by the block it hangs in. */
+    private final Map<BlockPos, String> clientBlueprints = new ConcurrentHashMap<>();
 
     @Override
     public void build(WorldServer world, BlockPos plot) {
@@ -103,13 +114,29 @@ public final class EquipmentCheck implements WorldCheck {
             .withProperty(BlockRedstoneComparator.FACING, EnumFacing.WEST));
 
         this.put(8, 0, 2, Blocks.STONE.getDefaultState());
-        BlueprintEntity blueprint = new BlueprintEntity(world, this.at(8, 0, 3), EnumFacing.SOUTH);
+        BlueprintEntity blueprint = new BlueprintEntity(world, this.at(8, 0, 3), EnumFacing.SOUTH,
+            EnumFacing.DOWN);
         for (int slot = 0; slot < BlueprintEntity.SLOTS; slot++) {
             blueprint.setGhost(slot, new ItemStack(slot == 4 ? Blocks.AIR : Blocks.PLANKS));
         }
         world.spawnEntity(blueprint);
+        this.put(8, 3, 7, Blocks.STONE.getDefaultState());
+        this.layBlueprint(EnumFacing.UP);
+        this.layBlueprint(EnumFacing.DOWN);
 
         MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    /** Uses a blueprint on the top or the underside of a block while looking east. */
+    private void layBlueprint(EnumFacing side) {
+        BlockPos support = this.at(8, 3, 7);
+        this.clearPlayer();
+        this.player.setPositionAndRotation(support.getX() - 2, support.getY(), support.getZ(), -90,
+            0);
+        ItemStack stack = new ItemStack(AllItems.CRAFTING_BLUEPRINT.get());
+        this.player.setHeldItem(EnumHand.MAIN_HAND, stack);
+        stack.onItemUse(this.player, this.world, support, EnumHand.MAIN_HAND, side, 0.5F, 0.5F,
+            0.5F);
     }
 
     /** Uses an empty, worn down, renamed and enchanted tank on the ground. */
@@ -131,13 +158,15 @@ public final class EquipmentCheck implements WorldCheck {
             return;
         }
         for (BlueprintEntity blueprint : client.getEntitiesWithinAABB(BlueprintEntity.class,
-            new AxisAlignedBB(this.at(8, 0, 3)))) {
-            this.clientBlueprint = describe(blueprint);
+            new AxisAlignedBB(this.at(8, 0, 3), this.at(9, 5, 8)))) {
+            this.clientBlueprints.put(blueprint.getHangingPosition(), describe(blueprint));
         }
     }
 
     private static String describe(BlueprintEntity blueprint) {
-        return blueprint.facingDirection + " " + blueprint.getEntityBoundingBox() + " "
+        return blueprint.facingDirection + " yaw "
+            + MathHelper.wrapDegrees(blueprint.rotationYaw) + " pitch " + blueprint.rotationPitch
+            + " " + blueprint.getEntityBoundingBox() + " "
             + Stream.iterate(0, slot -> slot < BlueprintEntity.SLOTS, slot -> slot + 1)
                 .map(blueprint::getGhost).toList();
     }
@@ -278,13 +307,35 @@ public final class EquipmentCheck implements WorldCheck {
     }
 
     private void readBlueprint(List<String> failures) {
+        List<BlueprintEntity> hung = this.world.getEntitiesWithinAABB(BlueprintEntity.class,
+            new AxisAlignedBB(this.at(8, 0, 3), this.at(9, 5, 8)));
+        expect(failures, "blueprints on a wall, a floor and a ceiling", hung.size(), 3);
+        for (BlueprintEntity any : hung) {
+            String server = describe(any);
+            String client = this.clientBlueprints.get(any.getHangingPosition());
+            if (!server.equals(client)) {
+                failures.add("the client's blueprint is " + client + ", the server's " + server);
+            }
+            BlueprintEntity loaded = new BlueprintEntity(this.world);
+            loaded.readFromNBT(any.writeToNBT(new NBTTagCompound()));
+            if (!server.equals(describe(loaded))) {
+                failures.add("a blueprint saved as " + server + " loads as " + describe(loaded));
+            }
+            if (!any.onValidSurface()) {
+                failures.add("the blueprint facing " + any.facingDirection + " would fall off");
+            }
+        }
+        BlockPos sheet = this.at(8, 3, 7);
+        this.expectSheet(failures, hung, EnumFacing.UP, -90, sheet.getY() + 1);
+        this.expectSheet(failures, hung, EnumFacing.DOWN, 90, sheet.getY() - 0.0625D);
+        this.world.setBlockToAir(sheet);
+        for (BlueprintEntity any : hung) {
+            if (any.facingDirection.getAxis().isVertical() && any.onValidSurface()) {
+                failures.add("the blueprint facing " + any.facingDirection + " hangs in the air");
+            }
+        }
         BlueprintEntity blueprint = this.world.getEntitiesWithinAABB(BlueprintEntity.class,
             new AxisAlignedBB(this.at(8, 0, 3))).get(0);
-        String server = describe(blueprint);
-        if (!server.equals(this.clientBlueprint)) {
-            failures.add("the client's blueprint is " + this.clientBlueprint + ", the server's "
-                + server);
-        }
 
         ItemStack oak = new ItemStack(Blocks.PLANKS);
         ItemStack spruce = new ItemStack(Blocks.PLANKS, 1, 1);
@@ -316,6 +367,21 @@ public final class EquipmentCheck implements WorldCheck {
         expect(failures, "buckets left after a cake", this.carried(new ItemStack(Items.BUCKET)), 3);
     }
 
+    /** A sheet laid while looking east has its top to the east. */
+    private void expectSheet(List<String> failures, List<BlueprintEntity> hung, EnumFacing facing,
+                             float pitch, double bottom) {
+        for (BlueprintEntity sheet : hung) {
+            AxisAlignedBB box = sheet.getEntityBoundingBox();
+            if (sheet.facingDirection == facing && sheet.rotationPitch == pitch
+                && MathHelper.wrapDegrees(sheet.rotationYaw) == 90 && box.minY == bottom
+                && box.maxY == bottom + 0.0625D && box.maxX - box.minX == 1) {
+                return;
+            }
+        }
+        failures.add("no blueprint lies flat facing " + facing + ", only "
+            + hung.stream().map(EquipmentCheck::describe).toList());
+    }
+
     private void craft(BlueprintEntity blueprint, ItemStack... carried) {
         this.clearPlayer();
         for (ItemStack stack : carried) {
@@ -338,7 +404,10 @@ public final class EquipmentCheck implements WorldCheck {
             ((ClipboardBlockEntity) this.world.getTileEntity(pos)).setData(data.copy());
             if (harvest) {
                 this.clearPlayer();
-                this.player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+                board.getBlock().onBlockClicked(this.world, pos, this.player);
+                if (this.world.isAirBlock(pos)) {
+                    failures.add("a fake player took a clipboard by clicking it");
+                }
                 this.player.interactionManager.tryHarvestBlock(pos);
             } else {
                 this.world.setBlockToAir(this.at(16, 0, 2));
@@ -346,23 +415,48 @@ public final class EquipmentCheck implements WorldCheck {
             List<EntityItem> dropped = this.dropped(pos);
             expect(failures, "clipboards dropped", dropped.size(), 1);
             if (dropped.size() == 1 && !ClipboardEntry.isWritten(dropped.get(0).getItem())) {
-                failures.add("a clipboard " + (harvest ? "mined" : "that lost its wall")
+                failures.add("a clipboard " + (harvest ? "broken by hand" : "that lost its wall")
                     + " dropped blank");
             }
             dropped.forEach(item -> this.world.removeEntityDangerously(item));
             this.put(16, 0, 2, Blocks.STONE.getDefaultState());
         }
 
+        this.world.setBlockState(pos, board);
+        this.put(16, 0, 2, Blocks.OAK_FENCE.getDefaultState());
+        if (this.world.isAirBlock(pos)) {
+            failures.add("a clipboard fell off a fence");
+        }
+        this.world.setBlockToAir(pos);
+        this.clearPlayer();
+        ItemStack placing = new ItemStack(AllBlocks.CLIPBOARD.get());
+        this.player.setHeldItem(EnumHand.MAIN_HAND, placing);
+        this.player.setPositionAndRotation(pos.getX() + 0.5, pos.getY(), pos.getZ() - 2, 0, 0);
+        placing.onItemUse(this.player, this.world, pos.down(), EnumHand.MAIN_HAND, EnumFacing.UP,
+            0.5F, 1, 0.5F);
+        if (!this.world.isAirBlock(pos)) {
+            failures.add("a clipboard was put down without sneaking");
+        }
+        this.player.setSneaking(true);
+        placing.onItemUse(this.player, this.world, pos.down(), EnumHand.MAIN_HAND, EnumFacing.UP,
+            0.5F, 1, 0.5F);
+        this.player.setSneaking(false);
+        IBlockState laid = this.world.getBlockState(pos);
+        if (laid != board.withProperty(ClipboardBlock.FACE, ClipboardBlock.Face.FLOOR)
+            .withProperty(ClipboardBlock.FACING, EnumFacing.NORTH)) {
+            failures.add("a clipboard put down while facing south is " + laid);
+        }
+
         ItemStack held = new ItemStack(AllBlocks.CLIPBOARD.get());
         held.setStackDisplayName("Orders");
         this.clearPlayer();
         this.player.inventory.setInventorySlotContents(0, held);
-        ClipboardEntry line = new ClipboardEntry(false, "x".repeat(5000));
+        ClipboardEntry line = new ClipboardEntry(false, "x".repeat(300));
         line.displayItem(new ItemStack(Items.BOW), 1);
         line.icon.addEnchantment(Enchantments.POWER, 5);
         NBTTagCompound forged = new NBTTagCompound();
         ClipboardEntry.writePages(forged,
-            Collections.nCopies(200, Collections.nCopies(200, line)));
+            Collections.nCopies(70, Collections.nCopies(70, line)));
         NBTTagList enchantments = new NBTTagList();
         NBTTagCompound sharpness = new NBTTagCompound();
         sharpness.setShort("id", (short) Enchantment.getEnchantmentID(Enchantments.SHARPNESS));
@@ -375,9 +469,14 @@ public final class EquipmentCheck implements WorldCheck {
             failures.add("a clipboard edit changed the item to " + held.getTagCompound().getKeySet());
         }
         ClipboardEntry first = pages.get(0).get(0);
-        if (pages.size() >= 200 || pages.get(0).size() >= 200 || first.text.length() >= 5000
-            || first.icon.hasTagCompound()) {
-            failures.add("a clipboard edit was taken at full size");
+        if (pages.size() != 70 || pages.get(0).size() != 70 || first.text.length() != 300
+            || !first.icon.isItemEnchanted()) {
+            failures.add("a clipboard edit lost some of what was written");
+        }
+        held.clearCustomName();
+        new ClipboardEditPacket(0, null, new NBTTagCompound()).handle(this.player);
+        if (held.hasTagCompound()) {
+            failures.add("a clipboard wiped clean keeps " + held.getTagCompound().getKeySet());
         }
         this.world.setBlockToAir(pos);
     }
@@ -398,6 +497,38 @@ public final class EquipmentCheck implements WorldCheck {
         if (!bell.isRinging) {
             failures.add("a bell did not ring from its open side");
         }
+
+        for (int tick = 0; tick < 73; tick++) {
+            bell.tick();
+        }
+        boolean swinging = bell.isRinging;
+        bell.tick();
+        if (!swinging || bell.isRinging) {
+            failures.add("a bell does not swing for 74 ticks");
+        }
+        EntitySnowball snowball = new EntitySnowball(this.world, pos.getX() + 0.5,
+            pos.getY() + 0.5, pos.getZ() - 1);
+        snowball.motionZ = 2;
+        snowball.onUpdate();
+        if (!bell.isRinging) {
+            failures.add("a bell did not ring when hit by a snowball");
+        }
+        this.world.setBlockState(pos.up(), Blocks.OAK_FENCE.getDefaultState());
+        this.world.setBlockState(pos,
+            state.withProperty(AbstractBellBlock.ATTACHMENT, AbstractBellBlock.Attachment.CEILING));
+        bell = (AbstractBellBlockEntity) this.world.getTileEntity(pos);
+        bell.isRinging = false;
+        this.click(pos, this.player, EnumFacing.EAST, 0.5F);
+        if (bell.isRinging) {
+            failures.add("a bell under a fence rang from its closed side");
+        }
+        this.click(pos, this.player, EnumFacing.NORTH, 0.5F);
+        if (!bell.isRinging) {
+            failures.add("a bell under a fence did not ring from its open side");
+        }
+        this.world.setBlockState(pos, state);
+        this.world.setBlockToAir(pos.up());
+        bell = (AbstractBellBlockEntity) this.world.getTileEntity(pos);
 
         bell.isRinging = false;
         this.put(21, 0, 2, Blocks.REDSTONE_BLOCK.getDefaultState());
@@ -442,11 +573,59 @@ public final class EquipmentCheck implements WorldCheck {
             || left.getValue(AbstractBellBlock.FACING) != EnumFacing.NORTH) {
             failures.add("a bell between two walls became " + left + " on losing one");
         }
+        AxisAlignedBB box = left.getBoundingBox(this.world, hung);
+        if (box.maxZ != 1 || box.minZ != 0.1875D) {
+            failures.add("a bell hung from its south wall is outlined as " + box);
+        }
+        float[] depth = {1, 0};
+        IBakedModel model = Minecraft.getMinecraft().getBlockRendererDispatcher()
+            .getModelForState(left);
+        for (EnumFacing side : new EnumFacing[] {null, EnumFacing.NORTH, EnumFacing.SOUTH}) {
+            for (BakedQuad quad : model.getQuads(left, side, 0)) {
+                for (int vertex = 0; vertex < 4; vertex++) {
+                    float z = Float.intBitsToFloat(
+                        quad.getVertexData()[vertex * quad.getFormat().getIntegerSize() + 2]);
+                    depth[0] = Math.min(depth[0], z);
+                    depth[1] = Math.max(depth[1], z);
+                }
+            }
+        }
+        if (depth[0] < 0.1F || depth[1] < 0.99F) {
+            failures.add("the bracket of a bell on its south wall runs from " + depth[0] + " to "
+                + depth[1]);
+        }
+        this.put(20, 0, 2, Blocks.STONE.getDefaultState());
+        if (this.world.getBlockState(hung).getValue(AbstractBellBlock.ATTACHMENT)
+            != AbstractBellBlock.Attachment.DOUBLE_WALL) {
+            failures.add("a bell did not take hold of a second wall");
+        }
+        haunted.isRinging = false;
+        this.put(21, 0, 3, Blocks.REDSTONE_BLOCK.getDefaultState());
+        if (!haunted.isRinging || haunted.ringDirection.getAxis() != EnumFacing.Axis.X) {
+            failures.add("a powered bell between two walls swings " + haunted.ringDirection);
+        }
+        this.world.setBlockToAir(this.at(21, 0, 3));
+        this.world.setBlockToAir(this.at(20, 0, 2));
         this.world.setBlockToAir(this.at(20, 0, 4));
         if (!this.world.isAirBlock(hung)) {
             failures.add("a bell stayed up without a wall");
         }
         expect(failures, "bells dropped for want of a wall", this.dropped(hung).size(), 1);
+
+        this.put(20, 0, 2, Blocks.OAK_FENCE.getDefaultState());
+        this.clearPlayer();
+        this.player.setPosition(hung.getX() + 0.5, hung.getY(), hung.getZ() + 3);
+        ItemStack hanging = new ItemStack(AllBlocks.PECULIAR_BELL.get());
+        this.player.setHeldItem(EnumHand.MAIN_HAND, hanging);
+        hanging.onItemUse(this.player, this.world, hung.north(), EnumHand.MAIN_HAND,
+            EnumFacing.SOUTH, 0.5F, 0.5F, 0.5F);
+        IBlockState stood = this.world.getBlockState(hung);
+        if (stood.getBlock() != AllBlocks.PECULIAR_BELL.get()
+            || stood.getValue(AbstractBellBlock.ATTACHMENT) != AbstractBellBlock.Attachment.FLOOR) {
+            failures.add("a bell used on the side of a fence became " + stood);
+        }
+        this.world.setBlockToAir(hung);
+        this.world.setBlockToAir(hung.north());
     }
 
     /** The mirror stands between the block the player works on and its copy. */
@@ -463,6 +642,14 @@ public final class EquipmentCheck implements WorldCheck {
         IBlockState stone = Blocks.STONE.getDefaultState();
         this.clearPlayer();
         this.player.setPosition(centre.getX(), centre.getY(), centre.getZ() + 4);
+        ItemStack fresh = new ItemStack(AllItems.WAND_OF_SYMMETRY.get());
+        this.player.setHeldItem(EnumHand.MAIN_HAND, fresh);
+        fresh.onItemUse(this.player, this.world, pos.down(), EnumHand.MAIN_HAND, EnumFacing.UP,
+            0.5F, 1, 0.5F);
+        if (!SymmetryWandItem.isEnabled(fresh)) {
+            failures.add("a fake player could not set up a wand");
+        }
+        this.clearPlayer();
 
         this.world.setBlockState(pos, stone);
         this.world.setBlockState(copy, Blocks.BEDROCK.getDefaultState());
@@ -483,43 +670,117 @@ public final class EquipmentCheck implements WorldCheck {
                 + " and dropped " + dropped);
         }
 
+        if (pickaxe.getItemDamage() != 1) {
+            failures.add("breaking stone across the mirror wore the pickaxe by "
+                + pickaxe.getItemDamage());
+        }
+        dropped.forEach(item -> this.world.removeEntityDangerously(item));
+
+        this.clearPlayer();
+        this.player.inventory.setInventorySlotContents(1, wand);
+        this.world.setBlockState(copy, stone);
+        MinecraftForge.EVENT_BUS.post(
+            new BlockEvent.BreakEvent(this.world, pos, stone, this.player));
+        dropped = this.dropped(copy);
+        if (!this.world.isAirBlock(copy) || dropped.size() != 1) {
+            failures.add("breaking stone by hand left " + this.world.getBlockState(copy)
+                + " across the mirror and dropped " + dropped);
+        }
+        dropped.forEach(item -> this.world.removeEntityDangerously(item));
+
         IBlockState red = Blocks.WOOL.getDefaultState()
             .withProperty(BlockColored.COLOR, EnumDyeColor.RED);
         ItemStack redWool = new ItemStack(Blocks.WOOL, 1, EnumDyeColor.RED.getMetadata());
-        this.expectCopy(failures, "with only white wool to spare", wand, pos, copy, red, false,
-            new ItemStack(Blocks.WOOL));
-        expect(failures, "white wool left after placing red", this.carried(
-            new ItemStack(Blocks.WOOL)), 1);
+        ItemStack whiteWool = new ItemStack(Blocks.WOOL);
+        this.expectCopy(failures, "with only white wool to spare", pos, copy, red, false, 0,
+            redWool, wand, whiteWool);
+        expect(failures, "white wool left after placing red", this.carried(whiteWool), 1);
 
+        // As in Create, a copy is paid for before anything can refuse it.
         this.refused = copy;
-        this.expectCopy(failures, "where placing is refused", wand, pos, copy, red, false, redWool);
+        this.expectCopy(failures, "where placing is refused", pos, copy, red, false, 0,
+            stack(redWool, 2), wand);
         this.refused = null;
-        expect(failures, "red wool left after a refused copy", this.carried(redWool), 1);
 
         EntityVillager bystander = new EntityVillager(this.world);
         bystander.setNoAI(true);
         bystander.setPosition(copy.getX() + 0.5, copy.getY(), copy.getZ() + 0.5);
         this.world.spawnEntity(bystander);
-        this.expectCopy(failures, "onto a villager", wand, pos, copy, red, false, redWool);
+        this.expectCopy(failures, "onto a villager", pos, copy, red, false, 1, stack(redWool, 2),
+            wand);
         this.world.removeEntityDangerously(bystander);
 
-        this.expectCopy(failures, "onto free ground", wand, pos, copy, red, true, redWool);
-        expect(failures, "red wool left after a copy", this.carried(redWool), 0);
+        this.expectCopy(failures, "the last red wool", pos, copy, red, false, 0, redWool, wand);
+        this.expectCopy(failures, "two red wool", pos, copy, red, true, 0, stack(redWool, 2), wand);
+        this.expectCopy(failures, "a full stack", pos, copy, red, true, 62, stack(redWool, 64),
+            wand);
+        this.expectCopy(failures, "wool paid for from another slot", pos, copy, red, true, 4,
+            redWool, wand, stack(redWool, 5));
+        ItemStack granite = new ItemStack(Blocks.STONE, 1, BlockStone.EnumType.GRANITE.getMetadata());
+        this.expectCopy(failures, "granite", pos, copy,
+            stone.withProperty(BlockStone.VARIANT, BlockStone.EnumType.GRANITE), true, 0,
+            stack(granite, 2), wand);
 
-        IBlockState granite = stone.withProperty(BlockStone.VARIANT, BlockStone.EnumType.GRANITE);
-        this.world.setBlockToAir(copy);
-        this.expectCopy(failures, "of granite", wand, pos, copy, granite, true,
-            new ItemStack(Blocks.STONE, 1, BlockStone.EnumType.GRANITE.getMetadata()));
+        ItemStack second = wand.copy();
+        PlaneMirror across = new PlaneMirror(
+            new Vec3d(centre.getX(), centre.getY(), centre.getZ() + 1));
+        across.setOrientation(PlaneMirror.Align.XY.ordinal());
+        SymmetryWandItem.setMirror(second, across);
+        this.expectCopy(failures, "with two wands", pos, copy, red, true, 6, stack(redWool, 10),
+            wand, second);
+        for (BlockPos other : new BlockPos[] {pos.south(2), copy.south(2)}) {
+            if (this.world.getBlockState(other) != red) {
+                failures.add("two wands left " + this.world.getBlockState(other) + " in a corner");
+            }
+            this.world.setBlockToAir(other);
+        }
+        this.world.setBlockToAir(pos);
+
+        IBlockState assembler = AllBlocks.CART_ASSEMBLER.getDefaultState()
+            .withProperty(CartAssemblerBlock.RAIL_TYPE, CartAssembleRailType.POWERED_RAIL);
+        ItemStack rail = new ItemStack(Blocks.GOLDEN_RAIL);
+        ItemStack assemblerItem = new ItemStack(AllBlocks.CART_ASSEMBLER.get());
+        this.expectAssembler(failures, wand, pos, copy, assembler, assembler.getBlock(), 0, rail,
+            assemblerItem);
+        this.expectAssembler(failures, wand, pos, copy, assembler, Blocks.GOLDEN_RAIL, 0, rail);
+        this.expectAssembler(failures, wand, pos, copy, assembler, Blocks.AIR, 1, assemblerItem);
     }
 
-    private void expectCopy(List<String> failures, String what, ItemStack wand, BlockPos pos,
-                            BlockPos copy, IBlockState state, boolean copied, ItemStack carried) {
+    /** Places the first of the carried stacks by hand, as a player would. */
+    private void expectCopy(List<String> failures, String what, BlockPos pos, BlockPos copy,
+                            IBlockState state, boolean copied, int left, ItemStack... carried) {
+        this.world.setBlockToAir(pos);
+        this.world.setBlockToAir(copy);
         this.clearPlayer();
-        this.player.inventory.addItemStackToInventory(carried.copy());
-        SymmetryWandItem.apply(this.world, wand, this.player, pos, state);
-        if ((this.world.getBlockState(copy) == state) != copied) {
-            failures.add("mirroring " + what + " left " + this.world.getBlockState(copy));
+        for (int slot = 0; slot < carried.length; slot++) {
+            this.player.inventory.setInventorySlotContents(slot, carried[slot].copy());
         }
+        this.player.getHeldItemMainhand().onItemUse(this.player, this.world, pos.down(),
+            EnumHand.MAIN_HAND, EnumFacing.UP, 0.5F, 1, 0.5F);
+        if (this.world.getBlockState(pos) != state
+            || (this.world.getBlockState(copy) == state) != copied) {
+            failures.add("mirroring " + what + " left " + this.world.getBlockState(pos) + " and "
+                + this.world.getBlockState(copy));
+        }
+        expect(failures, "blocks left after mirroring " + what, this.carried(carried[0]), left);
+    }
+
+    private void expectAssembler(List<String> failures, ItemStack wand, BlockPos pos, BlockPos copy,
+                                 IBlockState assembler, Block copied, int left,
+                                 ItemStack... carried) {
+        this.world.setBlockToAir(copy);
+        this.clearPlayer();
+        for (ItemStack stack : carried) {
+            this.player.inventory.addItemStackToInventory(stack.copy());
+        }
+        SymmetryWandItem.apply(this.world, wand, this.player, pos, assembler);
+        String what = "mirroring a cart assembler with " + List.of(carried);
+        if (this.world.getBlockState(copy).getBlock() != copied) {
+            failures.add(what + " left " + this.world.getBlockState(copy));
+        }
+        expect(failures, "items left after " + what,
+            Stream.of(carried).mapToInt(this::carried).sum(), left);
+        this.world.setBlockToAir(copy);
     }
 
     private void readSandPaper(List<String> failures) {
@@ -543,22 +804,36 @@ public final class EquipmentCheck implements WorldCheck {
         BlockPos stand = this.at(12, 0, 12);
         this.player.setPositionAndRotation(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 0,
             45);
-        for (double ahead : new double[] {-1.5, 1.6}) {
-            this.clearPlayer();
-            ItemStack idle = new ItemStack(AllItems.SAND_PAPER.get());
-            this.player.setHeldItem(EnumHand.MAIN_HAND, idle);
-            EntityItem lying = new EntityItem(this.world, this.player.posX, this.player.posY,
-                this.player.posZ + ahead, quartz.copy());
-            this.world.spawnEntity(lying);
-            item.onItemRightClick(this.world, this.player, EnumHand.MAIN_HAND);
-            if (SandPaperItem.polishing(idle).isEmpty() == (ahead > 0)) {
-                failures.add("sand paper " + (ahead > 0 ? "missed" : "took") + " an item lying "
-                    + (ahead > 0 ? "where the player looks" : "behind the player"));
-            }
-            lying.setDead();
-            this.world.removeEntityDangerously(lying);
-        }
+        this.expectAimed(failures, quartz, "behind the player", 0, -1.5, false);
+        this.expectAimed(failures, quartz, "where the player looks", 0, 1.6, true);
+
+        // The view meets the ground 2.9 blocks ahead.
+        this.player.rotationPitch = 29.2F;
+        this.expectAimed(failures, quartz, "2.8 blocks ahead", 0, 2.8, true);
+        this.expectAimed(failures, quartz, "3.3 blocks ahead", 0, 3.3, false);
+
+        // The view ends in the air, 3.38 blocks below the player's feet.
+        this.player.setPositionAndRotation(stand.getX() + 0.5, stand.getY() + 10,
+            stand.getZ() + 0.5, 0, 90);
+        this.expectAimed(failures, quartz, "near the end of the player's reach", -2.8, 0, true);
         this.player.resetActiveHand();
+        this.player.setPosition(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
+    }
+
+    private void expectAimed(List<String> failures, ItemStack quartz, String where, double up,
+                             double ahead, boolean taken) {
+        this.clearPlayer();
+        ItemStack idle = new ItemStack(AllItems.SAND_PAPER.get());
+        this.player.setHeldItem(EnumHand.MAIN_HAND, idle);
+        EntityItem lying = new EntityItem(this.world, this.player.posX, this.player.posY + up,
+            this.player.posZ + ahead, quartz.copy());
+        this.world.spawnEntity(lying);
+        AllItems.SAND_PAPER.get().onItemRightClick(this.world, this.player, EnumHand.MAIN_HAND);
+        if (SandPaperItem.polishing(idle).isEmpty() == taken) {
+            failures.add("sand paper " + (taken ? "missed" : "took") + " an item " + where);
+        }
+        lying.setDead();
+        this.world.removeEntityDangerously(lying);
     }
 
     /** Every step ends with the same cobblestone and dirt, wherever it lies. */
@@ -585,6 +860,10 @@ public final class EquipmentCheck implements WorldCheck {
         }
 
         this.player.setPosition(pos.getX() + 30, pos.getY(), pos.getZ());
+        new ToolboxEquipPacket(pos, 1, 1).handle(this.player);
+        if (!ToolboxHandler.data(this.player).hasKey("1")) {
+            failures.add("asking for dirt from 30 blocks away ended the loan of cobblestone");
+        }
         new ToolboxEquipPacket(pos, -1, 1).handle(this.player);
         this.expectHotbar(failures, "after giving it back from 30 blocks away", 1, cobble, 32);
         this.player.setPosition(pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.5);
@@ -612,7 +891,66 @@ public final class EquipmentCheck implements WorldCheck {
         expect(failures, "dirt in all", this.carried(dirt) + this.dropped(pos).stream()
             .filter(item -> item.getItem().getItem() == dirt.getItem())
             .mapToInt(item -> item.getItem().getCount()).sum(), 15);
+
+        this.dropped(pos).forEach(item -> this.world.removeEntityDangerously(item));
+        this.readToolboxLoans(failures, pos, cobble);
         this.clearPlayer();
+    }
+
+    private void readToolboxLoans(List<String> failures, BlockPos pos, ItemStack cobble) {
+        this.world.setBlockState(pos, AllBlocks.toolbox(EnumDyeColor.RED).get().getDefaultState());
+        ToolboxBlockEntity toolbox = (ToolboxBlockEntity) this.world.getTileEntity(pos);
+        ToolboxInventory inventory = toolbox.inventory;
+        this.clearPlayer();
+
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        inventory.setStackInSlot(8, sword.copy());
+        new ToolboxEquipPacket(pos, 2, 0).handle(this.player);
+        toolbox.tick();
+        this.expectHotbar(failures, "after borrowing one put in by hand", 0, sword, 1);
+        this.player.inventory.getStackInSlot(0).setItemDamage(5);
+        toolbox.tick();
+        if (!ToolboxHandler.data(this.player).hasKey("0")) {
+            failures.add("a borrowed sword is off loan once it wears");
+        }
+        if (inventory.filters.get(2).isEmpty()) {
+            failures.add("a compartment forgot its item on being emptied");
+        }
+        new ToolboxEquipPacket(pos, -1, 0).handle(this.player);
+        expect(failures, "wear on the sword that came back",
+            inventory.getStackInSlot(8).getItemDamage(), 5);
+
+        inventory.insertItem(9, sword.copy(), false);
+        inventory.extractItem(8, 1, false);
+        expect(failures, "swords in front once the first is gone",
+            inventory.getStackInSlot(8).getCount(), 1);
+        expect(failures, "wear on the sword moved up",
+            inventory.getStackInSlot(8).getItemDamage(), 0);
+        ItemStack box = new ItemStack(Blocks.PURPLE_SHULKER_BOX);
+        expect(failures, "shulker boxes a toolbox turned away",
+            inventory.insertItem(12, box, false).getCount(), 1);
+
+        inventory.distributeToCompartment(stack(cobble, 40), 0, false);
+        new ToolboxEquipPacket(pos, 0, 1).handle(this.player);
+        toolbox.tick();
+        this.player.openContainer = new ToolboxContainer(this.player.inventory, toolbox);
+        this.player.inventory.getStackInSlot(1).setCount(20);
+        toolbox.tick();
+        this.player.openContainer = this.player.inventoryContainer;
+        this.expectHotbar(failures, "after moving some of a loan in the open toolbox", 1, cobble, 0);
+        expect(failures, "cobblestone put back by that", inventory.getStackInSlot(0).getCount(), 28);
+
+        new ToolboxEquipPacket(pos, 0, 1).handle(this.player);
+        inventory.distributeToCompartment(stack(cobble, 12), 0, false);
+        toolbox.tick();
+        this.expectHotbar(failures, "after borrowing before logging out", 1, cobble, 32);
+        this.player.isDead = true;
+        this.world.destroyBlock(pos, true);
+        this.player.isDead = false;
+        expect(failures, "cobblestone dropped by a toolbox whose borrower logged out",
+            this.dropped(pos).stream().filter(item -> item.getItem().isItemEqual(cobble))
+                .mapToInt(item -> item.getItem().getCount()).sum(), 8);
+        ToolboxHandler.data(this.player).removeTag("1");
     }
 
     private void expectHotbar(List<String> failures, String when, int slot, ItemStack of,

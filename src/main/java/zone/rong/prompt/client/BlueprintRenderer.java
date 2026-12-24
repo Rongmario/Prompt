@@ -21,7 +21,7 @@ import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 
 /**
- * The sheet on the wall and the nine items drawn on it.
+ * The sheet on its wall, floor or ceiling and the nine items drawn on it.
  */
 @SideOnly(Side.CLIENT)
 public class BlueprintRenderer extends Render<BlueprintEntity> {
@@ -39,6 +39,7 @@ public class BlueprintRenderer extends Render<BlueprintEntity> {
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
         GlStateManager.rotate(-entity.rotationYaw, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate(entity.rotationPitch, 1.0F, 0.0F, 0.0F);
         GlStateManager.translate(0.0D, 0.0D, 0.03125D);
 
         this.bindTexture(TEXTURE);
