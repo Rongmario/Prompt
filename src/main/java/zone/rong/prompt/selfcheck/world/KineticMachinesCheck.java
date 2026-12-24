@@ -6,8 +6,13 @@
 package zone.rong.prompt.selfcheck.world;
 
 import com.mojang.authlib.GameProfile;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -17,19 +22,27 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagInt;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.oredict.OreDictionary;
+import org.apache.commons.io.FileUtils;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.api.contraption.BlockMovementChecks;
+import zone.rong.prompt.content.decoration.copycat.CopycatBlock;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
@@ -42,13 +55,24 @@ import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.FanProcessingType;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
+import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
+import zone.rong.prompt.content.processing.basin.BasinRecipe;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.processing.burner.HeatLevel;
+import zone.rong.prompt.content.processing.recipe.FluidIngredient;
+import zone.rong.prompt.content.processing.recipe.HeatCondition;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipeLoader;
+import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
+import zone.rong.prompt.content.processing.recipe.SequencedAssemblyRecipe;
 import zone.rong.prompt.foundation.item.ExtractionCountMode;
 import zone.rong.prompt.foundation.item.ItemHelper;
 import zone.rong.prompt.foundation.utility.Pointing;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 /**
- * Crafters, the fan, the crusher, belts coming apart, the large wheel's item and the gearboxes.
+ * Crafters, the fan, the crusher, belts coming apart, the large wheel's item, the gearboxes, the
+ * processing recipes and the ore dictionary.
  */
 public final class KineticMachinesCheck implements WorldCheck {
 
@@ -174,6 +198,10 @@ public final class KineticMachinesCheck implements WorldCheck {
         this.readGearboxes(failures);
         this.readLargeWheels(failures);
         readItemHelper(failures);
+        this.readRecipeFiles(failures);
+        this.readBrass(failures);
+        readOreNames(failures);
+        this.readBlockNames(failures);
 
         this.breakBelt(0, BELT_LENGTH - 1, failures);
         this.breakBelt(1, 2, failures);
@@ -346,6 +374,252 @@ public final class KineticMachinesCheck implements WorldCheck {
         }
     }
 
+    /** Loads a recipe of every type from a folder laid out the way a pack lays out its own. */
+    private void readRecipeFiles(List<String> failures) {
+        String reed = "{'item': 'minecraft:reeds'}";
+        String paper = "{'item': 'minecraft:paper'}";
+        String water = "{'fluid': ['no_such_fluid', 'water'], 'amount': 250, 'nbt': {'Kind': 'spring'}}";
+        String lava = "{'fluid': 'lava', 'amount': 100}";
+        Map<String, String> files = new LinkedHashMap<>();
+        files.put("pressing", "'ingredients': [{'type': 'forge:ore_dict', 'ore': 'oreGold'}],"
+            + "'results': [" + paper + "]");
+        files.put("milling", "'ingredients': [" + reed + "], 'processing_time': 70,"
+            + "'results': [{'item': 'minecraft:paper', 'count': 2, 'chance': 0.25}]");
+        files.put("crushing", "'ingredients': [[" + reed + ", {'item': 'minecraft:bread'}]],"
+            + "'results': [" + paper + "]");
+        files.put("mixing", "'heat_requirement': 'superheated', 'ingredients': [" + reed + "," + water
+            + "], 'results': [" + lava + "]");
+        files.put("compacting", "'ingredients': [" + reed + "," + reed + "], 'results': [" + paper + "]");
+        files.put("cutting", "'ingredients': [{'type': 'minecraft:item_nbt', 'item': 'minecraft:reeds',"
+            + "'nbt': {'Sweet': 1}}], 'results': [" + paper + "]");
+        files.put("splashing", "'ingredients': [" + reed + "], 'results': [" + paper + "]");
+        files.put("haunting", "'ingredients': [" + reed + "], 'results': [" + paper + "]");
+        files.put("sandpaper_polishing", "'ingredients': [" + reed + "], 'results': [" + paper + "]");
+        files.put("filling", "'ingredients': [" + reed + "," + water + "], 'results': [" + paper + "]");
+        files.put("emptying", "'ingredients': [" + reed + "], 'results': [" + paper + "," + lava + "]");
+        files.put("deploying", "'keep_held_item': true, 'ingredients': [" + reed + "," + paper
+            + "], 'results': [" + paper + "]");
+        files.put("item_application", "'ingredients': [" + reed + "," + paper + "], 'results': ["
+            + paper + "]");
+        files.put("sequenced_assembly", "'ingredient': " + reed + ", 'transitional_item': " + paper
+            + ", 'loops': 3, 'sequence': [{'type': 'create:pressing', 'ingredients': [" + paper
+            + "], 'results': [" + paper + "]}, {'type': 'create:deploying', 'ingredients': [" + paper
+            + "," + reed + "], 'results': [" + paper + "]}], 'results': [{'item': 'minecraft:book',"
+            + "'chance': 3}, {'item': 'minecraft:bread'}]");
+
+        for (String type : files.keySet()) {
+            loadRecipe("{'type': 'create:" + type + "'," + files.get(type) + "}", type, failures);
+            ProcessingRecipe loaded = ProcessingRecipes.get(new ResourceLocation("promptcheck", type));
+            if (loaded == null || !ProcessingRecipes.byName(new ResourceLocation("create", type)).all()
+                .contains(loaded)) {
+                failures.add("no " + type + " recipe came out of its file");
+                return;
+            }
+        }
+
+        ItemStack sweet = new ItemStack(Items.REEDS);
+        expectMatch(failures, "cutting", sweet, false);
+        sweet.setTagInfo("Sweet", new NBTTagInt(1));
+        expectMatch(failures, "cutting", sweet, true);
+        expectMatch(failures, "pressing", new ItemStack(Blocks.GOLD_ORE), true);
+        expectMatch(failures, "pressing", new ItemStack(Blocks.IRON_ORE), false);
+        expectMatch(failures, "crushing", new ItemStack(Items.BREAD), true);
+
+        FluidIngredient spring = checked("filling").getFluidIngredients().get(0);
+        FluidStack water250 = new FluidStack(FluidRegistry.WATER, 250);
+        expect(failures, "plain water where spring water is wanted", 0, spring.test(water250) ? 1 : 0);
+        water250.tag = new NBTTagCompound();
+        water250.tag.setString("Kind", "spring");
+        water250.tag.setInteger("Year", 7);
+        expect(failures, "spring water where it is wanted", 1, spring.test(water250) ? 1 : 0);
+        expect(failures, "millibuckets of water wanted", 250, spring.amount());
+        if (!checked("deploying").shouldKeepHeldItem()
+            || checked("item_application").shouldKeepHeldItem()) {
+            failures.add("only the deploying recipe should keep the held item");
+        }
+        expect(failures, "milling time", 70, checked("milling").getProcessingDuration());
+
+        int[] counts = new int[3];
+        for (int roll = 0; roll < 10_000; roll++) {
+            counts[checked("milling").rollResults(this.world.rand).stream()
+                .mapToInt(ItemStack::getCount).sum()]++;
+        }
+        expectNear(failures, "rolls of 2 paper at a quarter each that gave one", 3750, counts[1]);
+        expectNear(failures, "rolls of 2 paper at a quarter each that gave both", 625, counts[2]);
+
+        SequencedAssemblyRecipe assembly = (SequencedAssemblyRecipe) checked("sequenced_assembly");
+        expect(failures, "loops of the assembly", 3, assembly.getLoops());
+        expect(failures, "steps of the assembly", 2, assembly.getSequence().size());
+        int books = 0;
+        for (int roll = 0; roll < 10_000; roll++) {
+            List<ItemStack> result = assembly.rollResults(this.world.rand);
+            books += count(result, Items.BOOK);
+            expect(failures, "results of one assembly", 1, result.size());
+        }
+        expectNear(failures, "assemblies that gave the result weighted 3 to 1", 7500, books);
+
+        try {
+            ProcessingRecipes.PRESSING.add(ProcessingRecipe.builder().require(new ItemStack(Items.REEDS, 2))
+                .output(new ItemStack(Items.PAPER)).build());
+            failures.add("a press took a recipe of two items");
+        } catch (IllegalArgumentException expected) {
+            // The press works on one item, so this is refused.
+        }
+
+        for (String type : files.keySet()) {
+            loadRecipe("{'conditions': [{'type': 'forge:false'}]}", type, failures);
+            if (ProcessingRecipes.get(new ResourceLocation("promptcheck", type)) != null) {
+                failures.add("a file could not take the " + type + " recipe out");
+            }
+        }
+        if (ProcessingRecipes.PRESSING.find(new ItemStack(Items.REEDS))
+            != ProcessingRecipes.get(new ResourceLocation("create", "pressing/reeds"))) {
+            failures.add("the press's own recipe for reeds is not called create:pressing/reeds");
+        }
+        ProcessingRecipe charge = ProcessingRecipes.get(new ResourceLocation("fire_charge"));
+        ItemStack charcoal = new ItemStack(Items.COAL, 1, 1);
+        if (charge == null
+            || charge.getItemIngredients().stream().noneMatch(part -> part.apply(charcoal))) {
+            failures.add("a mixer does not make fire charges from charcoal");
+        }
+    }
+
+    private static void loadRecipe(String json, String name, List<String> failures) {
+        try {
+            Path folder = Files.createTempDirectory("prompt-recipes");
+            Path file = folder.resolve("promptcheck").resolve(name + ".json");
+            Files.createDirectory(file.getParent());
+            Files.writeString(file, json.replace('\'', '"'));
+            ProcessingRecipeLoader.loadFolder(folder);
+            FileUtils.deleteDirectory(folder.toFile());
+        } catch (IOException e) {
+            failures.add("could not write a recipe file: " + e);
+        }
+    }
+
+    private static ProcessingRecipe checked(String name) {
+        return ProcessingRecipes.get(new ResourceLocation("promptcheck", name));
+    }
+
+    private static void expectMatch(List<String> failures, String recipe, ItemStack stack,
+                                    boolean expected) {
+        if (checked(recipe).matches(stack) != expected) {
+            failures.add("the " + recipe + " recipe " + (expected ? "refused " : "took ") + stack
+                + " " + stack.getTagCompound());
+        }
+    }
+
+    /** Another mod's copper and zinc make brass over a lit burner, and nine snow blocks make ice. */
+    private void readBrass(List<String> failures) {
+        OreDictionary.registerOre("ingotCopper", Items.RECORD_11);
+        OreDictionary.registerOre("ingotZinc", Items.RECORD_13);
+        ProcessingRecipe brass = ProcessingRecipes.get(new ResourceLocation("create", "mixing/brass_ingot"));
+        if (brass == null) {
+            failures.add("the brass recipe did not load from the mod's own files");
+            return;
+        }
+        ProcessingRecipe hotter = ProcessingRecipe.builder().require(new ItemStack(Items.RECORD_11))
+            .output(new ItemStack(Items.PAPER)).requiresHeat(HeatCondition.SUPERHEATED).build();
+
+        BlockPos pos = this.at(20, 1, 4);
+        this.world.setBlockState(pos, AllBlocks.BASIN.getDefaultState());
+        BasinBlockEntity basin = (BasinBlockEntity) this.world.getTileEntity(pos);
+        basin.getInputInventory().setStackInSlot(0, new ItemStack(Items.RECORD_11));
+        basin.getInputInventory().setStackInSlot(1, new ItemStack(Items.RECORD_13));
+        for (HeatLevel heat : HeatLevel.values()) {
+            this.world.setBlockState(pos.down(), AllBlocks.BLAZE_BURNER.getDefaultState()
+                .withProperty(BlazeBurnerBlock.HEAT_LEVEL, heat));
+            expect(failures, "a superheated recipe over a burner that is " + heat,
+                heat == HeatLevel.SEETHING ? 1 : 0, BasinRecipe.match(basin, hotter) ? 1 : 0);
+            expect(failures, "brass over a burner that is " + heat,
+                heat.isAtLeast(HeatLevel.FADING) ? 1 : 0, BasinRecipe.match(basin, brass) ? 1 : 0);
+        }
+        BasinRecipe.apply(basin, brass);
+        expect(failures, "brass from another mod's ingots", 2,
+            count(contents(basin.getOutputInventory()), AllItems.BRASS_INGOT.get()));
+        expect(failures, "copper left in the basin", 0,
+            count(contents(basin.getInputInventory()), Items.RECORD_11));
+
+        ProcessingRecipe ice = ProcessingRecipes.get(new ResourceLocation("create", "compacting/ice"));
+        Item snow = Item.getItemFromBlock(Blocks.SNOW);
+        basin.getInputInventory().setStackInSlot(0, new ItemStack(snow, 8));
+        expect(failures, "ice from 8 snow blocks", 0, BasinRecipe.match(basin, ice) ? 1 : 0);
+        basin.getInputInventory().setStackInSlot(0, new ItemStack(snow, 10));
+        BasinRecipe.apply(basin, ice);
+        expect(failures, "snow left out of 10", 1, count(contents(basin.getInputInventory()), snow));
+        this.world.setBlockToAir(pos);
+        this.world.setBlockToAir(pos.down());
+    }
+
+    private static void readOreNames(List<String> failures) {
+        Map<String, ItemStack> names = new LinkedHashMap<>();
+        names.put("ingotBrass", AllItems.BRASS_INGOT.asStack());
+        names.put("ingotZinc", AllItems.ZINC_INGOT.asStack());
+        names.put("nuggetBrass", AllItems.BRASS_NUGGET.asStack());
+        names.put("nuggetCopper", AllItems.COPPER_NUGGET.asStack());
+        names.put("nuggetZinc", AllItems.ZINC_NUGGET.asStack());
+        names.put("plateBrass", AllItems.BRASS_SHEET.asStack());
+        names.put("plateCardboard", AllItems.CARDBOARD.asStack());
+        names.put("plateCopper", AllItems.COPPER_SHEET.asStack());
+        names.put("plateGold", AllItems.GOLDEN_SHEET.asStack());
+        names.put("plateIron", AllItems.IRON_SHEET.asStack());
+        names.put("plateObsidian", AllItems.STURDY_SHEET.asStack());
+        names.put("dustObsidian", AllItems.POWDERED_OBSIDIAN.asStack());
+        names.put("rawZinc", AllItems.RAW_ZINC.asStack());
+        names.put("oreZinc", AllBlocks.DEEPSLATE_ZINC_ORE.asStack());
+        names.put("blockBrass", AllBlocks.BRASS_BLOCK.asStack());
+        names.put("blockZinc", AllBlocks.ZINC_BLOCK.asStack());
+        names.put("blockRawZinc", AllBlocks.RAW_ZINC_BLOCK.asStack());
+        names.put("blockAndesiteAlloy", AllBlocks.ANDESITE_ALLOY_BLOCK.asStack());
+        names.put("blockCardboard", AllBlocks.CARDBOARD_BLOCK.asStack());
+        names.put("blockGlass", AllBlocks.FRAMED_GLASS.asStack());
+        names.put("paneGlass", new ItemStack(Item.getByNameOrId("create:oak_window_pane")));
+        names.put("paneGlassColorless", new ItemStack(Item.getByNameOrId("create:tiled_glass_pane")));
+        names.put("foodFlour", AllItems.WHEAT_FLOUR.asStack());
+        names.forEach((name, stack) -> {
+            if (!OreDictionary.containsMatch(false, OreDictionary.getOres(name, false), stack)) {
+                failures.add(name + " does not hold " + stack);
+            }
+        });
+    }
+
+    /** Names a block no class knows, and asks the machines about it. */
+    private void readBlockNames(List<String> failures) {
+        BlockPos pos = this.at(20, 0, 4);
+        CopycatBlock copycat = AllBlocks.COPYCAT_STEP.get();
+        ItemStack stairs = new ItemStack(Blocks.PURPUR_STAIRS);
+        ItemStack bricks = new ItemStack(Blocks.END_BRICKS);
+        for (int named = 0; named < 2; named++) {
+            String when = named == 0 ? " before it is named" : " once it is named";
+            expect(failures, "a brittle bone block" + when, named,
+                BlockMovementChecks.isBrittle(Blocks.BONE_BLOCK.getDefaultState()) ? 1 : 0);
+            expect(failures, "a stuck purpur pillar" + when, named, BlockMovementChecks
+                .isMovementAllowed(Blocks.PURPUR_PILLAR.getDefaultState(), this.world, pos) ? 0 : 1);
+            expect(failures, "a dandelion taken along" + when, named, BlockMovementChecks
+                .isMovementNecessary(Blocks.YELLOW_FLOWER.getDefaultState(), this.world, pos) ? 1 : 0);
+            expect(failures, "a copycat of stairs" + when, named,
+                copycat.getAcceptedBlockState(this.world, pos, stairs, EnumFacing.UP) == null ? 0 : 1);
+            expect(failures, "a copycat refusing end bricks" + when, named,
+                copycat.getAcceptedBlockState(this.world, pos, bricks, EnumFacing.UP) == null ? 1 : 0);
+            this.world.setBlockState(pos, Blocks.NETHER_BRICK.getDefaultState());
+            expect(failures, "a fan blasting through nether brick" + when, named,
+                FanProcessingType.BLASTING.isValidAt(this.world, pos) ? 1 : 0);
+            // A lit lamp has no item of its own.
+            this.world.setBlockState(pos, Blocks.LIT_REDSTONE_LAMP.getDefaultState(), 2);
+            expect(failures, "a fan washing through a lit lamp" + when, named,
+                FanProcessingType.SPLASHING.isValidAt(this.world, pos) ? 1 : 0);
+            this.world.setBlockToAir(pos);
+
+            OreDictionary.registerOre("createBrittle", Blocks.BONE_BLOCK);
+            OreDictionary.registerOre("createNonMovable", Blocks.PURPUR_PILLAR);
+            OreDictionary.registerOre("createMovableEmptyCollider", Blocks.YELLOW_FLOWER);
+            OreDictionary.registerOre("createCopycatAllow", stairs);
+            OreDictionary.registerOre("createCopycatDeny", bricks);
+            OreDictionary.registerOre("createFanProcessingCatalystsBlasting", Blocks.NETHER_BRICK);
+            OreDictionary.registerOre("createFanProcessingCatalystsSplashing", Blocks.REDSTONE_LAMP);
+        }
+    }
+
     private static void use(FakePlayer player, ItemStack stack, WorldServer world, BlockPos pos,
                             EnumFacing side) {
         player.setHeldItem(EnumHand.MAIN_HAND, stack);
@@ -408,6 +682,13 @@ public final class KineticMachinesCheck implements WorldCheck {
     private static int count(List<ItemStack> stacks, Item item) {
         return stacks.stream().filter(stack -> stack.getItem() == item)
             .mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** Ten thousand rolls stay within 250 of their mean, unless the odds are wrong. */
+    private static void expectNear(List<String> failures, String what, int expected, int actual) {
+        if (Math.abs(actual - expected) > 250) {
+            failures.add(what + ": " + actual + ", expected about " + expected);
+        }
     }
 
     private static void expect(List<String> failures, String what, int expected, int actual) {
