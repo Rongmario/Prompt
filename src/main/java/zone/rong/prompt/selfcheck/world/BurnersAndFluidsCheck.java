@@ -151,10 +151,11 @@ public final class BurnersAndFluidsCheck implements WorldCheck {
         this.click(pos, new ItemStack(Items.COAL));
         this.expect("comparator on a kindled burner", this.world.getBlockState(pos)
             .getComparatorInputOverride(this.world, pos), 2);
-        this.expect("a machine topping up a full burner",
+        this.burn(pos, 1600 - 501);
+        this.expect("a machine topping up a burner with 501 ticks left",
             this.click(pos, new ItemStack(Items.COAL)), false);
-        this.burn(pos, 1600 - 500);
-        this.expect("a machine topping up a burner that runs low",
+        this.burn(pos, 1);
+        this.expect("a machine topping up a burner with 500 ticks left",
             this.click(pos, new ItemStack(Items.COAL)), true);
         this.expect("burn time topped up", this.at(pos).getRemainingBurnTime(), 2100);
         this.at(pos).tryFeed(new ItemStack(Items.COAL), true);
