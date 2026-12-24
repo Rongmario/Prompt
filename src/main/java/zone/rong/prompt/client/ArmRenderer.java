@@ -103,11 +103,8 @@ public final class ArmRenderer extends BlockEntityRenderer<ArmBlockEntity> {
     /** Each part is authored around the joint it hangs from, so only the pose moves. */
     private void part(PartialModel model, PoseStack pose, MultiBufferSource buffer,
                       int packedLight, int packedOverlay) {
-        pose.pushPose();
-        pose.translate(-0.5F, -0.5F, -0.5F);
         ModelBuffer.emit(model.get(), pose,
             buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight, packedOverlay);
-        pose.popPose();
     }
 
     private void renderHeldItem(ItemStack stack, boolean blockItem, PoseStack pose,
