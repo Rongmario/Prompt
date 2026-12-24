@@ -54,6 +54,7 @@ import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.FanProcessingType;
+import zone.rong.prompt.content.kinetics.mixer.MechanicalMixerBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
 import zone.rong.prompt.content.processing.basin.BasinRecipe;
@@ -476,7 +477,7 @@ public final class KineticMachinesCheck implements WorldCheck {
             != ProcessingRecipes.get(new ResourceLocation("create", "pressing/reeds"))) {
             failures.add("the press's own recipe for reeds is not called create:pressing/reeds");
         }
-        ProcessingRecipe charge = ProcessingRecipes.get(new ResourceLocation("fire_charge"));
+        ProcessingRecipe charge = ProcessingRecipes.get(new ResourceLocation("shapeless/fire_charge"));
         ItemStack charcoal = new ItemStack(Items.COAL, 1, 1);
         if (charge == null
             || charge.getItemIngredients().stream().noneMatch(part -> part.apply(charcoal))) {
@@ -547,8 +548,70 @@ public final class KineticMachinesCheck implements WorldCheck {
         basin.getInputInventory().setStackInSlot(0, new ItemStack(snow, 10));
         BasinRecipe.apply(basin, ice);
         expect(failures, "snow left out of 10", 1, count(contents(basin.getInputInventory()), snow));
+
+        basin.getInputInventory().setStackInSlot(0, new ItemStack(Items.WATER_BUCKET));
+        BasinRecipe.apply(basin, ProcessingRecipe.builder().require(new ItemStack(Items.WATER_BUCKET))
+            .output(new ItemStack(Items.PAPER)).build());
+        expect(failures, "empty buckets out of a basin", 1,
+            count(contents(basin.getOutputInventory()), Items.BUCKET));
+        this.readRecipeChoice(basin, failures);
         this.world.setBlockToAir(pos);
         this.world.setBlockToAir(pos.down());
+    }
+
+    /** Pearls and powder alone make an eye of ender, so redstone on top has to make a difference. */
+    private void readRecipeChoice(BasinBlockEntity basin, List<String> failures) {
+        ResourceLocation id = new ResourceLocation("promptcheck", "charged_pearl");
+        ProcessingRecipe charged = ProcessingRecipe.builder()
+            .require(new ItemStack(Items.ENDER_PEARL)).require(new ItemStack(Items.BLAZE_POWDER))
+            .require(new ItemStack(Items.REDSTONE)).output(new ItemStack(Items.PAPER)).build();
+        ProcessingRecipes.MIXING.add(id, charged);
+
+        Mixer mixer = new Mixer();
+        mixer.setWorld(this.world);
+        mixer.setPos(basin.getPos().up(2));
+        basin.getInputInventory().setStackInSlot(0, new ItemStack(Items.ENDER_PEARL));
+        basin.getInputInventory().setStackInSlot(1, new ItemStack(Items.BLAZE_POWDER));
+        basin.getInputInventory().setStackInSlot(2, new ItemStack(Items.REDSTONE));
+        if (mixer.choose() != charged) {
+            failures.add("a mixer with three ingredients went for " + mixer.choose());
+        }
+        ProcessingRecipes.remove(id);
+        for (int slot = 0; slot < 3; slot++) {
+            basin.getInputInventory().setStackInSlot(slot, ItemStack.EMPTY);
+        }
+
+        ResourceLocation eye = new ResourceLocation("ender_eye");
+        ProcessingRecipes.MIXING.add(eye, charged);
+        ProcessingRecipes.remove(eye);
+        if (ProcessingRecipes.get(new ResourceLocation("shapeless/ender_eye")) == null) {
+            failures.add("a recipe named after a crafting recipe took the converted one's place");
+        }
+    }
+
+    /** A mixer that is always powered and only picks its recipe. */
+    private static final class Mixer extends MechanicalMixerBlockEntity {
+
+        @Override
+        public float getSpeed() {
+            return 64;
+        }
+
+        @Override
+        public boolean isRunning() {
+            return false;
+        }
+
+        @Override
+        protected void startProcessingBasin() {}
+
+        @Override
+        public void sendData() {}
+
+        private ProcessingRecipe choose() {
+            this.updateBasin();
+            return this.currentRecipe;
+        }
     }
 
     private static void readOreNames(List<String> failures) {

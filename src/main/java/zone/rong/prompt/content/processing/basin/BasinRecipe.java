@@ -11,8 +11,10 @@ import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.Ingredient;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.processing.recipe.FluidIngredient;
@@ -59,7 +61,7 @@ public final class BasinRecipe {
             int[] takenFromSlot = new int[items.getSlots()];
             int[] takenFromTank = new int[fluids.getTanks()];
 
-            if (!takeItems(recipe, items, takenFromSlot, simulate)) {
+            if (!takeItems(recipe, items, takenFromSlot, outputItems, simulate)) {
                 return false;
             }
             if (!takeFluids(recipe, fluids, takenFromTank, simulate)) {
@@ -87,10 +89,10 @@ public final class BasinRecipe {
 
     /**
      * Each ingredient takes one item. The simulated pass cannot extract, so it counts what it has
-     * already claimed from every slot.
+     * already claimed from every slot, and adds the empty buckets and the like to the results.
      */
     private static boolean takeItems(ProcessingRecipe recipe, IItemHandler items, int[] takenFromSlot,
-                                     boolean simulate) {
+                                     List<ItemStack> outputItems, boolean simulate) {
         ingredients:
         for (Ingredient ingredient : recipe.getItemIngredients()) {
             for (int slot = 0; slot < items.getSlots(); slot++) {
@@ -98,7 +100,13 @@ public final class BasinRecipe {
                 if (held.getCount() <= (simulate ? takenFromSlot[slot] : 0) || !ingredient.apply(held)) {
                     continue;
                 }
-                if (!simulate) {
+                if (simulate) {
+                    ItemStack container =
+                        ForgeHooks.getContainerItem(ItemHandlerHelper.copyStackWithSize(held, 1));
+                    if (!container.isEmpty()) {
+                        outputItems.add(container);
+                    }
+                } else {
                     items.extractItem(slot, 1, false);
                 }
                 takenFromSlot[slot]++;

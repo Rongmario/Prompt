@@ -74,18 +74,22 @@ public abstract class BasinOperatingBlockEntity extends KineticBlockEntity {
             return true;
         }
 
+        // The most ingredients win, or a recipe would never run next to one that needs less.
+        ProcessingRecipe best = null;
         for (ProcessingRecipe recipe : this.getMatchingRecipes()) {
-            if (!BasinRecipe.match(basin, recipe)) {
-                continue;
+            if ((best == null
+                || recipe.getItemIngredients().size() > best.getItemIngredients().size())
+                && BasinRecipe.match(basin, recipe)) {
+                best = recipe;
             }
-            this.currentRecipe = recipe;
-            basin.clearContentsChanged();
-            this.startProcessingBasin();
-            this.sendData();
-            return true;
         }
 
         basin.clearContentsChanged();
+        if (best != null) {
+            this.currentRecipe = best;
+            this.startProcessingBasin();
+            this.sendData();
+        }
         return true;
     }
 

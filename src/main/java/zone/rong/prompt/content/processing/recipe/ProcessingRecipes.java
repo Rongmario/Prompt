@@ -224,7 +224,8 @@ public final class ProcessingRecipes {
 
     /**
      * Create turns every shapeless crafting recipe into a mixing recipe when its config allows it.
-     * Each keeps the name of the crafting recipe.
+     * Each goes by the crafting recipe's name under {@code shapeless/}, since a mod may well have a
+     * processing recipe of the plain name.
      */
     public static void loadShapelessMixing() {
         for (IRecipe recipe : ForgeRegistries.RECIPES) {
@@ -240,7 +241,8 @@ public final class ProcessingRecipes {
             ProcessingRecipe.Builder mixing = ProcessingRecipe.builder().output(output.copy());
             inputs.forEach(mixing::require);
             ProcessingRecipe converted = mixing.build();
-            converted.id = recipe.getRegistryName();
+            ResourceLocation id = recipe.getRegistryName();
+            converted.id = new ResourceLocation(id.getNamespace(), "shapeless/" + id.getPath());
             MIXING.recipes.add(converted);
         }
     }
