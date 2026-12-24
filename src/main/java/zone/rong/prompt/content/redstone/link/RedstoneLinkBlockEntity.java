@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.redstone.link;
 
 import java.util.List;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -99,7 +100,10 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
         this.receivedSignal = power;
         this.markDirty();
         this.sendData();
-        this.world.notifyNeighborsOfStateChange(this.pos, this.getBlockState().getBlock(), false);
+        IBlockState state = this.getBlockState();
+        if (state.getBlock() instanceof RedstoneLinkBlock link) {
+            link.updateSelfAndAttached(state, this.world, this.pos);
+        }
     }
 
     public void transmit(int strength) {

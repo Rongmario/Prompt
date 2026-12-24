@@ -23,8 +23,11 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
@@ -141,10 +144,21 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
         if (state.getValue(RECEIVER)) {
             return;
         }
+        this.updateSelfAndAttached(state, world, pos);
+    }
+
+    /** A receiver powers the block it hangs on, so what is around that block has to hear of it. */
+    void updateSelfAndAttached(IBlockState state, World world, BlockPos pos) {
         BlockPos attached = pos.offset(state.getValue(FACING).getOpposite());
         world.notifyNeighborsOfStateChange(pos, this, false);
         world.notifyNeighborsOfStateChange(attached, world.getBlockState(attached).getBlock(),
             false);
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        super.breakBlock(world, pos, state);
+        this.updateSelfAndAttached(state, world, pos);
     }
 
     public void updateTransmittedSignal(IBlockState state, World world, BlockPos pos) {
@@ -190,6 +204,7 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
         return side == state.getValue(FACING) ? this.getWeakPower(state, world, pos, side) : 0;
     }
 
+    /** Clicking one of the two slots tunes it to the held item, or clears it with an empty hand. */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
@@ -199,10 +214,30 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
             return false;
         }
         ItemStack held = player.getHeldItem(hand);
-        if (player.isSneaking() && held.isEmpty()) {
-            this.toggleMode(state, world, pos);
-        } else if (!world.isRemote) {
-            link.tuneTo(player, held, player.isSneaking());
+        if (player.isSneaking()) {
+            if (held.isEmpty()) {
+                this.toggleMode(state, world, pos);
+            }
+            return held.isEmpty();
+        }
+        if (held.getItem() == AllItems.WRENCH.get()
+            || held.getItem() == AllItems.LINKED_CONTROLLER.get()) {
+            return false;
+        }
+
+        Vec3d hit = new Vec3d(hitX, hitY, hitZ);
+        boolean second = RedstoneLinkFrequencySlot.isHit(state, true, hit);
+        if (player instanceof FakePlayer) {
+            // A machine cannot aim, so it gets the nearer slot.
+            second = hit.distanceTo(RedstoneLinkFrequencySlot.getLocalOffset(state, true))
+                <= hit.distanceTo(RedstoneLinkFrequencySlot.getLocalOffset(state, false));
+        } else if (!second && !RedstoneLinkFrequencySlot.isHit(state, false, hit)) {
+            return false;
+        }
+        if (!world.isRemote) {
+            link.tuneTo(player, held, second);
+            world.playSound(null, pos, SoundEvents.ENTITY_ITEMFRAME_ADD_ITEM, SoundCategory.BLOCKS,
+                0.25F, 0.1F);
         }
         return true;
     }
@@ -226,7 +261,7 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
             link.onFrequencyModeChanged();
         }
         this.updateTransmittedSignal(world.getBlockState(pos), world, pos);
-        world.notifyNeighborsOfStateChange(pos, this, false);
+        this.updateSelfAndAttached(state, world, pos);
         world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK,
             SoundCategory.BLOCKS, 0.3F, receiver ? 0.7F : 0.5F);
     }
