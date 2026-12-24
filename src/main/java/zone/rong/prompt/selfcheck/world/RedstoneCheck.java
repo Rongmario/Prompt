@@ -553,7 +553,8 @@ public final class RedstoneCheck implements WorldCheck {
         this.player.setSneaking(false);
         this.expect("name of a cleared controller", controller.getDisplayName(), "Remote");
         this.expect("bindings left on a cleared controller",
-            controller.getTagCompound().hasKey("Frequencies"), false);
+            controller.hasTagCompound() && controller.getTagCompound().hasKey("Frequencies"),
+            false);
     }
 
     private void bindReceiver(BlockPos pos, Item frequency, ItemStack controller) {
