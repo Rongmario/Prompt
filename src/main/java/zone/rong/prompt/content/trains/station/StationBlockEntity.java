@@ -16,12 +16,15 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentString;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
@@ -39,6 +42,8 @@ import zone.rong.prompt.content.trains.graph.TrackGraphLocation;
 import zone.rong.prompt.content.trains.graph.TrackNode;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
+import zone.rong.prompt.content.trains.schedule.Schedule;
+import zone.rong.prompt.content.trains.schedule.ScheduleItem;
 import zone.rong.prompt.content.trains.track.ITrackBlock;
 import zone.rong.prompt.content.trains.track.TrackTargetingBehaviour;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
@@ -121,9 +126,6 @@ public class StationBlockEntity extends SmartBlockEntity {
         if (station == null) {
             return;
         }
-        if (!station.name.isEmpty() && this.getStationName().isEmpty()) {
-            station.name = this.defaultName();
-        }
 
         Train imminent = station.getImminentTrain();
         boolean present = imminent != null && imminent.getCurrentStation() == station;
@@ -137,15 +139,6 @@ public class StationBlockEntity extends SmartBlockEntity {
 
     public boolean isTrainPresent() {
         return this.trainPresent;
-    }
-
-    private String getStationName() {
-        GlobalStation station = this.getStation();
-        return station == null ? "" : station.name;
-    }
-
-    private String defaultName() {
-        return "Station " + this.pos.getX() + " " + this.pos.getZ();
     }
 
     /** Only straight, flat track can hold a train, because a carriage is built out of blocks. */
@@ -182,7 +175,11 @@ public class StationBlockEntity extends SmartBlockEntity {
         this.refreshBlockState();
         this.assemblyDirection = null;
         this.refreshAssemblyInfo();
-        return this.updateStationState(station -> station.assembling = true);
+        if (!this.updateStationState(station -> station.assembling = true)) {
+            return false;
+        }
+        this.refreshTrainsHeadingHere();
+        return true;
     }
 
     public boolean exitAssemblyMode() {
@@ -209,7 +206,52 @@ public class StationBlockEntity extends SmartBlockEntity {
         if (direction == null) {
             return false;
         }
-        return train.disassemble(direction, this.edgePoint.getGlobalPosition().up());
+        if (!train.disassemble(direction, this.edgePoint.getGlobalPosition().up())) {
+            return false;
+        }
+        this.dropSchedule(sender, train);
+        return true;
+    }
+
+    private void dropSchedule(@Nullable EntityPlayer sender, Train train) {
+        Schedule schedule = train.runtime.returnSchedule();
+        if (schedule == null) {
+            return;
+        }
+        ItemStack stack = new ItemStack(AllItems.SCHEDULE.get());
+        ScheduleItem.setSchedule(stack, schedule);
+
+        if (sender != null && sender.getHeldItemMainhand().isEmpty()) {
+            if (!sender.inventory.addItemStackToInventory(stack)) {
+                sender.dropItem(stack, false);
+            }
+            return;
+        }
+
+        EntityItem item = new EntityItem(this.world, this.pos.getX() + 0.5D,
+            this.pos.getY() + 0.5D, this.pos.getZ() + 0.5D, stack);
+        item.motionX = 0;
+        item.motionY = 0;
+        item.motionZ = 0;
+        this.world.spawnEntity(item);
+    }
+
+    /**
+     * Turns the station round. The point on the graph faces the old way, so it goes and the next
+     * tick makes a new one. A parked train could not be set down on the other side, so it refuses.
+     */
+    public boolean flip() {
+        GlobalStation station = this.getStation();
+        if (station != null) {
+            if (station.getPresentTrain() != null) {
+                return false;
+            }
+            station.blockEntityRemoved(this.pos, true);
+            station.invalidate(this.world);
+        }
+        this.edgePoint.flipDirection();
+        this.assemblyDirection = null;
+        return true;
     }
 
     public boolean updateName(String name) {
@@ -542,8 +584,8 @@ public class StationBlockEntity extends SmartBlockEntity {
         this.notifyUpdate();
     }
 
-    /** Sends every train heading here back through the pathfinder, now that the stop has moved. */
-    public void refreshTrainsHeadingHere() {
+    /** Sends every train heading here back through the pathfinder, now that this stop is shut. */
+    private void refreshTrainsHeadingHere() {
         GlobalStation station = this.getStation();
         if (station == null) {
             return;
@@ -552,7 +594,8 @@ public class StationBlockEntity extends SmartBlockEntity {
             if (train.navigation.destination != station) {
                 continue;
             }
-            DiscoveredPath preferred = train.runtime.startCurrentInstruction(this.world);
+            DiscoveredPath preferred = train.runtime.paused
+                ? null : train.runtime.startCurrentInstruction(this.world);
             train.navigation.startNavigation(preferred != null ? preferred
                 : train.navigation.findPathTo(station, Double.MAX_VALUE));
         }

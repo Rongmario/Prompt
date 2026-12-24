@@ -927,6 +927,14 @@ public class Train {
             reserved.appendTag(entry);
         }
         tag.setTag("ReservedSignalBlocks", reserved);
+
+        NBTTagList observers = new NBTTagList();
+        for (UUID observer : this.occupiedObservers) {
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setUniqueId("Id", observer);
+            observers.appendTag(entry);
+        }
+        tag.setTag("OccupiedObservers", observers);
         tag.setTag("Runtime", this.runtime.write());
 
         NBTTagList migrationList = new NBTTagList();
@@ -986,6 +994,11 @@ public class Train {
         for (int i = 0; i < reserved.tagCount(); i++) {
             train.reservedSignalBlocks.add(reserved.getCompoundTagAt(i).getUniqueId("Id"));
         }
+
+        NBTTagList observers = tag.getTagList("OccupiedObservers", 10);
+        for (int i = 0; i < observers.tagCount(); i++) {
+            train.occupiedObservers.add(observers.getCompoundTagAt(i).getUniqueId("Id"));
+        }
         train.runtime.read(tag.getCompoundTag("Runtime"));
 
         NBTTagList migrationList = tag.getTagList("MigratingPoints", 10);
@@ -993,6 +1006,11 @@ public class Train {
             train.migratingPoints.add(TrainMigration.read(migrationList.getCompoundTagAt(i)));
         }
         train.navigation.read(tag.getCompoundTag("Navigation"), graph);
+
+        GlobalStation station = train.getCurrentStation();
+        if (station != null) {
+            station.reserveFor(train);
+        }
         return train;
     }
 }
