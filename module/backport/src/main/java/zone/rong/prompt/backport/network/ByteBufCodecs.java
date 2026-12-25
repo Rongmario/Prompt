@@ -17,7 +17,6 @@ import java.util.Optional;
 import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
 
-import com.mojang.serialization.Codec;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufInputStream;
@@ -30,7 +29,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
-import zone.rong.prompt.backport.codec.NbtOps;
 
 /**
  * The primitive and collection {@link StreamCodec}s, as Minecraft's own {@code ByteBufCodecs} offers
@@ -257,18 +255,6 @@ public final class ByteBufCodecs {
                 }
                 return value;
             });
-    }
-
-    /**
-     * Bridges a Mojang {@code Codec} onto the network, encoding through NBT.
-     */
-    public static <B, V> StreamCodec<B, V> fromCodec(Codec<V> codec) {
-        return StreamCodec.of((buffer, value) -> {
-            NBTBase encoded = codec.encodeStart(NbtOps.INSTANCE, value)
-                .getOrThrow(message -> new IllegalArgumentException("Failed to encode: " + message));
-            TAG.encode(asByteBuf(buffer), encoded);
-        }, buffer -> codec.parse(NbtOps.INSTANCE, TAG.decode(asByteBuf(buffer)))
-            .getOrThrow(message -> new IllegalStateException("Failed to decode: " + message)));
     }
 
     public static void writeVarInt(ByteBuf buffer, int value) {

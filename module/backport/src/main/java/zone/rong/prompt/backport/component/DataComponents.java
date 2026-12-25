@@ -7,15 +7,12 @@ package zone.rong.prompt.backport.component;
 
 import java.util.function.UnaryOperator;
 
-import com.mojang.serialization.DataResult;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import zone.rong.prompt.backport.codec.NbtOps;
 
 /**
  * Reads and writes {@link DataComponentType} values on an {@link ItemStack}.
@@ -69,9 +66,7 @@ public final class DataComponents {
             return remove(stack, type);
         }
         requireCodec(type);
-        NBTBase encoded = type.codec()
-            .encodeStart(NbtOps.INSTANCE, value)
-            .getOrThrow(message -> new IllegalArgumentException("Cannot encode " + type + ": " + message));
+        NBTBase encoded = type.codec().write(value);
 
         T previous = get(stack, type);
         NBTTagCompound tag = stack.getTagCompound();
@@ -159,12 +154,10 @@ public final class DataComponents {
      */
     private static <T> T decode(DataComponentType<T> type, NBTBase encoded) {
         requireCodec(type);
-        DataResult<T> result = type.codec().parse(NbtOps.INSTANCE, encoded);
-        if (result.isError()) {
-            LOGGER.warn("Dropping unreadable {} on an item stack: {}", type,
-                result.error().map(error -> error.message()).orElse("unknown"));
-            return null;
+        T value = type.codec().read(encoded);
+        if (value == null) {
+            LOGGER.warn("Dropping unreadable {} on an item stack", type);
         }
-        return result.result().orElse(null);
+        return value;
     }
 }

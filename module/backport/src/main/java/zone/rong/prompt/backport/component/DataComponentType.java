@@ -5,10 +5,9 @@
 
 package zone.rong.prompt.backport.component;
 
-import com.mojang.serialization.Codec;
-
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.ResourceLocation;
+import zone.rong.prompt.backport.codec.NbtCodec;
 import zone.rong.prompt.backport.network.StreamCodec;
 
 /**
@@ -23,11 +22,11 @@ import zone.rong.prompt.backport.network.StreamCodec;
  */
 public final class DataComponentType<T> {
 
-    private final Codec<T> codec;
+    private final NbtCodec<T> codec;
     private final StreamCodec<? super ByteBuf, T> streamCodec;
     private ResourceLocation id;
 
-    private DataComponentType(Codec<T> codec, StreamCodec<? super ByteBuf, T> streamCodec) {
+    private DataComponentType(NbtCodec<T> codec, StreamCodec<? super ByteBuf, T> streamCodec) {
         this.codec = codec;
         this.streamCodec = streamCodec;
     }
@@ -39,7 +38,7 @@ public final class DataComponentType<T> {
     /**
      * The codec the value persists through, or null for a component that only exists in memory.
      */
-    public Codec<T> codec() {
+    public NbtCodec<T> codec() {
         return this.codec;
     }
 
@@ -77,7 +76,7 @@ public final class DataComponentType<T> {
 
     public static final class Builder<T> {
 
-        private Codec<T> codec;
+        private NbtCodec<T> codec;
         private StreamCodec<? super ByteBuf, T> streamCodec;
 
         private Builder() {}
@@ -85,7 +84,7 @@ public final class DataComponentType<T> {
         /**
          * Makes the component survive saving and loading. A component without this is transient.
          */
-        public Builder<T> persistent(Codec<T> codec) {
+        public Builder<T> persistent(NbtCodec<T> codec) {
             this.codec = codec;
             return this;
         }

@@ -17,7 +17,6 @@ public final class SelfChecks {
         if (!assertsEnabled()) {
             throw new IllegalStateException("Run with -ea, the checks are assertions");
         }
-        check("NbtOps", NbtOpsSelfCheck::run);
         check("StreamCodec", StreamCodecSelfCheck::run);
         check("DataComponents", DataComponentSelfCheck::run);
         check("BackportCodecs", BackportCodecsSelfCheck::run);

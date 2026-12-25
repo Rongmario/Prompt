@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.mojang.serialization.Codec;
-
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.NBTTagCompound;
@@ -39,7 +37,6 @@ public final class StreamCodecSelfCheck {
         nbt();
         unitAndMap();
         dispatch();
-        codecBridge();
         fullyConsumed();
     }
 
@@ -127,11 +124,6 @@ public final class StreamCodecSelfCheck {
         });
         assert new Box(2).equals(roundTrip(codec, new Box(2)));
         assert new Ball(3.5F).equals(roundTrip(codec, new Ball(3.5F)));
-    }
-
-    private static void codecBridge() {
-        StreamCodec<ByteBuf, List<Integer>> bridged = ByteBufCodecs.fromCodec(Codec.INT.listOf());
-        assert List.of(1, 2, 3).equals(roundTrip(bridged, List.of(1, 2, 3)));
     }
 
     /** A codec that leaves bytes behind, or reads past its own, is a desync waiting to happen. */

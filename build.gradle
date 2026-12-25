@@ -76,17 +76,6 @@ repositories {
             includeGroup 'dev.engine_room'
         }
     }
-    exclusiveContent {
-        forRepository {
-            maven {
-                name 'Mojang'
-                url 'https://libraries.minecraft.net'
-            }
-        }
-        filter {
-            includeModule 'com.mojang', 'datafixerupper'
-        }
-    }
 }
 
 // Modules mirror Cleanroom's own module/ layout, so upstreaming one is a directory move.
@@ -97,12 +86,6 @@ sourceSets.main {
 }
 
 dependencies {
-    // Cleanroom ships no DataFixerUpper, so Codec has to come from somewhere. Only Mojang publishes
-    // it. guava, gson and fastutil are on the Cleanroom classpath already, hence no transitives.
-    // TODO: packaging. A release has to either shade this unrelocated or depend on a platform copy,
-    // see request C1 in docs/research/07-kirino-requirements.md
-    implementation('com.mojang:datafixerupper:8.0.16') { transitive = false }
-
     // CrankShaft is the 1.12.2 Flywheel backport, see docs/research/04-crankshaft.md.
     // Pinned exactly: it is one maintainer's unofficial port and the API moves.
     implementation 'dev.engine_room:crankshaft:1.2.0+mc1.12.2'

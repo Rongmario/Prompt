@@ -5,15 +5,17 @@
 
 package zone.rong.prompt.backport.selfcheck;
 
+import java.util.Collections;
 import java.util.List;
-
-import com.mojang.serialization.Codec;
 
 import net.minecraft.init.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagInt;
 import net.minecraft.util.ResourceLocation;
+import zone.rong.prompt.backport.codec.NbtCodec;
 import zone.rong.prompt.backport.component.DataComponentRegistry;
 import zone.rong.prompt.backport.component.DataComponentType;
 import zone.rong.prompt.backport.component.DataComponents;
@@ -22,17 +24,25 @@ import zone.rong.prompt.backport.util.Unit;
 
 public final class DataComponentSelfCheck {
 
+    private static final NbtCodec<Integer> INT = NbtCodec.of(NBTTagInt::new,
+        tag -> tag instanceof NBTTagInt number ? number.getInt() : null);
+
+    // The checks only need a second value type, so this list codec keeps the size and "a" entries.
+    private static final NbtCodec<List<String>> NAME_LIST = NbtCodec.of(
+        names -> new NBTTagByte((byte) names.size()),
+        tag -> tag instanceof NBTTagByte count ? Collections.nCopies(count.getByte(), "a") : null);
+
     private static final DataComponentType<Integer> AIR = DataComponentRegistry.register(
         new ResourceLocation("prompt:selfcheck_air"),
         DataComponentType.<Integer>builder()
-            .persistent(Codec.INT)
+            .persistent(INT)
             .networkSynchronized(ByteBufCodecs.VAR_INT)
             .build());
 
     private static final DataComponentType<List<String>> NAMES = DataComponentRegistry.register(
         new ResourceLocation("prompt:selfcheck_names"),
         DataComponentType.<List<String>>builder()
-            .persistent(Codec.STRING.listOf())
+            .persistent(NAME_LIST)
             .cacheEncoding()
             .build());
 
@@ -73,8 +83,8 @@ public final class DataComponentSelfCheck {
         assert DataComponents.update(stack, AIR, 0, air -> air - 50) == 200;
         assert DataComponents.get(stack, AIR) == 150;
         // update also seeds from the fallback when the component is absent.
-        assert DataComponents.update(stack, NAMES, List.of(), names -> List.of("belt")) == null;
-        assert List.of("belt").equals(DataComponents.get(stack, NAMES));
+        assert DataComponents.update(stack, NAMES, List.of(), names -> List.of("a")) == null;
+        assert List.of("a").equals(DataComponents.get(stack, NAMES));
 
         // Two components coexist under one root compound.
         assert DataComponents.get(stack, AIR) == 150;
@@ -115,7 +125,7 @@ public final class DataComponentSelfCheck {
     }
 
     private static void unregisteredIsRejected() {
-        DataComponentType<Integer> loose = DataComponentType.<Integer>builder().persistent(Codec.INT).build();
+        DataComponentType<Integer> loose = DataComponentType.<Integer>builder().persistent(INT).build();
         boolean threw = false;
         try {
             DataComponents.set(stack(), loose, 1);

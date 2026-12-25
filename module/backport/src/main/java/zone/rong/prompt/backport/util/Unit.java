@@ -5,7 +5,8 @@
 
 package zone.rong.prompt.backport.util;
 
-import com.mojang.serialization.Codec;
+import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.backport.codec.NbtCodec;
 
 /**
  * The single-valued type, for a component whose presence is the whole payload.
@@ -14,6 +15,6 @@ public enum Unit {
 
     INSTANCE;
 
-    public static final Codec<Unit> CODEC = Codec.unit(INSTANCE);
+    public static final NbtCodec<Unit> CODEC = NbtCodec.of(unit -> new NBTTagCompound(), tag -> INSTANCE);
 
 }
