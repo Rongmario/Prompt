@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.backport.render;
 
+import javax.annotation.Nullable;
+
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
@@ -41,9 +44,21 @@ public final class BufferBuilderConsumer implements VertexConsumer {
     private float normalY = 1.0F;
     private float normalZ;
 
+    private final ResourceLocation instancingTexture;
+
     public BufferBuilderConsumer(BufferBuilder builder) {
+        this(builder, null);
+    }
+
+    BufferBuilderConsumer(BufferBuilder builder, @Nullable ResourceLocation instancingTexture) {
         this.builder = builder;
         this.format = builder.getVertexFormat();
+        this.instancingTexture = instancingTexture;
+    }
+
+    @Override
+    public @Nullable ResourceLocation instancingTexture() {
+        return this.instancingTexture;
     }
 
     @Override

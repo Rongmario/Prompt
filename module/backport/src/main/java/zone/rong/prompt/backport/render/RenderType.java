@@ -4,6 +4,7 @@
  */
 
 package zone.rong.prompt.backport.render;
+import javax.annotation.Nullable;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -71,6 +72,14 @@ public final class RenderType {
 
     public static Builder builder(String name) {
         return new Builder(name);
+    }
+
+    /**
+     * Only opaque, lit quads can be handed to an instancing backend. Anything that blends is drawn
+     * in an order the backend does not know.
+     */
+    @Nullable ResourceLocation instancingTexture() {
+        return this.blend == Blend.OFF && this.lightmap && this.mode == GL11.GL_QUADS ? this.texture : null;
     }
 
     public String name() {

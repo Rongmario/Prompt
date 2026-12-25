@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.client.model.pipeline.LightUtil;
@@ -120,10 +121,27 @@ public final class SuperByteBuffer {
     }
 
     /** Writes every vertex out under the pose and what was chained, then clears the chain. */
+    /** Seven ints a vertex, four vertices a quad, in the baked quad layout. */
+    public int[] vertices() {
+        return this.vertices;
+    }
+
+    public boolean shaded(int quad) {
+        return this.shaded[quad];
+    }
+
     public void renderInto(PoseStack pose, VertexConsumer consumer) {
         Matrix4f local = this.transforms.last().pose();
         this.positionMatrix.set(pose.last().pose()).mul(local);
         this.normalMatrix.set(pose.last().normal()).mul(this.transforms.last().normal());
+
+        ResourceLocation texture = InstancedModels.isRecording() && this.lightWorld == null && this.uvShift == null
+            ? consumer.instancingTexture() : null;
+        if (texture != null && InstancedModels.record(this, texture, !this.disableDiffuse, this.positionMatrix,
+            this.red, this.green, this.blue, this.alpha, this.packedLight)) {
+            this.reset();
+            return;
+        }
         WORLD_LIGHT.clear();
 
         for (int base = 0; base < this.vertices.length; base += STRIDE) {

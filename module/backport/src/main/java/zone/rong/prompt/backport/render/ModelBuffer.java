@@ -12,6 +12,7 @@ import java.util.List;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.pipeline.LightUtil;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -66,6 +67,12 @@ public final class ModelBuffer {
     public static void emit(IBakedModel model, PoseStack pose, VertexConsumer consumer, int packedLight,
                             int packedOverlay, int tint, UvShift uvShift) {
         if (model == null) {
+            return;
+        }
+        ResourceLocation texture = InstancedModels.isRecording() && uvShift == null
+            ? consumer.instancingTexture() : null;
+        if (texture != null && InstancedModels.record(SuperByteBufferCache.model(model), texture, true,
+            pose.last().pose(), tint >> 16 & 0xFF, tint >> 8 & 0xFF, tint & 0xFF, tint >>> 24, packedLight)) {
             return;
         }
 

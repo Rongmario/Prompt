@@ -117,7 +117,7 @@ public final class BufferSource implements MultiBufferSource {
             // getBuffer does not begin a second time, which BufferBuilder rejects outright.
             this.builder.begin(type.mode(), type.format());
             this.drawing = true;
-            this.consumer = new BufferBuilderConsumer(this.builder);
+            this.consumer = new BufferBuilderConsumer(this.builder, type.instancingTexture());
         }
 
         private void begin() {

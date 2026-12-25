@@ -5,8 +5,10 @@
 
 package zone.rong.prompt.backport.render;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
@@ -70,6 +72,12 @@ public final class BlockEntityRenderers {
      * The stack every registered renderer draws under. Exposed so render code that nests one of
      * them, such as a moving structure, can push its own transform first.
      */
+    /** Every block entity class a renderer is bound to. */
+    @SuppressWarnings("unchecked")
+    public static Set<Class<? extends TileEntity>> types() {
+        return (Set<Class<? extends TileEntity>>) (Set<?>) Collections.unmodifiableSet(RENDERERS.keySet());
+    }
+
     public static PoseStack pose() {
         return POSE;
     }
@@ -113,8 +121,10 @@ public final class BlockEntityRenderers {
                            int destroyStage, float alpha) {
             POSE.pushPose();
             POSE.translate(x, y, z);
+            InstancedModels.begin(blockEntity, x, y, z);
             this.renderer.render(blockEntity, partialTicks, POSE, BUFFERS,
                 this.packedLight(blockEntity), OverlayTexture.NO_OVERLAY);
+            InstancedModels.end();
             POSE.popPose();
         }
 

@@ -10,6 +10,7 @@ import java.util.Map;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -31,6 +32,10 @@ public final class SuperByteBufferCache {
         return BUFFERS.computeIfAbsent(state, key -> SuperByteBuffer.bake(
             Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(state), state,
             new PoseStack().last()));
+    }
+
+    static SuperByteBuffer model(IBakedModel model) {
+        return BUFFERS.computeIfAbsent(model, key -> SuperByteBuffer.bake(model, null, new PoseStack().last()));
     }
 
     public static SuperByteBuffer partial(PartialModel partial) {

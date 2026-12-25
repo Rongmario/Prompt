@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.backport.render;
 
+import javax.annotation.Nullable;
+
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Matrix3f;
@@ -28,6 +31,14 @@ public interface VertexConsumer {
      * Wraps a consumer so every vertex and normal is transformed as it is written. Worth reaching
      * for when many vertices share one transform, which is what re-emitting a captured model does.
      */
+    /**
+     * @return the texture to instance a model with, or null when what is written here has to be
+     *         drawn as written
+     */
+    default @Nullable ResourceLocation instancingTexture() {
+        return null;
+    }
+
     static VertexConsumer transformed(VertexConsumer delegate, PoseStack.Pose pose) {
         return new VertexConsumer() {
 
