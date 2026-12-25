@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids.spout;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -44,7 +46,8 @@ import zone.rong.prompt.foundation.fluid.SmartFluidTank;
  *
  * <p>The stream is only a still column.
  */
-public class SpoutBlockEntity extends SmartBlockEntity {
+public class SpoutBlockEntity extends SmartBlockEntity
+    implements IHaveGoggleInformation {
 
     public static final int FILLING_TIME = 20;
 
@@ -228,5 +231,11 @@ public class SpoutBlockEntity extends SmartBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.processingTicks = tag.getInteger("ProcessingTicks");
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        return this.containedFluidTooltip(tooltip,
+            this.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null));
     }
 }

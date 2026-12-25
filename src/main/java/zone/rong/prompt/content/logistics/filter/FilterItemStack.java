@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.logistics.filter;
 
+import zone.rong.prompt.content.logistics.filter.attribute.AttributeMode;
+import zone.rong.prompt.content.logistics.filter.attribute.ItemAttribute;
+
 import java.util.List;
 import net.minecraft.item.ItemStack;
 
@@ -23,8 +26,14 @@ public class FilterItemStack {
 
     /** A filter item nobody has set up is matched like any other item. */
     public static FilterItemStack of(ItemStack filter) {
-        return FilterItem.isFilter(filter) && filter.hasTagCompound()
-            ? new ListFilterItemStack(filter) : new FilterItemStack(filter);
+        if (!FilterItem.isFilter(filter) || !filter.hasTagCompound()) {
+            return new FilterItemStack(filter);
+        }
+        if (((FilterItem) filter.getItem()).getKind() != FilterItem.Kind.ATTRIBUTE) {
+            return new ListFilterItemStack(filter);
+        }
+        return FilterItem.hasAttributeSettings(filter)
+            ? new AttributeFilterItemStack(filter) : new FilterItemStack(filter);
     }
 
     public ItemStack item() {
@@ -45,6 +54,33 @@ public class FilterItemStack {
 
     public boolean test(ItemStack stack, boolean matchNbt) {
         return this.isEmpty() || FilterItem.testDirect(this.filter, stack, matchNbt);
+    }
+
+    private static class AttributeFilterItemStack extends FilterItemStack {
+
+        private final List<ItemAttribute.Entry> attributes;
+
+        private final AttributeMode mode;
+
+        private AttributeFilterItemStack(ItemStack filter) {
+            super(filter);
+            this.attributes = FilterItem.getAttributes(filter);
+            this.mode = FilterItem.getAttributeMode(filter);
+        }
+
+        @Override
+        public boolean test(ItemStack stack, boolean matchNbt) {
+            for (ItemAttribute.Entry entry : this.attributes) {
+                if (entry.attribute().appliesTo(stack) != entry.inverted()) {
+                    if (this.mode != AttributeMode.ALL) {
+                        return this.mode == AttributeMode.ANY;
+                    }
+                } else if (this.mode == AttributeMode.ALL) {
+                    return false;
+                }
+            }
+            return this.mode != AttributeMode.ANY;
+        }
     }
 
     private static class ListFilterItemStack extends FilterItemStack {

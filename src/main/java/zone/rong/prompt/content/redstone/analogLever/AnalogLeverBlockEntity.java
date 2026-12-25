@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.redstone.analogLever;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
@@ -12,7 +15,8 @@ import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
-public class AnalogLeverBlockEntity extends SmartBlockEntity {
+public class AnalogLeverBlockEntity extends SmartBlockEntity
+    implements IHaveGoggleInformation {
 
     /** Ticks the lever waits after a click before it tells its neighbours. */
     private static final int CHANGE_DELAY = 15;
@@ -67,5 +71,11 @@ public class AnalogLeverBlockEntity extends SmartBlockEntity {
         this.state = tag.getInteger("State");
         this.lastChange = tag.getInteger("ChangeTimer");
         this.clientState.chase(this.state, 0.2F, LerpedFloat.Chaser.EXP);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        PromptLang.translate("tooltip.analogStrength", this.state).forGoggles(tooltip);
+        return true;
     }
 }

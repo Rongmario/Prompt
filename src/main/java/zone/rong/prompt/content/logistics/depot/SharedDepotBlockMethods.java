@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.logistics.depot;
 
+import net.minecraft.item.Item;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllSoundEvents;
+import zone.rong.prompt.content.logistics.box.PackageEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -60,13 +64,14 @@ public final class SharedDepotBlockMethods {
             player.inventory.placeItemBackInInventory(world, outputs.extractItem(slot, 64, false));
         }
 
-        if (!held.isEmpty()) {
+        if (!held.isEmpty() && held.getItem() != Item.getItemFromBlock(AllBlocks.MECHANICAL_ARM.get())) {
             TransportedItemStack transported = new TransportedItemStack(held);
             transported.insertedFrom = player.getHorizontalFacing();
             transported.prevBeltPosition = 0.25F;
             transported.beltPosition = 0.25F;
             behaviour.setHeldItem(transported);
             player.setHeldItem(hand, ItemStack.EMPTY);
+            AllSoundEvents.DEPOT_SLIDE.playOnServer(world, pos);
         }
         behaviour.blockEntity.markDirty();
         behaviour.blockEntity.sendData();
@@ -77,10 +82,12 @@ public final class SharedDepotBlockMethods {
      * An item dropped onto a depot lands on it rather than bouncing off.
      */
     public static void onLanded(World world, Entity entity) {
-        if (world.isRemote || !(entity instanceof EntityItem item)) {
+        if (world.isRemote || entity.isDead
+            || !(entity instanceof EntityItem || entity instanceof PackageEntity)) {
             return;
         }
-        ItemStack stack = item.getItem();
+        ItemStack stack = entity instanceof EntityItem item ? item.getItem()
+            : ((PackageEntity) entity).getBox();
         if (stack.isEmpty()) {
             return;
         }
@@ -90,10 +97,12 @@ public final class SharedDepotBlockMethods {
         if (input == null) {
             return;
         }
-        ItemStack remainder = input.handleInsertion(stack, EnumFacing.DOWN, false);
-        item.setItem(remainder);
+        ItemStack remainder = input.handleInsertion(stack.copy(), EnumFacing.DOWN, false);
+        if (entity instanceof EntityItem item) {
+            item.setItem(remainder);
+        }
         if (remainder.isEmpty()) {
-            item.setDead();
+            entity.setDead();
         }
     }
 

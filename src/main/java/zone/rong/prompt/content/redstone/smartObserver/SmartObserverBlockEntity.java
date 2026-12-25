@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.redstone.smartObserver;
 
+import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.TankManipulationBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
@@ -30,11 +34,23 @@ public class SmartObserverBlockEntity extends SmartBlockEntity {
 
     private InvManipulationBehaviour observedInventory;
 
+    private TankManipulationBehaviour observedTank;
+
+    private VersionedInventoryTrackerBehaviour versions;
+
+    /** What the last search of the inventory found, which holds until the inventory changes. */
+    private boolean found;
+
     private int turnOffTicks;
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.versions = new VersionedInventoryTrackerBehaviour(this));
+        behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.detector(false))
+            .withCallback(stack -> this.versions.reset()));
+        behaviours.add(this.observedTank = new TankManipulationBehaviour(this,
+            (world, pos, state) -> new BlockFace(pos,
+                SmartObserverBlock.getTargetDirection(state))));
         behaviours.add(this.observedInventory = InvManipulationBehaviour.forExtraction(this,
             (world, pos, state) -> new BlockFace(pos,
                 SmartObserverBlock.getTargetDirection(state))));
@@ -69,10 +85,28 @@ public class SmartObserverBlockEntity extends SmartBlockEntity {
             }
         }
 
-        if (this.observedInventory.hasInventory()
-            && !this.observedInventory.simulate()
-                .extract(ExtractionCountMode.UPTO, 1).isEmpty()) {
+        if (this.observedInventory.hasInventory()) {
+            IItemHandler inventory = this.observedInventory.getInventory();
+            if (!this.versions.stillWaiting(inventory)) {
+                this.versions.awaitNewVersion(inventory);
+                this.found = !this.observedInventory.simulate()
+                    .extract(ExtractionCountMode.UPTO, 1).isEmpty();
+            }
+            if (this.found) {
+                this.activate(DEFAULT_DELAY);
+                return;
+            }
+        }
+
+        if (this.observedTank.simulate().extractAny() != null) {
             this.activate(DEFAULT_DELAY);
+        }
+    }
+
+    /** A funnel next to the watched spot moved something. */
+    public void onFunnelTransfer(ItemStack transferred) {
+        if (this.filtering.test(transferred)) {
+            this.activate(4);
         }
     }
 

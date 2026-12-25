@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.waterwheel;
 
+import zone.rong.prompt.content.equipment.goggles.IProxyHoveringInformation;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
@@ -29,7 +30,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * wheel, so the wheel can be found from any of them by walking that direction, and so one of them
  * knows it is still part of a wheel rather than left behind.
  */
-public class WaterWheelStructuralBlock extends BaseBlock {
+public class WaterWheelStructuralBlock extends BaseBlock implements IProxyHoveringInformation {
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
 
@@ -145,5 +146,10 @@ public class WaterWheelStructuralBlock extends BaseBlock {
     @Override
     public int getMetaFromState(IBlockState state) {
         return state.getValue(FACING).getIndex();
+    }
+
+    @Override
+    public BlockPos getInformationSource(World world, BlockPos pos, IBlockState state) {
+        return getMaster(world, pos, state);
     }
 }

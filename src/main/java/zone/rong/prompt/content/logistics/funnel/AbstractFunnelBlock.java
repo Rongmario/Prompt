@@ -97,6 +97,13 @@ public abstract class AbstractFunnelBlock extends BaseBlock implements IWrenchab
         }
     }
 
+    /** One funnel cannot hang off another. */
+    @Override
+    public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
+        return super.canPlaceBlockOnSide(world, pos, side)
+            && !isFunnel(world.getBlockState(pos.offset(side.getOpposite())));
+    }
+
     @Override
     public boolean isPassable(net.minecraft.world.IBlockAccess world, BlockPos pos) {
         return false;

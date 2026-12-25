@@ -5,10 +5,9 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.List;
-import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
@@ -22,7 +21,7 @@ public class SmartFluidPipeBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        this.filtering = new FilteringBehaviour(this);
+        this.filtering = new FilteringBehaviour(this, FilterSlots.smartPipe(SmartFluidPipeBlock.FACING)).forFluids();
         behaviours.add(this.filtering);
     }
 
@@ -32,11 +31,6 @@ public class SmartFluidPipeBlockEntity extends SmartBlockEntity {
 
     /** Whether this pipe lets the fluid through. An empty filter passes everything. */
     public boolean passes(FluidStack fluid) {
-        ItemStack filter = this.filtering.getFilter();
-        if (filter.isEmpty() || fluid == null) {
-            return true;
-        }
-        FluidStack filtered = FluidUtil.getFluidContained(filter);
-        return filtered != null && filtered.getFluid() == fluid.getFluid();
+        return fluid == null || this.filtering.test(fluid);
     }
 }

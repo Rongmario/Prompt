@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.belt.transport;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -79,7 +80,7 @@ public final class BeltFunnelInteractionHandler {
             if (!(blockEntity instanceof FunnelBlockEntity funnel)) {
                 return true;
             }
-            int accepted = insertIntoFunnel(funnel, item.stack);
+            int accepted = insertIntoFunnel(inventory.belt.versions, funnel, item.stack);
             if (accepted == 0) {
                 if (blocking) {
                     return true;
@@ -100,10 +101,11 @@ public final class BeltFunnelInteractionHandler {
      * Hands the funnel what its filter's amount asks for, and returns how many items it took. A
      * funnel set to an exact amount takes that many or none.
      */
-    private static int insertIntoFunnel(FunnelBlockEntity funnel, ItemStack stack) {
+    private static int insertIntoFunnel(VersionedInventoryTrackerBehaviour versions,
+                                        FunnelBlockEntity funnel, ItemStack stack) {
         InvManipulationBehaviour inserter = funnel.getBehaviour(InvManipulationBehaviour.TYPE);
         FilteringBehaviour filtering = funnel.getBehaviour(FilteringBehaviour.TYPE);
-        if (!filtering.test(stack)) {
+        if (!filtering.test(stack) || versions.stillWaiting(inserter.getInventory())) {
             return 0;
         }
         ItemStack toInsert = stack.copy();
@@ -118,7 +120,9 @@ public final class BeltFunnelInteractionHandler {
             }
         }
         int accepted = toInsert.getCount() - inserter.insert(toInsert).getCount();
-        if (accepted > 0) {
+        if (accepted == 0) {
+            versions.awaitNewVersion(inserter.getInventory());
+        } else {
             funnel.flap(true);
             funnel.onTransfer(toInsert);
         }

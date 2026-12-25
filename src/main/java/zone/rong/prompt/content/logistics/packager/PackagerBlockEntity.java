@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.packager;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -61,8 +62,14 @@ public class PackagerBlockEntity extends SmartBlockEntity {
 
     private String signBasedAddress = "";
 
+    private VersionedInventoryTrackerBehaviour versions;
+
+    /** The last count, which holds until a versioned inventory changes. */
+    private @Nullable InventorySummary availableItems;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(this.versions = new VersionedInventoryTrackerBehaviour(this));
         behaviours.add(this.targetInventory = new InvManipulationBehaviour(this,
             (world, pos, state) -> new BlockFace(pos, getFacing(state).getOpposite())));
     }
@@ -114,7 +121,13 @@ public class PackagerBlockEntity extends SmartBlockEntity {
 
     /** What the inventory behind the packager holds, counted per item. */
     public InventorySummary getAvailableItems() {
+        IItemHandler current = this.targetInventory.getInventory();
+        if (this.availableItems != null && this.versions.stillWaiting(current)) {
+            return this.availableItems;
+        }
         InventorySummary summary = new InventorySummary();
+        this.availableItems = summary;
+        this.versions.awaitNewVersion(current);
         IItemHandler target = this.targetInventory.getInventory();
         if (target == null || target instanceof PackagerItemHandler) {
             return summary;

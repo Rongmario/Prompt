@@ -5,82 +5,71 @@
 
 package zone.rong.prompt.client;
 
-import java.io.IOException;
-import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.content.logistics.filter.FilterContainer;
 import zone.rong.prompt.content.logistics.filter.FilterItem;
-import zone.rong.prompt.content.logistics.filter.FilterSettingsPacket;
-import zone.rong.prompt.foundation.utility.PromptLang;
-import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import zone.rong.prompt.content.logistics.filter.FilterScreenPacket.Option;
+import zone.rong.prompt.foundation.gui.AllGuiTextures;
+import zone.rong.prompt.foundation.gui.AllIcons;
+import zone.rong.prompt.foundation.gui.widget.IconButton;
 
-/**
- * The filter's eighteen slots, with the two switches that say how the list is read.
- */
+/** The list filter, with its deny and data switches. */
 @SideOnly(Side.CLIENT)
-public class FilterScreen extends GuiContainer {
+public class FilterScreen extends AbstractFilterScreen<FilterContainer> {
 
-    private static final ResourceLocation TEXTURE =
-        new ResourceLocation("textures/gui/container/generic_54.png");
+    private IconButton deny;
 
-    private final FilterContainer filterContainer;
+    private IconButton allow;
 
-    public FilterScreen(FilterContainer container) {
-        super(container);
-        this.filterContainer = container;
-        this.xSize = 176;
-        this.ySize = 154;
+    private IconButton respect;
+
+    private IconButton ignore;
+
+    public FilterScreen(FilterContainer menu) {
+        super(menu, AllGuiTextures.FILTER);
     }
 
     @Override
     public void initGui() {
+        this.setWindowOffset(-11, 5);
         super.initGui();
-        this.buttonList.add(new GuiButton(0, this.guiLeft + 8, this.guiTop + 56, 80, 14, ""));
-        this.buttonList.add(new GuiButton(1, this.guiLeft + 92, this.guiTop + 56, 76, 14, ""));
+        this.deny = this.option(18, AllIcons.I_BLACKLIST, Option.DENY);
+        this.allow = this.option(36, AllIcons.I_WHITELIST, Option.ALLOW);
+        this.respect = this.option(60, AllIcons.I_RESPECT_NBT, Option.RESPECT_DATA);
+        this.ignore = this.option(78, AllIcons.I_IGNORE_NBT, Option.IGNORE_DATA);
         this.refresh();
+    }
+
+    private IconButton option(int x, AllIcons icon, Option option) {
+        IconButton button = new IconButton(this.guiLeft + x, this.guiTop + 75, icon);
+        button.withCallback(() -> {
+            this.send(option);
+            this.refresh();
+        });
+        this.buttonList.add(button);
+        return button;
     }
 
     private void refresh() {
-        ItemStack filter = this.filterContainer.filter();
-        this.buttonList.get(0).displayString =
-            PromptLang.translate(FilterItem.isBlacklist(filter) ? "gui.filter.deny_list"
-                : "gui.filter.allow_list").string();
-        this.buttonList.get(1).displayString =
-            PromptLang.translate(FilterItem.respectsNbt(filter) ? "gui.filter.respect_data"
-                : "gui.filter.ignore_data").string();
+        ItemStack filter = this.menu.filter();
+        boolean denied = FilterItem.isBlacklist(filter);
+        boolean respected = FilterItem.respectsNbt(filter);
+        this.describe(this.deny, denied, "gui.filter.deny_list");
+        this.describe(this.allow, !denied, "gui.filter.allow_list");
+        this.describe(this.respect, respected, "gui.filter.respect_data");
+        this.describe(this.ignore, !respected, "gui.filter.ignore_data");
     }
 
     @Override
-    protected void actionPerformed(GuiButton button) throws IOException {
-        ItemStack filter = this.filterContainer.filter();
-        boolean blacklist = FilterItem.isBlacklist(filter);
-        boolean respectNbt = FilterItem.respectsNbt(filter);
-        if (button.id == 0) {
-            blacklist = !blacklist;
-        } else {
-            respectNbt = !respectNbt;
-        }
-        FilterItem.setBlacklist(filter, blacklist);
-        FilterItem.setRespectNbt(filter, respectNbt);
-        PromptNetwork.sendToServer(new FilterSettingsPacket(blacklist, respectNbt));
+    public void updateScreen() {
+        super.updateScreen();
         this.refresh();
     }
 
     @Override
-    protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.getTextureManager().bindTexture(TEXTURE);
-        this.drawTexturedModalRect(this.guiLeft, this.guiTop, 0, 0, this.xSize, 54);
-        this.drawTexturedModalRect(this.guiLeft, this.guiTop + 70, 0, 126, this.xSize, 96);
-    }
-
-    @Override
-    protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        this.fontRenderer.drawString(PromptLang.translate("logistics.filter").string(), 8, 6, 0x404040);
+    protected int titleColor() {
+        return 0x303030;
     }
 }

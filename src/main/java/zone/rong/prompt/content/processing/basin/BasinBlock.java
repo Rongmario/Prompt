@@ -84,8 +84,7 @@ public class BasinBlock extends BaseBlock implements IWrenchable {
     }
 
     /**
-     * A bucket fills or empties the tanks. Any other item on a side sets the recipe filter, and an
-     * empty hand there clears it. An empty hand otherwise takes the results, then the ingredients.
+     * A bucket fills or empties the tanks. An empty hand takes the results, then the ingredients.
      */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
@@ -95,16 +94,12 @@ public class BasinBlock extends BaseBlock implements IWrenchable {
         }
 
         ItemStack held = player.getHeldItem(hand);
-        boolean onSide = facing.getAxis().isHorizontal();
         if (!held.isEmpty()) {
             IFluidHandler tanks = FluidUtil.getFluidHandler(world, pos, facing);
             if (tanks != null && FluidBucketItem.interact(player, hand, tanks)) {
                 return true;
             }
-            return onSide && basin.getFiltering().handleInteraction(player, hand);
-        }
-        if (onSide && !basin.getFiltering().isEmpty()) {
-            return basin.getFiltering().handleInteraction(player, hand);
+            return false;
         }
 
         if (world.isRemote) {

@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.kinetics.motor;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.SignedScrollValueBehaviour;
+import java.util.List;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
@@ -16,7 +22,37 @@ public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
 
     public static final int DEFAULT_SPEED = 16;
 
-    private int generatedSpeed = DEFAULT_SPEED;
+    private static final int MAX_SPEED = 256;
+
+    private SignedScrollValueBehaviour generatedSpeed;
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        ValueBoxTransform slot = new ValueBoxTransform.Sided(8, 8, 12.5) {
+            @Override
+            public Vec3d getLocalOffset(IBlockState state, EnumFacing side) {
+                Vec3d offset = super.getLocalOffset(state, side);
+                return state.getBlock() instanceof CreativeMotorBlock
+                    ? offset.add(new Vec3d(state.getValue(CreativeMotorBlock.FACING).getDirectionVec())
+                        .scale(-1 / 16.0)) : offset;
+            }
+
+            @Override
+            public boolean isSideActive(IBlockState state, EnumFacing side) {
+                if (!(state.getBlock() instanceof CreativeMotorBlock)) {
+                    return false;
+                }
+                EnumFacing.Axis axis = state.getValue(CreativeMotorBlock.FACING).getAxis();
+                return side.getAxis() != axis
+                    && (axis == EnumFacing.Axis.Y || side != EnumFacing.DOWN);
+            }
+        };
+        behaviours.add(this.generatedSpeed = new SignedScrollValueBehaviour(
+            "prompt.kinetics.creative_motor.rotation_speed", this, slot, MAX_SPEED, DEFAULT_SPEED,
+            32, ""));
+        this.generatedSpeed.withCallback(speed -> this.updateGeneratedRotation());
+    }
 
     @Override
     public void initialize() {
@@ -38,28 +74,16 @@ public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
         if (!(state.getBlock() instanceof CreativeMotorBlock)) {
             return 0;
         }
-        return convertToDirection(this.generatedSpeed, state.getValue(CreativeMotorBlock.FACING));
+        return convertToDirection(this.generatedSpeed.getValue(), state.getValue(CreativeMotorBlock.FACING));
     }
 
-    public void setGeneratedSpeed(int generatedSpeed) {
-        if (this.generatedSpeed == generatedSpeed) {
-            return;
-        }
-        this.generatedSpeed = generatedSpeed;
-        this.updateGeneratedRotation();
+    public void setGeneratedSpeed(int speed) {
+        this.generatedSpeed.setValue(speed);
     }
 
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
-        if (tag.hasKey("GeneratedSpeed")) {
-            this.generatedSpeed = tag.getInteger("GeneratedSpeed");
-        }
         super.read(tag, clientPacket);
-    }
-
-    @Override
-    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
-        tag.setInteger("GeneratedSpeed", this.generatedSpeed);
-        return super.write(tag, clientPacket);
+        this.generatedSpeed.readFormerKey(tag, "GeneratedSpeed");
     }
 }

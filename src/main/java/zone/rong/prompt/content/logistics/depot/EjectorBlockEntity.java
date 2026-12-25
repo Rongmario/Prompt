@@ -5,6 +5,15 @@
 
 package zone.rong.prompt.content.logistics.depot;
 
+import zone.rong.prompt.content.logistics.box.PackageEntity;
+import zone.rong.prompt.foundation.utility.AngleHelper;
+import zone.rong.prompt.foundation.utility.VecHelper;
+import org.joml.Matrix4f;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.ItemElytra;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -32,7 +41,6 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
@@ -51,6 +59,9 @@ public class EjectorBlockEntity extends KineticBlockEntity {
     private final List<LaunchedItem> launchedItems = new ArrayList<>();
 
     private DepotBehaviour depotBehaviour;
+
+    /** How many items set it off, or zero for any number. */
+    private ScrollValueBehaviour stackSize;
 
     private final EntityLauncher launcher = new EntityLauncher(1, 0);
 
@@ -74,7 +85,13 @@ public class EjectorBlockEntity extends KineticBlockEntity {
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
         behaviours.add(this.depotBehaviour = new DepotBehaviour(this)
-            .canAcceptWhen(() -> this.state == State.CHARGED));
+            .canAcceptWhen(() -> this.state == State.CHARGED)
+            .withMaxStackSize(() -> this.stackSize.getValue()));
+        this.stackSize = new ScrollValueBehaviour("prompt.weighted_ejector.stack_size", this,
+            this.stackSizeSlot())
+            .between(0, 64)
+            .withFormatter(value -> value == 0 ? "*" : String.valueOf(value));
+        behaviours.add(this.stackSize);
         this.depotBehaviour.enableMerging();
         this.depotBehaviour.addSubBehaviours(behaviours);
     }
@@ -129,9 +146,55 @@ public class EjectorBlockEntity extends KineticBlockEntity {
         this.sendData();
     }
 
-    public void reportTarget(EntityPlayer player) {
-        PromptLang.translate("weighted_ejector.distance", this.launcher.getHorizontalDistance(),
-            this.launcher.getVerticalDistance()).sendStatus(player);
+    /** Aims at a spot the player picked. */
+    public void setTarget(int horizontal, int vertical) {
+        this.launcher.set(Math.max(1, horizontal), vertical);
+        this.launcher.clamp(KineticsConfig.MAX_EJECTOR_DISTANCE);
+        this.earlyTarget = null;
+        this.earlyTargetPos = null;
+        this.earlyTargetTime = 0;
+        this.markDirty();
+        this.sendData();
+    }
+
+    public BlockPos getTargetPosition() {
+        return this.pos.up(this.launcher.getVerticalDistance())
+            .offset(this.getFacing(), this.launcher.getHorizontalDistance());
+    }
+
+    public ScrollValueBehaviour getStackSize() {
+        return this.stackSize;
+    }
+
+    /** The front and back of the base, and the top of the lid while it is raised. */
+    private ValueBoxTransform stackSizeSlot() {
+        return new ValueBoxTransform.Sided(8, 6, 15.5) {
+            @Override
+            public boolean isSideActive(IBlockState state, EnumFacing side) {
+                return side.getAxis() == EjectorBlockEntity.this.getFacing().getAxis()
+                    || side == EnumFacing.UP && EjectorBlockEntity.this.state != State.CHARGED;
+            }
+
+            @Override
+            public Vec3d getLocalOffset(IBlockState state, EnumFacing side) {
+                if (side != EnumFacing.UP) {
+                    return super.getLocalOffset(state, side);
+                }
+                return new Vec3d(0.5, 10.5 / 16, 0.5).add(VecHelper.rotate(new Vec3d(0, 0, -5 / 16.0),
+                    AngleHelper.horizontalAngle(EjectorBlockEntity.this.getFacing()),
+                    EnumFacing.Axis.Y));
+            }
+
+            @Override
+            public void rotate(IBlockState state, EnumFacing side, Matrix4f matrix) {
+                if (side != EnumFacing.UP) {
+                    super.rotate(state, side, matrix);
+                    return;
+                }
+                rotateY(matrix, AngleHelper.horizontalAngle(EjectorBlockEntity.this.getFacing()));
+                rotateX(matrix, 90);
+            }
+        };
     }
 
     public void activate() {
@@ -155,7 +218,7 @@ public class EjectorBlockEntity extends KineticBlockEntity {
 
         for (Entity entity : this.world.getEntitiesWithinAABB(Entity.class,
             new AxisAlignedBB(this.pos).contract(1 / 16.0, 0, 1 / 16.0))) {
-            if (!entity.isEntityAlive() || entity instanceof EntityItem) {
+            if (!entity.isEntityAlive() || entity instanceof EntityItem || entity instanceof PackageEntity) {
                 continue;
             }
             entity.onGround = false;
@@ -166,6 +229,10 @@ public class EjectorBlockEntity extends KineticBlockEntity {
             entity.setPosition(this.pos.getX() + 0.5, this.pos.getY() + 1.0,
                 this.pos.getZ() + 0.5);
             this.launcher.applyMotion(entity, facing);
+            if (entity instanceof EntityPlayer player
+                && player.getItemStackFromSlot(EntityEquipmentSlot.CHEST).getItem() instanceof ItemElytra) {
+                this.deployElytra(player, facing);
+            }
         }
 
         if (!this.world.isRemote) {
@@ -176,6 +243,15 @@ public class EjectorBlockEntity extends KineticBlockEntity {
             this.world.playSound(null, this.pos, SoundEvents.BLOCK_CHEST_OPEN,
                 SoundCategory.BLOCKS, 0.1F, 1.4F);
         }
+    }
+
+    private void deployElytra(EntityPlayer player, EnumFacing facing) {
+        player.rotationPitch = -35;
+        player.rotationYaw = facing.getHorizontalAngle();
+        player.motionX *= 0.75;
+        player.motionY *= 0.75;
+        player.motionZ *= 0.75;
+        PromptNetwork.sendToServer(new EjectorElytraPacket(this.pos));
     }
 
     private void launchItems() {
@@ -309,7 +385,8 @@ public class EjectorBlockEntity extends KineticBlockEntity {
     }
 
     private void ejectIfTriggered() {
-        if (this.powered || this.depotBehaviour.getPresentStackSize() == 0) {
+        int present = this.depotBehaviour.getPresentStackSize();
+        if (this.powered || present == 0 || present < this.stackSize.getValue()) {
             return;
         }
         TransportedItemStack held = this.depotBehaviour.getHeldItem();

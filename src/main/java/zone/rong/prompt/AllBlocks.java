@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.logistics.depot.EjectorItem;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -44,6 +45,7 @@ import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmBlock;
+import zone.rong.prompt.content.kinetics.mechanicalArm.ArmItem;
 import zone.rong.prompt.content.fluids.drain.ItemDrainBlock;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.content.contraptions.actors.seat.SeatBlock;
@@ -428,7 +430,8 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 2.0F))
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .transform(stressImpact(2.0D))
-        .simpleItem()
+        .item((block, properties) -> new EjectorItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<SequencedGearshiftBlock> SEQUENCED_GEARSHIFT = Prompt.REGISTRATE
@@ -604,7 +607,8 @@ public final class AllBlocks {
         .block("weighted_ejector", EjectorBlock::new)
         .transform(funnel())
         .transform(stressImpact(2.0D))
-        .simpleItem()
+        .item((block, properties) -> new EjectorItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<BeltTunnelBlock> ANDESITE_TUNNEL = Prompt.REGISTRATE
@@ -1470,7 +1474,8 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.METAL, 2.0F))
         .properties(BlockProperties::noOcclusion)
         .transform(stressImpact(2.0D))
-        .simpleItem()
+        .item((block, properties) -> new ArmItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<MechanicalCrafterBlock> MECHANICAL_CRAFTER = Prompt.REGISTRATE

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.simpleRelays.encased;
 
+import net.minecraft.util.EnumActionResult;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import java.util.function.Supplier;
 
 import net.minecraft.block.Block;
@@ -45,6 +47,18 @@ public class EncasedShaftBlock extends AbstractEncasedShaftBlock {
         return target.sideHit.getAxis() == this.getRotationAxis(state)
             ? AllBlocks.SHAFT.asStack()
             : new ItemStack(this.getCasing());
+    }
+
+    /** Takes the casing off and leaves the shaft turning. */
+    @Override
+    public EnumActionResult onSneakWrenched(IBlockState state, World world, BlockPos pos,
+                                            EntityPlayer player) {
+        if (!world.isRemote) {
+            world.playEvent(2001, pos, Block.getStateId(state));
+            KineticBlockEntity.switchToBlockState(world, pos,
+                AllBlocks.SHAFT.getDefaultState().withProperty(AXIS, state.getValue(AXIS)));
+        }
+        return EnumActionResult.SUCCESS;
     }
 
     @Override

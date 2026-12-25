@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.itemHatch;
 
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.List;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -16,7 +17,7 @@ public class ItemHatchBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.hatch()));
     }
 
     public FilteringBehaviour getFiltering() {

@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.kinetics.speedController;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.SignedScrollValueBehaviour;
+import java.util.List;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -23,13 +28,7 @@ public class SpeedControllerBlockEntity extends KineticBlockEntity {
 
     public static final int DEFAULT_SPEED = 16;
 
-    /**
-     * Create scrolls the target freely between the speed limits. Prompt has no value box UI, so
-     * clicking doubles or halves it instead, down to this and up to the limit.
-     */
-    private static final int LOWEST_SPEED = 4;
-
-    private int targetSpeed = DEFAULT_SPEED;
+    private SignedScrollValueBehaviour targetSpeed;
 
     /** Client only, so the bracket is drawn only when a cogwheel is actually up there. */
     public boolean hasBracket;
@@ -38,24 +37,29 @@ public class SpeedControllerBlockEntity extends KineticBlockEntity {
         this.setLazyTickRate(20);
     }
 
-    public int getTargetSpeed() {
-        return this.targetSpeed;
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        ValueBoxTransform slot = new ValueBoxTransform.Sided(8, 11, 15.5) {
+            @Override
+            public boolean isSideActive(IBlockState state, EnumFacing side) {
+                return state.getBlock() instanceof SpeedControllerBlock
+                    && side.getAxis().isHorizontal()
+                    && state.getValue(SpeedControllerBlock.HORIZONTAL_AXIS) != side.getAxis();
+            }
+        };
+        behaviours.add(this.targetSpeed = new SignedScrollValueBehaviour(
+            "prompt.kinetics.speed_controller.rotation_speed", this, slot,
+            (int) KineticsConfig.MAX_ROTATION_SPEED, DEFAULT_SPEED, 32, ""));
+        this.targetSpeed.withCallback(speed -> this.updateTargetRotation());
     }
 
-    /**
-     * Steps the target one rung and rebuilds the network from here, which is what makes the new
-     * speed reach both sides.
-     */
-    public int cycleTargetSpeed(boolean down) {
-        int limit = (int) KineticsConfig.MAX_ROTATION_SPEED;
-        int rising = MathHelper.clamp(down ? -this.targetSpeed : this.targetSpeed, -limit, limit);
-        int next = rising > limit / 2 ? limit
-            : rising > 0 ? rising * 2
-            : rising > -2 * LOWEST_SPEED ? (rising > -LOWEST_SPEED - 1 ? LOWEST_SPEED : -LOWEST_SPEED)
-            : rising / 2;
-        this.targetSpeed = down ? -next : next;
-        this.updateTargetRotation();
-        return this.targetSpeed;
+    public int getTargetSpeed() {
+        return this.targetSpeed.getValue();
+    }
+
+    public void setTargetSpeed(int speed) {
+        this.targetSpeed.setValue(speed);
     }
 
     private void updateTargetRotation() {
@@ -114,7 +118,7 @@ public class SpeedControllerBlockEntity extends KineticBlockEntity {
     public static float getDesiredOutputSpeed(KineticBlockEntity cogWheel, KineticBlockEntity controller,
                                               boolean targetingController) {
         SpeedControllerBlockEntity speedController = (SpeedControllerBlockEntity) controller;
-        float target = speedController.targetSpeed;
+        float target = speedController.getTargetSpeed();
         float speed = controller.getTheoreticalSpeed();
         float wheelSpeed = cogWheel.getTheoreticalSpeed();
 
@@ -137,16 +141,7 @@ public class SpeedControllerBlockEntity extends KineticBlockEntity {
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
-        if (tag.hasKey("TargetSpeed")) {
-            this.targetSpeed = MathHelper.clamp(tag.getInteger("TargetSpeed"),
-                (int) -KineticsConfig.MAX_ROTATION_SPEED, (int) KineticsConfig.MAX_ROTATION_SPEED);
-        }
-    }
-
-    @Override
-    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
-        tag.setInteger("TargetSpeed", this.targetSpeed);
-        return super.write(tag, clientPacket);
+        this.targetSpeed.readFormerKey(tag, "TargetSpeed");
     }
 
     /**

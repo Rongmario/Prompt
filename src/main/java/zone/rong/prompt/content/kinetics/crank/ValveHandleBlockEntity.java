@@ -5,6 +5,18 @@
 
 package zone.rong.prompt.content.kinetics.crank;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.SignedScrollValueBehaviour;
+import java.util.List;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumHand;
+import zone.rong.prompt.content.kinetics.transmission.sequencer.SequenceContext;
+import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencerInstructions;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
@@ -16,6 +28,9 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 public class ValveHandleBlockEntity extends HandCrankBlockEntity {
 
     private static final int QUARTER = 90;
+    private static final int DEFAULT_ANGLE = 45;
+
+    private SignedScrollValueBehaviour angleInput;
 
     /** Clicks within this many ticks of the last one are ignored. */
     public int cooldown;
@@ -23,6 +38,38 @@ public class ValveHandleBlockEntity extends HandCrankBlockEntity {
     protected int startAngle;
     protected int targetAngle;
     protected int totalUseTicks;
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(this.angleInput = new SignedScrollValueBehaviour(
+            "prompt.kinetics.valve_handle.rotated_angle", this, new AngleBox(), 180, DEFAULT_ANGLE, 45,
+            "\u00b0") {
+            @Override
+            public void onShortInteract(EntityPlayer player, EnumHand hand, EnumFacing side) {
+                ValveHandleBlockEntity.this.activate(player.isSneaking());
+            }
+
+            @Override
+            public boolean bypassesInput(ItemStack held) {
+                return held.getItem() == Items.DYE;
+            }
+        });
+        this.angleInput.onlyActiveWhen(() -> this.inUse == 0);
+    }
+
+    public void setAngle(int degrees) {
+        this.angleInput.setValue(degrees);
+    }
+
+    /** A negative angle turns the handle the other way. */
+    @Override
+    protected boolean clockwise() {
+        return this.angleInput.getValue() < 0 ^ this.backwards;
+    }
+
+    @Override
+    protected void copySequenceContextFrom(KineticBlockEntity source) {}
 
     @Override
     public void tick() {
@@ -57,14 +104,20 @@ public class ValveHandleBlockEntity extends HandCrankBlockEntity {
             return true;
         }
 
-        double degreesPerTick = KineticBlockEntity.convertToAngular(this.getRotationSpeed());
-        // Always overshoots by two ticks; the target angle is what stops it on the quarter.
-        this.inUse = (int) Math.ceil(QUARTER / degreesPerTick) + 2;
+        int value = this.angleInput.getValue();
+        int angle = Math.abs(value);
+        int rotationSpeed = this.getRotationSpeed();
+        double degreesPerTick = KineticBlockEntity.convertToAngular(rotationSpeed);
+        // Always overshoots by two ticks; the sequence context stops what it drives on the angle.
+        this.inUse = (int) Math.ceil(angle / degreesPerTick) + 2;
         this.startAngle = ((int) this.independentAngle % QUARTER + 360) % QUARTER;
-        this.targetAngle = Math.round((this.startAngle + QUARTER) / (float) QUARTER) * QUARTER;
+        int sweep = (angle > 135 ? 2 * QUARTER : QUARTER) * Integer.signum(value);
+        this.targetAngle = Math.round((this.startAngle + sweep) / (float) QUARTER) * QUARTER;
         this.totalUseTicks = this.inUse;
         this.backwards = sneak;
 
+        this.sequenceContext =
+            SequenceContext.fromGearshift(SequencerInstructions.TURN_ANGLE, rotationSpeed, angle);
         this.updateGeneratedRotation();
         this.cooldown = 4;
         return true;
@@ -88,5 +141,18 @@ public class ValveHandleBlockEntity extends HandCrankBlockEntity {
         this.startAngle = tag.getInteger("StartAngle");
         this.targetAngle = tag.getInteger("TargetAngle");
         super.read(tag, clientPacket);
+    }
+
+    private static final class AngleBox extends ValueBoxTransform.Sided {
+
+        private AngleBox() {
+            super(8, 8, 4.5);
+        }
+
+        @Override
+        public boolean isSideActive(IBlockState state, EnumFacing side) {
+            return state.getBlock() instanceof ValveHandleBlock
+                && side == state.getValue(ValveHandleBlock.FACING);
+        }
     }
 }

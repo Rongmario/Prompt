@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.vault;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryWrapper;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
@@ -19,7 +20,6 @@ import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.CombinedInvWrapper;
 import zone.rong.prompt.foundation.blockEntity.ConnectivityHandler;
 import zone.rong.prompt.foundation.blockEntity.IMultiBlockEntityContainer;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
@@ -37,6 +37,11 @@ public class ItemVaultBlockEntity extends SmartBlockEntity
         @Override
         protected void onContentsChanged(int slot) {
             ItemVaultBlockEntity.this.markDirty();
+            ItemVaultBlockEntity vault = ItemVaultBlockEntity.this.isController()
+                ? ItemVaultBlockEntity.this : ItemVaultBlockEntity.this.getControllerBlockEntity();
+            if (vault != null && vault.itemCapability instanceof VersionedInventoryWrapper versioned) {
+                versioned.incrementVersion();
+            }
         }
     };
 
@@ -240,7 +245,7 @@ public class ItemVaultBlockEntity extends SmartBlockEntity
                 }
             }
         }
-        this.itemCapability = new CombinedInvWrapper(parts);
+        this.itemCapability = new VersionedInventoryWrapper(parts);
     }
 
     @Override

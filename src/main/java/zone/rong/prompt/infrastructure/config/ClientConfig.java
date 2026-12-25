@@ -15,6 +15,13 @@ public final class ClientConfig {
 
     public static float FAN_PARTICLE_DENSITY;
 
+    public static boolean ENABLE_OVERSTRESSED_TOOLTIP;
+
+    public static boolean OVERLAY_CUSTOM_COLOR;
+    public static int OVERLAY_BACKGROUND_COLOR;
+    public static int OVERLAY_BORDER_COLOR_TOP;
+    public static int OVERLAY_BORDER_COLOR_BOTTOM;
+
     public static int OVERLAY_OFFSET_X;
     public static int OVERLAY_OFFSET_Y;
 
@@ -35,5 +42,16 @@ public final class ClientConfig {
         OVERLAY_OFFSET_Y = config.getInt("overlayOffsetY", OVERLAY,
             0, Integer.MIN_VALUE, Integer.MAX_VALUE,
             "Offset the overlay from goggle information by this many pixels on the Y axis.");
+        OVERLAY_CUSTOM_COLOR = config.getBoolean("customColorsOverlay", OVERLAY, false,
+            "Colour the overlay with the three colours below.");
+        OVERLAY_BACKGROUND_COLOR = config.getInt("customBackgroundOverlay", OVERLAY,
+            0xF0100010, Integer.MIN_VALUE, Integer.MAX_VALUE, "Background of the overlay, as ARGB.");
+        OVERLAY_BORDER_COLOR_TOP = config.getInt("customBorderTopOverlay", OVERLAY,
+            0x505000FF, Integer.MIN_VALUE, Integer.MAX_VALUE, "Top of the overlay's border, as ARGB.");
+        OVERLAY_BORDER_COLOR_BOTTOM = config.getInt("customBorderBotOverlay", OVERLAY,
+            0x5028007F, Integer.MIN_VALUE, Integer.MAX_VALUE,
+            "Bottom of the overlay's border, as ARGB.");
+        ENABLE_OVERSTRESSED_TOOLTIP = config.getBoolean("enableOverstressedTooltip", CLIENT, true,
+            "Explain an overstressed network to anyone looking at it.");
     }
 }

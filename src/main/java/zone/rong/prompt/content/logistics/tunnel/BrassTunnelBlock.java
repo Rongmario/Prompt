@@ -12,7 +12,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
@@ -21,8 +20,6 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 
 /**
  * The brass tunnel. It holds an item back and splits it between every output its group can reach.
@@ -47,9 +44,7 @@ public class BrassTunnelBlock extends BeltTunnelBlock {
             return false;
         }
         if (!player.getHeldItem(hand).isEmpty()) {
-            FilteringBehaviour filtering =
-                BlockEntityBehaviour.get(world, pos, FilteringBehaviour.TYPE);
-            return filtering != null && filtering.handleInteraction(player, hand);
+            return false;
         }
 
         List<ItemStack> held = tunnel.grabAllStacksOfGroup(world.isRemote);
@@ -64,23 +59,6 @@ public class BrassTunnelBlock extends BeltTunnelBlock {
                 0.2F, 1 + world.rand.nextFloat());
         }
         return true;
-    }
-
-    /**
-     * The wrench cycles how the tunnel picks between its outputs, since Prompt has no value box
-     * to scroll. The window toggle the andesite tunnel offers is given up for it.
-     */
-    @Override
-    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
-                                       EnumFacing face, EntityPlayer player) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (!(blockEntity instanceof BrassTunnelBlockEntity tunnel)) {
-            return EnumActionResult.PASS;
-        }
-        if (!world.isRemote) {
-            tunnel.cycleSelectionMode(player);
-        }
-        return EnumActionResult.SUCCESS;
     }
 
     @Override

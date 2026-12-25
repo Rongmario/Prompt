@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.foundation.gui;
 
+import zone.rong.prompt.foundation.gui.element.BoxElement;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
@@ -13,7 +14,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.Style;
 import net.minecraft.util.text.TextFormatting;
-import net.minecraftforge.fml.client.config.GuiUtils;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.text.MutableComponent;
@@ -26,14 +26,6 @@ import zone.rong.prompt.backport.text.TextColors;
  */
 @SideOnly(Side.CLIENT)
 public final class ComponentRenderer {
-
-    private static final int TOOLTIP_Z = 300;
-
-    private static final int BACKGROUND = 0xF0100010;
-
-    private static final int BORDER_TOP = 0x505000FF;
-
-    private static final int BORDER_BOTTOM = 0x5028007F;
 
     private ComponentRenderer() {}
 
@@ -87,23 +79,20 @@ public final class ComponentRenderer {
 
         GlStateManager.disableLighting();
         GlStateManager.disableDepth();
-        fill(left - 3, top - 4, right + 3, bottom + 4, BACKGROUND, BACKGROUND);
-        fill(left - 4, top - 3, left - 3, bottom + 3, BACKGROUND, BACKGROUND);
-        fill(right + 3, top - 3, right + 4, bottom + 3, BACKGROUND, BACKGROUND);
-        fill(left - 3, top - 2, left - 2, bottom + 2, BORDER_TOP, BORDER_BOTTOM);
-        fill(right + 2, top - 2, right + 3, bottom + 2, BORDER_TOP, BORDER_BOTTOM);
-        fill(left - 3, top - 3, right + 3, top - 2, BORDER_TOP, BORDER_TOP);
-        fill(left - 3, bottom + 2, right + 3, bottom + 3, BORDER_BOTTOM, BORDER_BOTTOM);
+        new BoxElement().at(left - 1, top - 1)
+            .withBounds(width + 2, height + 2)
+            .withBorderOffset(1)
+            .render();
+        drawLines(lines, left, top);
+        GlStateManager.enableDepth();
+    }
 
+    /** Tooltip spacing, where the first line stands two pixels clear of the rest. */
+    public static void drawLines(List<? extends ITextComponent> lines, int left, int top) {
         int y = top;
         for (ITextComponent line : lines) {
             drawString(line, left, y, 0xFFFFFF, true);
             y += y == top ? 12 : 10;
         }
-        GlStateManager.enableDepth();
-    }
-
-    private static void fill(int left, int top, int right, int bottom, int from, int to) {
-        GuiUtils.drawGradientRect(TOOLTIP_Z, left, top, right, bottom, from, to);
     }
 }

@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.kinetics.crafter;
 
+import net.minecraft.tileentity.TileEntity;
+import zone.rong.prompt.content.contraptions.StructureTransform;
+import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -22,7 +25,7 @@ import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
-import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour.InterfaceProvider;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.CapManipulationBehaviourBase.InterfaceProvider;
 import zone.rong.prompt.foundation.item.SmartInventory;
 import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.Pointing;
@@ -32,11 +35,11 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  * A mechanical crafter. It holds one ingredient, and a chain of them passes the grid along until
  * the last one crafts it and inserts the result.
  *
- * <p>Create lets a wrench join neighbouring crafters into one wider input slot, has slot covers
- * for the gaps, and recipes of up to five by five. Prompt keeps one slot per crafter and the
- * vanilla three by three.
+ * <p>A wrench joins neighbouring crafters into one wider input, and a slot cover leaves a gap in
+ * the grid.
  */
-public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
+public class MechanicalCrafterBlockEntity extends KineticBlockEntity
+    implements TransformableBlockEntity {
 
     public enum Phase {
         IDLE, ACCEPTING, ASSEMBLING, EXPORTING, WAITING, CRAFTING, INSERTING
@@ -53,6 +56,7 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             return MechanicalCrafterBlockEntity.this.isIdle()
+                && !MechanicalCrafterBlockEntity.this.covered
                 ? super.insertItem(slot, stack, simulate) : stack;
         }
     }
@@ -64,6 +68,10 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
         });
 
     private InvManipulationBehaviour inserting;
+
+    private final ConnectedInput input = new ConnectedInput();
+
+    public boolean covered;
 
     private boolean wasPoweredBefore = true;
 
@@ -81,6 +89,25 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
 
     public SmartInventory getInventory() {
         return this.inventory;
+    }
+
+    public ConnectedInput getConnectedInput() {
+        return this.input;
+    }
+
+    void connectivityChanged() {
+        this.markDirty();
+        this.sendData();
+    }
+
+    private boolean craftingItemOrCoverPresent() {
+        return this.covered || this.craftingItemPresent();
+    }
+
+    @Override
+    public void transform(TileEntity blockEntity, StructureTransform transform) {
+        this.input.transform(transform::applyWithoutOffset);
+        this.connectivityChanged();
     }
 
     public boolean isIdle() {
@@ -272,7 +299,9 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
             return;
         }
         List<MechanicalCrafterBlockEntity> chain = RecipeGridHandler.getAllCraftersOfChainIf(this,
-            MechanicalCrafterBlockEntity::craftingItemPresent, poweredStart);
+            poweredStart ? MechanicalCrafterBlockEntity::craftingItemPresent
+                : MechanicalCrafterBlockEntity::craftingItemOrCoverPresent,
+            poweredStart);
         if (chain == null) {
             return;
         }
@@ -310,7 +339,8 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
     @Override
     public <T> T getCapability(Capability<T> capability, @Nullable EnumFacing side) {
         if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
-            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.inventory);
+            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.world == null
+                ? this.inventory : this.input.getItemHandler(this));
         }
         return super.getCapability(capability, side);
     }
@@ -318,6 +348,10 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setTag("Inventory", this.inventory.serializeNBT());
+        NBTTagCompound joined = new NBTTagCompound();
+        this.input.write(joined);
+        tag.setTag("ConnectedInput", joined);
+        tag.setBoolean("Cover", this.covered);
         NBTTagCompound items = new NBTTagCompound();
         this.groupedItems.write(items);
         tag.setTag("GroupedItems", items);
@@ -330,6 +364,8 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
+        this.input.read(tag.getCompoundTag("ConnectedInput"));
+        this.covered = tag.getBoolean("Cover");
         this.groupedItems = GroupedItems.read(tag.getCompoundTag("GroupedItems"));
         this.phase = Phase.IDLE;
         String name = tag.getString("Phase");

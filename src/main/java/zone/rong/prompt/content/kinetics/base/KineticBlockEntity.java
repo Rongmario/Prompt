@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.content.equipment.goggles.IHaveHoveringInformation;
+import zone.rong.prompt.backport.text.MutableComponent;
+import zone.rong.prompt.foundation.utility.FontHelper;
+import zone.rong.prompt.infrastructure.config.ClientConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -44,7 +49,8 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  *
  * <p>Speed is set by {@link RotationPropagator} walking the tree, not computed here.
  */
-public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class KineticBlockEntity extends SmartBlockEntity
+    implements IHaveGoggleInformation, IHaveHoveringInformation {
 
     public @Nullable Long network;
     public @Nullable BlockPos source;
@@ -471,31 +477,54 @@ public class KineticBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     }
 
     @Override
-    public boolean addToGoggleTooltip(List<String> tooltip, boolean sneaking) {
-        tooltip.add(TextFormatting.GRAY + PromptLang.translate("gui.goggles.kinetic_stats").string());
-        tooltip.add(" " + TextFormatting.AQUA + round(Math.abs(this.getTheoreticalSpeed()))
-            + TextFormatting.DARK_GRAY + " " + PromptLang.translate("generic.unit.rpm").string());
+    public boolean addToTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        if (this.overStressed && ClientConfig.ENABLE_OVERSTRESSED_TOOLTIP) {
+            PromptLang.translate("gui.stressometer.overstressed")
+                .style(TextFormatting.GOLD)
+                .forGoggles(tooltip);
+            addWrapped(tooltip, PromptLang.translateDirect("gui.contraptions.network_overstressed"));
+            return true;
+        }
+        if (this.getSpeed() != 0 && !this.isSpeedRequirementFulfilled()) {
+            PromptLang.translate("tooltip.speedRequirement")
+                .style(TextFormatting.GOLD)
+                .forGoggles(tooltip);
+            addWrapped(tooltip, PromptLang.translateDirect("gui.contraptions.not_fast_enough",
+                this.getBlockState().getBlock().getLocalizedName()));
+            return true;
+        }
+        return false;
+    }
 
-        float impact = this.calculateStressApplied() * Math.abs(this.getTheoreticalSpeed());
-        if (impact != 0) {
-            tooltip.add(" " + TextFormatting.DARK_GRAY + PromptLang.translate("gui.goggles.stress_impact",
-                TextFormatting.AQUA + round(impact) + TextFormatting.DARK_GRAY).string());
+    private static void addWrapped(List<ITextComponent> tooltip, ITextComponent text) {
+        for (MutableComponent line : FontHelper.cutTextComponent(text,
+            FontHelper.Palette.GRAY_AND_WHITE)) {
+            PromptLang.builder().add(line).forGoggles(tooltip);
         }
-        if (this.capacity != 0 || this.stress != 0) {
-            tooltip.add(" " + TextFormatting.DARK_GRAY + PromptLang.translate("gui.goggles.network_stress",
-                TextFormatting.AQUA + round(this.stress) + TextFormatting.DARK_GRAY,
-                TextFormatting.AQUA + round(this.capacity) + TextFormatting.DARK_GRAY).string());
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        if (!StressImpact.isEnabled()) {
+            return false;
         }
-        if (this.overStressed) {
-            tooltip.add(" " + TextFormatting.RED
-                + PromptLang.translate("gui.stressometer.overstressed").string());
+        float stressAtBase = this.calculateStressApplied();
+        if (stressAtBase == 0) {
+            return false;
         }
+        PromptLang.translate("gui.goggles.kinetic_stats").forGoggles(tooltip);
+        this.addStressImpactStats(tooltip, stressAtBase);
         return true;
     }
 
-    private static String round(float value) {
-        return value == Math.round(value) ? String.valueOf(Math.round(value))
-            : String.format("%.2f", value);
+    protected void addStressImpactStats(List<ITextComponent> tooltip, float stressAtBase) {
+        PromptLang.translate("tooltip.stressImpact").style(TextFormatting.GRAY).forGoggles(tooltip);
+        PromptLang.number(stressAtBase * Math.abs(this.getTheoreticalSpeed()))
+            .translate("generic.unit.stress")
+            .style(TextFormatting.AQUA)
+            .space()
+            .add(PromptLang.translate("gui.goggles.at_current_speed").style(TextFormatting.DARK_GRAY))
+            .forGoggles(tooltip, 1);
     }
 
     public void clearKineticInformation() {

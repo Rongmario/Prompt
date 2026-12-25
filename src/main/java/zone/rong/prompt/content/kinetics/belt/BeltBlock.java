@@ -5,6 +5,22 @@
 
 package zone.rong.prompt.content.kinetics.belt;
 
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.SoundCategory;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.content.equipment.armor.DivingBootsItem;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
+import zone.rong.prompt.content.kinetics.belt.transport.BeltMovementHandler;
+import zone.rong.prompt.content.kinetics.belt.transport.BeltTunnelInteractionHandler;
+import zone.rong.prompt.content.logistics.box.PackageEntity;
+import zone.rong.prompt.content.logistics.box.PackageItem;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -30,8 +46,6 @@ import net.minecraft.world.World;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.backport.shape.Shapes;
-import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.TransformableBlock;
@@ -57,8 +71,6 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
     private static final int CHAIN_LIMIT = 1000;
 
     private static final int PART_SHIFT = 2;
-
-    private static final VoxelShape SHAPE_FLAT = Shapes.boxPixels(0, 0, 0, 16, 11, 16);
 
     private final BeltSlope slope;
 
@@ -266,35 +278,146 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
     @Override
     public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area,
                                       List<AxisAlignedBB> boxes, Entity entity, boolean isActualState) {
-        SHAPE_FLAT.addBoxesTo(pos, area, boxes);
+        boolean newcomer = false;
+        if (entity != null) {
+            BeltBlockEntity controller = BeltHelper.getControllerBE(world, pos);
+            newcomer = controller != null && !controller.isCarrying(entity);
+        }
+        (newcomer ? BeltShapes.getForNewcomers(state) : BeltShapes.get(state)).addBoxesTo(pos, area, boxes);
     }
 
     @Override
     public RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos, Vec3d start,
                                             Vec3d end) {
-        return SHAPE_FLAT.clip(start, end, pos);
+        return BeltShapes.get(state).clip(start, end, pos);
     }
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return SHAPE_FLAT.bounds();
+        return BeltShapes.get(state).bounds();
+    }
+
+    /** Catches what comes down on a slope above its block. */
+    @Override
+    public void onLanded(World world, Entity entity) {
+        super.onLanded(world, entity);
+        BlockPos pos = new BlockPos(entity);
+        if (!isBelt(world.getBlockState(pos))) {
+            pos = pos.down();
+        }
+        IBlockState state = world.getBlockState(pos);
+        if (isBelt(state)) {
+            this.onEntityCollision(world, pos, state, entity);
+        }
+    }
+
+    /** Items and packages go onto the belt, and anything else gets carried along. */
+    @Override
+    public void onEntityCollision(World world, BlockPos pos, IBlockState state, Entity entity) {
+        if (!canTransportObjects(state) || entity.isDead) {
+            return;
+        }
+        if (entity instanceof EntityPlayer player && (player.capabilities.isFlying
+            || !BeltMovementHandler.canBeTransported(player))) {
+            return;
+        }
+        if (entity instanceof EntityLivingBase living
+            && living.getItemStackFromSlot(EntityEquipmentSlot.FEET).getItem() instanceof DivingBootsItem) {
+            return;
+        }
+        BeltBlockEntity belt = BeltHelper.getSegmentBE(world, pos);
+        if (belt == null) {
+            return;
+        }
+
+        if (entity instanceof EntityItem || entity instanceof PackageEntity) {
+            this.takeUp(world, pos, belt, entity);
+            return;
+        }
+        BeltBlockEntity controller = belt.getControllerBE();
+        if (controller != null) {
+            controller.carry(entity, pos, state);
+        }
+    }
+
+    private void takeUp(World world, BlockPos pos, BeltBlockEntity belt, Entity entity) {
+        if (world.isRemote || entity.motionY > 0) {
+            return;
+        }
+        Vec3d target = new Vec3d(pos.getX() + 0.5, pos.getY() + 13 / 16.0, pos.getZ() + 0.5);
+        if (!PackageEntity.centerPackage(entity, target)
+            || BeltTunnelInteractionHandler.getTunnelOnPosition(world, pos) != null) {
+            return;
+        }
+        IItemHandler handler =
+            belt.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
+        if (handler == null) {
+            return;
+        }
+        ItemStack stack = entity instanceof EntityItem item ? item.getItem()
+            : ((PackageEntity) entity).getBox();
+        ItemStack remainder = handler.insertItem(0, stack.copy(), false);
+        if (remainder.isEmpty()) {
+            entity.setDead();
+        } else if (entity instanceof EntityItem item && remainder.getCount() != stack.getCount()) {
+            item.setItem(remainder);
+        }
     }
 
     /**
-     * Putting a shaft into a middle segment turns it into a pulley, and a wrench takes it back out.
+     * The wrench and the connector reshape the run, an empty hand takes what is passing, a package
+     * is set down, and a shaft turns a middle segment into a pulley.
      */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
-                                    net.minecraft.util.EnumHand hand, EnumFacing facing, float hitX,
-                                    float hitY, float hitZ) {
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY,
+                                    float hitZ) {
         ItemStack held = player.getHeldItem(hand);
-        if (player.isSneaking() || held.isEmpty()) {
+        if (player.isSneaking() || !player.isAllowEdit()) {
             return false;
         }
-        if (held.getItem() != Item.getItemFromBlock(AllBlocks.SHAFT.get())) {
+        Vec3d hit = new Vec3d(hitX, hitY, hitZ);
+        if (held.getItem() == AllItems.WRENCH.get()) {
+            return BeltSlicer.useWrench(state, world, pos, player, facing, hit) != EnumActionResult.PASS;
+        }
+        if (held.getItem() == AllItems.BELT_CONNECTOR.get()) {
+            return BeltSlicer.useConnector(state, world, pos, player, hit) != EnumActionResult.PASS;
+        }
+
+        BeltBlockEntity belt = BeltHelper.getSegmentBE(world, pos);
+        if (belt == null) {
             return false;
         }
-        if (state.getValue(PART) != BeltPart.MIDDLE) {
+        if (PackageItem.isPackage(held)) {
+            IItemHandler handler =
+                belt.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
+            if (handler == null || !handler.insertItem(0, held.copy(), false).isEmpty()) {
+                return false;
+            }
+            held.shrink(1);
+            return true;
+        }
+        if (held.isEmpty()) {
+            BeltBlockEntity controller = belt.getControllerBE();
+            if (hand != EnumHand.MAIN_HAND || controller == null || !canTransportObjects(state)) {
+                return false;
+            }
+            if (!world.isRemote) {
+                boolean[] taken = new boolean[1];
+                controller.getInventory().applyToEachWithin(belt.index + 0.5F, 0.55F, item -> {
+                    ItemHandlerHelper.giveItemToPlayer(player, item.stack);
+                    taken[0] = true;
+                    return new TransportedResult(List.of(), null);
+                });
+                if (taken[0]) {
+                    world.playSound(null, pos, SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS,
+                        0.2F, 1 + world.rand.nextFloat());
+                }
+            }
+            return true;
+        }
+        if (held.getItem() != Item.getItemFromBlock(AllBlocks.SHAFT.get())
+            || state.getValue(PART) != BeltPart.MIDDLE) {
             return false;
         }
         if (world.isRemote) {
@@ -307,6 +430,22 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
         return true;
     }
 
+    /** A wrench takes a pulley's shaft back out. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing side,
+                                       EntityPlayer player) {
+        if (state.getValue(PART) != BeltPart.PULLEY) {
+            return EnumActionResult.PASS;
+        }
+        if (!world.isRemote) {
+            KineticBlockEntity.switchToBlockState(world, pos, state.withProperty(PART, BeltPart.MIDDLE));
+            if (!player.isCreative()) {
+                ItemHandlerHelper.giveItemToPlayer(player, AllBlocks.SHAFT.asStack());
+            }
+        }
+        return EnumActionResult.SUCCESS;
+    }
+
     /**
      * Breaking one segment takes the whole run with it, leaving the shafts that held it up. The
      * run's items come off when the break reaches the segment that holds them.
@@ -317,7 +456,7 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
             belt.brokenState = state;
         }
         super.breakBlock(world, pos, state);
-        if (world.isRemote || Contraption.isLifting()) {
+        if (world.isRemote || Contraption.isLifting() || BeltSlicer.isSlicing()) {
             return;
         }
 

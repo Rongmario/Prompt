@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.processing.basin;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
+import net.minecraft.util.text.TextFormatting;
+import zone.rong.prompt.foundation.utility.LangBuilder;
+import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Iterator;
@@ -49,7 +55,8 @@ import zone.rong.prompt.foundation.fluid.SmartFluidTank;
  *
  * <p>A basin turned to one side pours its results into whatever sits one block down on that side.
  */
-public class BasinBlockEntity extends SmartBlockEntity {
+public class BasinBlockEntity extends SmartBlockEntity
+    implements IHaveGoggleInformation {
 
     private static final int TANK_CAPACITY = 1000;
 
@@ -99,7 +106,7 @@ public class BasinBlockEntity extends SmartBlockEntity {
 
         behaviours.add(this.inputTanks);
         behaviours.add(this.outputTanks);
-        behaviours.add(this.filtering = new FilteringBehaviour(this)
+        behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.basin()).forRecipes()
             .withCallback(filter -> this.notifyChangeOfContents()));
         behaviours.add(new DirectBeltInputBehaviour(this));
 
@@ -556,5 +563,42 @@ public class BasinBlockEntity extends SmartBlockEntity {
             FluidStack drained = BasinBlockEntity.this.outputFluidTanks.drain(maxDrain, doDrain);
             return drained != null ? drained : BasinBlockEntity.this.inputFluidTanks.drain(maxDrain, doDrain);
         }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        int header = tooltip.size();
+        PromptLang.translate("gui.goggles.basin_contents").forGoggles(tooltip);
+
+        IItemHandler items = this.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            ItemStack stack = items.getStackInSlot(slot);
+            if (!stack.isEmpty()) {
+                PromptLang.builder()
+                    .text(TextFormatting.GRAY, stack.getDisplayName())
+                    .text(TextFormatting.GREEN, " x" + stack.getCount())
+                    .forGoggles(tooltip, 1);
+            }
+        }
+
+        LangBuilder unit = PromptLang.translate("generic.unit.millibuckets");
+        IFluidHandler fluids =
+            this.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
+        for (IFluidTankProperties tank : fluids.getTankProperties()) {
+            FluidStack fluid = tank.getContents();
+            if (fluid != null && fluid.amount > 0) {
+                PromptLang.fluidName(fluid)
+                    .style(TextFormatting.GRAY)
+                    .space()
+                    .add(PromptLang.number(fluid.amount).add(unit).style(TextFormatting.BLUE))
+                    .forGoggles(tooltip, 1);
+            }
+        }
+
+        // A heading over nothing is left off.
+        if (tooltip.size() == header + 1) {
+            tooltip.remove(header);
+        }
+        return true;
     }
 }

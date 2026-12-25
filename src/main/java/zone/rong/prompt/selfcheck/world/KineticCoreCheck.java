@@ -301,19 +301,9 @@ public final class KineticCoreCheck implements WorldCheck {
         world.setBlockState(pos, AllBlocks.ROTATION_SPEED_CONTROLLER.getDefaultState());
         SpeedControllerBlockEntity controller =
             (SpeedControllerBlockEntity) world.getTileEntity(pos);
-        for (boolean down : new boolean[] { false, true, false }) {
-            List<Integer> steps = new ArrayList<>();
-            for (int step = 0; step < 13; step++) {
-                steps.add(controller.cycleTargetSpeed(down));
-            }
-            expect(failures, "last speed of a controller stepped " + (down ? "down" : "up"),
-                down ? -128 : 128, steps.get(12));
-            if (down) {
-                if (!steps.equals(List.of(64, 32, 16, 8, 4, -4, -8, -16, -32, -64, -128, -128, -128))) {
-                    failures.add("a controller stepped down through " + steps);
-                }
-            }
-        }
+        controller.setTargetSpeed(-300);
+        expect(failures, "speed of a controller set past the limit", -128,
+            controller.getTargetSpeed());
         world.setBlockToAir(pos);
     }
 
@@ -503,7 +493,8 @@ public final class KineticCoreCheck implements WorldCheck {
         ArmBlockEntity arm = (ArmBlockEntity) world.getTileEntity(pos);
         for (int distance : new int[] { 4, 7 }) {
             world.setBlockState(pos.east(distance), Blocks.CHEST.getDefaultState());
-            if (arm.toggleTarget(player(world, pos), pos.east(distance), false) != distance < 5) {
+            arm.setPoints(List.of(pos.east(distance)), List.of(false));
+            if (arm.inputs.size() != (distance < 5 ? 1 : 0)) {
                 failures.add("an arm got its range wrong for a chest " + distance + " blocks away");
             }
         }
@@ -561,8 +552,7 @@ public final class KineticCoreCheck implements WorldCheck {
         chest(world, from).setInventorySlotContents(0, new ItemStack(Items.DIAMOND, 5));
         world.setBlockState(pos, AllBlocks.MECHANICAL_ARM.getDefaultState());
         ArmBlockEntity arm = (ArmBlockEntity) world.getTileEntity(pos);
-        arm.toggleTarget(player(world, pos), from, false);
-        arm.toggleTarget(player(world, pos), to, true);
+        arm.setPoints(List.of(from, to), List.of(false, true));
     }
 
     private static TileEntityChest chest(WorldServer world, BlockPos pos) {

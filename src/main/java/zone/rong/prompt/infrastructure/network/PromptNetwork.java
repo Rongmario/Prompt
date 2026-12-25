@@ -5,9 +5,16 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.kinetics.transmission.sequencer.ConfigureSequencedGearshiftPacket;
+import zone.rong.prompt.content.kinetics.mechanicalArm.ArmPlacementPacket;
+import zone.rong.prompt.content.kinetics.mechanicalArm.ArmPlacementRequestPacket;
+import zone.rong.prompt.content.logistics.depot.EjectorPlacementPacket;
+import zone.rong.prompt.content.logistics.depot.EjectorElytraPacket;
+import zone.rong.prompt.content.logistics.depot.EjectorTargetRequestPacket;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueSettingsPacket;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.BlockPos;
@@ -33,7 +40,8 @@ import zone.rong.prompt.content.equipment.clipboard.ClipboardEditPacket;
 import zone.rong.prompt.content.equipment.symmetryWand.ConfigureSymmetryWandPacket;
 import zone.rong.prompt.content.equipment.symmetryWand.SymmetryEffectPacket;
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.ConfigureWorldshaperPacket;
-import zone.rong.prompt.content.logistics.filter.FilterSettingsPacket;
+import zone.rong.prompt.content.logistics.filter.FilterScreenPacket;
+import zone.rong.prompt.foundation.gui.menu.GhostItemSubmitPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxEquipPacket;
 import zone.rong.prompt.content.logistics.depot.EjectorTriggerPacket;
 import zone.rong.prompt.content.logistics.funnel.FunnelFlapPacket;
@@ -80,7 +88,7 @@ public final class PromptNetwork {
         toServer(ClipboardEditPacket.class, id++);
         toServer(ConfigureSymmetryWandPacket.class, id++);
         toServer(ConfigureWorldshaperPacket.class, id++);
-        toServer(FilterSettingsPacket.class, id++);
+        toServer(FilterScreenPacket.class, id++);
         toServer(LinkedControllerInputPacket.class, id++);
         toClient(FunnelFlapPacket.class, id++);
         toClient(TunnelFlapPacket.class, id++);
@@ -88,7 +96,15 @@ public final class PromptNetwork {
         toClient(SymmetryEffectPacket.class, id++);
         toClient(RemoveBlockEntityPacket.class, id++);
         toServer(LeftClickPacket.class, id++);
-        toClient(ConfigSyncPacket.class, id);
+        toClient(ConfigSyncPacket.class, id++);
+        toServer(ValueSettingsPacket.class, id++);
+        toServer(GhostItemSubmitPacket.class, id++);
+        toServer(EjectorPlacementPacket.class, id++);
+        toServer(EjectorElytraPacket.class, id++);
+        toClient(EjectorTargetRequestPacket.class, id++);
+        toServer(ArmPlacementPacket.class, id++);
+        toClient(ArmPlacementRequestPacket.class, id++);
+        toServer(ConfigureSequencedGearshiftPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

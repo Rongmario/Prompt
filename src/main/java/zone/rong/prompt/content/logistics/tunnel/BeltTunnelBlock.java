@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.tunnel;
 
+import java.util.List;
+import net.minecraft.entity.Entity;
 import java.util.Locale;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyEnum;
@@ -83,6 +85,12 @@ public class BeltTunnelBlock extends BaseBlock implements IWrenchable {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return SHAPE_BOX;
+    }
+
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area,
+                                      List<AxisAlignedBB> boxes, Entity entity, boolean isActualState) {
+        BeltTunnelShapes.get(state).addBoxesTo(pos, area, boxes);
     }
 
     public static boolean hasWindow(IBlockState state) {
@@ -223,7 +231,7 @@ public class BeltTunnelBlock extends BaseBlock implements IWrenchable {
     }
 
     @Override
-    public java.util.List<net.minecraft.item.ItemStack> getDrops(IBlockAccess world, BlockPos pos,
+    public List<net.minecraft.item.ItemStack> getDrops(IBlockAccess world, BlockPos pos,
                                                                  IBlockState state, int fortune) {
         return java.util.Collections.singletonList(
             new net.minecraft.item.ItemStack(AllBlocks.ANDESITE_TUNNEL.get()));

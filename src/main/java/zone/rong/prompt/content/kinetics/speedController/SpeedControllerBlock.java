@@ -11,7 +11,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -27,7 +26,6 @@ import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 public class SpeedControllerBlock extends HorizontalAxisKineticBlock {
 
@@ -53,25 +51,6 @@ public class SpeedControllerBlock extends HorizontalAxisKineticBlock {
                 cogAxis == EnumFacing.Axis.X ? EnumFacing.Axis.Z : EnumFacing.Axis.X);
         }
         return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer, hand);
-    }
-
-    /**
-     * Create scrolls the target speed in a value box. Clicking steps it up, sneaking steps it down.
-     */
-    @Override
-    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
-                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-        if (!player.getHeldItem(hand).isEmpty()) {
-            return false;
-        }
-        if (world.isRemote) {
-            return true;
-        }
-        if (world.getTileEntity(pos) instanceof SpeedControllerBlockEntity controller) {
-            int speed = controller.cycleTargetSpeed(player.isSneaking());
-            PromptLang.labelled("kinetics.speed_controller.rotation_speed", speed).sendStatus(player);
-        }
-        return true;
     }
 
     @Override

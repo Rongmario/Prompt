@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.kinetics.transmission.sequencer;
 
+import net.minecraft.util.EnumActionResult;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import java.util.Random;
 
 import net.minecraft.block.Block;
@@ -26,7 +29,6 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlock;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * Drives its output shaft through a short program, one step per redstone pulse or timer.
@@ -71,33 +73,29 @@ public class SequencedGearshiftBlock extends HorizontalAxisKineticBlock {
         return state.withProperty(HORIZONTAL_AXIS, horizontal.getAxis());
     }
 
-    /**
-     * Create opens its sequencing screen here. Prompt has no screen, so an empty hand steps the
-     * single instruction instead: its type while sneaking, its value otherwise.
-     */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
                                     EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
         ItemStack held = player.getHeldItem(hand);
-        if (held.getItem() instanceof ItemBlock item && item.getBlock() instanceof KineticBlock
+        if (held.getItem() == AllItems.WRENCH.get()
+            || held.getItem() instanceof ItemBlock item && item.getBlock() instanceof KineticBlock
             && this.hasShaftTowards(world, pos, state, facing)) {
             return false;
         }
-        if (!held.isEmpty()) {
-            return false;
-        }
         if (world.isRemote) {
-            return true;
-        }
-        if (world.getTileEntity(pos) instanceof SequencedGearshiftBlockEntity gearshift) {
-            if (player.isSneaking()) {
-                PromptLang.translate(gearshift.cycleInstructionType().translationKey()).sendStatus(player);
-            } else {
-                PromptLang.labelled(gearshift.getInstructions().get(0).instruction.translationKey(),
-                    gearshift.cycleInstructionValue()).sendStatus(player);
-            }
+            SequencedGearshiftScreens.open(player, pos);
         }
         return true;
+    }
+
+    /** A wrench on a side the axle does not point to stands it up or lays it down. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        IBlockState turned = face.getAxis().isHorizontal()
+            && state.getValue(HORIZONTAL_AXIS) != face.getAxis() ? state.cycleProperty(VERTICAL) : state;
+        KineticBlockEntity.switchToBlockState(world, pos, this.getRotatedBlockState(turned, face));
+        return EnumActionResult.SUCCESS;
     }
 
     /**
@@ -119,7 +117,7 @@ public class SequencedGearshiftBlock extends HorizontalAxisKineticBlock {
         if (!(world.getTileEntity(pos) instanceof SequencedGearshiftBlockEntity gearshift)) {
             return;
         }
-        gearshift.onRedstoneUpdate(world.isBlockPowered(pos), !gearshift.isIdle());
+        gearshift.onRedstoneUpdate(world.isBlockPowered(pos), gearshift.getDisplayState() != 0);
     }
 
     @Override

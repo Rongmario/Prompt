@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.logistics.chute;
 
+import zone.rong.prompt.foundation.item.ExtractionCountMode;
+import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
@@ -17,8 +20,29 @@ public class SmartChuteBlockEntity extends ChuteBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.smartChute())
+            .withCallback(stack -> this.versions.reset())
+            .showCountWhen(this::isExtracting));
         super.addBehaviours(behaviours);
+    }
+
+    /** Whether items are pulled from a container, the only case the amount applies to. */
+    private boolean isExtracting() {
+        BlockPos source = this.getItemMotion() < 0 ? this.pos.up() : this.pos.down();
+        IBlockState state = this.world.getBlockState(source);
+        return !(state.getBlock() instanceof AbstractChuteBlock)
+            && !state.getBlock().isReplaceable(this.world, source);
+    }
+
+    @Override
+    protected int getExtractionAmount() {
+        return this.isExtracting() ? this.filtering.getAmount() : super.getExtractionAmount();
+    }
+
+    @Override
+    protected ExtractionCountMode getExtractionMode() {
+        return this.filtering.isUpTo() || !this.isExtracting() ? ExtractionCountMode.UPTO
+            : ExtractionCountMode.EXACTLY;
     }
 
     @Override

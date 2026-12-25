@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.depot;
 
+import zone.rong.prompt.AllSoundEvents;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -123,9 +124,46 @@ public class DepotBehaviour extends BlockEntityBehaviour {
             iterator.remove();
             this.notifyUpdate();
         }
+        if (!this.getWorld().isRemote && this.exportToBeltFunnel()) {
+            return;
+        }
         if (this.heldItem != null && this.slide(this.heldItem) && !this.getWorld().isRemote) {
             this.process();
         }
+    }
+
+    /** Moves one stack into a pulling belt funnel on top, outputs first. */
+    private boolean exportToBeltFunnel() {
+        DirectBeltInputBehaviour input = this.blockEntity.getBehaviour(DirectBeltInputBehaviour.TYPE);
+        for (int slot = 0; slot < this.processingOutputBuffer.getSlots(); slot++) {
+            ItemStack stack = this.processingOutputBuffer.getStackInSlot(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemStack remainder = input.tryExportingToBeltFunnel(stack, null, false);
+            if (remainder == null) {
+                return false;
+            }
+            if (remainder.getCount() != stack.getCount()) {
+                this.processingOutputBuffer.setStackInSlot(slot, remainder);
+                return true;
+            }
+        }
+        if (this.heldItem == null || this.heldItem.locked) {
+            return false;
+        }
+        ItemStack stack = this.heldItem.stack;
+        ItemStack remainder = input.tryExportingToBeltFunnel(stack, null, false);
+        if (remainder == null || remainder.getCount() == stack.getCount()) {
+            return false;
+        }
+        if (remainder.isEmpty()) {
+            this.heldItem = null;
+        } else {
+            this.heldItem.stack = remainder;
+        }
+        this.notifyUpdate();
+        return true;
     }
 
     /** Hands the held item to the machine two blocks above, if one stands there. */
@@ -285,6 +323,11 @@ public class DepotBehaviour extends BlockEntityBehaviour {
         }
         if (simulate) {
             return returned;
+        }
+        if (this.isEmpty()) {
+            (inserted.insertedFrom.getAxis().isHorizontal()
+                ? AllSoundEvents.DEPOT_SLIDE : AllSoundEvents.DEPOT_PLOP)
+                .playOnServer(this.getWorld(), this.getPos());
         }
         if (stackTooLarge) {
             inserted = inserted.copy();

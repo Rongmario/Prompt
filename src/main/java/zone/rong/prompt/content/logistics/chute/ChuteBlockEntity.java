@@ -5,6 +5,17 @@
 
 package zone.rong.prompt.content.logistics.chute;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
+import net.minecraft.util.text.TextFormatting;
+import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.infrastructure.config.ClientConfig;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
+import net.minecraft.util.EnumParticleTypes;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
+import zone.rong.prompt.content.kinetics.fan.AirCurrent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -38,10 +49,13 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  * One item moving through a chute. It falls unless a fan above or below lifts it, hands itself to
  * whatever inventory or chute waits ahead, and drops out of the end when nothing does.
  */
-public class ChuteBlockEntity extends SmartBlockEntity {
+public class ChuteBlockEntity extends SmartBlockEntity
+    implements IHaveGoggleInformation {
 
     /** Blocks per tick, matching Create's gravity term at zero fan pressure. */
     private static final float ITEM_SPEED = -4.0F / 20.0F;
+
+    protected VersionedInventoryTrackerBehaviour versions;
 
     protected ItemStack item = ItemStack.EMPTY;
 
@@ -55,8 +69,16 @@ public class ChuteBlockEntity extends SmartBlockEntity {
     private float pull;
     private float push;
 
+    /** How far below this chute the lifting air picks things up. */
+    private float bottomPullDistance;
+    private TransportedItemStackHandlerBehaviour beltBelow;
+    private int beltBelowOffset;
+    private int airCooldown;
+    private int entitySearchCooldown;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(this.versions = new VersionedInventoryTrackerBehaviour(this));
         behaviours.add(new DirectBeltInputBehaviour(this)
             .onlyInsertWhen(side -> this.canPickUpItems)
             .setInsertionHandler((stack, side, simulate) ->
@@ -156,6 +178,8 @@ public class ChuteBlockEntity extends SmartBlockEntity {
     }
 
     public void setItem(ItemStack stack, float insertionPos) {
+        // Something else may fit where the last thing did not.
+        this.versions.reset();
         this.item = stack;
         this.itemPosition.startWithValue(insertionPos);
         if (!this.world.isRemote) {
@@ -171,6 +195,11 @@ public class ChuteBlockEntity extends SmartBlockEntity {
             this.canPickUpItems = this.canDirectlyInsert();
         }
         float motion = this.getItemMotion();
+        if (this.world.isRemote) {
+            this.spawnAirParticles(motion);
+        } else {
+            this.intakeFromBelow(motion);
+        }
         if (this.item.isEmpty()) {
             if (!this.world.isRemote && motion != 0) {
                 EnumFacing source = motion < 0 ? EnumFacing.UP : EnumFacing.DOWN;
@@ -198,6 +227,80 @@ public class ChuteBlockEntity extends SmartBlockEntity {
         this.itemPosition.setValue(nextOffset);
     }
 
+    /** Takes loose and belt-borne items that the lifting air can reach. */
+    private void intakeFromBelow(float motion) {
+        if (this.airCooldown-- <= 0) {
+            this.airCooldown = KineticsConfig.FAN_BLOCK_CHECK_RATE;
+            this.updateAirFlow(motion);
+        }
+        if (motion <= 0 || !this.item.isEmpty() || !this.canActivate()) {
+            return;
+        }
+        if (this.entitySearchCooldown-- <= 0) {
+            this.entitySearchCooldown = 5;
+            this.pickUpEntity();
+        }
+        if (this.beltBelow != null && this.item.isEmpty()) {
+            this.beltBelow.handleProcessingOnAllItems(transported -> {
+                if (!this.canAcceptItem(transported.stack)) {
+                    return null;
+                }
+                this.setItem(transported.stack.copy(), -this.beltBelowOffset);
+                return new TransportedResult(List.of(), null);
+            });
+        }
+    }
+
+    private void updateAirFlow(float motion) {
+        float distance = 0;
+        this.beltBelow = null;
+        if (motion > 0 && !AbstractChuteBlock.isChute(this.world.getBlockState(this.pos.down()))) {
+            float speed = this.pull - this.push;
+            float reach = speed >= 128 ? 3 : speed >= 64 ? 2
+                : speed >= 32 ? 1 : Math.max(0, speed / 32);
+            distance = reach > 0 ? AirCurrent.flowLimit(this.world, this.pos, reach, EnumFacing.DOWN) : 0;
+            for (int below = 1; below <= distance + 1 && this.beltBelow == null; below++) {
+                this.beltBelow = BlockEntityBehaviour.get(this.world, this.pos.down(below),
+                    TransportedItemStackHandlerBehaviour.TYPE);
+                this.beltBelowOffset = below - 1;
+            }
+        }
+        if (distance != this.bottomPullDistance) {
+            this.bottomPullDistance = distance;
+            this.sendData();
+        }
+    }
+
+    private void pickUpEntity() {
+        Vec3d center = VecHelper.getCenterOf(this.pos);
+        AxisAlignedBB area = new AxisAlignedBB(center.x, center.y - this.bottomPullDistance - 0.5,
+            center.z, center.x, center.y - 0.5, center.z).grow(0.45);
+        for (EntityItem entity : this.world.getEntitiesWithinAABB(EntityItem.class, area)) {
+            if (entity.isDead || !this.canAcceptItem(entity.getItem())) {
+                continue;
+            }
+            AxisAlignedBB box = entity.getEntityBoundingBox();
+            this.setItem(entity.getItem().copy(),
+                (float) ((box.minY + box.maxY) / 2 - this.pos.getY()));
+            entity.setDead();
+            return;
+        }
+    }
+
+    private void spawnAirParticles(float motion) {
+        IBlockState state = this.getBlockState();
+        if (this.push == 0 && this.pull == 0 || !AbstractChuteBlock.isChute(state)
+            || this.world.rand.nextFloat() >= ClientConfig.FAN_PARTICLE_DENSITY) {
+            return;
+        }
+        double depth = motion > 0 ? this.bottomPullDistance + 0.5 : 0.5;
+        this.world.spawnParticle(EnumParticleTypes.CLOUD,
+            this.pos.getX() + 0.25 + this.world.rand.nextFloat() / 2,
+            this.pos.getY() + (motion > 0 ? 1 - depth : 0),
+            this.pos.getZ() + 0.25 + this.world.rand.nextFloat() / 2,
+            0, motion / 4, 0);
+    }
+
     private boolean handleUpwardOutput(boolean simulate) {
         if (!this.canActivate()) {
             return false;
@@ -208,12 +311,19 @@ public class ChuteBlockEntity extends SmartBlockEntity {
                 if (this.world.isRemote) {
                     return false;
                 }
+                if (this.versions.stillWaiting(above)) {
+                    return false;
+                }
                 ItemStack held = this.item;
                 ItemStack remainder = ItemHandlerHelper.insertItemStacked(above, held, simulate);
                 if (!simulate) {
                     this.setItem(remainder, this.itemPosition.getValue());
                 }
-                return remainder.getCount() != held.getCount();
+                if (remainder.getCount() != held.getCount()) {
+                    return true;
+                }
+                this.versions.awaitNewVersion(above);
+                return false;
             }
         }
 
@@ -261,11 +371,14 @@ public class ChuteBlockEntity extends SmartBlockEntity {
             == EnumFacing.DOWN) {
             return false;
         }
+        if (this.getItemMotion() > 0 && this.getInputChutes().isEmpty()) {
+            return false;
+        }
         return AbstractChuteBlock.isOpenChute(state);
     }
 
     private void handleInput(@Nullable IItemHandler inventory, float from) {
-        if (inventory == null || !this.canActivate()) {
+        if (inventory == null || !this.canActivate() || this.versions.stillWaiting(inventory)) {
             return;
         }
         Predicate<ItemStack> canAccept = this::canAcceptItem;
@@ -273,6 +386,8 @@ public class ChuteBlockEntity extends SmartBlockEntity {
             this.getExtractionAmount(), false);
         if (!extracted.isEmpty()) {
             this.setItem(extracted, from);
+        } else {
+            this.versions.awaitNewVersion(inventory);
         }
     }
 
@@ -291,6 +406,9 @@ public class ChuteBlockEntity extends SmartBlockEntity {
             if (this.world.isRemote) {
                 return false;
             }
+            if (this.versions.stillWaiting(below)) {
+                return false;
+            }
             ItemStack held = this.item;
             ItemStack remainder = ItemHandlerHelper.insertItemStacked(below, held, simulate);
             if (!simulate) {
@@ -299,6 +417,7 @@ public class ChuteBlockEntity extends SmartBlockEntity {
             if (remainder.getCount() != held.getCount()) {
                 return true;
             }
+            this.versions.awaitNewVersion(below);
             if (direction == EnumFacing.DOWN) {
                 return false;
             }
@@ -415,6 +534,7 @@ public class ChuteBlockEntity extends SmartBlockEntity {
         tag.setFloat("ItemPosition", this.itemPosition.getValue());
         tag.setFloat("Pull", this.pull);
         tag.setFloat("Push", this.push);
+        tag.setFloat("BottomPullDistance", this.bottomPullDistance);
         return super.write(tag, clientPacket);
     }
 
@@ -425,5 +545,38 @@ public class ChuteBlockEntity extends SmartBlockEntity {
         this.itemPosition.startWithValue(tag.getFloat("ItemPosition"));
         this.pull = tag.getFloat("Pull");
         this.push = tag.getFloat("Push");
+        this.bottomPullDistance = tag.getFloat("BottomPullDistance");
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        boolean downward = this.getItemMotion() < 0;
+        PromptLang.translate("tooltip.chute.header").forGoggles(tooltip);
+        if (this.pull == 0 && this.push == 0) {
+            PromptLang.translate("tooltip.chute.no_fans_attached")
+                .style(TextFormatting.GRAY)
+                .forGoggles(tooltip);
+        }
+        if (this.pull != 0) {
+            PromptLang.translate("tooltip.chute.fans_" + (this.pull > 0 ? "pull_up" : "push_down"))
+                .style(TextFormatting.GRAY)
+                .forGoggles(tooltip);
+        }
+        if (this.push != 0) {
+            PromptLang.translate("tooltip.chute.fans_" + (this.push > 0 ? "push_up" : "pull_down"))
+                .style(TextFormatting.GRAY)
+                .forGoggles(tooltip);
+        }
+        PromptLang.text("-> ")
+            .add(PromptLang.translate("tooltip.chute.items_move_" + (downward ? "down" : "up")))
+            .style(TextFormatting.YELLOW)
+            .forGoggles(tooltip);
+        if (!this.item.isEmpty()) {
+            PromptLang.translate("tooltip.chute.contains", this.item.getDisplayName(),
+                    this.item.getCount())
+                .style(TextFormatting.GREEN)
+                .forGoggles(tooltip);
+        }
+        return true;
     }
 }

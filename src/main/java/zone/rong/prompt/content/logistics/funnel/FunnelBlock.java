@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.funnel;
 
+import zone.rong.prompt.content.logistics.box.PackageEntity;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
@@ -24,8 +25,6 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -111,10 +110,7 @@ public abstract class FunnelBlock extends AbstractFunnelBlock {
             return false;
         }
         if (facing != state.getValue(FACING) || !this.canInsertIntoFunnel(world, pos, state)) {
-            FilteringBehaviour filtering =
-                BlockEntityBehaviour.get(world, pos, FilteringBehaviour.TYPE);
-            return filtering != null && filtering.isActive()
-                && filtering.handleInteraction(player, hand);
+            return false;
         }
         if (held.isEmpty()) {
             return false;
@@ -137,13 +133,15 @@ public abstract class FunnelBlock extends AbstractFunnelBlock {
 
     @Override
     public void onEntityCollision(World world, BlockPos pos, IBlockState state, Entity entity) {
-        if (world.isRemote || !(entity instanceof EntityItem item)) {
+        if (world.isRemote || entity.isDead
+            || !(entity instanceof EntityItem || entity instanceof PackageEntity)) {
             return;
         }
         if (!this.canInsertIntoFunnel(world, pos, state)) {
             return;
         }
-        ItemStack stack = item.getItem();
+        ItemStack stack = entity instanceof EntityItem item ? item.getItem()
+            : ((PackageEntity) entity).getBox();
         if (stack.isEmpty()) {
             return;
         }
@@ -162,10 +160,10 @@ public abstract class FunnelBlock extends AbstractFunnelBlock {
             return;
         }
 
-        ItemStack remainder = tryInsert(world, pos, stack, false);
+        ItemStack remainder = tryInsert(world, pos, stack.copy(), false);
         if (remainder.isEmpty()) {
-            item.setDead();
-        } else if (remainder.getCount() < stack.getCount()) {
+            entity.setDead();
+        } else if (entity instanceof EntityItem item && remainder.getCount() < stack.getCount()) {
             item.setItem(remainder);
         }
     }

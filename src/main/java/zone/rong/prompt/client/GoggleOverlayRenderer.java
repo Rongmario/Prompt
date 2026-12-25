@@ -7,27 +7,45 @@ package zone.rong.prompt.client;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.backport.text.Component;
+import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock;
+import zone.rong.prompt.content.contraptions.piston.PistonExtensionPoleBlock;
 import zone.rong.prompt.content.equipment.goggles.GogglesItem;
+import zone.rong.prompt.content.equipment.goggles.IHaveCustomOverlayIcon;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
+import zone.rong.prompt.content.equipment.goggles.IHaveHoveringInformation;
+import zone.rong.prompt.content.equipment.goggles.IProxyHoveringInformation;
+import zone.rong.prompt.foundation.gui.ComponentRenderer;
+import zone.rong.prompt.foundation.gui.element.BoxElement;
+import zone.rong.prompt.foundation.gui.element.GuiGameElement;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.ClientConfig;
 
-/**
- * Draws what the block under the crosshair has to say, for a player wearing goggles.
- */
+/** The box of information beside the crosshair. */
 @SideOnly(Side.CLIENT)
 public final class GoggleOverlayRenderer {
 
-    private static final int BACKGROUND = 0xCC100010;
-    private static final int BORDER = 0xFF5000A0;
+    private static final float FADE_FRAMES = 24;
+
+    private static int hoverFrames;
 
     private GoggleOverlayRenderer() {}
 
@@ -38,48 +56,126 @@ public final class GoggleOverlayRenderer {
 
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null || mc.player == null || mc.gameSettings.hideGUI
-            || !GogglesItem.isWearingGoggles(mc.player)) {
+            || mc.player.isSpectator()) {
             return;
         }
 
         RayTraceResult hit = mc.objectMouseOver;
         if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
+            hoverFrames = 0;
+            return;
+        }
+        if (ValueBoxRenderer.isHovering()) {
             return;
         }
 
-        TileEntity blockEntity = mc.world.getTileEntity(hit.getBlockPos());
-        if (!(blockEntity instanceof IHaveGoggleInformation informer)) {
-            return;
+        hoverFrames++;
+        BlockPos pos = hit.getBlockPos();
+        IBlockState state = mc.world.getBlockState(pos);
+        TileEntity blockEntity = mc.world.getTileEntity(
+            state.getBlock() instanceof IProxyHoveringInformation proxy
+                ? proxy.getInformationSource(mc.world, pos, state) : pos);
+
+        boolean goggles = GogglesItem.isWearingGoggles(mc.player);
+        boolean sneaking = mc.player.isSneaking();
+        ItemStack icon = blockEntity instanceof IHaveCustomOverlayIcon custom
+            ? custom.getIcon(sneaking) : AllItems.GOGGLES.asStack();
+
+        List<ITextComponent> tooltip = new ArrayList<>();
+        if (goggles && blockEntity instanceof IHaveGoggleInformation informer) {
+            informer.addToGoggleTooltip(tooltip, sneaking);
+        }
+        if (blockEntity instanceof IHaveHoveringInformation informer) {
+            boolean spaced = !tooltip.isEmpty();
+            if (spaced) {
+                tooltip.add(Component.empty());
+            }
+            if (!informer.addToTooltip(tooltip, sneaking) && spaced) {
+                tooltip.remove(tooltip.size() - 1);
+            }
+        }
+        if (goggles && state.getBlock() == AllBlocks.PISTON_EXTENSION_POLE.get()) {
+            addPoleLength(mc, pos, state, tooltip);
         }
 
-        List<String> lines = new ArrayList<>();
-        if (!informer.addToGoggleTooltip(lines, mc.player.isSneaking()) || lines.isEmpty()) {
+        if (tooltip.isEmpty()) {
+            hoverFrames = 0;
             return;
         }
-
-        draw(mc, lines);
+        draw(mc, tooltip, icon, event.getPartialTicks());
     }
 
-    private static void draw(Minecraft mc, List<String> lines) {
+    /** A run of poles says how long it is, but only when a piston is on one end of it. */
+    private static void addPoleLength(Minecraft mc, BlockPos pos, IBlockState state,
+                                      List<ITextComponent> tooltip) {
+        EnumFacing.Axis axis = state.getValue(PistonExtensionPoleBlock.FACING).getAxis();
+        int poles = 1;
+        boolean piston = false;
+        for (EnumFacing direction : EnumFacing.VALUES) {
+            if (direction.getAxis() != axis) {
+                continue;
+            }
+            BlockPos end = pos.offset(direction);
+            IBlockState next = mc.world.getBlockState(end);
+            while (next.getBlock() == state.getBlock()
+                && next.getValue(PistonExtensionPoleBlock.FACING).getAxis() == axis) {
+                poles++;
+                end = end.offset(direction);
+                next = mc.world.getBlockState(end);
+            }
+            piston |= next.getBlock() instanceof MechanicalPistonBlock;
+        }
+        if (!piston) {
+            return;
+        }
+        if (!tooltip.isEmpty()) {
+            tooltip.add(Component.empty());
+        }
+        PromptLang.translate("gui.goggles.pole_length").text(" " + poles).forGoggles(tooltip);
+    }
+
+    private static void draw(Minecraft mc, List<ITextComponent> tooltip, ItemStack icon,
+                             float partialTicks) {
         ScaledResolution resolution = new ScaledResolution(mc);
         int width = 0;
-        for (String line : lines) {
-            width = Math.max(width, mc.fontRenderer.getStringWidth(line));
+        for (ITextComponent line : tooltip) {
+            width = Math.max(width, mc.fontRenderer.getStringWidth(line.getFormattedText()));
         }
-        int height = lines.size() * mc.fontRenderer.FONT_HEIGHT + 4;
-        int left = resolution.getScaledWidth() / 2 + ClientConfig.OVERLAY_OFFSET_X;
-        int top = resolution.getScaledHeight() / 2 - height / 2 + ClientConfig.OVERLAY_OFFSET_Y;
+        int height = tooltip.size() == 1 ? 8 : tooltip.size() * 10;
+        int left = Math.min(resolution.getScaledWidth() / 2 + ClientConfig.OVERLAY_OFFSET_X,
+            resolution.getScaledWidth() - width - 20);
+        int top = Math.min(resolution.getScaledHeight() / 2 + ClientConfig.OVERLAY_OFFSET_Y,
+            resolution.getScaledHeight() - height - 20);
+
+        boolean custom = ClientConfig.OVERLAY_CUSTOM_COLOR;
+        int background = custom ? ClientConfig.OVERLAY_BACKGROUND_COLOR
+            : BoxElement.scaleAlpha(BoxElement.VANILLA_BACKGROUND, 0.75F);
+        int borderTop = custom ? ClientConfig.OVERLAY_BORDER_COLOR_TOP
+            : BoxElement.VANILLA_BORDER_TOP;
+        int borderBottom = custom ? ClientConfig.OVERLAY_BORDER_COLOR_BOTTOM
+            : BoxElement.VANILLA_BORDER_BOTTOM;
+
+        GlStateManager.pushMatrix();
+        float fade = MathHelper.clamp((hoverFrames + partialTicks) / FADE_FRAMES, 0, 1);
+        if (fade < 1) {
+            GlStateManager.translate(Math.pow(1 - fade, 3)
+                * Math.signum(ClientConfig.OVERLAY_OFFSET_X + 0.5F) * 8, 0, 0);
+            background = BoxElement.scaleAlpha(background, fade);
+            borderTop = BoxElement.scaleAlpha(borderTop, fade);
+            borderBottom = BoxElement.scaleAlpha(borderBottom, fade);
+        }
 
         GlStateManager.disableLighting();
-        Gui.drawRect(left - 4, top - 4, left + width + 4, top + height, BACKGROUND);
-        Gui.drawRect(left - 4, top - 4, left + width + 4, top - 3, BORDER);
-        Gui.drawRect(left - 4, top + height - 1, left + width + 4, top + height, BORDER);
-
-        int y = top;
-        for (String line : lines) {
-            mc.fontRenderer.drawStringWithShadow(line, left, y, 0xFFFFFF);
-            y += mc.fontRenderer.FONT_HEIGHT;
-        }
-        GlStateManager.enableLighting();
+        GlStateManager.disableDepth();
+        new BoxElement().at(left + 11, top - 13)
+            .withBounds(width + 2, height + 2)
+            .withBorderOffset(1)
+            .withBackground(background)
+            .gradientBorder(borderTop, borderBottom)
+            .render();
+        ComponentRenderer.drawLines(tooltip, left + 12, top - 12);
+        GlStateManager.enableDepth();
+        GuiGameElement.of(icon).at(left + 10, top - 16, 200).render();
+        GlStateManager.popMatrix();
     }
 }

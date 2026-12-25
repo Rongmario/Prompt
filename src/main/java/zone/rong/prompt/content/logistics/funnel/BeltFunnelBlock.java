@@ -27,7 +27,6 @@ import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
 import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 
 /**
  * A funnel sitting on a belt. Its shape says how it meets the belt below, which also decides
@@ -147,16 +146,6 @@ public class BeltFunnelBlock extends AbstractFunnelBlock {
             world.setBlockState(pos, state.withProperty(SHAPE, next));
         }
         return EnumActionResult.SUCCESS;
-    }
-
-    @Override
-    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
-                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
-                                    float hitX, float hitY, float hitZ) {
-        FilteringBehaviour filtering =
-            BlockEntityBehaviour.get(world, pos, FilteringBehaviour.TYPE);
-        return filtering != null && filtering.isActive()
-            && filtering.handleInteraction(player, hand);
     }
 
     private boolean canExtend(World world, BlockPos pos) {

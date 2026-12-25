@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
+import java.util.List;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextFormatting;
+import zone.rong.prompt.content.kinetics.base.IRotate.StressImpact;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.content.kinetics.KineticNetwork;
@@ -130,5 +135,32 @@ public abstract class GeneratingKineticBlockEntity extends KineticBlockEntity {
      */
     public Long createNetworkId() {
         return this.pos.toLong();
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        boolean added = super.addToGoggleTooltip(tooltip, sneaking);
+        float base = this.calculateAddedStressCapacity();
+        if (!StressImpact.isEnabled() || base == 0) {
+            return added;
+        }
+
+        PromptLang.translate("gui.goggles.generator_stats").forGoggles(tooltip);
+        PromptLang.translate("tooltip.capacityProvided")
+            .style(TextFormatting.GRAY)
+            .forGoggles(tooltip);
+
+        // A source driven faster by another still only gives what its own speed is worth.
+        float speed = this.getTheoreticalSpeed();
+        if (speed != this.getGeneratedSpeed() && speed != 0) {
+            base *= this.getGeneratedSpeed() / speed;
+        }
+        PromptLang.number(Math.abs(base * speed))
+            .translate("generic.unit.stress")
+            .style(TextFormatting.AQUA)
+            .space()
+            .add(PromptLang.translate("gui.goggles.at_current_speed").style(TextFormatting.DARK_GRAY))
+            .forGoggles(tooltip, 1);
+        return true;
     }
 }

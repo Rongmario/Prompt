@@ -46,6 +46,10 @@ public class BeltConnectorItem extends BaseItem {
         super(properties);
     }
 
+    public static int maxLength() {
+        return KineticsConfig.MAX_BELT_LENGTH;
+    }
+
     public static boolean validateAxis(World world, BlockPos pos) {
         return world.isBlockLoaded(pos) && BeltBlock.isShaft(world.getBlockState(pos));
     }

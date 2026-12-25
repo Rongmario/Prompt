@@ -6,6 +6,12 @@
 package zone.rong.prompt.infrastructure.gui;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumHand;
+import zone.rong.prompt.client.AttributeFilterScreen;
+import zone.rong.prompt.client.FilterScreen;
+import zone.rong.prompt.content.logistics.filter.AbstractFilterContainer;
+import zone.rong.prompt.content.logistics.filter.AttributeFilterContainer;
+import zone.rong.prompt.content.logistics.filter.FilterContainer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.client.ToolboxScreen;
@@ -20,10 +26,10 @@ final class ClientGuis {
 
     private ClientGuis() {}
 
-    public static Object filter(net.minecraft.entity.player.EntityPlayer player,
-                                net.minecraft.util.EnumHand hand) {
-        return new zone.rong.prompt.client.FilterScreen(
-            new zone.rong.prompt.content.logistics.filter.FilterContainer(player.inventory, hand));
+    static Object filter(EntityPlayer player, EnumHand hand) {
+        AbstractFilterContainer menu = AbstractFilterContainer.of(player.inventory, hand);
+        return menu instanceof AttributeFilterContainer attribute
+            ? new AttributeFilterScreen(attribute) : new FilterScreen((FilterContainer) menu);
     }
 
     static Object toolbox(EntityPlayer player, ToolboxBlockEntity blockEntity) {

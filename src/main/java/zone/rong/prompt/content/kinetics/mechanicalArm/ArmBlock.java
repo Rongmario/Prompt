@@ -17,6 +17,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.KineticBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
@@ -92,17 +93,16 @@ public class ArmBlock extends KineticBlock implements ICogWheel {
         return this.getDefaultState().withProperty(CEILING, facing == EnumFacing.DOWN);
     }
 
-    /** Clicking the arm starts and ends marking the blocks it works with. */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (!(blockEntity instanceof ArmBlockEntity arm) || !player.getHeldItem(hand).isEmpty()) {
+        if (player.getHeldItem(hand).getItem() != AllItems.GOGGLES.get()
+            || !(world.getTileEntity(pos) instanceof ArmBlockEntity arm) || arm.hasGoggles()) {
             return false;
         }
         if (!world.isRemote) {
-            arm.toggleSelection(player);
+            arm.putOnGoggles();
         }
         return true;
     }

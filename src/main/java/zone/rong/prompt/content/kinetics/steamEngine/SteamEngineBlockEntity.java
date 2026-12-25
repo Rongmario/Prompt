@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.steamEngine;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
@@ -25,7 +27,8 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  * water as it runs. Prompt reads the tank's height and the burner's heat and never consumes the
  * water.
  */
-public class SteamEngineBlockEntity extends SmartBlockEntity {
+public class SteamEngineBlockEntity extends SmartBlockEntity
+    implements IHaveGoggleInformation {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
@@ -99,5 +102,12 @@ public class SteamEngineBlockEntity extends SmartBlockEntity {
         EnumFacing facing = state.getValue(SteamEngineBlock.FACING);
         TileEntity blockEntity = this.world.getTileEntity(this.pos.offset(facing.getOpposite()));
         return blockEntity instanceof FluidTankBlockEntity tank ? tank.getControllerBlockEntity() : null;
+    }
+
+    /** An engine tells what the shaft it turns would. */
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        PoweredShaftBlockEntity shaft = this.findShaft();
+        return shaft != null && shaft.addToEngineTooltip(tooltip, sneaking);
     }
 }

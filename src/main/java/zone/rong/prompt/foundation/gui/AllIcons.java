@@ -171,6 +171,11 @@ public final class AllIcons implements ScreenElement {
         this.iconY = y * ICON_SIZE;
     }
 
+    /** A cell of the sheet by position, for choices named by code that both sides load. */
+    public static AllIcons at(int column, int row) {
+        return new AllIcons(column, row);
+    }
+
     private static AllIcons next() {
         return new AllIcons(++x, y);
     }

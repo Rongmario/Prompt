@@ -101,28 +101,13 @@ public class BlazeBurnerBlockEntity extends SmartBlockEntity {
             this.feedCreativeCake();
             return true;
         }
-        if (this.creative) {
+        int burnTime = this.burnTimeAfter(stack, overflow);
+        if (burnTime < 0) {
             return false;
         }
 
         boolean cake = stack.getItem() == AllItems.BLAZE_CAKE.get();
-        FuelType fuel = cake ? FuelType.SPECIAL : FuelType.NORMAL;
-        int burnTime = cake ? BLAZE_CAKE_BURN_TIME : TileEntityFurnace.getItemBurnTime(stack);
-        if (burnTime <= 0 || fuel.ordinal() < this.activeFuel.ordinal()) {
-            return false;
-        }
-        if (fuel == this.activeFuel) {
-            if (this.remainingBurnTime <= INSERTION_THRESHOLD) {
-                burnTime += this.remainingBurnTime;
-            } else if (overflow && fuel == FuelType.NORMAL) {
-                burnTime = Math.max(this.remainingBurnTime,
-                    Math.min(this.remainingBurnTime + burnTime, MAX_HEAT_CAPACITY));
-            } else {
-                return false;
-            }
-        }
-
-        this.activeFuel = fuel;
+        this.activeFuel = cake ? FuelType.SPECIAL : FuelType.NORMAL;
         this.remainingBurnTime = burnTime;
         if (this.world.isRemote) {
             this.spawnParticleBurst(cake);
@@ -135,6 +120,33 @@ public class BlazeBurnerBlockEntity extends SmartBlockEntity {
         }
         this.notifyUpdate();
         return true;
+    }
+
+    /** Whether {@link #tryFeed} would take this without overfilling. */
+    public boolean canFeed(ItemStack stack) {
+        return stack.getItem() == AllItems.CREATIVE_BLAZE_CAKE.get()
+            || this.burnTimeAfter(stack, false) >= 0;
+    }
+
+    /** The burn time left once this is eaten, or a negative number when it is refused. */
+    private int burnTimeAfter(ItemStack stack, boolean overflow) {
+        if (this.creative) {
+            return -1;
+        }
+        boolean cake = stack.getItem() == AllItems.BLAZE_CAKE.get();
+        FuelType fuel = cake ? FuelType.SPECIAL : FuelType.NORMAL;
+        int burnTime = cake ? BLAZE_CAKE_BURN_TIME : TileEntityFurnace.getItemBurnTime(stack);
+        if (burnTime <= 0 || fuel.ordinal() < this.activeFuel.ordinal()) {
+            return -1;
+        }
+        if (fuel != this.activeFuel) {
+            return burnTime;
+        }
+        if (this.remainingBurnTime <= INSERTION_THRESHOLD) {
+            return burnTime + this.remainingBurnTime;
+        }
+        return overflow && fuel == FuelType.NORMAL ? Math.max(this.remainingBurnTime,
+            Math.min(this.remainingBurnTime + burnTime, MAX_HEAT_CAPACITY)) : -1;
     }
 
     /** Every creative cake moves the burner one heat on, from seething back to smouldering. */

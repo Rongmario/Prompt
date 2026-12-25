@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.kinetics.crafter;
 
+import net.minecraft.init.SoundEvents;
+import net.minecraft.util.SoundCategory;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.AllItems;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -148,7 +153,10 @@ public class MechanicalCrafterBlock extends HorizontalKineticBlock implements IC
         return EnumActionResult.SUCCESS;
     }
 
-    /** The working face takes an ingredient, or ejects the grid when the chain is running. */
+    /**
+     * The working face takes ingredients for every joined slot, gives one back, or ejects the grid
+     * when the chain is running. A slot cover goes on and comes off here too.
+     */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
@@ -159,30 +167,66 @@ public class MechanicalCrafterBlock extends HorizontalKineticBlock implements IC
             return false;
         }
         ItemStack held = player.getHeldItem(hand);
+        boolean wrench = held.getItem() == AllItems.WRENCH.get();
+        boolean bareHand = held.isEmpty() && hand == EnumHand.MAIN_HAND;
 
-        if (!crafter.isIdle()) {
+        if (!crafter.isIdle() && !wrench) {
             if (!world.isRemote) {
                 crafter.ejectWholeGrid();
             }
             return true;
         }
-        if (held.isEmpty()) {
+
+        if (crafter.isIdle() && !held.isEmpty() && !wrench) {
+            if (held.getItem() == AllItems.CRAFTER_SLOT_COVER.get()) {
+                if (crafter.covered || crafter.craftingItemPresent()) {
+                    return false;
+                }
+                if (!world.isRemote) {
+                    crafter.covered = true;
+                    crafter.notifyUpdate();
+                    if (!player.isCreative()) {
+                        held.shrink(1);
+                    }
+                }
+                return true;
+            }
             if (!world.isRemote) {
-                ItemStack taken = crafter.getInventory().getStackInSlot(0);
-                if (!taken.isEmpty()) {
-                    crafter.getInventory().setStackInSlot(0, ItemStack.EMPTY);
-                    ItemHandlerHelper.giveItemToPlayer(player, taken);
+                IItemHandler slots =
+                    crafter.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, facing);
+                ItemStack remainder = ItemHandlerHelper.insertItem(slots, held.copy(), false);
+                if (remainder.getCount() != held.getCount()) {
+                    world.playSound(null, pos, SoundEvents.ENTITY_ITEMFRAME_ADD_ITEM,
+                        SoundCategory.BLOCKS, 0.25F, 0.5F);
+                    if (!player.isCreative()) {
+                        player.setHeldItem(hand, remainder);
+                    }
                 }
             }
             return true;
         }
-        if (!world.isRemote) {
-            ItemStack inserted = held.copy();
-            inserted.setCount(1);
-            if (crafter.getInventory().insertItem(0, inserted, false).isEmpty()
-                && !player.isCreative()) {
-                held.shrink(1);
+
+        ItemStack slotted = crafter.getInventory().getStackInSlot(0);
+        if (slotted.isEmpty()) {
+            if (!crafter.covered || wrench) {
+                return false;
             }
+            if (!world.isRemote) {
+                crafter.covered = false;
+                crafter.notifyUpdate();
+                if (!player.isCreative()) {
+                    ItemHandlerHelper.giveItemToPlayer(player,
+                        new ItemStack(AllItems.CRAFTER_SLOT_COVER.get()));
+                }
+            }
+            return true;
+        }
+        if (!bareHand && !ItemHandlerHelper.canItemStacksStack(held, slotted)) {
+            return false;
+        }
+        if (!world.isRemote) {
+            crafter.getInventory().setStackInSlot(0, ItemStack.EMPTY);
+            ItemHandlerHelper.giveItemToPlayer(player, slotted);
         }
         return true;
     }
@@ -191,7 +235,18 @@ public class MechanicalCrafterBlock extends HorizontalKineticBlock implements IC
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
         TileEntity blockEntity = world.getTileEntity(pos);
         if (!world.isRemote && blockEntity instanceof MechanicalCrafterBlockEntity crafter) {
+            if (crafter.covered) {
+                spawnAsEntity(world, pos, new ItemStack(AllItems.CRAFTER_SLOT_COVER.get()));
+            }
             crafter.eject();
+            for (EnumFacing side : EnumFacing.VALUES) {
+                MechanicalCrafterBlockEntity other =
+                    RecipeGridHandler.getCrafter(world, pos.offset(side));
+                if (other != null && other.getConnectedInput().controllerOf(other.getPos())
+                    .equals(crafter.getConnectedInput().controllerOf(pos))) {
+                    ConnectedInput.toggleConnection(world, pos, other.getPos());
+                }
+            }
         }
         super.breakBlock(world, pos, state);
     }

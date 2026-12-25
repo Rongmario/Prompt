@@ -131,6 +131,6 @@ public class ThresholdSwitchBlock extends BaseBlock implements IWrenchable {
             }
             return true;
         }
-        return switchEntity.getFiltering().handleInteraction(player, hand);
+        return false;
     }
 }

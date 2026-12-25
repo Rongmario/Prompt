@@ -599,7 +599,8 @@ public final class ClientBaseCheck implements WorldCheck {
                 fluid.getLocalizedName(new FluidStack(fluid, 1000)), failures);
         }
         for (String key : List.of(Prompt.TAB.getTranslationKey(),
-            PromptClient.TOOLBOX_MENU.getKeyDescription())) {
+            PromptClient.TOOLBOX_MENU.getKeyDescription(),
+            PromptClient.TOOL_MENU.getKeyDescription(), PromptClient.ROTATE_MENU.getKeyDescription())) {
             named(key, I18n.format(key), failures);
         }
 

@@ -35,6 +35,23 @@ import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlock;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import zone.rong.prompt.selfcheck.WorldCheck;
+import net.minecraft.init.Enchantments;
+import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.content.logistics.filter.AbstractFilterContainer;
+import zone.rong.prompt.content.logistics.filter.FilterItemStack;
+import zone.rong.prompt.content.logistics.filter.FilterScreenPacket;
+import zone.rong.prompt.content.logistics.filter.attribute.AttributeMode;
+import zone.rong.prompt.content.logistics.filter.attribute.ItemAttribute;
+import zone.rong.prompt.content.logistics.filter.attribute.ItemAttributeType;
+import net.minecraft.tileentity.TileEntityChest;
+import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.common.ForgeHooks;
+import zone.rong.prompt.content.logistics.funnel.FunnelBlock;
+import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
+import net.minecraft.entity.player.EntityPlayer;
+import zone.rong.prompt.content.logistics.funnel.FunnelBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueSettings;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueSettingsPacket;
 
 /**
  * What a filter lets through, what clicking one gives back, and which items tune two links to the
@@ -57,6 +74,10 @@ public final class FiltersCheck implements WorldCheck {
         world.setBlockState(plot.add(1, 0, 6), AllBlocks.SMART_CHUTE.getDefaultState());
         belt(world, plot.add(4, 0, 6), AllBlocks.BRASS_BELT_FUNNEL.getDefaultState());
         belt(world, plot.add(7, 0, 6), AllBlocks.ANDESITE_BELT_FUNNEL.getDefaultState());
+        world.setBlockState(plot.add(10, 1, 7), Blocks.CHEST.getDefaultState());
+        world.setBlockState(plot.add(10, 1, 6), AllBlocks.BRASS_FUNNEL.getDefaultState()
+            .withProperty(FunnelBlock.FACING, EnumFacing.NORTH)
+            .withProperty(FunnelBlock.EXTRACTING, true));
     }
 
     @Override
@@ -67,6 +88,9 @@ public final class FiltersCheck implements WorldCheck {
         this.checkMatching(filter(world, chute), failures);
         this.checkSwapping(player(world, plot), filter(world, chute), failures);
         this.checkBeltFunnel(world, plot.add(4, 1, 6), plot.add(7, 1, 6), failures);
+        this.checkAmount(world, plot.add(10, 1, 6), failures);
+        this.checkAttributes(failures);
+        this.checkAttributeMenu(player(world, plot), failures);
         this.checkFrequencies(failures);
         this.checkRange(world, plot, failures);
     }
@@ -154,7 +178,7 @@ public final class FiltersCheck implements WorldCheck {
     private void checkSwapping(FakePlayer player, FilteringBehaviour slot, List<String> failures) {
         slot.setFilter(list(new ItemStack(Items.DIAMOND)));
         player.setHeldItem(EnumHand.MAIN_HAND, list(new ItemStack(Items.COAL)));
-        slot.handleInteraction(player, EnumHand.MAIN_HAND);
+        slot.onShortInteract(player, EnumHand.MAIN_HAND, EnumFacing.UP);
         expect(failures, "filters with the player after a swap", 1, filters(player));
         expect(failures, "the swapped in filter accepts coal", true,
             slot.test(new ItemStack(Items.COAL)));
@@ -162,13 +186,13 @@ public final class FiltersCheck implements WorldCheck {
         player.inventory.clear();
         slot.withPredicate(FilterItem::isFilter);
         player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Blocks.DIRT));
-        slot.handleInteraction(player, EnumHand.MAIN_HAND);
+        slot.onShortInteract(player, EnumHand.MAIN_HAND, EnumFacing.UP);
         expect(failures, "filters given back for a refused click", 0, filters(player));
         expect(failures, "a refused click leaves the filter in its slot", true,
             FilterItem.isFilter(slot.getFilter()));
 
         player.inventory.clear();
-        slot.handleInteraction(player, EnumHand.MAIN_HAND);
+        slot.onShortInteract(player, EnumHand.MAIN_HAND, EnumFacing.UP);
         expect(failures, "filters given back to an empty hand", 1, filters(player));
         expect(failures, "the slot is empty afterwards", true, slot.isEmpty());
     }
@@ -182,6 +206,104 @@ public final class FiltersCheck implements WorldCheck {
             filter(world, brass).getFilter().getItem() == Items.DIAMOND);
         expect(failures, "a click on an andesite belt funnel is used", false,
             click(world, andesite, player));
+    }
+
+    private void checkAttributes(List<String> failures) {
+        ItemStack stick = new ItemStack(Items.STICK);
+        ItemStack sword = new ItemStack(Items.IRON_SWORD, 1, 200);
+        sword.addEnchantment(Enchantments.SHARPNESS, 1);
+        sword.setStackDisplayName("Sting");
+        NBTTagCompound book = new NBTTagCompound();
+        book.setString("author", "Bilbo");
+        book.setInteger("generation", 1);
+        ItemStack copy = new ItemStack(Items.WRITTEN_BOOK);
+        copy.setTagCompound(book);
+        ItemStack shulker = new ItemStack(Blocks.PURPLE_SHULKER_BOX);
+
+        attribute(failures, ItemAttributeType.PLACEABLE, "", RED_WOOL, stick);
+        attribute(failures, ItemAttributeType.CONSUMABLE, "", new ItemStack(Items.BREAD), stick);
+        attribute(failures, ItemAttributeType.FLUID_CONTAINER, "",
+            new ItemStack(Items.WATER_BUCKET), stick);
+        attribute(failures, ItemAttributeType.ENCHANTED, "", sword, stick);
+        attribute(failures, ItemAttributeType.MAX_ENCHANTED, "", enchanted(5), sword);
+        attribute(failures, ItemAttributeType.RENAMED, "", sword, stick);
+        attribute(failures, ItemAttributeType.DAMAGED, "", sword, stick);
+        attribute(failures, ItemAttributeType.BADLY_DAMAGED, "", sword,
+            new ItemStack(Items.IRON_SWORD, 1, 10));
+        attribute(failures, ItemAttributeType.NOT_STACKABLE, "", sword, stick);
+        attribute(failures, ItemAttributeType.EQUIPABLE, "",
+            new ItemStack(Items.IRON_HELMET), stick);
+        attribute(failures, ItemAttributeType.FURNACE_FUEL, "", new ItemStack(Items.COAL),
+            new ItemStack(Items.DIAMOND));
+        attribute(failures, ItemAttributeType.WASHABLE, "",
+            new ItemStack(Blocks.WOOL, 1, 14), stick);
+        attribute(failures, ItemAttributeType.HAUNTABLE, "", new ItemStack(Blocks.SAND), stick);
+        attribute(failures, ItemAttributeType.CRUSHABLE, "", new ItemStack(Blocks.GRAVEL), stick);
+        attribute(failures, ItemAttributeType.SMELTABLE, "", new ItemStack(Blocks.IRON_ORE), stick);
+        attribute(failures, ItemAttributeType.IN_TAG, "plankWood",
+            new ItemStack(Blocks.PLANKS), stick);
+        attribute(failures, ItemAttributeType.IN_ITEM_GROUP, "buildingBlocks",
+            new ItemStack(Blocks.STONE), stick);
+        attribute(failures, ItemAttributeType.ADDED_BY, "prompt",
+            AllBlocks.DEPOT.asStack(), stick);
+        attribute(failures, ItemAttributeType.HAS_ENCHANT, "minecraft:sharpness", sword, stick);
+        attribute(failures, ItemAttributeType.SHULKER_LEVEL, "empty", shulker, stick);
+        attribute(failures, ItemAttributeType.COLOR, "red", RED_WOOL, WHITE_WOOL);
+        attribute(failures, ItemAttributeType.HAS_FLUID, "water",
+            new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.BUCKET));
+        attribute(failures, ItemAttributeType.HAS_NAME, "Sting", sword, stick);
+        attribute(failures, ItemAttributeType.BOOK_AUTHOR, "Bilbo", copy, stick);
+        attribute(failures, ItemAttributeType.BOOK_COPY, "1", copy, stick);
+
+        List<ItemAttribute.Entry> two = List.of(
+            new ItemAttribute.Entry(new ItemAttribute(ItemAttributeType.DAMAGED, ""), false),
+            new ItemAttribute.Entry(new ItemAttribute(ItemAttributeType.PLACEABLE, ""), true));
+        ItemStack worn = new ItemStack(Items.IRON_SWORD, 1, 5);
+        // The stick meets one of the two, the worn sword both, the wool neither.
+        boolean[][] expected = { { true, true, false }, { false, true, false }, { false, false, true } };
+        for (AttributeMode mode : AttributeMode.values()) {
+            ItemStack filter = new ItemStack(AllItems.ATTRIBUTE_FILTER.get());
+            FilterItem.setAttributes(filter, mode, two);
+            FilterItemStack read = FilterItemStack.of(new ItemStack(filter.writeToNBT(new NBTTagCompound())));
+            boolean[] found = { read.test(stick), read.test(worn), read.test(RED_WOOL) };
+            expect(failures, mode + " of damaged and not placeable over stick, worn sword, wool",
+                Arrays.toString(expected[mode.ordinal()]), Arrays.toString(found));
+        }
+    }
+
+    private static void attribute(List<String> failures, ItemAttributeType type, String value,
+                                  ItemStack has, ItemStack lacks) {
+        ItemAttribute attribute = new ItemAttribute(type, value);
+        expect(failures, type + " applies to " + has, true, attribute.appliesTo(has));
+        expect(failures, type + " applies to " + lacks, false, attribute.appliesTo(lacks));
+    }
+
+    private static ItemStack enchanted(int level) {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.addEnchantment(Enchantments.SHARPNESS, level);
+        return sword;
+    }
+
+    private void checkAttributeMenu(FakePlayer player, List<String> failures) {
+        ItemStack filter = new ItemStack(AllItems.ATTRIBUTE_FILTER.get());
+        player.setHeldItem(EnumHand.MAIN_HAND, filter);
+        AbstractFilterContainer menu =
+            AbstractFilterContainer.of(player.inventory, EnumHand.MAIN_HAND);
+
+        menu.configure(FilterScreenPacket.Option.ADD,
+            new ItemAttribute(ItemAttributeType.PLACEABLE, "").write());
+        menu.configure(FilterScreenPacket.Option.ADD_INVERTED,
+            new ItemAttribute(ItemAttributeType.PLACEABLE, "").write());
+        expect(failures, "entries after adding one attribute twice", 1,
+            FilterItem.getAttributes(filter).size());
+        menu.configure(FilterScreenPacket.Option.CLEAR, new NBTTagCompound());
+        expect(failures, "a cleared attribute filter carries data", false, filter.hasTagCompound());
+
+        int held = menu.inventorySlots.size() - 9 + player.inventory.currentItem;
+        menu.slotClick(held, 0, ClickType.PICKUP, player);
+        menu.slotClick(menu.ghostSlots(), player.inventory.currentItem, ClickType.SWAP, player);
+        expect(failures, "the open filter can be taken out of its slot", true,
+            player.getHeldItemMainhand() == filter && player.inventory.getItemStack().isEmpty());
     }
 
     private void checkFrequencies(List<String> failures) {
@@ -227,13 +349,43 @@ public final class FiltersCheck implements WorldCheck {
             funnel.withProperty(BeltFunnelBlock.SHAPE, BeltFunnelBlock.Shape.PULLING));
     }
 
-    private static boolean click(WorldServer world, BlockPos pos, FakePlayer player) {
+    /** A right click on the filter slot, as the server sees the client's two messages. */
+    static boolean click(WorldServer world, BlockPos pos, EntityPlayer player) {
         IBlockState state = world.getBlockState(pos);
-        if (!(state.getBlock() instanceof BeltFunnelBlock)) {
-            throw new IllegalStateException("no belt funnel at " + pos + " but " + state);
+        EnumFacing facing = AbstractFunnelBlock.getFunnelFacing(state);
+        if (facing == null) {
+            throw new IllegalStateException("no funnel at " + pos + " but " + state);
         }
-        return state.getBlock().onBlockActivated(world, pos, state, player, EnumHand.MAIN_HAND,
-            EnumFacing.NORTH, 0.5F, 0.5F, 0);
+        FilteringBehaviour filtering = filter(world, pos);
+        EnumFacing side = facing.getAxis().isVertical() ? EnumFacing.NORTH : facing;
+        Vec3d slot = filtering.getSlotPositioning().getLocalOffset(state, side);
+        boolean taken = ForgeHooks.onRightClickBlock(player, EnumHand.MAIN_HAND, pos, side,
+            new Vec3d(pos).add(slot)).isCanceled();
+        if (taken) {
+            ValueSettingsPacket.click(pos, filtering.netId(), EnumHand.MAIN_HAND, side)
+                .handle(player);
+        }
+        return taken;
+    }
+
+    /** A brass funnel set to exactly 16 moves stacks of 16 and waits below that. */
+    private void checkAmount(WorldServer world, BlockPos pos, List<String> failures) {
+        FunnelBlockEntity funnel = (FunnelBlockEntity) world.getTileEntity(pos);
+        TileEntityChest chest = (TileEntityChest) world.getTileEntity(pos.south());
+        ValueSettingsPacket.set(pos, funnel.getBehaviour(FilteringBehaviour.TYPE).netId(),
+            EnumFacing.NORTH, new ValueSettings(1, 16), false).handle(player(world, pos));
+        expect(failures, "amount taken after picking exactly 16", 16, funnel.getAmountToExtract());
+
+        chest.setInventorySlotContents(0, new ItemStack(Items.BRICK, 10));
+        funnel.tick();
+        expect(failures, "bricks left while there are fewer than 16", 10,
+            chest.getStackInSlot(0).getCount());
+        chest.setInventorySlotContents(0, new ItemStack(Items.BRICK, 20));
+        for (int tick = 0; tick < 10; tick++) {
+            funnel.tick();
+        }
+        expect(failures, "bricks left of 20 after one extraction", 4,
+            chest.getStackInSlot(0).getCount());
     }
 
     private static boolean powered(WorldServer world, BlockPos pos) {

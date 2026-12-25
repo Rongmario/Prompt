@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids.tank;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
@@ -31,7 +33,7 @@ import zone.rong.prompt.infrastructure.config.FluidsConfig;
  * controller, the corner with the lowest coordinates, holds the fluid for every part.
  */
 public class FluidTankBlockEntity extends SmartBlockEntity
-    implements IMultiBlockEntityContainer.Fluid {
+    implements IMultiBlockEntityContainer.Fluid, IHaveGoggleInformation {
 
     private static final int MAX_WIDTH = 3;
 
@@ -306,5 +308,12 @@ public class FluidTankBlockEntity extends SmartBlockEntity
             this.world.markBlockRangeForRenderUpdate(this.pos,
                 this.pos.add(this.width - 1, this.height - 1, this.width - 1));
         }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        FluidTankBlockEntity controller = this.getControllerBlockEntity();
+        return controller != null
+            && this.containedFluidTooltip(tooltip, controller.getTank());
     }
 }

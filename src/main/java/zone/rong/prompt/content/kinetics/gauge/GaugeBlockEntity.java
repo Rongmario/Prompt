@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.gauge;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
@@ -54,5 +56,11 @@ public abstract class GaugeBlockEntity extends KineticBlockEntity {
         super.read(tag, clientPacket);
         this.dialTarget = tag.getFloat("Value");
         this.colour = tag.getInteger("Colour");
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        PromptLang.translate("gui.gauge.info_header").forGoggles(tooltip);
+        return true;
     }
 }

@@ -21,6 +21,11 @@ import zone.rong.prompt.selfcheck.world.EquipmentCheck;
 import zone.rong.prompt.selfcheck.world.FiltersCheck;
 import zone.rong.prompt.selfcheck.world.ItemLossCheck;
 import zone.rong.prompt.selfcheck.world.ItemTransportCheck;
+import zone.rong.prompt.selfcheck.world.ArmCheck;
+import zone.rong.prompt.selfcheck.world.ControlsCheck;
+import zone.rong.prompt.selfcheck.world.GoggleCheck;
+import zone.rong.prompt.selfcheck.world.InventoryCheck;
+import zone.rong.prompt.selfcheck.world.LogisticsCheck;
 import zone.rong.prompt.selfcheck.world.KineticCoreCheck;
 import zone.rong.prompt.selfcheck.world.KineticMachinesCheck;
 import zone.rong.prompt.selfcheck.world.PackagesCheck;
@@ -40,7 +45,7 @@ final class WorldChecks {
     private static final int SPACING = 32;
 
     /** Every row stays inside the player's view distance and clear of the builds at the origin. */
-    private static final int[] ROWS = { 48, 80, -56, -88 };
+    private static final int[] ROWS = { 48, 80, -56, -88, 112 };
 
     private static final List<WorldCheck> CHECKS = List.of(
         new BlockEntityLifecycleCheck(),
@@ -50,6 +55,11 @@ final class WorldChecks {
         new ContraptionCoreCheck(),
         new CartsAndActorsCheck(),
         new ItemTransportCheck(),
+        new LogisticsCheck(),
+        new ArmCheck(),
+        new ControlsCheck(),
+        new GoggleCheck(),
+        new InventoryCheck(),
         new PackagesCheck(),
         new FiltersCheck(),
         new RedstoneCheck(),

@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.kinetics.gauge;
 
+import java.util.List;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextFormatting;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
 import zone.rong.prompt.foundation.utility.ColorHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
@@ -35,5 +39,16 @@ public class SpeedGaugeBlockEntity extends GaugeBlockEntity {
             return 0.45F + (absolute - medium) / (fast - medium) * 0.3F;
         }
         return 0.75F + (absolute - fast) / (KineticsConfig.MAX_ROTATION_SPEED - fast) * 0.375F;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        super.addToGoggleTooltip(tooltip, sneaking);
+        PromptLang.translate("gui.speedometer.title")
+            .style(TextFormatting.GRAY)
+            .forGoggles(tooltip);
+        SpeedLevel.getFormattedSpeedText(this.getTheoreticalSpeed(), this.isOverStressed())
+            .forGoggles(tooltip);
+        return true;
     }
 }

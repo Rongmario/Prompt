@@ -52,7 +52,8 @@ public class DepotItemHandler implements IItemHandler {
             return this.behaviour.processingOutputBuffer.extractItem(slot - 1, amount, simulate);
         }
         TransportedItemStack held = this.behaviour.heldItem;
-        if (held == null) {
+        // A machine working on the item keeps it until it lets go.
+        if (held == null || held.locked) {
             return ItemStack.EMPTY;
         }
         ItemStack remaining = held.stack.copy();

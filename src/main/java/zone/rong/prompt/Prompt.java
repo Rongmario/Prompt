@@ -35,7 +35,6 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 import zone.rong.prompt.content.contraptions.ContraptionHandler;
-import zone.rong.prompt.content.kinetics.mechanicalArm.ArmInteractionHandler;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerServerHandler;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueHandler;
 import zone.rong.prompt.content.contraptions.minecart.capability.CapabilityMinecartController;
@@ -78,7 +77,6 @@ public final class Prompt {
         MinecraftForge.EVENT_BUS.register(SuperGlueHandler.class);
         MinecraftForge.EVENT_BUS.register(ContraptionHandler.class);
         MinecraftForge.EVENT_BUS.register(LinkedControllerServerHandler.class);
-        MinecraftForge.EVENT_BUS.register(ArmInteractionHandler.class);
         MinecraftForge.EVENT_BUS.register(AllConfigs.class);
         AllDataComponents.init();
         AllFluids.HONEY.getName();

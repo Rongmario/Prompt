@@ -5,10 +5,17 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import zone.rong.prompt.foundation.item.ItemDescription;
+import zone.rong.prompt.foundation.item.KineticStats;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.resources.IReloadableResourceManager;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import java.util.ArrayList;
@@ -49,6 +56,7 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllFluids;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.client.lang.PromptLangLoader;
+import zone.rong.prompt.foundation.outliner.Outliner;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
@@ -143,7 +151,15 @@ public final class PromptClient {
 
     /** Opens the ring of compartments the nearest toolbox offers. */
     public static final KeyBinding TOOLBOX_MENU = new KeyBinding("prompt.keyinfo.toolbelt",
-        Keyboard.KEY_GRAVE, "itemGroup.prompt");
+        Keyboard.KEY_LMENU, "itemGroup.prompt");
+
+    /** Held to pick among a held tool's functions. */
+    public static final KeyBinding TOOL_MENU = new KeyBinding("prompt.keyinfo.toolmenu",
+        Keyboard.KEY_LMENU, "itemGroup.prompt");
+
+    /** Unbound until the player wants it. */
+    public static final KeyBinding ROTATE_MENU = new KeyBinding("prompt.keyinfo.rotate_menu",
+        Keyboard.KEY_NONE, "itemGroup.prompt");
 
     private PromptClient() {}
 
@@ -169,10 +185,25 @@ public final class PromptClient {
         "stockpile_switch", "prompt:block/threshold_switch/level_0");
 
     @SubscribeEvent
+    public static void onItemTooltip(ItemTooltipEvent event) {
+        List<String> tooltip = event.getToolTip();
+        Item item = event.getItemStack().getItem();
+        tooltip.addAll(Math.min(1, tooltip.size()),
+            ItemDescription.linesFor(item, GuiScreen.isShiftKeyDown(), GuiScreen.isCtrlKeyDown()));
+        List<String> stats = KineticStats.linesFor(item, event.getEntityPlayer());
+        if (!stats.isEmpty()) {
+            tooltip.add("");
+            tooltip.addAll(stats);
+        }
+    }
+
+    @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
         // The model event is the one client-side hook Prompt has during pre-init, which is when a
         // key binding has to be in place.
         ClientRegistry.registerKeyBinding(TOOLBOX_MENU);
+        ClientRegistry.registerKeyBinding(TOOL_MENU);
+        ClientRegistry.registerKeyBinding(ROTATE_MENU);
         ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
             .registerReloadListener(new PromptLangLoader());
 
@@ -394,7 +425,25 @@ public final class PromptClient {
      */
     @SubscribeEvent
     public static void onRenderWorldLast(RenderWorldLastEvent event) {
+        renderOutlines(event.getPartialTicks());
         BlockEntityRenderers.flush(0.0D, 0.0D, 0.0D);
+        ValueBoxRenderer.render(cameraPosition());
+    }
+
+    /** The point the world is drawn relative to. */
+    private static Vec3d cameraPosition() {
+        return new Vec3d(TileEntityRendererDispatcher.staticPlayerX,
+            TileEntityRendererDispatcher.staticPlayerY,
+            TileEntityRendererDispatcher.staticPlayerZ);
+    }
+
+    private static void renderOutlines(float partialTicks) {
+        Entity viewer = Minecraft.getMinecraft().getRenderViewEntity();
+        if (viewer == null) {
+            return;
+        }
+        Outliner.getInstance().render(BlockEntityRenderers.pose(), BlockEntityRenderers.buffers(),
+            cameraPosition(), viewer.getPositionEyes(partialTicks), partialTicks);
     }
 
     @SubscribeEvent
@@ -407,12 +456,16 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onRenderOverlay(RenderGameOverlayEvent.Post event) {
         GoggleOverlayRenderer.render(event);
+        if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) {
+            ValueSettingsClient.renderOverlay(event.getResolution());
+        }
     }
 
     @SubscribeEvent
     public static void onClientWorldLoad(WorldEvent.Load event) {
         if (event.getWorld().isRemote) {
             AnimationTickHolder.reset();
+            Outliner.getInstance().clear();
         }
     }
 
@@ -427,6 +480,10 @@ public final class PromptClient {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
             AnimationTickHolder.tick();
+            ValueSettingsClient.tick();
+            BeltConnectorHandler.tick();
+            EjectorTargetHandler.tick();
+            ArmPointHandler.tick();
         }
         Minecraft client = Minecraft.getMinecraft();
         if (client.world != null && !client.isGamePaused()) {
@@ -434,6 +491,7 @@ public final class PromptClient {
                 CapabilityMinecartController.tickCarts(client.world);
             } else {
                 ContraptionHandler.tick(client.world);
+                Outliner.getInstance().tick();
             }
         }
         // Only wired when a world self-check is asked for, so a normal launch pays nothing.

@@ -5,13 +5,13 @@
 
 package zone.rong.prompt.content.kinetics.transmission.sequencer;
 
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import java.util.List;
 
 import javax.annotation.Nullable;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.MathHelper;
 import zone.rong.prompt.content.kinetics.transmission.SplitShaftBlockEntity;
 
 /**
@@ -31,15 +31,15 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
     private int timer;
     private boolean poweredPreviously;
 
+    /** The progress light. It stays on after the last step for as long as the power does. */
+    private int displayState;
+
     public boolean isIdle() {
         return this.currentInstruction == -1;
     }
 
-    /**
-     * Which progress light the block shows: 0 while idle, else the one-based step.
-     */
     public int getDisplayState() {
-        return this.isIdle() ? 0 : MathHelper.clamp(this.currentInstruction + 1, 0, MAX_INSTRUCTIONS);
+        return this.displayState;
     }
 
     public List<Instruction> getInstructions() {
@@ -99,11 +99,13 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
         if (!this.isIdle() || isPowered == wasRunning) {
             return;
         }
-        if (!this.world.isBlockPowered(this.pos) || this.getSpeed() == 0) {
-            this.run(-1);
+        if (!this.world.isBlockPowered(this.pos)) {
+            this.setDisplayState(0);
             return;
         }
-        this.run(0);
+        if (this.getSpeed() != 0) {
+            this.run(0);
+        }
     }
 
     /**
@@ -121,40 +123,57 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
     }
 
     /**
-     * Starts a step, or stops the sequence when the index runs past END. Either way the network is
-     * torn down first, because the output's ratio has changed.
+     * Starts a step, or stops the sequence when the index runs past END. The output's ratio has
+     * changed either way, so the component leaves the network and joins it again next tick.
      */
     public void run(int instructionIndex) {
         Instruction instruction = this.getInstruction(instructionIndex);
 
         if (instruction == null || instruction.instruction == SequencerInstructions.END) {
             if (this.getModifier() != 0) {
-                this.detachKinetics();
+                this.reattachNextTick();
             }
             this.currentInstruction = -1;
             this.currentInstructionDuration = -1;
             this.currentInstructionProgress = 0;
             this.sequenceContext = null;
             this.timer = 0;
-            this.onDisplayStateChanged();
+            this.setDisplayState(this.world.isBlockPowered(this.pos) ? this.displayState : 0);
             return;
         }
 
-        this.detachKinetics();
+        this.reattachNextTick();
         this.currentInstruction = instructionIndex;
         this.currentInstructionDuration = instruction.getDuration(0, this.getTheoreticalSpeed());
         this.currentInstructionProgress = 0;
         this.sequenceContext = SequenceContext.fromGearshift(instruction.instruction,
             this.getTheoreticalSpeed() * this.getModifier(), instruction.value);
         this.timer = 0;
-        this.onDisplayStateChanged();
+        this.setDisplayState(Math.min(instructionIndex + 1, MAX_INSTRUCTIONS));
     }
+
+    /** Replaces the program, stopping whatever is running. */
+    public void setInstructions(List<Instruction> program) {
+        this.run(-1);
+        this.instructions = program.isEmpty() ? Instruction.createDefault() : program;
+        this.notifyUpdate();
+    }
+
+    private void reattachNextTick() {
+        this.detachKinetics();
+        this.updateSpeed = true;
+    }
+
+    /** A sequence keeps its own context, whatever drives it. */
+    @Override
+    protected void copySequenceContextFrom(KineticBlockEntity source) {}
 
     /**
      * The progress light lives on the block entity, so the chunk has to be re-baked and the
      * comparator told by hand. Create gets both for free from its block state change.
      */
-    private void onDisplayStateChanged() {
+    private void setDisplayState(int state) {
+        this.displayState = state;
         this.notifyUpdate();
         if (this.world != null && !this.world.isRemote) {
             this.world.updateComparatorOutputLevel(this.pos, this.getBlockState().getBlock());
@@ -164,42 +183,6 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
     public @Nullable Instruction getInstruction(int instructionIndex) {
         return instructionIndex >= 0 && instructionIndex < this.instructions.size()
             ? this.instructions.get(instructionIndex) : null;
-    }
-
-    /**
-     * Steps the first instruction's type round, which is the whole editor Prompt has. The END that
-     * follows it is kept, so the program stays one step long.
-     */
-    public SequencerInstructions cycleInstructionType() {
-        Instruction first = this.firstInstruction();
-        SequencerInstructions[] types = SequencerInstructions.values();
-        SequencerInstructions next = types[(first.instruction.ordinal() + 1) % (types.length - 1)];
-        first.instruction = next;
-        first.value = next.hasValueParameter ? next.defaultValue : 1;
-        this.run(-1);
-        return next;
-    }
-
-    /**
-     * Steps the first instruction's value by its own step size, wrapping at the maximum.
-     */
-    public int cycleInstructionValue() {
-        Instruction first = this.firstInstruction();
-        SequencerInstructions type = first.instruction;
-        if (!type.hasValueParameter) {
-            return first.value;
-        }
-        int stepped = first.value + type.shiftStep;
-        first.value = stepped > type.maxValue ? type.shiftStep : stepped;
-        this.run(-1);
-        return first.value;
-    }
-
-    private Instruction firstInstruction() {
-        if (this.instructions.isEmpty()) {
-            this.instructions = Instruction.createDefault();
-        }
-        return this.instructions.get(0);
     }
 
     @Override
@@ -225,6 +208,7 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
         this.poweredPreviously = tag.getBoolean("PrevPowered");
         this.timer = tag.getInteger("Timer");
         this.instructions = Instruction.deserializeAll(tag.getTagList("Instructions", 10));
+        this.displayState = tag.getInteger("DisplayState");
         super.read(tag, clientPacket);
     }
 
@@ -236,6 +220,7 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
         tag.setInteger("Timer", this.timer);
         tag.setBoolean("PrevPowered", this.poweredPreviously);
         tag.setTag("Instructions", Instruction.serializeAll(this.instructions));
+        tag.setInteger("DisplayState", this.displayState);
         return super.write(tag, clientPacket);
     }
 }

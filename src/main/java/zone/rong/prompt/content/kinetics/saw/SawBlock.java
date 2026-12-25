@@ -85,8 +85,7 @@ public class SawBlock extends DirectionalAxisKineticBlock {
             return false;
         }
         if (!player.getHeldItem(hand).isEmpty()) {
-            return facing == EnumFacing.UP && world.getTileEntity(pos) instanceof SawBlockEntity saw
-                && saw.getFiltering().handleInteraction(player, hand);
+            return false;
         }
         if (world.isRemote) {
             return true;
@@ -95,9 +94,6 @@ public class SawBlock extends DirectionalAxisKineticBlock {
             return true;
         }
 
-        if (saw.inventory.isEmpty()) {
-            return saw.getFiltering().handleInteraction(player, hand);
-        }
         for (int slot = 0; slot < saw.inventory.getSlots(); slot++) {
             ItemStack stack = saw.inventory.getStackInSlot(slot);
             if (stack.isEmpty()) {

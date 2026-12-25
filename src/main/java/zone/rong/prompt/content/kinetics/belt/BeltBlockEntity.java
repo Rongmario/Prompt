@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.kinetics.belt;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.entity.Entity;
+import zone.rong.prompt.content.kinetics.belt.transport.BeltMovementHandler;
+import zone.rong.prompt.content.kinetics.belt.transport.BeltMovementHandler.TransportedEntityInfo;
 import java.util.List;
 import java.util.function.Function;
 
@@ -41,12 +47,18 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  */
 public class BeltBlockEntity extends KineticBlockEntity {
 
+    /** For the inventory behind a funnel that last refused what rides this belt. */
+    public VersionedInventoryTrackerBehaviour versions;
+
     public int beltLength;
     public int index;
 
     protected BlockPos controller;
     protected BeltInventory inventory;
     protected IItemHandler itemHandler;
+
+    /** On the controller, the entities the run is carrying. */
+    private final Map<Entity, TransportedEntityInfo> passengers = new HashMap<>();
 
     /** What this segment was, once it breaks. The world has already put something else there. */
     IBlockState brokenState;
@@ -57,6 +69,7 @@ public class BeltBlockEntity extends KineticBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(this.versions = new VersionedInventoryTrackerBehaviour(this));
         behaviours.add(new DirectBeltInputBehaviour(this)
             .onlyInsertWhen(this::canInsertFrom)
             .setInsertionHandler(this::tryInsertingFromSide)
@@ -96,6 +109,47 @@ public class BeltBlockEntity extends KineticBlockEntity {
             return;
         }
         this.getInventory().tick();
+        this.moveEntities();
+    }
+
+    private void moveEntities() {
+        if (this.getSpeed() == 0) {
+            return;
+        }
+        int grace = BeltBlock.getSlope(this.getBlockState()) == BeltSlope.HORIZONTAL ? 1 : 3;
+        this.passengers.entrySet().removeIf(passenger -> {
+            Entity entity = passenger.getKey();
+            TransportedEntityInfo info = passenger.getValue();
+            if (!BeltMovementHandler.canBeTransported(entity)
+                || info.getTicksSinceLastCollision() > grace) {
+                return true;
+            }
+            info.tick();
+            BeltMovementHandler.transportEntity(this, entity, info);
+            return false;
+        });
+    }
+
+    boolean isCarrying(Entity entity) {
+        return this.passengers.containsKey(entity);
+    }
+
+    void carry(Entity entity, BlockPos pos, IBlockState state) {
+        TransportedEntityInfo info = this.passengers.get(entity);
+        if (info == null) {
+            this.passengers.put(entity, new TransportedEntityInfo(pos, state));
+            entity.onGround = true;
+        } else if (info.getTicksSinceLastCollision() != 0 || pos.equals(new BlockPos(entity))) {
+            info.refresh(pos, state);
+        }
+    }
+
+    /** Leaves the segment without a run, to be walked again. */
+    void dismantle() {
+        this.beltLength = 0;
+        this.controller = null;
+        this.inventory = null;
+        this.itemHandler = null;
     }
 
     /**

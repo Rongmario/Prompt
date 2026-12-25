@@ -5,6 +5,15 @@
 
 package zone.rong.prompt.content.logistics.tunnel;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
+import net.minecraft.util.text.TextFormatting;
+import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import zone.rong.prompt.foundation.blockEntity.behaviour.INamedIconOptions;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.SidedFilteringBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
+import zone.rong.prompt.foundation.gui.AllIcons;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -16,7 +25,6 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -33,7 +41,6 @@ import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.BeltFunnelBlock;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
-import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
@@ -45,15 +52,16 @@ import zone.rong.prompt.infrastructure.config.LogisticsConfig;
  * selection mode in one. Prompt has one filter for the whole tunnel, set by right-clicking it, and
  * the wrench cycles the selection mode.
  */
-public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
+public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity
+    implements IHaveGoggleInformation {
 
     private static final Map<Target, ItemStack> DISTRIBUTED = new IdentityHashMap<>();
 
     private static final Set<Target> FULL = new HashSet<>();
 
-    private FilteringBehaviour filtering;
+    private SidedFilteringBehaviour filtering;
 
-    private SelectionMode selectionMode = SelectionMode.SPLIT;
+    private ScrollOptionBehaviour<SelectionMode> selectionMode;
 
     private boolean connectedLeft;
 
@@ -85,7 +93,43 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.filtering = new SidedFilteringBehaviour(this,
+            new ValueBoxTransform.Sided(8, 13, 15.5) {
+                @Override
+                public boolean isSideActive(IBlockState state, EnumFacing side) {
+                    return BrassTunnelBlockEntity.this.sides.contains(side);
+                }
+            }));
+        this.selectionMode = new ScrollOptionBehaviour<>(SelectionMode.class,
+            "prompt.logistics.when_multiple_outputs_available", this,
+            new ValueBoxTransform.Sided(8, 8, 15.5) {
+                @Override
+                public boolean isSideActive(IBlockState state, EnumFacing side) {
+                    return side == EnumFacing.UP;
+                }
+            });
+        this.selectionMode.onlyActiveWhen(this::hasDistributionBehaviour);
+        this.selectionMode.withCallback(this::shareSelectionMode);
+        behaviours.add(this.selectionMode);
+    }
+
+    /** Connected tunnels hand items out the same way. */
+    private void shareSelectionMode(int mode) {
+        this.syncedOutputActive = false;
+        for (boolean left : new boolean[] {true, false}) {
+            BrassTunnelBlockEntity adjacent = this.isConnected(left) ? this.getAdjacent(left) : null;
+            if (adjacent != null) {
+                adjacent.selectionMode.setValue(mode);
+            }
+        }
+    }
+
+    public ScrollOptionBehaviour<SelectionMode> getSelectionMode() {
+        return this.selectionMode;
+    }
+
+    public SidedFilteringBehaviour getFiltering() {
+        return this.filtering;
     }
 
     public ItemStack getStackToDistribute() {
@@ -105,30 +149,6 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
 
     public boolean canTakeItems() {
         return this.stackToDistribute.isEmpty() && !this.syncedOutputActive;
-    }
-
-    public void cycleSelectionMode(EntityPlayer player) {
-        SelectionMode[] modes = SelectionMode.values();
-        this.setSelectionMode(modes[(this.selectionMode.ordinal() + 1) % modes.length]);
-        PromptLang.labelled("logistics.when_multiple_outputs_available",
-            PromptLang.translate(this.selectionMode.translationKey())).sendStatus(player);
-    }
-
-    private void setSelectionMode(SelectionMode mode) {
-        this.selectionMode = mode;
-        this.syncedOutputActive = false;
-        this.sendData();
-        this.markDirty();
-        for (boolean left : new boolean[] {true, false}) {
-            BrassTunnelBlockEntity adjacent = this.getAdjacent(left);
-            while (adjacent != null && adjacent.selectionMode != mode) {
-                adjacent.selectionMode = mode;
-                adjacent.syncedOutputActive = false;
-                adjacent.sendData();
-                adjacent.markDirty();
-                adjacent = adjacent.getAdjacent(left);
-            }
-        }
     }
 
     @Override
@@ -154,7 +174,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
             this.syncSet.clear();
 
             List<Target> validOutputs = this.gatherValidOutputs();
-            if (this.selectionMode == SelectionMode.SYNCHRONIZE) {
+            if (this.selectionMode.get() == SelectionMode.SYNCHRONIZE) {
                 boolean allEmpty = true;
                 boolean allFull = true;
                 for (BrassTunnelBlockEntity tunnel : this.syncSet) {
@@ -188,7 +208,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
                 this.newItemArrived = false;
                 this.distributionProgress = 2;
             } else {
-                if (this.selectionMode != SelectionMode.SYNCHRONIZE || this.syncedOutputActive) {
+                if (this.selectionMode.get() != SelectionMode.SYNCHRONIZE || this.syncedOutputActive) {
                     this.distributionProgress = LogisticsConfig.BRASS_TUNNEL_TIMER;
                     this.sendData();
                 }
@@ -226,7 +246,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         FULL.clear();
 
         int indexStart = this.previousOutputIndex % amountTargets;
-        SelectionMode mode = this.selectionMode;
+        SelectionMode mode = this.selectionMode.get();
         boolean force = mode == SelectionMode.FORCED_ROUND_ROBIN
             || mode == SelectionMode.FORCED_SPLIT;
         boolean split = mode == SelectionMode.FORCED_SPLIT || mode == SelectionMode.SPLIT;
@@ -353,7 +373,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         }
         BrassTunnelBlockEntity tunnel = target.tunnel;
         EnumFacing side = target.side;
-        if (!tunnel.testFlapFilter(stack)) {
+        if (!tunnel.testFlapFilter(side, stack)) {
             return null;
         }
 
@@ -406,16 +426,29 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         return ItemStack.EMPTY;
     }
 
-    public boolean testFlapFilter(ItemStack stack) {
-        return this.filtering == null || this.filtering.test(stack);
+    /** A closed side answers with whatever filter stands beside the tunnel. */
+    public boolean testFlapFilter(EnumFacing side, ItemStack stack) {
+        if (this.sides.contains(side)) {
+            return this.filtering.test(side, stack);
+        }
+        FilteringBehaviour adjacent = this.adjacentFilter(side);
+        return adjacent == null || adjacent.test(stack);
     }
 
     public boolean flapFilterEmpty(EnumFacing side) {
-        return this.filtering == null || this.filtering.getFilter().isEmpty();
+        if (this.sides.contains(side)) {
+            return this.filtering.getFilter(side).isEmpty();
+        }
+        FilteringBehaviour adjacent = this.adjacentFilter(side);
+        return adjacent == null || adjacent.getFilter().isEmpty();
+    }
+
+    private @Nullable FilteringBehaviour adjacentFilter(EnumFacing side) {
+        return BlockEntityBehaviour.get(this.world, this.pos.offset(side), FilteringBehaviour.TYPE);
     }
 
     public boolean canInsert(EnumFacing side, ItemStack stack) {
-        if (this.filtering != null && !this.filtering.test(stack)) {
+        if (!this.filtering.test(side, stack)) {
             return false;
         }
         return !this.hasDistributionBehaviour() || this.stackToDistribute.isEmpty();
@@ -451,7 +484,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
                 adjacent = adjacent.getAdjacent(left);
             }
         }
-        if (!this.syncedOutputActive && this.selectionMode == SelectionMode.SYNCHRONIZE) {
+        if (!this.syncedOutputActive && this.selectionMode.get() == SelectionMode.SYNCHRONIZE) {
             return null;
         }
         return validOutputs;
@@ -543,7 +576,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
             BrassTunnelBlockEntity adjacent = this.getAdjacent(left);
             if (adjacent != null && !this.world.isRemote) {
                 adjacent.updateTunnelConnections();
-                adjacent.selectionMode = this.selectionMode;
+                adjacent.selectionMode.setValue(this.selectionMode.getValue());
             }
         }
         this.sendData();
@@ -622,7 +655,6 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         tag.setBoolean("SyncedOutput", this.syncedOutputActive);
         tag.setBoolean("ConnectedLeft", this.connectedLeft);
         tag.setBoolean("ConnectedRight", this.connectedRight);
-        tag.setInteger("SelectionMode", this.selectionMode.ordinal());
         tag.setTag("StackToDistribute", this.stackToDistribute.writeToNBT(new NBTTagCompound()));
         if (this.stackEnteredFrom != null) {
             tag.setInteger("StackEnteredFrom", this.stackEnteredFrom.getIndex());
@@ -638,7 +670,6 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         this.syncedOutputActive = tag.getBoolean("SyncedOutput");
         this.connectedLeft = tag.getBoolean("ConnectedLeft");
         this.connectedRight = tag.getBoolean("ConnectedRight");
-        this.selectionMode = SelectionMode.values()[tag.getInteger("SelectionMode")];
         this.stackToDistribute = new ItemStack(tag.getCompoundTag("StackToDistribute"));
         this.stackEnteredFrom = tag.hasKey("StackEnteredFrom")
             ? EnumFacing.byIndex(tag.getInteger("StackEnteredFrom")) : null;
@@ -652,7 +683,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
     /** One output side of one tunnel in the group. */
     private record Target(BrassTunnelBlockEntity tunnel, EnumFacing side) {}
 
-    public enum SelectionMode {
+    public enum SelectionMode implements INamedIconOptions {
         SPLIT,
         FORCED_SPLIT,
         ROUND_ROBIN,
@@ -661,8 +692,41 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         RANDOMIZE,
         SYNCHRONIZE;
 
-        public String translationKey() {
-            return "tunnel.selection_mode." + this.name().toLowerCase(Locale.ROOT);
+        /** The tunnel icons sit in one row of the atlas, in this order. */
+        @Override
+        public int iconColumn() {
+            return AllIcons.I_TUNNEL_SPLIT.iconX / AllIcons.ICON_SIZE + this.ordinal();
         }
+
+        @Override
+        public int iconRow() {
+            return AllIcons.I_TUNNEL_SPLIT.iconY / AllIcons.ICON_SIZE;
+        }
+
+        @Override
+        public String getTranslationKey() {
+            return "prompt.tunnel.selection_mode." + this.name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        List<ItemStack> stacks = this.grabAllStacksOfGroup(true);
+        if (stacks.isEmpty()) {
+            return false;
+        }
+        PromptLang.translate("tooltip.brass_tunnel.contains")
+            .style(TextFormatting.WHITE)
+            .forGoggles(tooltip);
+        for (ItemStack stack : stacks) {
+            PromptLang.translate("tooltip.brass_tunnel.contains_entry", stack.getDisplayName(),
+                    stack.getCount())
+                .style(TextFormatting.GRAY)
+                .forGoggles(tooltip);
+        }
+        PromptLang.translate("tooltip.brass_tunnel.retrieve")
+            .style(TextFormatting.DARK_GRAY)
+            .forGoggles(tooltip);
+        return true;
     }
 }

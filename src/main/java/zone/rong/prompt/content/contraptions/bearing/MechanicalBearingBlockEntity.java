@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencerInstructions;
+import net.minecraft.util.math.MathHelper;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -37,6 +39,9 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
 
     protected @Nullable ControlledContraptionEntity movedContraption;
     protected float angle;
+
+    /** Degrees a sequenced drive still allows, or negative when nothing limits it. */
+    private double sequencedAngleLimit = -1;
     protected boolean running;
     protected float clientAngleDiff;
     protected RotationMode rotationMode = RotationMode.ROTATE_PLACE;
@@ -172,7 +177,13 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         }
 
         if (this.movedContraption == null || !this.movedContraption.isStalled()) {
-            this.angle = (this.angle + this.getAngularSpeed()) % 360;
+            float speed = this.getAngularSpeed();
+            if (this.sequencedAngleLimit >= 0) {
+                speed = (float) MathHelper.clamp(speed, -this.sequencedAngleLimit,
+                    this.sequencedAngleLimit);
+                this.sequencedAngleLimit = Math.max(0, this.sequencedAngleLimit - Math.abs(speed));
+            }
+            this.angle = (this.angle + speed) % 360;
         }
         this.applyRotation();
     }
@@ -233,6 +244,9 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
     public void onSpeedChanged(float previousSpeed) {
         super.onSpeedChanged(previousSpeed);
         this.assembleNextTick = true;
+        this.sequencedAngleLimit = !this.isWindmill() && this.sequenceContext != null
+            && this.sequenceContext.instruction() == SequencerInstructions.TURN_ANGLE
+            ? this.sequenceContext.getEffectiveValue(this.getTheoreticalSpeed()) : -1;
 
         if (this.movedContraption == null || previousSpeed == 0
             || Math.signum(previousSpeed) == Math.signum(this.getSpeed())) {
@@ -293,6 +307,7 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setBoolean("Running", this.running);
         tag.setFloat("Angle", this.angle);
+        tag.setDouble("SequencedAngleLimit", this.sequencedAngleLimit);
         tag.setInteger("RotationMode", this.rotationMode.ordinal());
         if (this.lastException != null) {
             tag.setTag("LastException", this.lastException.serialize());
@@ -310,6 +325,8 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         float angleBefore = this.angle;
         this.running = tag.getBoolean("Running");
         this.angle = tag.getFloat("Angle");
+        this.sequencedAngleLimit =
+            tag.hasKey("SequencedAngleLimit") ? tag.getDouble("SequencedAngleLimit") : -1;
         this.rotationMode = RotationMode.values()[tag.getInteger("RotationMode")];
         this.lastException = tag.hasKey("LastException")
             ? AssemblyException.deserialize(tag.getCompoundTag("LastException")) : null;

@@ -21,6 +21,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Quaternionf;
 import org.lwjgl.BufferUtils;
+import net.minecraft.util.math.MathHelper;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
@@ -58,6 +60,14 @@ public final class ArmRenderer extends BlockEntityRenderer<ArmBlockEntity> {
         float upperArmAngle = blockEntity.upperArmAngle.getValue(partialTick) - 90;
         float headAngle = blockEntity.headAngle.getValue(partialTick);
 
+        if (blockEntity.phase == ArmBlockEntity.Phase.DANCING && blockEntity.getSpeed() != 0) {
+            float time = (float) AnimationTickHolder.getRenderTime(partialTick) + blockEntity.hashCode() % 64;
+            baseAngle = time * 10 % 360;
+            lowerArmAngle = lerp((MathHelper.sin(time / 4) + 1) / 2, -45, 15);
+            upperArmAngle = lerp((MathHelper.sin(time / 8) + 1) / 4, -45, 95);
+            headAngle = -lowerArmAngle;
+        }
+
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
         if (inverted) {
@@ -78,7 +88,8 @@ public final class ArmRenderer extends BlockEntityRenderer<ArmBlockEntity> {
 
         pose.translate(0, 0, -15 / 16.0F);
         pose.mulPose(rotateX(headAngle - 45));
-        this.part(AllPartialModels.ARM_CLAW_BASE, pose, buffer, packedLight, packedOverlay);
+        this.part(blockEntity.hasGoggles() ? AllPartialModels.ARM_CLAW_BASE_GOGGLES
+            : AllPartialModels.ARM_CLAW_BASE, pose, buffer, packedLight, packedOverlay);
 
         boolean blockItem = !held.isEmpty() && held.getItem() instanceof ItemBlock;
         for (int flip : new int[] {1, -1}) {
@@ -94,6 +105,10 @@ public final class ArmRenderer extends BlockEntityRenderer<ArmBlockEntity> {
             this.renderHeldItem(held, blockItem, pose, packedLight);
         }
         pose.popPose();
+    }
+
+    private static float lerp(float progress, float from, float to) {
+        return from + progress * (to - from);
     }
 
     private static Quaternionf rotateX(float degrees) {

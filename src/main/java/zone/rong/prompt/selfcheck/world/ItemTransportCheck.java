@@ -109,7 +109,8 @@ public final class ItemTransportCheck implements WorldCheck {
             this.put(5, 1, z, AllBlocks.BRASS_TUNNEL.get().getDefaultState());
             this.put(5, 1, z + 1, AllBlocks.BRASS_TUNNEL.get().getDefaultState());
         }
-        this.filter(this.at(5, 1, 14)).setFilter(new ItemStack(Items.IRON_INGOT));
+        this.tunnel(14).getFiltering().side(EnumFacing.EAST)
+            .setFilter(new ItemStack(Items.IRON_INGOT));
 
         this.put(17, 0, 12, AllBlocks.DEPOT.get().getDefaultState());
         this.put(14, 0, 12, AllBlocks.WEIGHTED_EJECTOR.get().getDefaultState()
@@ -218,9 +219,7 @@ public final class ItemTransportCheck implements WorldCheck {
     }
 
     private void setMode(BrassTunnelBlockEntity tunnel, SelectionMode mode) {
-        for (int step = 0; step < mode.ordinal(); step++) {
-            tunnel.cycleSelectionMode(FakePlayerFactory.getMinecraft(this.world));
-        }
+        tunnel.getSelectionMode().setValue(mode.ordinal());
     }
 
     private void load(int z, ItemStack stack) {
@@ -318,8 +317,8 @@ public final class ItemTransportCheck implements WorldCheck {
         for (int x : new int[] {3, 21}) {
             BlockPos pos = this.at(x, 1, 6);
             IBlockState state = this.world.getBlockState(pos);
-            state.getBlock().onBlockActivated(this.world, pos, state, player, EnumHand.MAIN_HAND,
-                EnumFacing.UP, 0.5F, 1, 0.5F);
+            player.setPosition(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+            FiltersCheck.click(this.world, pos, player);
             boolean took = this.filter(pos).getFilter().getItem() == Items.GOLD_INGOT;
             if (took != (x == 21)) {
                 failures.add(state.getBlock().getRegistryName() + (took ? " took" : " refused")

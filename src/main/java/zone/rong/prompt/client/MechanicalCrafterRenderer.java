@@ -52,8 +52,13 @@ public final class MechanicalCrafterRenderer
             .rotateY(AngleHelper.rad(AngleHelper.horizontalAngle(facing)))
             .rotateZ(AngleHelper.rad(pointing.getXRotation())));
         pose.translate(-0.5F, -0.5F, -0.5F);
-        ModelBuffer.emit(AllPartialModels.MECHANICAL_CRAFTER_LID.get(), pose,
-            buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight, packedOverlay);
+        MechanicalCrafterBlockEntity.Phase phase = blockEntity.phase;
+        if ((blockEntity.covered || phase != MechanicalCrafterBlockEntity.Phase.IDLE)
+            && phase != MechanicalCrafterBlockEntity.Phase.CRAFTING
+            && phase != MechanicalCrafterBlockEntity.Phase.INSERTING) {
+            ModelBuffer.emit(AllPartialModels.MECHANICAL_CRAFTER_LID.get(), pose,
+                buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight, packedOverlay);
+        }
         ModelBuffer.emit(AllPartialModels.MECHANICAL_CRAFTER_ARROW.get(), pose,
             buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight, packedOverlay);
         ModelBuffer.emit(AllPartialModels.MECHANICAL_CRAFTER_BELT.get(), pose,

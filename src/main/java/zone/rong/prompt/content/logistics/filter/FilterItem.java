@@ -5,6 +5,18 @@
 
 package zone.rong.prompt.content.logistics.filter;
 
+import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.util.ITooltipFlag;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.backport.text.Component;
+import zone.rong.prompt.backport.text.MutableComponent;
+import zone.rong.prompt.content.logistics.filter.attribute.AttributeMode;
+import zone.rong.prompt.content.logistics.filter.attribute.ItemAttribute;
+import zone.rong.prompt.foundation.utility.PromptLang;
+
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
@@ -34,6 +46,10 @@ public class FilterItem extends Item {
     private static final String BLACKLIST = "Blacklist";
 
     private static final String RESPECT_NBT = "RespectNbt";
+
+    private static final String ATTRIBUTES = "Attributes";
+
+    private static final String MODE = "Mode";
 
     private final Kind kind;
 
@@ -100,6 +116,103 @@ public class FilterItem extends Item {
         NBTTagCompound tag = filter.hasTagCompound() ? filter.getTagCompound() : new NBTTagCompound();
         tag.setBoolean(RESPECT_NBT, respect);
         filter.setTagCompound(tag);
+    }
+
+    private static boolean hasKey(ItemStack filter, String key) {
+        return filter.hasTagCompound() && filter.getTagCompound().hasKey(key);
+    }
+
+    public static boolean hasAttributeSettings(ItemStack filter) {
+        return hasKey(filter, ATTRIBUTES) || hasKey(filter, MODE);
+    }
+
+    public static AttributeMode getAttributeMode(ItemStack filter) {
+        return hasKey(filter, MODE)
+            ? AttributeMode.values()[Math.floorMod(filter.getTagCompound().getInteger(MODE),
+                AttributeMode.values().length)]
+            : AttributeMode.ANY;
+    }
+
+    public static List<ItemAttribute.Entry> getAttributes(ItemStack filter) {
+        List<ItemAttribute.Entry> entries = new ArrayList<>();
+        if (!hasKey(filter, ATTRIBUTES)) {
+            return entries;
+        }
+        NBTTagList list = filter.getTagCompound().getTagList(ATTRIBUTES, 10);
+        for (int index = 0; index < list.tagCount(); index++) {
+            NBTTagCompound tag = list.getCompoundTagAt(index);
+            ItemAttribute attribute = ItemAttribute.read(tag);
+            if (attribute != null) {
+                entries.add(new ItemAttribute.Entry(attribute, tag.getBoolean("Inverted")));
+            }
+        }
+        return entries;
+    }
+
+    /** A filter left at its defaults carries no data, like a new one. */
+    public static void setAttributes(ItemStack filter, AttributeMode mode,
+                                     List<ItemAttribute.Entry> entries) {
+        NBTTagCompound tag = filter.hasTagCompound() ? filter.getTagCompound() : new NBTTagCompound();
+        NBTTagList list = new NBTTagList();
+        for (ItemAttribute.Entry entry : entries) {
+            NBTTagCompound written = entry.attribute().write();
+            written.setBoolean("Inverted", entry.inverted());
+            list.appendTag(written);
+        }
+        tag.removeTag(ATTRIBUTES);
+        tag.removeTag(MODE);
+        if (!list.isEmpty()) {
+            tag.setTag(ATTRIBUTES, list);
+        }
+        if (mode != AttributeMode.ANY) {
+            tag.setInteger(MODE, mode.ordinal());
+        }
+        filter.setTagCompound(tag.isEmpty() ? null : tag);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void addInformation(ItemStack filter, @Nullable World world, List<String> tooltip,
+                               ITooltipFlag flag) {
+        if (GuiScreen.isShiftKeyDown()) {
+            return;
+        }
+        List<MutableComponent> summary = this.summary(filter);
+        if (!summary.isEmpty()) {
+            tooltip.add("");
+            summary.forEach(line -> tooltip.add(line.getFormattedText()));
+        }
+    }
+
+    /** The mode and the first four entries, or nothing for a blank filter. */
+    private List<MutableComponent> summary(ItemStack filter) {
+        List<MutableComponent> entries;
+        String mode;
+        if (this.kind == Kind.ATTRIBUTE) {
+            entries = getAttributes(filter).stream()
+                .map(entry -> Component.literal("- ").append(entry.format())).toList();
+            mode = "gui.attribute_filter." + switch (getAttributeMode(filter)) {
+                case ANY -> "allow_list_disjunctive";
+                case ALL -> "allow_list_conjunctive";
+                case DENY -> "deny_list";
+            };
+        } else {
+            entries = getItems(filter).stream()
+                .map(item -> Component.literal("- " + item.getDisplayName())
+                    .withStyle(TextFormatting.GRAY))
+                .toList();
+            mode = isBlacklist(filter) ? "gui.filter.deny_list" : "gui.filter.allow_list";
+        }
+        if (entries.isEmpty()) {
+            return List.of();
+        }
+        List<MutableComponent> summary = new ArrayList<>();
+        summary.add(PromptLang.translateDirect(mode).withStyle(TextFormatting.GOLD));
+        summary.addAll(entries.subList(0, Math.min(4, entries.size())));
+        if (entries.size() > 4) {
+            summary.add(Component.literal("- ...").withStyle(TextFormatting.DARK_GRAY));
+        }
+        return summary;
     }
 
     /** Whether a stack is the item in a filter slot. Wear only counts when matching data. */

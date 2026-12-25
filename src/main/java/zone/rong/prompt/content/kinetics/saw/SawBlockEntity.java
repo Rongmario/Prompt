@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.saw;
 
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -65,7 +66,7 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.saw()).forRecipes());
         behaviours.add(new DirectBeltInputBehaviour(this).onlyInsertWhen(side -> this.canProcess()));
     }
 

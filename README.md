@@ -35,7 +35,6 @@ Every processing and recipe package on the backlog is done.
 
 - Trains run on straight, diagonal and sloped block track. Curved track is not in.
 - Trains have no station, assembly or schedule screens. You work them by clicking.
-- Create's value boxes and full filter screens are not in.
 - Ponder scenes and advancements are not in.
 - Schematics have only the table block.
 - Many machines do not animate or draw as they do in Create.
@@ -49,15 +48,14 @@ The backlog is ranked by how much each item matters to gameplay.
 | Order | Goal | Highlights |
 |---|---|---|
 | 1 | Close the last item loss bug | What automation can put into and take from ports |
-| 2 | Item movement and machine control | Value boxes, filter screens, sloped and vertical belts, belts that carry players and mobs, goggle overlay |
-| 3 | Fluids and steam power | Pressure-based pipe transport, pump range and rate, boiler rules, open-ended pipes |
-| 4 | Contraptions | Roller paving, contraption controls, elevator screen, storage you can open while it moves |
-| 5 | Package logistics | Stock keeper and requester screens, gauge panels and recipes, table cloth shops |
-| 6 | Trains | Curved track, station and schedule screens, driving controls, more signal types |
-| 7 | Redstone, displays and tools | Settings screens, more display sources, full potato cannon, toolbox menu |
-| 8 | Building, schematics and compatibility | Placement helpers, sliding doors, schematicannon, Baubles, ComputerCraft |
-| 9 | Ponder and advancements | The Ponder UI, Create's scenes and advancements |
-| 10 | Visuals, sounds and debug | Animations, particles, connected textures, instancing for belts and contraptions |
+| 2 | Fluids and steam power | Pressure-based pipe transport, pump range and rate, boiler rules, open-ended pipes |
+| 3 | Contraptions | Roller paving, contraption controls, elevator screen, storage you can open while it moves |
+| 4 | Package logistics | Stock keeper and requester screens, gauge panels and recipes, table cloth shops |
+| 5 | Trains | Curved track, station and schedule screens, driving controls, more signal types |
+| 6 | Redstone, displays and tools | Settings screens, more display sources, full potato cannon, toolbox menu |
+| 7 | Building, schematics and compatibility | Placement helpers, sliding doors, schematicannon, Baubles, ComputerCraft |
+| 8 | Ponder and advancements | The Ponder UI, Create's scenes and advancements |
+| 9 | Visuals, sounds and debug | Animations, particles, connected textures, instancing for belts and contraptions |
 
 ## Requirements
 

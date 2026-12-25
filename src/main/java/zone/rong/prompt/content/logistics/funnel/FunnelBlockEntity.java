@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.logistics.funnel;
 
+import org.apache.commons.lang3.mutable.MutableBoolean;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
+import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.content.logistics.box.PackageEntity;
+import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlock;
+import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlockEntity;
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -44,6 +51,8 @@ public class FunnelBlockEntity extends SmartBlockEntity {
 
     private InvManipulationBehaviour invManipulation;
 
+    private VersionedInventoryTrackerBehaviour versions;
+
     private int extractionCooldown;
 
     /** The entity the last extraction dropped, while it is still in the way. */
@@ -60,8 +69,36 @@ public class FunnelBlockEntity extends SmartBlockEntity {
             return new BlockFace(pos, facing == null ? EnumFacing.UP : facing.getOpposite());
         });
         behaviours.add(this.invManipulation);
-        behaviours.add(this.filtering = new FilteringBehaviour(this)
+        behaviours.add(this.versions = new VersionedInventoryTrackerBehaviour(this));
+        behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.funnel())
+            .withCallback(stack -> this.versions.reset())
+            .showCountWhen(this::supportsAmountOnFilter)
             .onlyActiveWhen(this::supportsFiltering));
+        // A funnel lying on its back takes what a machine throws down into it.
+        behaviours.add(new DirectBeltInputBehaviour(this)
+            .onlyInsertWhen(side -> this.collectsUpward())
+            .setInsertionHandler((transported, side, simulate) ->
+                this.collectsUpward() && !this.world.isBlockPowered(this.pos)
+                    ? AbstractFunnelBlock.tryInsert(this.world, this.pos, transported.stack, simulate)
+                    : transported.stack));
+    }
+
+    private boolean collectsUpward() {
+        IBlockState state = this.getBlockState();
+        return state.getBlock() instanceof FunnelBlock && !state.getValue(FunnelBlock.EXTRACTING)
+            && state.getValue(FunnelBlock.FACING) == EnumFacing.UP;
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setInteger("TransferCooldown", this.extractionCooldown);
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.extractionCooldown = tag.getInteger("TransferCooldown");
     }
 
     private boolean supportsFiltering() {
@@ -155,6 +192,9 @@ public class FunnelBlockEntity extends SmartBlockEntity {
     }
 
     private void activateExtractor() {
+        if (this.versions.stillWaiting(this.invManipulation.getInventory())) {
+            return;
+        }
         EnumFacing facing = AbstractFunnelBlock.getFunnelFacing(this.getBlockState());
         if (facing == null) {
             return;
@@ -172,12 +212,14 @@ public class FunnelBlockEntity extends SmartBlockEntity {
         ExtractionCountMode mode = this.getModeToExtract();
         ItemStack stack = this.invManipulation.simulate().extract(mode, amount);
         if (stack.isEmpty()) {
+            this.versions.awaitNewVersion(this.invManipulation.getInventory());
             return;
         }
-        for (Entity entity
-            : this.world.getEntitiesWithinAABB(EntityItem.class, this.overflowArea(facing))) {
-            this.lastObserved = entity;
-            return;
+        for (Entity entity : this.world.getEntitiesWithinAABB(Entity.class, this.overflowArea(facing))) {
+            if (entity instanceof EntityItem || entity instanceof PackageEntity) {
+                this.lastObserved = entity;
+                return;
+            }
         }
 
         stack = this.invManipulation.extract(mode, amount);
@@ -212,6 +254,9 @@ public class FunnelBlockEntity extends SmartBlockEntity {
     }
 
     private void activateExtractingBeltFunnel() {
+        if (this.versions.stillWaiting(this.invManipulation.getInventory())) {
+            return;
+        }
         EnumFacing facing = this.getBlockState().getValue(BeltFunnelBlock.HORIZONTAL_FACING);
         DirectBeltInputBehaviour input =
             BlockEntityBehaviour.get(this.world, this.pos.down(), DirectBeltInputBehaviour.TYPE);
@@ -219,10 +264,20 @@ public class FunnelBlockEntity extends SmartBlockEntity {
             return;
         }
         int amount = this.getAmountToExtract();
-        ItemStack stack = this.invManipulation.extract(this.getModeToExtract(), amount,
-            candidate -> input.handleInsertion(ItemHandlerHelper.copyStackWithSize(candidate,
-                Math.min(candidate.getCount(), amount)), facing, true).isEmpty());
+        MutableBoolean denied = new MutableBoolean();
+        ItemStack stack = this.invManipulation.extract(this.getModeToExtract(), amount, candidate -> {
+            boolean accepted = input.handleInsertion(ItemHandlerHelper.copyStackWithSize(candidate,
+                Math.min(candidate.getCount(), amount)), facing, true).isEmpty();
+            if (!accepted) {
+                denied.setTrue();
+            }
+            return accepted;
+        });
         if (stack.isEmpty()) {
+            // A full belt is no reason to stop watching the inventory.
+            if (denied.isFalse()) {
+                this.versions.awaitNewVersion(this.invManipulation.getInventory());
+            }
             return;
         }
         this.flap(false);
@@ -243,6 +298,14 @@ public class FunnelBlockEntity extends SmartBlockEntity {
 
     public void onTransfer(ItemStack stack) {
         this.markDirty();
+        for (EnumFacing side : EnumFacing.VALUES) {
+            BlockPos beside = this.pos.offset(side);
+            if (this.world.getTileEntity(beside) instanceof SmartObserverBlockEntity observer
+                && SmartObserverBlock.getTargetDirection(this.world.getBlockState(beside))
+                    == side.getOpposite()) {
+                observer.onFunnelTransfer(stack);
+            }
+        }
     }
 
     public boolean hasFlap() {

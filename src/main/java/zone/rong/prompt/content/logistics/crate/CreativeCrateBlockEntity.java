@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.crate;
 
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraftforge.common.capabilities.Capability;
@@ -23,7 +24,7 @@ public class CreativeCrateBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.creativeCrate()));
     }
 
     @Override

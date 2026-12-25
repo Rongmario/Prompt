@@ -17,8 +17,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 
 /**
  * A chute with a filter, which also stops while powered.
@@ -82,11 +80,6 @@ public class SmartChuteBlock extends AbstractChuteBlock {
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
-        if (!player.getHeldItem(hand).isEmpty()) {
-            FilteringBehaviour filtering =
-                BlockEntityBehaviour.get(world, pos, FilteringBehaviour.TYPE);
-            return filtering != null && filtering.handleInteraction(player, hand);
-        }
-        return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+        return player.getHeldItem(hand).isEmpty() && super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
     }
 }

@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.kinetics.simpleRelays.encased;
 
+import net.minecraft.util.EnumActionResult;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import java.util.function.Supplier;
 
 import net.minecraft.block.Block;
@@ -142,6 +145,38 @@ public class EncasedCogwheelBlock extends RotatedPillarKineticBlock implements I
         return state;
     }
 
+    /** Takes the casing off and leaves the cogwheel turning. */
+    @Override
+    public EnumActionResult onSneakWrenched(IBlockState state, World world, BlockPos pos,
+                                            EntityPlayer player) {
+        if (!world.isRemote) {
+            world.playEvent(2001, pos, Block.getStateId(state));
+            KineticBlockEntity.switchToBlockState(world, pos,
+                (this.large ? AllBlocks.LARGE_COGWHEEL : AllBlocks.COGWHEEL).getDefaultState().withProperty(AXIS, state.getValue(AXIS)));
+        }
+        return EnumActionResult.SUCCESS;
+    }
+
+    /** A wrench on either end opens or closes the shaft there. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        if (face.getAxis() != state.getValue(AXIS)) {
+            return super.onWrenched(state, world, pos, face, player);
+        }
+        if (!world.isRemote) {
+            KineticBlockEntity.switchToBlockState(world, pos, state.cycleProperty(shaftFor(face)));
+            IWrenchable.playRotateSound(world, pos);
+        }
+        return EnumActionResult.SUCCESS;
+    }
+
+    @Override
+    public IBlockState getRotatedBlockState(IBlockState state, EnumFacing face) {
+        return super.getRotatedBlockState(
+            swapShaftsForRotation(state, Rotation.CLOCKWISE_90, face.getAxis()), face);
+    }
+
     @Override
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new SimpleKineticBlockEntity();
@@ -175,7 +210,7 @@ public class EncasedCogwheelBlock extends RotatedPillarKineticBlock implements I
         return swap ? swapShafts(state) : state;
     }
 
-    private static PropertyBool shaftFor(EnumFacing face) {
+    public static PropertyBool shaftFor(EnumFacing face) {
         return face.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE ? TOP_SHAFT : BOTTOM_SHAFT;
     }
 }

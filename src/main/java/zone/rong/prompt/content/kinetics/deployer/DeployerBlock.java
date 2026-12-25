@@ -68,8 +68,7 @@ public class DeployerBlock extends DirectionalAxisKineticBlock {
             return true;
         }
         if (!onPole) {
-            return facing.getAxis() != front.getAxis()
-                && deployer.getFiltering().handleInteraction(player, hand);
+            return false;
         }
         if (!world.isRemote) {
             ItemStack held = player.getHeldItem(hand).copy();

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids.drain;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -32,7 +34,8 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.fluid.SmartFluidTankBeh
  * Items roll onto the grate from a side, empty over twenty ticks in the middle, and roll off the
  * other side.
  */
-public class ItemDrainBlockEntity extends SmartBlockEntity {
+public class ItemDrainBlockEntity extends SmartBlockEntity
+    implements IHaveGoggleInformation {
 
     public static final int CAPACITY = 1500;
 
@@ -304,5 +307,11 @@ public class ItemDrainBlockEntity extends SmartBlockEntity {
         public int getSlotLimit(int slot) {
             return 64;
         }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        return this.containedFluidTooltip(tooltip,
+            this.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null));
     }
 }

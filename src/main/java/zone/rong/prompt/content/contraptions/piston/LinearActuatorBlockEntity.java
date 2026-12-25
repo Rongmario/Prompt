@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
+import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencerInstructions;
 import javax.annotation.Nullable;
 
 import net.minecraft.nbt.NBTTagCompound;
@@ -46,6 +47,9 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
 
     /** How far the server says the offset has moved since the client last heard, spread over ticks. */
     protected float clientOffsetDiff;
+
+    /** Blocks a sequenced drive still allows, or negative when nothing limits it. */
+    private double sequencedOffsetLimit = -1;
 
     protected LinearActuatorBlockEntity() {
         this.setLazyTickRate(3);
@@ -113,6 +117,10 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
         }
 
         float movementSpeed = this.getMovementSpeed();
+        if (this.sequencedOffsetLimit >= 0) {
+            movementSpeed = (float) MathHelper.clamp(movementSpeed, -this.sequencedOffsetLimit,
+                this.sequencedOffsetLimit);
+        }
         float newOffset = this.offset + movementSpeed;
         if ((int) newOffset != (int) this.offset) {
             this.visitNewPosition();
@@ -128,6 +136,10 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
         }
         if (!present || !this.movedContraption.isStalled()) {
             this.offset = newOffset;
+            if (this.sequencedOffsetLimit >= 0) {
+                this.sequencedOffsetLimit =
+                    Math.max(0, this.sequencedOffsetLimit - Math.abs(movementSpeed));
+            }
         }
 
         int extensionRange = this.getExtensionRange();
@@ -213,12 +225,18 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
     @Override
     public void onSpeedChanged(float previousSpeed) {
         super.onSpeedChanged(previousSpeed);
+        this.sequencedOffsetLimit = -1;
         if (this.isPassive()) {
             return;
         }
 
         this.assembleNextTick = true;
         this.waitingForSpeedChange = false;
+        if (this.sequenceContext != null
+            && this.sequenceContext.instruction() == SequencerInstructions.TURN_DISTANCE) {
+            this.sequencedOffsetLimit =
+                this.sequenceContext.getEffectiveValue(this.getTheoreticalSpeed());
+        }
 
         if (this.movedContraption == null || previousSpeed == 0
             || Math.signum(previousSpeed) == Math.signum(this.getSpeed())) {
@@ -268,7 +286,12 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
             this.movedContraption.setContraptionMotion(Vec3d.ZERO);
             return false;
         }
-        Vec3d motion = this.getMotionVector();
+        float speed = this.getMovementSpeed();
+        if (this.sequencedOffsetLimit >= 0) {
+            speed = (float) MathHelper.clamp(speed, -this.sequencedOffsetLimit,
+                this.sequencedOffsetLimit);
+        }
+        Vec3d motion = this.toMotionVector(speed);
         this.movedContraption.setContraptionMotion(motion);
         this.movedContraption.move(motion.x, motion.y, motion.z);
         return ContraptionCollider.collideBlocks(this.movedContraption);
@@ -355,6 +378,7 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
         tag.setBoolean("Running", this.running);
         tag.setBoolean("Waiting", this.waitingForSpeedChange);
         tag.setFloat("Offset", this.offset);
+        tag.setDouble("SequencedOffsetLimit", this.sequencedOffsetLimit);
         tag.setInteger("MovementMode", this.movementMode.ordinal());
         if (this.lastException != null) {
             tag.setTag("LastException", this.lastException.serialize());
@@ -376,6 +400,8 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
         this.running = tag.getBoolean("Running");
         this.waitingForSpeedChange = tag.getBoolean("Waiting");
         this.offset = tag.getFloat("Offset");
+        this.sequencedOffsetLimit =
+            tag.hasKey("SequencedOffsetLimit") ? tag.getDouble("SequencedOffsetLimit") : -1;
         this.movementMode = MovementMode.values()[tag.getInteger("MovementMode")];
         this.lastException = tag.hasKey("LastException")
             ? AssemblyException.deserialize(tag.getCompoundTag("LastException")) : null;

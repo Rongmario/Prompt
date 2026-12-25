@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.kinetics.gauge;
 
+import java.util.List;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextFormatting;
+import zone.rong.prompt.foundation.item.TooltipHelper;
+import zone.rong.prompt.foundation.utility.LangBuilder;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.content.kinetics.base.IRotate.StressImpact;
 import zone.rong.prompt.foundation.utility.ColorHelper;
 
@@ -52,5 +58,44 @@ public class StressGaugeBlockEntity extends GaugeBlockEntity {
             return ColorHelper.mix(0xFFFF00, 0xFF0000, fill * 2 - 1);
         }
         return 0xFF0000;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        if (!StressImpact.isEnabled()) {
+            return false;
+        }
+        super.addToGoggleTooltip(tooltip, sneaking);
+
+        float capacity = this.getCapacity();
+        double fraction = this.getStress() / (capacity == 0 ? 1 : capacity);
+        PromptLang.translate("gui.stressometer.title")
+            .style(TextFormatting.GRAY)
+            .forGoggles(tooltip);
+
+        if (this.getTheoreticalSpeed() == 0) {
+            PromptLang.text(TooltipHelper.makeProgressBar(3, 0))
+                .translate("gui.stressometer.no_rotation")
+                .style(TextFormatting.DARK_GRAY)
+                .forGoggles(tooltip);
+            return true;
+        }
+
+        StressImpact.getFormattedStressText(fraction).forGoggles(tooltip);
+        PromptLang.translate("gui.stressometer.capacity")
+            .style(TextFormatting.GRAY)
+            .forGoggles(tooltip);
+
+        float remaining = capacity - this.getStress();
+        LangBuilder unit = PromptLang.translate("generic.unit.stress");
+        LangBuilder line = PromptLang.number(remaining)
+            .add(unit)
+            .style(StressImpact.of(fraction).getRelativeColor());
+        if (remaining != capacity) {
+            line.text(TextFormatting.GRAY, " / ")
+                .add(PromptLang.number(capacity).add(unit).style(TextFormatting.DARK_GRAY));
+        }
+        line.forGoggles(tooltip, 1);
+        return true;
     }
 }

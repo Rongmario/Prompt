@@ -5,12 +5,10 @@
 
 package zone.rong.prompt.foundation.blockEntity.behaviour.inventory;
 
+import net.minecraftforge.common.capabilities.Capability;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
@@ -26,7 +24,8 @@ import zone.rong.prompt.foundation.utility.BlockFace;
  * Reaches into whatever inventory sits against one face of a machine. The funnel extracts through
  * one of these, and the same object does the inserting in the other direction.
  */
-public class InvManipulationBehaviour extends BlockEntityBehaviour {
+public class InvManipulationBehaviour
+    extends CapManipulationBehaviourBase<IItemHandler, InvManipulationBehaviour> {
 
     public static final BehaviourType<InvManipulationBehaviour> TYPE = new BehaviourType<>();
 
@@ -36,24 +35,14 @@ public class InvManipulationBehaviour extends BlockEntityBehaviour {
 
     private final BehaviourType<InvManipulationBehaviour> behaviourType;
 
-    private final InterfaceProvider target;
-
-    private IItemHandler targetCapability;
-
-    private boolean simulateNext;
-
-    private boolean findNewNextTick = true;
-
     public InvManipulationBehaviour(SmartBlockEntity blockEntity, InterfaceProvider target) {
         this(TYPE, blockEntity, target);
     }
 
     private InvManipulationBehaviour(BehaviourType<InvManipulationBehaviour> behaviourType,
                                      SmartBlockEntity blockEntity, InterfaceProvider target) {
-        super(blockEntity);
+        super(blockEntity, target);
         this.behaviourType = behaviourType;
-        this.target = target;
-        this.setLazyTickRate(5);
     }
 
     public static InvManipulationBehaviour forExtraction(SmartBlockEntity blockEntity,
@@ -66,23 +55,9 @@ public class InvManipulationBehaviour extends BlockEntityBehaviour {
         return new InvManipulationBehaviour(INSERT, blockEntity, target);
     }
 
-    public InvManipulationBehaviour simulate() {
-        this.simulateNext = true;
-        return this;
-    }
-
-    public boolean hasInventory() {
-        return this.targetCapability != null;
-    }
-
-    @Nullable
-    public IItemHandler getInventory() {
-        return this.targetCapability;
-    }
-
-    public BlockFace getTarget() {
-        return this.target.getTarget(this.getWorld(), this.getPos(),
-            this.blockEntity.getBlockState());
+    @Override
+    protected Capability<IItemHandler> capability() {
+        return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY;
     }
 
     public ItemStack extract(ExtractionCountMode mode, int amount) {
@@ -112,64 +87,7 @@ public class InvManipulationBehaviour extends BlockEntityBehaviour {
     }
 
     @Override
-    public void initialize() {
-        super.initialize();
-        this.findNewNextTick = true;
-    }
-
-    @Override
-    public void onNeighborChanged(BlockPos neighborPos) {
-        if (this.getTarget().connectedPos().equals(neighborPos)) {
-            this.targetCapability = null;
-            this.findNewNextTick = true;
-        }
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (this.findNewNextTick || this.getWorld().getTotalWorldTime() % 64 == 0) {
-            this.findNewNextTick = false;
-            this.findNewCapability();
-        }
-    }
-
-    @Override
-    public void lazyTick() {
-        super.lazyTick();
-        if (this.targetCapability == null) {
-            this.findNewCapability();
-        }
-    }
-
-    private void findNewCapability() {
-        BlockFace targetFace = this.getTarget();
-        BlockPos pos = targetFace.connectedPos();
-        EnumFacing side = targetFace.face().getOpposite();
-        this.targetCapability = null;
-        if (!this.getWorld().isBlockLoaded(pos)) {
-            return;
-        }
-        TileEntity blockEntity = this.getWorld().getTileEntity(pos);
-        if (blockEntity != null
-            && blockEntity.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, side)) {
-            this.targetCapability =
-                blockEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, side);
-        }
-    }
-
-    @Override
     public BehaviourType<?> getType() {
         return this.behaviourType;
-    }
-
-    /**
-     * Which face of the machine acts as the opening, given its state.
-     */
-    @FunctionalInterface
-    public interface InterfaceProvider {
-
-        BlockFace getTarget(net.minecraft.world.World world, BlockPos pos,
-                            net.minecraft.block.state.IBlockState state);
     }
 }

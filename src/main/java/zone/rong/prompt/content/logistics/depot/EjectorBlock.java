@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.depot;
 
+import zone.rong.prompt.content.logistics.box.PackageEntity;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -13,7 +14,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -120,20 +120,14 @@ public class EjectorBlock extends HorizontalKineticBlock implements IWrenchable 
         return SharedDepotBlockMethods.onUse(world, pos, player, hand, facing);
     }
 
-    /**
-     * The wrench re-scans for a target, since Prompt has no placement screen to pick one in.
-     */
     @Override
-    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
-                                       EnumFacing face, EntityPlayer player) {
-        if (!world.isRemote) {
-            TileEntity blockEntity = world.getTileEntity(pos);
-            if (blockEntity instanceof EjectorBlockEntity ejector) {
-                ejector.scanForTarget();
-                ejector.reportTarget(player);
-            }
-        }
-        return EnumActionResult.SUCCESS;
+    public boolean hasComparatorInputOverride(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        return SharedDepotBlockMethods.getComparatorInputOverride(world, pos);
     }
 
     @Override
@@ -148,7 +142,7 @@ public class EjectorBlock extends HorizontalKineticBlock implements IWrenchable 
     @Override
     public void onLanded(World world, Entity entity) {
         super.onLanded(world, entity);
-        if (entity instanceof EntityItem) {
+        if (entity instanceof EntityItem || entity instanceof PackageEntity) {
             SharedDepotBlockMethods.onLanded(world, entity);
             return;
         }

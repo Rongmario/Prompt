@@ -22,6 +22,7 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
+import net.minecraft.init.Items;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
@@ -681,7 +682,9 @@ public final class TrainsCheck implements WorldCheck {
             for (Field field : fields) {
                 Object before = Index.get().get(sent, field);
                 Object after = Index.get().get(received, field);
-                expect(before.equals(after), name + ", sent " + field.getName() + " as " + before
+                boolean same = before instanceof ItemStack stack
+                    ? ItemStack.areItemStacksEqual(stack, (ItemStack) after) : before.equals(after);
+                expect(same, name + ", sent " + field.getName() + " as " + before
                     + " and got " + after, failures);
             }
         }
@@ -717,6 +720,9 @@ public final class TrainsCheck implements WorldCheck {
             NBTTagCompound tag = new NBTTagCompound();
             tag.setInteger("Seed", seed);
             return tag;
+        }
+        if (type == ItemStack.class) {
+            return new ItemStack(Items.GOLD_INGOT, seed % 64 + 1);
         }
         if (type instanceof Class<?> constants && constants.isEnum()) {
             return constants.getEnumConstants()[1];

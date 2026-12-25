@@ -5,9 +5,21 @@
 
 package zone.rong.prompt.foundation.blockEntity.behaviour.filtering;
 
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.List;
+
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.text.TextComponentTranslation;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueSettings;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueSettingsBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueSettingsBoard;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
@@ -28,11 +40,10 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  * One filter slot on a machine. The stack it holds is either the item to match or a filter item
  * carrying a list, and {@link #test} answers both the same way.
  *
- * <p>Create sets the slot through a value box drawn in front of the block. Prompt has no value
- * boxes, so the slot is filled by right-clicking the block with the item to match, and emptied by
- * right-clicking it with an empty hand.
+ * <p>The slot is a value box on the face of the block. Clicking it sets the filter, and holding it
+ * opens a board for the amount. A behaviour with no slot takes a click anywhere on the block.
  */
-public class FilteringBehaviour extends BlockEntityBehaviour {
+public class FilteringBehaviour extends BlockEntityBehaviour implements ValueSettingsBehaviour {
 
     public static final BehaviourType<FilteringBehaviour> TYPE = new BehaviourType<>();
 
@@ -47,9 +58,56 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
     private Consumer<ItemStack> callback = stack -> {};
 
     private Supplier<Boolean> active = () -> true;
+    private Supplier<Boolean> showCount = () -> false;
+    private ValueBoxTransform slot;
+    private String label = "prompt.logistics.filter";
 
     public FilteringBehaviour(SmartBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    public FilteringBehaviour(SmartBlockEntity blockEntity, ValueBoxTransform slot) {
+        this(blockEntity);
+        this.slot = slot;
+    }
+
+    public FilteringBehaviour forRecipes() {
+        this.label = "prompt.logistics.recipe_filter";
+        return this;
+    }
+
+    public FilteringBehaviour forFluids() {
+        this.label = "prompt.logistics.fluid_filter";
+        return this;
+    }
+
+    public FilteringBehaviour showCountWhen(Supplier<Boolean> condition) {
+        this.showCount = condition;
+        return this;
+    }
+
+    public FilteringBehaviour showCount() {
+        return this.showCountWhen(() -> true);
+    }
+
+    public String getLabel() {
+        return this.label;
+    }
+
+    public boolean isCountVisible() {
+        return this.showCount.get() && this.getMaxStackSize() > 1;
+    }
+
+    public int getMaxStackSize() {
+        return this.isEmpty() ? 64 : this.getFilter().getMaxStackSize();
+    }
+
+    /** What the box writes over its item, empty when the amount is not offered. */
+    public String getCountLabel() {
+        if (!this.isCountVisible()) {
+            return "";
+        }
+        return this.upTo && this.count >= this.getMaxStackSize() ? "*" : String.valueOf(this.count);
     }
 
     public FilteringBehaviour withCallback(Consumer<ItemStack> callback) {
@@ -69,6 +127,11 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
 
     public ItemStack getFilter() {
         return this.filter.item();
+    }
+
+    /** The filter shown on one face. */
+    public ItemStack getFilter(EnumFacing side) {
+        return this.getFilter();
     }
 
     public boolean isEmpty() {
@@ -109,21 +172,46 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
         return !this.isActive() || this.filter.test(stack);
     }
 
+    /** A fluid filter is a container of the fluid. An empty one passes everything. */
+    public boolean test(FluidStack fluid) {
+        if (!this.isActive() || this.isEmpty()) {
+            return true;
+        }
+        FluidStack filtered = FluidUtil.getFluidContained(this.getFilter());
+        return filtered != null && filtered.getFluid() == fluid.getFluid();
+    }
+
     /**
-     * Returns true when the click was consumed, so the block can stop handling it.
+     * A click on a block whose filter has no slot. Returns true when the click was consumed, so the
+     * block can stop handling it.
      */
     public boolean handleInteraction(EntityPlayer player, EnumHand hand) {
-        ItemStack held = player.getHeldItem(hand);
-        if (held.getItem() == zone.rong.prompt.AllItems.WRENCH.get()) {
+        if (this.slot != null || this.bypassesInput(player.getHeldItem(hand))) {
             return false;
         }
-        if (this.getWorld().isRemote) {
-            return true;
+        if (!this.getWorld().isRemote) {
+            this.onShortInteract(player, hand, EnumFacing.UP);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean bypassesInput(ItemStack held) {
+        return held.getItem() == AllItems.WRENCH.get();
+    }
+
+    @Override
+    public void onShortInteract(EntityPlayer player, EnumHand hand, EnumFacing side) {
+        ItemStack held = player.getHeldItem(hand);
+        if (this.bypassesInput(held)) {
+            return;
         }
 
         FilterItemStack previous = this.filter;
         if (!this.setFilter(held)) {
-            return true;
+            player.sendStatusMessage(
+                new TextComponentTranslation("prompt.logistics.filter.invalid_item"), true);
+            return;
         }
         if (!player.isCreative()) {
             if (FilterItem.isFilter(held)) {
@@ -137,7 +225,49 @@ public class FilteringBehaviour extends BlockEntityBehaviour {
         }
         this.getWorld().playSound(null, this.getPos(), SoundEvents.ENTITY_ITEMFRAME_ADD_ITEM,
             SoundCategory.BLOCKS, 0.25F, 0.1F);
-        return true;
+    }
+
+    @Override
+    public ValueBoxTransform getSlotPositioning() {
+        return this.slot;
+    }
+
+    @Override
+    public boolean acceptsValueSettings() {
+        return this.isCountVisible();
+    }
+
+    @Override
+    public ValueSettingsBoard createBoard() {
+        int max = this.getMaxStackSize();
+        return new ValueSettingsBoard("prompt.logistics.filter.extracted_amount", max, 16,
+            List.of("prompt.logistics.filter.up_to", "prompt.logistics.filter.exactly"),
+            settings -> settings.row() == 0 && settings.value() == max
+                ? "prompt.logistics.filter.any_amount_short"
+                : (settings.row() == 0 ? "\u2264" : "=") + Math.max(1, settings.value()));
+    }
+
+    @Override
+    public void setValueSettings(EntityPlayer player, ValueSettings settings, boolean ctrlDown) {
+        if (this.getValueSettings().equals(settings)) {
+            return;
+        }
+        this.count = MathHelper.clamp(settings.value(), 1, this.getMaxStackSize());
+        this.upTo = settings.row() == 0;
+        this.blockEntity.markDirty();
+        this.blockEntity.sendData();
+        this.playFeedbackSound(this);
+    }
+
+    @Override
+    public ValueSettings getValueSettings() {
+        return new ValueSettings(this.upTo ? 0 : 1,
+            Math.min(this.count, this.getMaxStackSize()));
+    }
+
+    @Override
+    public int netId() {
+        return 1;
     }
 
     @Override

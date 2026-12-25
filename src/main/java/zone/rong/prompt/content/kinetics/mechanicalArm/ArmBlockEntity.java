@@ -5,12 +5,24 @@
 
 package zone.rong.prompt.content.kinetics.mechanicalArm;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.foundation.item.TooltipHelper;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.EnumFacing;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.INamedIconOptions;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
+import zone.rong.prompt.foundation.gui.AllIcons;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
+import java.util.Locale;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -23,7 +35,6 @@ import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
-import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
 /**
@@ -33,7 +44,34 @@ import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 public class ArmBlockEntity extends KineticBlockEntity implements TransformableBlockEntity {
 
     public enum Phase {
-        SEARCH_INPUTS, MOVE_TO_INPUT, SEARCH_OUTPUTS, MOVE_TO_OUTPUT
+        SEARCH_INPUTS, MOVE_TO_INPUT, SEARCH_OUTPUTS, MOVE_TO_OUTPUT, DANCING
+    }
+
+    public enum SelectionMode implements INamedIconOptions {
+        ROUND_ROBIN(AllIcons.I_ARM_ROUND_ROBIN),
+        FORCED_ROUND_ROBIN(AllIcons.I_ARM_FORCED_ROUND_ROBIN),
+        PREFER_FIRST(AllIcons.I_ARM_PREFER_FIRST);
+
+        private final AllIcons icon;
+
+        SelectionMode(AllIcons icon) {
+            this.icon = icon;
+        }
+
+        @Override
+        public int iconColumn() {
+            return this.icon.iconX / AllIcons.ICON_SIZE;
+        }
+
+        @Override
+        public int iconRow() {
+            return this.icon.iconY / AllIcons.ICON_SIZE;
+        }
+
+        @Override
+        public String getTranslationKey() {
+            return "prompt.mechanical_arm.selection_mode." + this.name().toLowerCase(Locale.ROOT);
+        }
     }
 
     public final List<ArmInteractionPoint> inputs = new ArrayList<>();
@@ -41,6 +79,9 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
     public final List<ArmInteractionPoint> outputs = new ArrayList<>();
 
     public ItemStack heldItem = ItemStack.EMPTY;
+
+    /** Ticks before an empty target list is believed, since the lists arrive after the tile. */
+    private int tooltipWarmup = 15;
 
     public Phase phase = Phase.SEARCH_INPUTS;
 
@@ -61,6 +102,10 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
 
     private int lastOutputIndex = -1;
 
+    private ScrollOptionBehaviour<SelectionMode> selectionMode;
+
+    private boolean goggles;
+
     /** A powered arm puts down what it holds and takes nothing more. */
     private boolean redstoneLocked;
 
@@ -77,48 +122,65 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         return state.getBlock() instanceof ArmBlock && state.getValue(ArmBlock.CEILING);
     }
 
-    /** Starts or stops marking blocks, and reports where the arm stands. */
-    public void toggleSelection(EntityPlayer player) {
-        UUID id = player.getUniqueID();
-        if (this.pos.equals(ArmInteractionHandler.getSelectedArm(id))) {
-            ArmInteractionHandler.stopSelecting(id);
-            PromptLang.translate("mechanical_arm.summary", this.inputs.size(),
-                this.outputs.size()).sendStatus(player);
-            return;
-        }
-        ArmInteractionHandler.startSelecting(id, this.pos);
-        PromptLang.translate("mechanical_arm.select_points").sendStatus(player);
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(this.selectionMode = new ScrollOptionBehaviour<>(SelectionMode.class,
+            "prompt.logistics.when_multiple_outputs_available", this,
+            new ValueBoxTransform.Sided(8, 3, 15.5) {
+                @Override
+                public Vec3d getLocalOffset(IBlockState state, EnumFacing side) {
+                    Vec3d offset = super.getLocalOffset(state, side);
+                    return state.getBlock() instanceof ArmBlock && state.getValue(ArmBlock.CEILING)
+                        ? offset.add(0, 10 / 16.0, 0) : offset;
+                }
+
+                @Override
+                public boolean isSideActive(IBlockState state, EnumFacing side) {
+                    return side.getAxis().isHorizontal();
+                }
+            }));
     }
 
-    /** Marks or unmarks a block. Returns false when it is out of reach. */
-    public boolean toggleTarget(EntityPlayer player, BlockPos pos, boolean output) {
-        if (pos.distanceSq(this.pos)
-            >= (double) LogisticsConfig.MECHANICAL_ARM_RANGE * LogisticsConfig.MECHANICAL_ARM_RANGE) {
-            PromptLang.translate("mechanical_arm.too_far").sendStatus(player);
-            return false;
-        }
-        List<ArmInteractionPoint> points = output ? this.outputs : this.inputs;
-        for (ArmInteractionPoint point : points) {
-            if (point.pos.equals(pos)) {
-                points.remove(point);
-                this.markDirty();
-                this.sendData();
-                PromptLang.translate(output ? "mechanical_arm.output_removed"
-                    : "mechanical_arm.input_removed").sendStatus(player);
-                return true;
+    /** Takes over the targets picked on the arm's item. Those out of reach are dropped. */
+    public void setPoints(List<BlockPos> targets, List<Boolean> deposits) {
+        this.inputs.clear();
+        this.outputs.clear();
+        for (int index = 0; index < targets.size(); index++) {
+            ArmInteractionPoint point = new ArmInteractionPoint(targets.get(index));
+            if (inRange(this.pos, point.pos) && point.isValid(this.world)) {
+                (deposits.get(index) ? this.outputs : this.inputs).add(point);
             }
         }
-        ArmInteractionPoint point = new ArmInteractionPoint(pos);
-        if (!point.isValid(this.world)) {
-            PromptLang.translate("mechanical_arm.no_inventory").sendStatus(player);
-            return false;
-        }
-        points.add(point);
+        this.phase = this.heldItem.isEmpty() ? Phase.SEARCH_INPUTS : Phase.SEARCH_OUTPUTS;
+        this.chasedPointProgress = 0;
+        this.chasedPointIndex = -1;
+        this.lastInputIndex = -1;
+        this.lastOutputIndex = -1;
         this.markDirty();
         this.sendData();
-        PromptLang.translate(output ? "mechanical_arm.output_added"
-            : "mechanical_arm.input_added").sendStatus(player);
-        return true;
+    }
+
+    public static boolean inRange(BlockPos arm, BlockPos target) {
+        return target.distanceSq(arm)
+            < (double) LogisticsConfig.MECHANICAL_ARM_RANGE * LogisticsConfig.MECHANICAL_ARM_RANGE;
+    }
+
+    public void putOnGoggles() {
+        this.goggles = true;
+        this.notifyUpdate();
+    }
+
+    public boolean hasGoggles() {
+        return this.goggles;
+    }
+
+    public SelectionMode getSelectionMode() {
+        return this.selectionMode.get();
+    }
+
+    public ScrollValueBehaviour selectionModeBehaviour() {
+        return this.selectionMode;
     }
 
     @Override
@@ -148,10 +210,31 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
     }
 
     @Override
+    public boolean addToTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        if (super.addToTooltip(tooltip, sneaking)) {
+            return true;
+        }
+        if (sneaking || this.tooltipWarmup > 0 || !this.inputs.isEmpty() || !this.outputs.isEmpty()) {
+            return false;
+        }
+        TooltipHelper.addHint(tooltip, "hint.mechanical_arm_no_targets");
+        return true;
+    }
+
+    @Override
     public void tick() {
         super.tick();
+        if (this.tooltipWarmup > 0) {
+            this.tooltipWarmup--;
+        }
         boolean targetReached = this.tickMovementProgress();
 
+        if (!this.world.isRemote && this.phase == Phase.MOVE_TO_INPUT) {
+            ArmInteractionPoint point = this.getTargetedInteractionPoint();
+            if (point != null) {
+                point.keepAlive(this.world);
+            }
+        }
         if (this.chasedPointProgress < 1 || this.world.isRemote) {
             return;
         }
@@ -159,7 +242,7 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
             this.collectItem();
         } else if (this.phase == Phase.MOVE_TO_OUTPUT) {
             this.depositItem();
-        } else if (this.phase == Phase.SEARCH_INPUTS) {
+        } else if (this.phase == Phase.SEARCH_INPUTS || this.phase == Phase.DANCING) {
             this.searchForItem();
         }
         if (targetReached) {
@@ -173,8 +256,21 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         if (this.world.isRemote || this.chasedPointProgress < 0.5F) {
             return;
         }
+        if (this.phase == Phase.SEARCH_INPUTS || this.phase == Phase.DANCING) {
+            this.checkForMusic();
+        }
         if (this.phase == Phase.SEARCH_OUTPUTS) {
             this.searchForDestination();
+        }
+    }
+
+    private void checkForMusic() {
+        boolean music = Stream.concat(this.inputs.stream(), this.outputs.stream())
+            .anyMatch(point -> point.isPlayingRecord(this.world));
+        if (music != (this.phase == Phase.DANCING)) {
+            this.phase = music ? Phase.DANCING : Phase.SEARCH_INPUTS;
+            this.markDirty();
+            this.sendData();
         }
     }
 
@@ -192,7 +288,7 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         ArmInteractionPoint targeted = this.getTargetedInteractionPoint();
         ArmAngleTarget previous = this.previousTarget;
         ArmAngleTarget target = targeted == null ? ArmAngleTarget.NO_TARGET
-            : targeted.getTargetAngles(this.pos, this.isOnCeiling());
+            : targeted.getTargetAngles(this.world, this.pos, this.isOnCeiling());
 
         this.baseAngle.setValue(AngleHelper.angleLerp(this.chasedPointProgress,
             this.previousBaseAngle,
@@ -234,37 +330,54 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         if (this.redstoneLocked) {
             return;
         }
-        for (int index = this.lastInputIndex + 1; index < this.inputs.size(); index++) {
+        SelectionMode mode = this.getSelectionMode();
+        boolean found = false;
+        for (int index = this.firstIndex(mode, this.lastInputIndex);
+             !found && index < this.scanEnd(mode, this.lastInputIndex, this.inputs.size()); index++) {
             ArmInteractionPoint point = this.inputs.get(index);
             if (!point.isValid(this.world)) {
                 continue;
             }
             for (int slot = 0; slot < point.getSlotCount(this.world); slot++) {
-                if (this.getDistributableAmount(point, slot) == 0) {
-                    continue;
+                if (this.getDistributableAmount(point, slot) != 0) {
+                    this.selectIndex(true, index);
+                    found = true;
+                    break;
                 }
-                this.selectIndex(true, index);
-                return;
             }
         }
-        this.lastInputIndex = -1;
+        if (!found && mode == SelectionMode.ROUND_ROBIN
+            || this.lastInputIndex == this.inputs.size() - 1) {
+            this.lastInputIndex = -1;
+        }
     }
 
     private void searchForDestination() {
         ItemStack held = this.heldItem.copy();
-        for (int index = this.lastOutputIndex + 1; index < this.outputs.size(); index++) {
+        SelectionMode mode = this.getSelectionMode();
+        boolean found = false;
+        for (int index = this.firstIndex(mode, this.lastOutputIndex);
+             !found && index < this.scanEnd(mode, this.lastOutputIndex, this.outputs.size()); index++) {
             ArmInteractionPoint point = this.outputs.get(index);
-            if (!point.isValid(this.world)) {
-                continue;
+            if (point.isValid(this.world)
+                && point.insert(this.world, held, true).getCount() != held.getCount()) {
+                this.selectIndex(false, index);
+                found = true;
             }
-            ItemStack remainder = point.insert(this.world, held, true);
-            if (remainder.getCount() == held.getCount()) {
-                continue;
-            }
-            this.selectIndex(false, index);
-            return;
         }
-        this.lastOutputIndex = -1;
+        if (!found && mode == SelectionMode.ROUND_ROBIN
+            || this.lastOutputIndex == this.outputs.size() - 1) {
+            this.lastOutputIndex = -1;
+        }
+    }
+
+    private int firstIndex(SelectionMode mode, int last) {
+        return mode == SelectionMode.PREFER_FIRST ? 0 : last + 1;
+    }
+
+    /** Forced round robin waits for the next target and looks no further. */
+    private int scanEnd(SelectionMode mode, int last, int size) {
+        return mode == SelectionMode.FORCED_ROUND_ROBIN ? Math.min(last + 2, size) : size;
     }
 
     private void selectIndex(boolean input, int index) {
@@ -312,6 +425,8 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
                     continue;
                 }
                 this.heldItem = point.extract(this.world, slot, amount, false);
+                this.world.playSound(null, this.pos, SoundEvents.ENTITY_ITEM_PICKUP,
+                    SoundCategory.BLOCKS, 0.125F, 0.5F + this.world.rand.nextFloat() * 0.25F);
                 this.phase = Phase.SEARCH_OUTPUTS;
                 this.chasedPointProgress = 0;
                 this.chasedPointIndex = -1;
@@ -349,6 +464,7 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setBoolean("Goggles", this.goggles);
         tag.setTag("HeldItem", this.heldItem.writeToNBT(new NBTTagCompound()));
         tag.setString("Phase", this.phase.name());
         tag.setFloat("Progress", this.chasedPointProgress);
@@ -361,6 +477,7 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
+        this.goggles = tag.getBoolean("Goggles");
         this.heldItem = new ItemStack(tag.getCompoundTag("HeldItem"));
         this.phase = Phase.SEARCH_INPUTS;
         for (Phase phase : Phase.values()) {
@@ -376,7 +493,7 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         if (clientPacket && (index != this.chasedPointIndex || progress < this.chasedPointProgress)) {
             ArmInteractionPoint previous = this.getTargetedInteractionPoint();
             this.previousTarget = previous == null ? ArmAngleTarget.NO_TARGET
-                : previous.getTargetAngles(this.pos, this.isOnCeiling());
+                : previous.getTargetAngles(this.world, this.pos, this.isOnCeiling());
             this.previousBaseAngle = this.baseAngle.getValue();
         }
         this.chasedPointProgress = progress;

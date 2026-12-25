@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.kinetics.deployer;
 
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.backport.text.Component;
+import zone.rong.prompt.content.kinetics.base.IRotate.StressImpact;
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -127,7 +131,7 @@ public class DeployerBlockEntity extends KineticBlockEntity {
         behaviours.add(new BeltProcessingBehaviour(this)
             .whenItemEnters(this::onItemReceived)
             .whileItemHeld(this::whenItemHeld));
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.deployer()));
     }
 
     public FilteringBehaviour getFiltering() {
@@ -135,15 +139,23 @@ public class DeployerBlockEntity extends KineticBlockEntity {
     }
 
     @Override
-    public boolean addToGoggleTooltip(List<String> tooltip, boolean sneaking) {
-        tooltip.add(TextFormatting.GRAY + PromptLang.translate("tooltip.deployer.header").string());
-        tooltip.add(" " + TextFormatting.YELLOW + PromptLang.translate(
-            this.mode == Mode.USE ? "tooltip.deployer.using" : "tooltip.deployer.punching").string());
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        PromptLang.translate("tooltip.deployer.header").forGoggles(tooltip);
+        PromptLang.translate(
+                this.mode == Mode.USE ? "tooltip.deployer.using" : "tooltip.deployer.punching")
+            .style(TextFormatting.YELLOW)
+            .forGoggles(tooltip);
         if (!this.heldItem.isEmpty()) {
-            tooltip.add(" " + TextFormatting.GREEN + PromptLang.translate("tooltip.deployer.contains",
-                this.heldItem.getDisplayName(), this.heldItem.getCount()).string());
+            PromptLang.translate("tooltip.deployer.contains", this.heldItem.getDisplayName(),
+                    this.heldItem.getCount())
+                .style(TextFormatting.GREEN)
+                .forGoggles(tooltip);
         }
-        super.addToGoggleTooltip(tooltip, sneaking);
+        float stressAtBase = this.calculateStressApplied();
+        if (StressImpact.isEnabled() && stressAtBase != 0) {
+            tooltip.add(Component.empty());
+            this.addStressImpactStats(tooltip, stressAtBase);
+        }
         return true;
     }
 

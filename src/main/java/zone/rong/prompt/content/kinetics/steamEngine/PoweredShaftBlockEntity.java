@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.steamEngine;
 
+import java.util.List;
+import net.minecraft.util.text.ITextComponent;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
@@ -93,5 +95,15 @@ public class PoweredShaftBlockEntity extends GeneratingKineticBlockEntity {
         this.enginePos = tag.hasKey("EnginePos") ? BlockPos.fromLong(tag.getLong("EnginePos")) : null;
         this.engineEfficiency = tag.getInteger("Efficiency");
         this.engineCapacity = tag.getFloat("EngineCapacity");
+    }
+
+    /** The shaft says nothing of its own, and leaves its numbers to the engine. */
+    @Override
+    public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        return false;
+    }
+
+    boolean addToEngineTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        return super.addToGoggleTooltip(tooltip, sneaking);
     }
 }

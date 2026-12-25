@@ -13,7 +13,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.common.network.IGuiHandler;
 import net.minecraft.util.EnumHand;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlockEntity;
-import zone.rong.prompt.content.logistics.filter.FilterContainer;
+import zone.rong.prompt.content.logistics.filter.AbstractFilterContainer;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxContainer;
 
 /**
@@ -30,7 +30,7 @@ public class PromptGuiHandler implements IGuiHandler {
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
         if (id == FILTER) {
-            return new FilterContainer(player.inventory, hand(x));
+            return AbstractFilterContainer.of(player.inventory, hand(x));
         }
         if (id != TOOLBOX) {
             return null;

@@ -181,7 +181,7 @@ public class AirCurrent {
      * How far the air reaches before something solid stops it. A partial block lets it in as far as
      * its shape starts, and a shape with a hole through it lets it pass.
      */
-    private static float flowLimit(World world, BlockPos start, float max, EnumFacing facing) {
+    public static float flowLimit(World world, BlockPos start, float max, EnumFacing facing) {
         List<AxisAlignedBB> boxes = new ArrayList<>();
         for (int offset = 0; offset < max; offset++) {
             BlockPos pos = start.offset(facing, offset + 1);

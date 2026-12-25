@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.redstone.thresholdSwitch;
 
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.TankManipulationBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
+import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -28,9 +35,9 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  */
 public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
 
-    /** Upper and lower thresholds, in items. */
+    /** Upper and lower thresholds, in items, or in buckets when only a tank is watched. */
     private static final int[][] PRESETS = {
-        {128, 64}, {64, 32}, {32, 16}, {16, 8}, {8, 4}, {2, 1}, {512, 256}, {1024, 512}
+        {128, 64}, {64, 32}, {32, 16}, {16, 8}, {8, 4}, {4, 2}, {2, 1}, {512, 256}, {1024, 512}
     };
 
     private int onWhenAbove = 128;
@@ -47,13 +54,22 @@ public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
 
     private InvManipulationBehaviour observedInventory;
 
+    private TankManipulationBehaviour observedTank;
+
+    private VersionedInventoryTrackerBehaviour versions;
+
     public ThresholdSwitchBlockEntity() {
         this.setLazyTickRate(10);
     }
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(this.versions = new VersionedInventoryTrackerBehaviour(this));
+        behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.detector(true))
+            .withCallback(stack -> this.versions.reset()));
+        behaviours.add(this.observedTank = new TankManipulationBehaviour(this,
+            (world, pos, state) -> new BlockFace(pos,
+                ThresholdSwitchBlock.getTargetDirection(state))));
         behaviours.add(this.observedInventory = InvManipulationBehaviour.forExtraction(this,
             (world, pos, state) -> new BlockFace(pos,
                 ThresholdSwitchBlock.getTargetDirection(state))));
@@ -101,7 +117,7 @@ public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
     public void updateCurrentLevel() {
         int previousLevel = this.currentLevel;
 
-        if (!this.observedInventory.hasInventory()) {
+        if (!this.observedInventory.hasInventory() && !this.observedTank.hasInventory()) {
             if (this.currentLevel == -1) {
                 return;
             }
@@ -114,27 +130,45 @@ public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
         }
 
         IItemHandler inventory = this.observedInventory.getInventory();
+        IFluidHandler tank = this.observedTank.getInventory();
+        if (tank == null && this.versions.stillWaiting(inventory)) {
+            return;
+        }
+
         int level = 0;
         int max = 0;
-        for (int slot = 0; slot < inventory.getSlots(); slot++) {
-            ItemStack stack = inventory.getStackInSlot(slot);
-            int space = Math.min(stack.isEmpty() ? 64 : stack.getMaxStackSize(),
-                inventory.getSlotLimit(slot));
-            if (space == 0) {
-                continue;
+        if (inventory != null) {
+            this.versions.awaitNewVersion(inventory);
+            for (int slot = 0; slot < inventory.getSlots(); slot++) {
+                ItemStack stack = inventory.getStackInSlot(slot);
+                int space = Math.min(stack.isEmpty() ? 64 : stack.getMaxStackSize(),
+                    inventory.getSlotLimit(slot));
+                if (space == 0) {
+                    continue;
+                }
+                max += space;
+                if (this.filtering.test(stack)) {
+                    level += stack.getCount();
+                }
             }
-            max += space;
-            if (this.filtering.test(stack)) {
-                level += stack.getCount();
+        }
+        if (tank != null) {
+            for (IFluidTankProperties properties : tank.getTankProperties()) {
+                max += properties.getCapacity();
+                FluidStack fluid = properties.getContents();
+                if (fluid != null && this.filtering.test(fluid)) {
+                    level += fluid.amount;
+                }
             }
         }
         this.currentMaxLevel = max;
         this.currentLevel = MathHelper.clamp(level, 0, max);
+        int unit = inventory == null ? Fluid.BUCKET_VOLUME : 1;
 
         boolean previouslyPowered = this.redstoneState;
-        if (this.redstoneState && this.currentLevel <= this.offWhenBelow) {
+        if (this.redstoneState && this.currentLevel <= this.offWhenBelow * unit) {
             this.redstoneState = false;
-        } else if (!this.redstoneState && this.currentLevel >= this.onWhenAbove) {
+        } else if (!this.redstoneState && this.currentLevel >= this.onWhenAbove * unit) {
             this.redstoneState = true;
         }
         boolean update = previouslyPowered != this.redstoneState;

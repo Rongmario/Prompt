@@ -131,6 +131,7 @@ public final class PromptAssets {
         ingredients();
         languages();
         guiTextures();
+        specialTextures();
         sounds();
     }
 
@@ -1116,6 +1117,14 @@ private static void pistons() {
         }
     }
 
+    /** The face textures the outliner tiles across boxes. */
+    private static void specialTextures() {
+        for (String name : new String[] { "checkerboard", "thin_checkerboard",
+            "cutout_checkerboard", "highlighted_checkerboard", "selection", "glue" }) {
+            VERBATIM.add("assets/create/textures/special/" + name + ".png");
+        }
+    }
+
     /** Create's own fluids. */
     private static void fluidTextures() {
         for (String name : new String[] { "honey", "chocolate", "tea", "milk", "potion" }) {
@@ -1644,11 +1653,12 @@ private static void pistons() {
 
     private static void mechanicalArm() {
         for (String model : new String[] {"block", "item", "base", "lower_body", "upper_body",
-            "claw_base", "upper_claw_grip", "lower_claw_grip", "cog"}) {
+            "claw_base", "claw_base_goggles", "upper_claw_grip", "lower_claw_grip", "cog"}) {
             blockModel("mechanical_arm/" + model);
         }
         itemModel("mechanical_arm");
         blockTexture("mechanical_arm");
+        blockTexture("hat_test");
         blockTexture("elevator_pulley");
     }
 

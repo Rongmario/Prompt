@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.compat.jei;
 
+import zone.rong.prompt.client.AttributeFilterScreen;
+import zone.rong.prompt.client.FilterScreen;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -140,6 +143,8 @@ public final class PromptJei implements IModPlugin {
     @Override
     public void register(IModRegistry registry) {
         this.pages.forEach(page -> page.register(registry));
+        FilterGhosts.register(registry, FilterScreen.class);
+        FilterGhosts.register(registry, AttributeFilterScreen.class);
         hide(registry.getJeiHelpers().getIngredientBlacklist());
     }
 
