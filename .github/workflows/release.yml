@@ -19,4 +19,6 @@ jobs:
       publish-maven: false
       # Needs curseforge_project_id or modrinth_project_id in gradle.properties, and the matching token secret
       publish-mods: true
-    secrets: inherit
+    # inherit does not reach a workflow owned by another organisation
+    secrets:
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
