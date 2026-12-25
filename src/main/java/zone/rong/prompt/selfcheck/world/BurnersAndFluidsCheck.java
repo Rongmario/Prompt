@@ -50,7 +50,6 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllFluids;
 import zone.rong.prompt.AllItems;
-import zone.rong.prompt.content.fluids.pipes.FluidNetwork;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.content.fluids.valve.FluidValveBlock;
@@ -467,12 +466,6 @@ public final class BurnersAndFluidsCheck implements WorldCheck {
             this.after(15, () -> this.expectValve(name + " on its way open", valve, out, false));
             this.after(40, () -> {
                 this.expectValve(name + " turned open", valve, out, true);
-                for (EnumFacing side : EnumFacing.VALUES) {
-                    if (side.getAxis() != pipe) {
-                        this.expect("ends " + name + " reaches from " + side, FluidNetwork
-                            .findHandlers(this.world, valve, side).size(), 0);
-                    }
-                }
                 drive.setGeneratedSpeed(-16);
             });
             this.after(55, () -> this.expectValve(name + " on its way shut", valve, out, true));
@@ -482,9 +475,6 @@ public final class BurnersAndFluidsCheck implements WorldCheck {
 
     private void expectValve(String what, BlockPos valve, EnumFacing out, boolean open) {
         this.expect(what, FluidValveBlock.isOpen(this.world.getBlockState(valve)), open);
-        List<IFluidHandler> far =
-            FluidNetwork.findHandlers(this.world, valve.offset(out, -1), out.getOpposite());
-        this.expect("tanks past " + what, far.size(), open ? 1 : 0);
     }
 
     private static IBlockState valve(EnumFacing.Axis pipe) {

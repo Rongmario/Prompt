@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.logistics.filter;
 
+import java.util.Random;
+import org.jspecify.annotations.Nullable;
+import net.minecraftforge.fluids.FluidStack;
+import zone.rong.prompt.content.fluids.transfer.ItemFluids;
 import zone.rong.prompt.content.logistics.filter.attribute.AttributeMode;
 import zone.rong.prompt.content.logistics.filter.attribute.ItemAttribute;
 
@@ -34,6 +38,23 @@ public class FilterItemStack {
         }
         return FilterItem.hasAttributeSettings(filter)
             ? new AttributeFilterItemStack(filter) : new FilterItemStack(filter);
+    }
+
+    private @Nullable FluidStack fluid;
+    private boolean fluidExtracted;
+
+    /** Whether the filter lets the fluid by. A plain item stands for the fluid it holds. */
+    public boolean test(FluidStack stack, boolean matchNbt) {
+        if (this.isEmpty()) {
+            return true;
+        }
+        if (!this.fluidExtracted) {
+            this.fluidExtracted = true;
+            ItemFluids.Emptied emptied = ItemFluids.empty(this.filter, new Random());
+            this.fluid = emptied == null ? null : emptied.fluid();
+        }
+        return this.fluid != null
+            && (matchNbt ? this.fluid.isFluidEqual(stack) : this.fluid.getFluid() == stack.getFluid());
     }
 
     public ItemStack item() {
@@ -69,6 +90,11 @@ public class FilterItemStack {
         }
 
         @Override
+        public boolean test(FluidStack stack, boolean matchNbt) {
+            return false;
+        }
+
+        @Override
         public boolean test(ItemStack stack, boolean matchNbt) {
             for (ItemAttribute.Entry entry : this.attributes) {
                 if (entry.attribute().appliesTo(stack) != entry.inverted()) {
@@ -99,6 +125,16 @@ public class FilterItemStack {
 
             // Create lets nothing past an empty list, whichever way it is switched.
             this.blacklist = !this.containedItems.isEmpty() && FilterItem.isBlacklist(filter);
+        }
+
+        @Override
+        public boolean test(FluidStack stack, boolean matchNbt) {
+            for (FilterItemStack contained : this.containedItems) {
+                if (contained.test(stack, this.respectNbt)) {
+                    return !this.blacklist;
+                }
+            }
+            return this.blacklist;
         }
 
         @Override

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.tank;
 
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import java.util.List;
@@ -38,6 +39,12 @@ public class FluidTankBlockEntity extends SmartBlockEntity
     private static final int MAX_WIDTH = 3;
 
     private final SmartFluidTank tank = this.createTank();
+
+    private final BoilerData boiler = new BoilerData();
+
+    private final IFluidHandler boilerHandler = this.boiler.createHandler();
+
+    private boolean checkBoiler = true;
 
     private BlockPos controller;
 
@@ -77,6 +84,13 @@ public class FluidTankBlockEntity extends SmartBlockEntity
                 ConnectivityHandler.formMulti(this);
             }
         }
+        if (this.isController()) {
+            if (this.checkBoiler) {
+                this.checkBoiler = false;
+                this.updateBoilerState();
+            }
+            this.boiler.tick(this);
+        }
         if (this.updateComparators) {
             this.updateComparators = false;
             this.forEachPart(part -> this.world.updateComparatorOutputLevel(part,
@@ -88,6 +102,26 @@ public class FluidTankBlockEntity extends SmartBlockEntity
         for (BlockPos part : BlockPos.getAllInBox(this.pos,
             this.pos.add(this.width - 1, this.height - 1, this.width - 1))) {
             action.accept(part);
+        }
+    }
+
+    public BoilerData getBoiler() {
+        return this.boiler;
+    }
+
+    /** Looks again at what stands on the tank. Windows shut while anything does. */
+    public void updateBoilerState() {
+        FluidTankBlockEntity source = this.getControllerBlockEntity();
+        if (source == null) {
+            return;
+        }
+        boolean wasActive = source.boiler.isActive();
+        boolean changed = source.boiler.evaluate(source);
+        if (!wasActive && source.boiler.isActive()) {
+            source.forEachPart(part -> FluidTankBlock.setWindow(source.world, part, false));
+        }
+        if (changed) {
+            source.notifyUpdate();
         }
     }
 
@@ -140,6 +174,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity
         }
         this.updateConnectivity = true;
         this.controller = null;
+        this.checkBoiler = true;
         this.width = 1;
         this.height = 1;
         // Kept contents stay whole until the tank forms again, even past one block's worth.
@@ -161,6 +196,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity
                 FluidTankBlock.hasWindow(this.world.getBlockState(source.pos)));
         }
         this.updateComparators = true;
+        this.checkBoiler = true;
         this.markDirty();
         this.sendData();
     }
@@ -168,7 +204,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity
     /** Switches the window of every block of the multiblock this one belongs to. */
     void toggleWindows() {
         FluidTankBlockEntity source = this.getControllerBlockEntity();
-        if (source == null) {
+        if (source == null || source.boiler.isActive()) {
             return;
         }
         boolean window = !FluidTankBlock.hasWindow(this.world.getBlockState(source.pos));
@@ -255,8 +291,8 @@ public class FluidTankBlockEntity extends SmartBlockEntity
     public <T> T getCapability(Capability<T> capability, @Nullable EnumFacing side) {
         if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) {
             FluidTankBlockEntity source = this.getControllerBlockEntity();
-            return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY
-                .cast(source == null ? new FluidTank(0) : source.tank);
+            return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(source == null
+                ? new FluidTank(0) : source.boiler.isActive() ? source.boilerHandler : source.tank);
         }
         return super.getCapability(capability, side);
     }
@@ -275,6 +311,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity
         } else {
             tag.setTag("Controller", NBTUtil.createPosTag(this.controller));
         }
+        tag.setTag("Boiler", this.boiler.write());
         tag.setTag("Tank", this.tank.writeToNBT(new NBTTagCompound()));
         return super.write(tag, clientPacket);
     }
@@ -301,6 +338,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity
             this.updateConnectivity = true;
         }
         this.tank.readFromNBT(tag.getCompoundTag("Tank"));
+        this.boiler.read(tag.getCompoundTag("Boiler"));
 
         if (clientPacket && this.world != null && (widthBefore != this.width
             || heightBefore != this.height
@@ -313,7 +351,11 @@ public class FluidTankBlockEntity extends SmartBlockEntity
     @Override
     public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
         FluidTankBlockEntity controller = this.getControllerBlockEntity();
-        return controller != null
-            && this.containedFluidTooltip(tooltip, controller.getTank());
+        if (controller == null) {
+            return false;
+        }
+        return controller.boiler.addToGoggleTooltip(tooltip,
+            controller.width * controller.width * controller.height)
+            || this.containedFluidTooltip(tooltip, controller.getTank());
     }
 }

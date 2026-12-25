@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.steamWhistle;
 
+import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.properties.PropertyBool;
@@ -82,6 +83,24 @@ public class WhistleBlock extends BaseBlock {
     @Override
     public boolean isOpaqueCube(IBlockState state) {
         return false;
+    }
+
+    @Override
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        updateBoiler(world, pos, state);
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        super.breakBlock(world, pos, state);
+        updateBoiler(world, pos, state);
+    }
+
+    private static void updateBoiler(World world, BlockPos pos, IBlockState state) {
+        if (!world.isRemote && world.getTileEntity(pos.offset(state.getValue(FACING).getOpposite()))
+            instanceof FluidTankBlockEntity tank) {
+            tank.updateBoilerState();
+        }
     }
 
     @Override

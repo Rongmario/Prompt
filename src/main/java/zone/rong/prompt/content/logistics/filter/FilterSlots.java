@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.filter;
 
+import zone.rong.prompt.content.fluids.pipes.SmartFluidPipeBlock;
+import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.Vec3d;
@@ -248,12 +250,36 @@ public final class FilterSlots {
         };
     }
 
-    /** The smart fluid pipe, on the faces its flow does not use. */
-    public static ValueBoxTransform smartPipe(net.minecraft.block.properties.PropertyDirection flow) {
-        return new ValueBoxTransform.Sided(8, 8, 15.5) {
+    /** The smart fluid pipe, tilted on the dial opposite its mount. */
+    public static ValueBoxTransform smartPipe() {
+        return new ValueBoxTransform() {
             @Override
-            public boolean isSideActive(IBlockState state, EnumFacing side) {
-                return side.getAxis() != state.getValue(flow).getAxis();
+            public Vec3d getLocalOffset(IBlockState state, EnumFacing side) {
+                AnalogLeverBlock.Face face = state.getValue(SmartFluidPipeBlock.FACE);
+                double y = face == AnalogLeverBlock.Face.CEILING ? 0.55
+                    : face == AnalogLeverBlock.Face.WALL ? 11.4 : 15.45;
+                double z = face == AnalogLeverBlock.Face.CEILING ? 4.6
+                    : face == AnalogLeverBlock.Face.WALL ? 0.55 : 4.625;
+                return VecHelper.rotateCentered(new Vec3d(0.5, y / 16, z / 16), this.angle(state),
+                    EnumFacing.Axis.Y);
+            }
+
+            @Override
+            public void rotate(IBlockState state, EnumFacing side, Matrix4f matrix) {
+                rotateY(matrix, this.angle(state));
+                rotateX(matrix, state.getValue(SmartFluidPipeBlock.FACE) == AnalogLeverBlock.Face.CEILING
+                    ? -45 : 45);
+            }
+
+            @Override
+            public float getScale() {
+                return super.getScale() * 1.02F;
+            }
+
+            private float angle(IBlockState state) {
+                float angle = AngleHelper.horizontalAngle(state.getValue(SmartFluidPipeBlock.FACING));
+                return state.getValue(SmartFluidPipeBlock.FACE) == AnalogLeverBlock.Face.WALL
+                    ? angle + 180 : angle;
             }
         };
     }

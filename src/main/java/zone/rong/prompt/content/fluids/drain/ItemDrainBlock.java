@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids.drain;
 
+import net.minecraft.util.math.MathHelper;
+import zone.rong.prompt.foundation.fluid.SmartFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
 import zone.rong.prompt.content.fluids.transfer.ItemFluids;
@@ -53,6 +55,21 @@ public class ItemDrainBlock extends BaseBlock {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return SHAPE;
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        if (!(world.getTileEntity(pos) instanceof ItemDrainBlockEntity entity)) {
+            return 0;
+        }
+        SmartFluidTank tank = entity.getTank().getPrimaryHandler();
+        double full = (double) tank.getFluidAmount() / tank.getCapacity();
+        return MathHelper.floor(full * 14 + (full > 0 ? 1 : 0));
     }
 
     @Override

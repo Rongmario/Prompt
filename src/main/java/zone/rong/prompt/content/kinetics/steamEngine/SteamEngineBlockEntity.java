@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.steamEngine;
 
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import java.util.List;
@@ -12,11 +13,8 @@ import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.api.stress.BlockStressValues;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
-import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
-import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
@@ -34,7 +32,7 @@ public class SteamEngineBlockEntity extends SmartBlockEntity
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 
     public SteamEngineBlockEntity() {
-        this.setLazyTickRate(20);
+        this.setLazyTickRate(5);
     }
 
     @Override
@@ -50,38 +48,12 @@ public class SteamEngineBlockEntity extends SmartBlockEntity
         FluidTankBlockEntity tank = this.findTank();
         if (tank == null) {
             if (shaft.isPoweredBy(this.pos)) {
-                shaft.update(this.pos, 0, 0);
+                shaft.update(this.pos, 0);
             }
             return;
         }
-        int efficiency = this.heatUnder(tank);
-        shaft.update(this.pos, efficiency,
-            efficiency == 0 ? 0 : tank.getHeight()
-                * (float) BlockStressValues.getCapacity(this.getBlockState().getBlock()));
-    }
-
-    /** How hot the hottest burner below the tank runs, as a multiplier on the engine's output. */
-    private int heatUnder(FluidTankBlockEntity tank) {
-        int hottest = 0;
-        for (int x = 0; x < tank.getWidth(); x++) {
-            for (int z = 0; z < tank.getWidth(); z++) {
-                hottest = Math.max(hottest, this.heatAt(tank.getPos().add(x, -1, z)));
-            }
-        }
-        return hottest;
-    }
-
-    private int heatAt(BlockPos below) {
-        IBlockState state = this.world.getBlockState(below);
-        if (!(state.getBlock() instanceof BlazeBurnerBlock)) {
-            return 0;
-        }
-        HeatLevel heat = state.getValue(BlazeBurnerBlock.HEAT_LEVEL);
-        if (!heat.isAtLeast(HeatLevel.SMOULDERING)) {
-            return 0;
-        }
-        return heat.isAtLeast(HeatLevel.SEETHING) ? 4
-            : heat.isAtLeast(HeatLevel.FADING) ? 2 : 1;
+        shaft.update(this.pos, MathHelper.clamp(tank.getBoiler()
+            .getEngineEfficiency(tank.getWidth() * tank.getWidth() * tank.getHeight()), 0, 1));
     }
 
     private @Nullable PoweredShaftBlockEntity findShaft() {

@@ -23,6 +23,7 @@ import zone.rong.prompt.selfcheck.world.ItemLossCheck;
 import zone.rong.prompt.selfcheck.world.ItemTransportCheck;
 import zone.rong.prompt.selfcheck.world.ArmCheck;
 import zone.rong.prompt.selfcheck.world.ControlsCheck;
+import zone.rong.prompt.selfcheck.world.FluidTransportCheck;
 import zone.rong.prompt.selfcheck.world.GoggleCheck;
 import zone.rong.prompt.selfcheck.world.InventoryCheck;
 import zone.rong.prompt.selfcheck.world.LogisticsCheck;
@@ -60,6 +61,7 @@ final class WorldChecks {
         new ControlsCheck(),
         new GoggleCheck(),
         new InventoryCheck(),
+        new FluidTransportCheck(),
         new PackagesCheck(),
         new FiltersCheck(),
         new RedstoneCheck(),

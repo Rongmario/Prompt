@@ -5,6 +5,15 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.math.RayTraceResult;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import net.minecraft.block.Block;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -18,7 +27,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * A pipe inside a casing. It is a full block, so its connections only decide which faces show a
  * pipe end.
  */
-public class EncasedFluidPipeBlock extends BaseBlock {
+public class EncasedFluidPipeBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyBool NORTH = FluidPipeBlock.NORTH;
     public static final PropertyBool SOUTH = FluidPipeBlock.SOUTH;
@@ -51,11 +60,50 @@ public class EncasedFluidPipeBlock extends BaseBlock {
     }
 
     @Override
-    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
-        for (EnumFacing side : EnumFacing.VALUES) {
-            state = state.withProperty(FluidPipeBlock.propertyOf(side),
-                FluidPipeBlock.canConnectTo(world, pos, side));
+    public boolean hasTileEntity(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new FluidPipeBlockEntity();
+    }
+
+    @Override
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        FluidPipeBlock.updateOpenSides(world, pos, null, null);
+    }
+
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos) {
+        EnumFacing side = EnumFacing.getFacingFromVector(fromPos.getX() - pos.getX(),
+            fromPos.getY() - pos.getY(), fromPos.getZ() - pos.getZ());
+        FluidPipeBlock.updateOpenSides(world, pos, side.getOpposite(), side);
+        super.neighborChanged(state, world, pos, block, fromPos);
+    }
+
+    /** Takes the casing off. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        if (!world.isRemote) {
+            int open = FluidPipeBlock.openSides(world, pos);
+            EnumFacing first = open == 0 ? EnumFacing.UP
+                : EnumFacing.byIndex(Integer.numberOfTrailingZeros(open));
+            world.playEvent(2001, pos, Block.getStateId(state));
+            FluidPipeBlock.toPlain(world, pos, open, first);
         }
-        return state;
+        return EnumActionResult.SUCCESS;
+    }
+
+    @Override
+    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos,
+                                  EntityPlayer player) {
+        return AllBlocks.FLUID_PIPE.asStack();
+    }
+
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return FluidPipeBlock.withOpenSides(state, FluidPipeBlock.openSides(world, pos));
     }
 }

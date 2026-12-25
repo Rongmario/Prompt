@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.steamEngine;
 
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.api.stress.BlockStressValues;
 import java.util.List;
 import net.minecraft.util.text.ITextComponent;
 import javax.annotation.Nullable;
@@ -19,24 +21,19 @@ import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
  */
 public class PoweredShaftBlockEntity extends GeneratingKineticBlockEntity {
 
-    /** How fast an engine turns the shaft at its lowest heat. */
-    public static final float SPEED_PER_LEVEL = 16.0F;
-
     /** Where the engine stands, as an offset from the shaft so a contraption can carry both. */
     private @Nullable BlockPos enginePos;
 
-    private int engineEfficiency;
-
-    private float engineCapacity;
+    /** The share of its full output the engine can give. */
+    private float engineEfficiency;
 
     /** The engine reports in with what it can give, or with nothing when it goes cold. */
-    public void update(BlockPos engine, int efficiency, float capacity) {
+    public void update(BlockPos engine, float efficiency) {
         this.enginePos = engine.subtract(this.pos);
-        if (this.engineEfficiency == efficiency && this.engineCapacity == capacity) {
+        if (this.engineEfficiency == efficiency) {
             return;
         }
         this.engineEfficiency = efficiency;
-        this.engineCapacity = capacity;
         this.updateGeneratedRotation();
     }
 
@@ -45,7 +42,7 @@ public class PoweredShaftBlockEntity extends GeneratingKineticBlockEntity {
         if (!this.isPoweredBy(engine)) {
             return;
         }
-        this.update(engine, 0, 0);
+        this.update(engine, 0);
         this.enginePos = null;
     }
 
@@ -57,15 +54,21 @@ public class PoweredShaftBlockEntity extends GeneratingKineticBlockEntity {
         return engine.subtract(this.pos).equals(this.enginePos);
     }
 
+    /** The less an engine gets, the slower it turns, in four steps. */
+    private int getSpeedModifier() {
+        return 1 + (this.engineEfficiency >= 1 ? 3 : Math.min(2, (int) (this.engineEfficiency * 4)));
+    }
+
     @Override
     public float getGeneratedSpeed() {
-        return SPEED_PER_LEVEL * this.engineEfficiency;
+        return this.engineEfficiency > 0 ? 16.0F * this.getSpeedModifier() : 0;
     }
 
     @Override
     public float calculateAddedStressCapacity() {
-        this.lastCapacityProvided = this.engineCapacity;
-        return this.engineCapacity;
+        this.lastCapacityProvided = (float) (this.engineEfficiency
+            * BlockStressValues.getCapacity(AllBlocks.STEAM_ENGINE.get()) / this.getSpeedModifier());
+        return this.lastCapacityProvided;
     }
 
     /** Two powered shafts in a row hold their cranks on opposite sides. */
@@ -83,8 +86,7 @@ public class PoweredShaftBlockEntity extends GeneratingKineticBlockEntity {
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         if (this.enginePos != null) {
             tag.setLong("EnginePos", this.enginePos.toLong());
-            tag.setInteger("Efficiency", this.engineEfficiency);
-            tag.setFloat("EngineCapacity", this.engineCapacity);
+            tag.setFloat("Efficiency", this.engineEfficiency);
         }
         return super.write(tag, clientPacket);
     }
@@ -93,8 +95,7 @@ public class PoweredShaftBlockEntity extends GeneratingKineticBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.enginePos = tag.hasKey("EnginePos") ? BlockPos.fromLong(tag.getLong("EnginePos")) : null;
-        this.engineEfficiency = tag.getInteger("Efficiency");
-        this.engineCapacity = tag.getFloat("EngineCapacity");
+        this.engineEfficiency = tag.getFloat("Efficiency");
     }
 
     /** The shaft says nothing of its own, and leaves its numbers to the engine. */

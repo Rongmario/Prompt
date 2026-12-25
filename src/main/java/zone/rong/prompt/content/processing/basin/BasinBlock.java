@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.processing.basin;
 
+import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.List;
 
 import net.minecraft.block.properties.PropertyDirection;
@@ -178,6 +179,17 @@ public class BasinBlock extends BaseBlock implements IWrenchable {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return SHAPE.bounds();
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof BasinBlockEntity basin
+            ? ItemHandlerHelper.calcRedstoneFromInventory(basin.getInputInventory()) : 0;
     }
 
     @Override

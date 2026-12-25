@@ -6,7 +6,6 @@
 package zone.rong.prompt.foundation.blockEntity.behaviour.filtering;
 
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -172,13 +171,8 @@ public class FilteringBehaviour extends BlockEntityBehaviour implements ValueSet
         return !this.isActive() || this.filter.test(stack);
     }
 
-    /** A fluid filter is a container of the fluid. An empty one passes everything. */
     public boolean test(FluidStack fluid) {
-        if (!this.isActive() || this.isEmpty()) {
-            return true;
-        }
-        FluidStack filtered = FluidUtil.getFluidContained(this.getFilter());
-        return filtered != null && filtered.getFluid() == fluid.getFluid();
+        return !this.isActive() || this.filter.test(fluid, true);
     }
 
     /**

@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.fluids.valve;
 
+import java.util.List;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.fluids.FluidStack;
+import zone.rong.prompt.content.fluids.pipes.StraightPipeBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
@@ -19,6 +24,18 @@ public class FluidValveBlockEntity extends KineticBlockEntity {
 
     private final LerpedFloat pointer =
         LerpedFloat.linear().startWithValue(0).chase(0, 0, LerpedFloat.Chaser.LINEAR);
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(new StraightPipeBlockEntity.StraightTransport(this, (state, side) ->
+            state.getBlock() instanceof FluidValveBlock
+                && FluidValveBlock.getPipeAxis(state) == side.getAxis()) {
+            @Override
+            public boolean canPullFluidFrom(FluidStack fluid, IBlockState state, EnumFacing side) {
+                return FluidValveBlock.isOpen(state);
+            }
+        });
+    }
 
     @Override
     public void onSpeedChanged(float previousSpeed) {

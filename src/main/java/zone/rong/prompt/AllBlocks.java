@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.fluids.tank.FluidTankItem;
 import zone.rong.prompt.content.logistics.depot.EjectorItem;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -1432,7 +1433,8 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new FluidTankItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<FluidTankBlock> CREATIVE_FLUID_TANK = Prompt.REGISTRATE
@@ -1443,7 +1445,8 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new FluidTankItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<SpoutBlock> SPOUT = Prompt.REGISTRATE

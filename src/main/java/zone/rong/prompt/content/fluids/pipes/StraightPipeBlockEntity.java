@@ -1,0 +1,43 @@
+/*
+ * Copyright (c) 2026 Claude Fable 5.2 / Opus 5.5/5.6, Rongmario
+ * SPDX-License-Identifier: MIT
+ */
+
+package zone.rong.prompt.content.fluids.pipes;
+
+import java.util.List;
+import java.util.function.BiPredicate;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumFacing;
+
+import zone.rong.prompt.content.fluids.FluidTransportBehaviour;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+
+/** A pipe along one axis, which its state gives. */
+public class StraightPipeBlockEntity extends SmartBlockEntity {
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(new StraightTransport(this, (state, side) ->
+            state.getBlock() instanceof GlassFluidPipeBlock
+                && state.getValue(GlassFluidPipeBlock.AXIS) == side.getAxis()));
+    }
+
+    public static class StraightTransport extends FluidTransportBehaviour {
+
+        private final BiPredicate<IBlockState, EnumFacing> open;
+
+        public StraightTransport(SmartBlockEntity blockEntity,
+                                 BiPredicate<IBlockState, EnumFacing> open) {
+            super(blockEntity);
+            this.open = open;
+        }
+
+        @Override
+        public boolean canHaveFlowToward(IBlockState state, EnumFacing side) {
+            return this.open.test(state, side);
+        }
+    }
+}

@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumFacing;
+import zone.rong.prompt.content.fluids.FluidTransportBehaviour;
 import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.List;
 import net.minecraftforge.fluids.FluidStack;
@@ -21,8 +24,22 @@ public class SmartFluidPipeBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        this.filtering = new FilteringBehaviour(this, FilterSlots.smartPipe(SmartFluidPipeBlock.FACING)).forFluids();
+        this.filtering = new FilteringBehaviour(this, FilterSlots.smartPipe()).forFluids()
+            .withCallback(stack -> {
+                FluidTransportBehaviour pipe = this.getBehaviour(FluidTransportBehaviour.TYPE);
+                if (this.hasWorld() && pipe != null) {
+                    pipe.scheduleRunUpdate();
+                }
+            });
         behaviours.add(this.filtering);
+        behaviours.add(new StraightPipeBlockEntity.StraightTransport(this, (state, side) ->
+            state.getBlock() instanceof SmartFluidPipeBlock
+                && SmartFluidPipeBlock.getPipeAxis(state) == side.getAxis()) {
+            @Override
+            public boolean canPullFluidFrom(FluidStack fluid, IBlockState state, EnumFacing side) {
+                return SmartFluidPipeBlockEntity.this.passes(fluid);
+            }
+        });
     }
 
     public FilteringBehaviour getFiltering() {

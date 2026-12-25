@@ -1,26 +1,57 @@
 {
   "variants": {
-    "facing=north": {
+    "face=ceiling,facing=east": {
       "model": "prompt:smart_fluid_pipe/block",
-      "y": 180
-    },
-    "facing=south": {
-      "model": "prompt:smart_fluid_pipe/block"
-    },
-    "facing=west": {
-      "model": "prompt:smart_fluid_pipe/block",
+      "x": 180,
       "y": 90
     },
-    "facing=east": {
-      "model": "prompt:smart_fluid_pipe/block",
-      "y": 270
-    },
-    "facing=up": {
+    "face=ceiling,facing=north": {
       "model": "prompt:smart_fluid_pipe/block",
       "x": 180
     },
-    "facing=down": {
+    "face=ceiling,facing=south": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "x": 180,
+      "y": 180
+    },
+    "face=ceiling,facing=west": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "x": 180,
+      "y": 270
+    },
+    "face=floor,facing=east": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "y": 270
+    },
+    "face=floor,facing=north": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "y": 180
+    },
+    "face=floor,facing=south": {
       "model": "prompt:smart_fluid_pipe/block"
+    },
+    "face=floor,facing=west": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "y": 90
+    },
+    "face=wall,facing=east": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "x": 270,
+      "y": 270
+    },
+    "face=wall,facing=north": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "x": 270,
+      "y": 180
+    },
+    "face=wall,facing=south": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "x": 270
+    },
+    "face=wall,facing=west": {
+      "model": "prompt:smart_fluid_pipe/block",
+      "x": 270,
+      "y": 90
     }
   }
 }

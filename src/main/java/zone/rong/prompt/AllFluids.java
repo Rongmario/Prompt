@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import org.jspecify.annotations.Nullable;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
@@ -64,6 +66,13 @@ public final class AllFluids {
         return fluid;
     }
 
+    /** The stone that lava meeting this fluid leaves, or null where it leaves none of Prompt's. */
+    public static @Nullable IBlockState lavaInteraction(Fluid fluid) {
+        String stone = fluid == HONEY ? "limestone" : fluid == CHOCOLATE ? "scoria" : null;
+        return stone == null ? null
+            : Block.REGISTRY.getObject(new ResourceLocation(Prompt.ID, stone)).getDefaultState();
+    }
+
     /** Honey turns flowing lava to limestone and chocolate turns it to scoria. */
     @SubscribeEvent
     public static void onLavaMixes(BlockEvent.FluidPlaceBlockEvent event) {
@@ -83,8 +92,7 @@ public final class AllFluids {
             }
         }
         if (mixed != null) {
-            event.setNewState(Block.REGISTRY.getObject(new ResourceLocation(Prompt.ID,
-                mixed.getFluid() == HONEY ? "limestone" : "scoria")).getDefaultState());
+            event.setNewState(lavaInteraction(mixed.getFluid()));
         }
     }
 

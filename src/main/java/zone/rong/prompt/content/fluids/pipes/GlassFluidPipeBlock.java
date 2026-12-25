@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.math.RayTraceResult;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.block.BlockRotatedPillar;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
@@ -22,7 +29,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 /**
  * A windowed pipe. It is a straight segment along one axis, which is all Create's is.
  */
-public class GlassFluidPipeBlock extends BaseBlock {
+public class GlassFluidPipeBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyEnum<EnumFacing.Axis> AXIS = BlockRotatedPillar.AXIS;
 
@@ -58,10 +65,38 @@ public class GlassFluidPipeBlock extends BaseBlock {
     }
 
     @Override
+    public boolean hasTileEntity(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new StraightPipeBlockEntity();
+    }
+
+    @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
                                             float hitX, float hitY, float hitZ, int meta,
                                             EntityLivingBase placer, EnumHand hand) {
         return this.getDefaultState().withProperty(AXIS, facing.getAxis());
+    }
+
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        if (!world.isRemote) {
+            EnumFacing.Axis axis = state.getValue(AXIS);
+            FluidPipeBlock.toPlain(world, pos, FluidPipeBlock.ends(axis),
+                EnumFacing.getFacingFromAxis(EnumFacing.AxisDirection.POSITIVE, axis));
+            IWrenchable.playRotateSound(world, pos);
+        }
+        return EnumActionResult.SUCCESS;
+    }
+
+    @Override
+    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos,
+                                  EntityPlayer player) {
+        return AllBlocks.FLUID_PIPE.asStack();
     }
 
     @Override

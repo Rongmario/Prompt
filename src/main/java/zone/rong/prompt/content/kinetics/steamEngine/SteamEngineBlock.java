@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.steamEngine;
 
+import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import java.util.Arrays;
 import java.util.Map;
 import net.minecraft.block.BlockDirectional;
@@ -93,6 +94,7 @@ public class SteamEngineBlock extends BaseBlock {
     @Override
     public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
         super.onBlockAdded(world, pos, state);
+        updateBoiler(world, pos.offset(state.getValue(FACING).getOpposite()));
         BlockPos shaftPos = getShaftPos(state, pos);
         IBlockState shaft = world.getBlockState(shaftPos);
         if (isShaftValid(state, shaft)) {
@@ -103,10 +105,17 @@ public class SteamEngineBlock extends BaseBlock {
     @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
         super.breakBlock(world, pos, state);
+        updateBoiler(world, pos.offset(state.getValue(FACING).getOpposite()));
         BlockPos shaftPos = getShaftPos(state, pos);
         if (world.getTileEntity(shaftPos) instanceof PoweredShaftBlockEntity shaft) {
             shaft.remove(pos);
             world.scheduleUpdate(shaftPos, AllBlocks.POWERED_SHAFT.get(), 1);
+        }
+    }
+
+    private static void updateBoiler(World world, BlockPos tankPos) {
+        if (!world.isRemote && world.getTileEntity(tankPos) instanceof FluidTankBlockEntity tank) {
+            tank.updateBoilerState();
         }
     }
 

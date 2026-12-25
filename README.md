@@ -48,14 +48,13 @@ The backlog is ranked by how much each item matters to gameplay.
 | Order | Goal | Highlights |
 |---|---|---|
 | 1 | Close the last item loss bug | What automation can put into and take from ports |
-| 2 | Fluids and steam power | Pressure-based pipe transport, pump range and rate, boiler rules, open-ended pipes |
-| 3 | Contraptions | Roller paving, contraption controls, elevator screen, storage you can open while it moves |
-| 4 | Package logistics | Stock keeper and requester screens, gauge panels and recipes, table cloth shops |
-| 5 | Trains | Curved track, station and schedule screens, driving controls, more signal types |
-| 6 | Redstone, displays and tools | Settings screens, more display sources, full potato cannon, toolbox menu |
-| 7 | Building, schematics and compatibility | Placement helpers, sliding doors, schematicannon, Baubles, ComputerCraft |
-| 8 | Ponder and advancements | The Ponder UI, Create's scenes and advancements |
-| 9 | Visuals, sounds and debug | Animations, particles, connected textures, instancing for belts and contraptions |
+| 2 | Contraptions | Roller paving, contraption controls, elevator screen, storage you can open while it moves |
+| 3 | Package logistics | Stock keeper and requester screens, gauge panels and recipes, table cloth shops |
+| 4 | Trains | Curved track, station and schedule screens, driving controls, more signal types |
+| 5 | Redstone, displays and tools | Settings screens, more display sources, full potato cannon, toolbox menu |
+| 6 | Building, schematics and compatibility | Placement helpers, sliding doors, schematicannon, Baubles, ComputerCraft |
+| 7 | Ponder and advancements | The Ponder UI, Create's scenes and advancements |
+| 8 | Visuals, sounds and debug | Animations, particles, connected textures, instancing for belts and contraptions |
 
 ## Requirements
 

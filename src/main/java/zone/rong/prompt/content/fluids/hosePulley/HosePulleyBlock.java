@@ -47,7 +47,7 @@ public class HosePulleyBlock extends HorizontalKineticBlock {
                                             net.minecraft.util.EnumHand hand) {
         EnumFacing preferred = getPreferredHorizontalFacing(world, pos);
         if (preferred != null) {
-            return this.getDefaultState().withProperty(HORIZONTAL_FACING, preferred.rotateY());
+            return this.getDefaultState().withProperty(HORIZONTAL_FACING, preferred.rotateYCCW());
         }
         return this.getDefaultState().withProperty(HORIZONTAL_FACING,
             placer == null ? EnumFacing.NORTH : placer.getHorizontalFacing().getOpposite());
@@ -71,6 +71,6 @@ public class HosePulleyBlock extends HorizontalKineticBlock {
     @Override
     public boolean hasShaftTowards(IBlockAccess world, BlockPos pos, IBlockState state,
                                    EnumFacing face) {
-        return face.getAxis() == this.getRotationAxis(state);
+        return face == state.getValue(HORIZONTAL_FACING).rotateY();
     }
 }

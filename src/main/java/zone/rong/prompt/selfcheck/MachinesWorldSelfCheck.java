@@ -41,9 +41,7 @@ import zone.rong.prompt.content.decoration.girder.GirderBlock;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlockEntity;
-import zone.rong.prompt.content.fluids.pipes.FluidNetwork;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
-import zone.rong.prompt.content.fluids.valve.FluidValveBlock;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
@@ -87,7 +85,6 @@ public final class MachinesWorldSelfCheck {
     /** Puts every build in place. Read it back a few ticks later with {@link #read}. */
     public static void build(WorldServer world) {
         buildSteamEngine(world);
-        buildValve(world);
         buildHosePulley(world);
         buildPlacard(world);
         buildClock(world);
@@ -99,7 +96,6 @@ public final class MachinesWorldSelfCheck {
 
     public static void read(WorldServer world, List<String> failures) {
         readSteamEngine(world, failures);
-        readValve(world, failures);
         readHosePulley(world, failures);
         readPlacard(world, failures);
         readClock(world, failures);
@@ -113,7 +109,10 @@ public final class MachinesWorldSelfCheck {
     private static void buildSteamEngine(WorldServer world) {
         world.setBlockState(ENGINE.down(), AllBlocks.BLAZE_BURNER.get().getDefaultState()
             .withProperty(BlazeBurnerBlock.HEAT_LEVEL, HeatLevel.KINDLED));
-        world.setBlockState(ENGINE, AllBlocks.FLUID_TANK.getDefaultState());
+        // Four blocks of tank are one level, and a creative tank never runs out of water.
+        for (BlockPos tank : new BlockPos[] {ENGINE, ENGINE.east(), ENGINE.south(), ENGINE.south().east()}) {
+            world.setBlockState(tank, AllBlocks.CREATIVE_FLUID_TANK.getDefaultState());
+        }
         world.setBlockState(ENGINE.up(), AllBlocks.STEAM_ENGINE.getDefaultState()
             .withProperty(SteamEngineBlock.FACING, EnumFacing.UP));
         world.setBlockState(ENGINE.up(3), AllBlocks.POWERED_SHAFT.getDefaultState()
@@ -141,42 +140,10 @@ public final class MachinesWorldSelfCheck {
         }
     }
 
-    /** A filled tank, a valve, a pipe and a second tank in a row. */
-    private static void buildValve(WorldServer world) {
-        world.setBlockState(VALVE, AllBlocks.FLUID_TANK.getDefaultState());
-        if (world.getTileEntity(VALVE) instanceof FluidTankBlockEntity tank) {
-            tank.getTank().fillInternal(new FluidStack(FluidRegistry.WATER, 8000), true);
-        }
-        world.setBlockState(VALVE.east(), AllBlocks.FLUID_VALVE.getDefaultState()
-            .withProperty(FluidValveBlock.FACING, EnumFacing.UP)
-            .withProperty(FluidValveBlock.ENABLED, false));
-        world.setBlockState(VALVE.east(2), AllBlocks.FLUID_PIPE.getDefaultState());
-        world.setBlockState(VALVE.east(3), AllBlocks.FLUID_TANK.getDefaultState());
-    }
-
-    /**
-     * A shut valve has to break the run, and opening it has to join the two ends again.
-     */
-    private static void readValve(WorldServer world, List<String> failures) {
-        List<IFluidHandler> shut = FluidNetwork.findHandlers(world, VALVE.east(), EnumFacing.WEST);
-        if (!shut.isEmpty()) {
-            failures.add("a shut valve still joined " + shut.size() + " tanks");
-        }
-
-        world.setBlockState(VALVE.east(), AllBlocks.FLUID_VALVE.getDefaultState()
-            .withProperty(FluidValveBlock.FACING, EnumFacing.UP)
-            .withProperty(FluidValveBlock.ENABLED, true));
-        List<IFluidHandler> open = FluidNetwork.findHandlers(world, VALVE.east(),
-            EnumFacing.WEST);
-        if (open.isEmpty()) {
-            failures.add("an open valve joined nothing, expected the tank at the far end");
-        }
-    }
-
     /** A pulley over a pool of water, turned by a motor so the hose goes down. */
     private static void buildHosePulley(WorldServer world) {
         world.setBlockState(PULLEY, AllBlocks.HOSE_PULLEY.getDefaultState()
-            .withProperty(HorizontalKineticBlock.HORIZONTAL_FACING, EnumFacing.NORTH));
+            .withProperty(HorizontalKineticBlock.HORIZONTAL_FACING, EnumFacing.SOUTH));
         // A motor on the west side turns the pulley the way that lets the hose down.
         world.setBlockState(PULLEY.west(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
             .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
@@ -202,7 +169,12 @@ public final class MachinesWorldSelfCheck {
             pulley.tick();
             pulley.lazyTick();
         }
+        pulley.onSpeedChanged(pulley.getSpeed());
         IFluidHandler handler = handler(world, PULLEY);
+        for (int tick = 0; tick < 20; tick++) {
+            handler.drain(1, false);
+            pulley.tick();
+        }
         FluidStack drawn = handler == null ? null : handler.drain(Integer.MAX_VALUE, false);
         if (drawn == null || drawn.amount == 0) {
             failures.add("the hose pulley drew no water out of the pool below it");

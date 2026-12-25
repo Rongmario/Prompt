@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids.spout;
 
+import net.minecraft.util.math.MathHelper;
+import zone.rong.prompt.foundation.fluid.SmartFluidTank;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
@@ -43,6 +45,21 @@ public class SpoutBlock extends BaseBlock {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return SHAPE;
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        if (!(world.getTileEntity(pos) instanceof SpoutBlockEntity entity)) {
+            return 0;
+        }
+        SmartFluidTank tank = entity.getTank().getPrimaryHandler();
+        double full = (double) tank.getFluidAmount() / tank.getCapacity();
+        return MathHelper.floor(full * 14 + (full > 0 ? 1 : 0));
     }
 
     @Override

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.fluids.pipes.FluidPipeBlockEntity;
+import zone.rong.prompt.content.fluids.pipes.StraightPipeBlockEntity;
 import zone.rong.prompt.backport.registrate.BlockEntityEntry;
 import zone.rong.prompt.content.logistics.crate.CreativeCrateBlockEntity;
 import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
@@ -511,6 +513,17 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<SteamEngineBlockEntity> STEAM_ENGINE = Prompt.REGISTRATE
         .blockEntity("steam_engine", SteamEngineBlockEntity.class, SteamEngineBlockEntity::new)
         .validBlocks(AllBlocks.STEAM_ENGINE)
+        .register();
+
+    public static final BlockEntityEntry<FluidPipeBlockEntity> FLUID_PIPE = Prompt.REGISTRATE
+        .blockEntity("fluid_pipe", FluidPipeBlockEntity.class, FluidPipeBlockEntity::new)
+        .validBlocks(AllBlocks.FLUID_PIPE)
+        .validBlocks(AllBlocks.ENCASED_FLUID_PIPE)
+        .register();
+
+    public static final BlockEntityEntry<StraightPipeBlockEntity> GLASS_FLUID_PIPE = Prompt.REGISTRATE
+        .blockEntity("glass_fluid_pipe", StraightPipeBlockEntity.class, StraightPipeBlockEntity::new)
+        .validBlocks(AllBlocks.GLASS_FLUID_PIPE)
         .register();
 
     public static final BlockEntityEntry<SmartFluidPipeBlockEntity> SMART_FLUID_PIPE =
