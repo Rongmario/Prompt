@@ -170,10 +170,17 @@ public final class PromptAssets {
         RENAMED.put(path, "assets/create/models/block/block/" + name + ".json");
     }
 
-    /** An OBJ with the material file it names, which is read from the same folder. */
+    /**
+     * An OBJ with the material file it names, which is read from the same folder. Both are placed
+     * twice, because a blockstate variant asked for on behalf of an item resolves under
+     * {@code models/item/} rather than {@code models/block/}.
+     */
     private static void obj(String name) {
-        VERBATIM.add("assets/create/models/block/" + name + ".obj");
-        VERBATIM.add("assets/create/models/block/" + name + ".mtl");
+        for (String extension : new String[] { ".obj", ".mtl" }) {
+            String path = "assets/create/models/block/" + name + extension;
+            VERBATIM.add(path);
+            RENAMED.put(path, "assets/create/models/item/block/" + name + extension);
+        }
     }
 
     private static void itemModel(String name) {
@@ -272,6 +279,7 @@ public final class PromptAssets {
         blockModel("basin/block_directional");
         itemModel("basin");
         blockTexture("basin");
+        blockTexture("basin_canal");
         blockTexture("industrial_iron_block");
     }
 

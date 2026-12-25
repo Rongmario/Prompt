@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -80,7 +81,55 @@ public final class FetchedAssetPack implements IResourcePack {
             model.add("elements", elements);
             text = model.toString();
         }
+
+        // Prompt's rare packages override custom_12x10's texture, so its particle is left as it is.
+        if (location.getPath().startsWith("models/")
+            && !location.getPath().equals("models/item/package/custom_12x10.json")) {
+            JsonObject model = new Gson().fromJson(text, JsonObject.class);
+            String particle = this.particle(model);
+            if (particle != null) {
+                if (!model.has("textures")) {
+                    model.add("textures", new JsonObject());
+                }
+                model.getAsJsonObject("textures").addProperty("particle", particle);
+                text = model.toString();
+            }
+        }
         return new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * 1.12.2 cannot follow a particle that points at a texture of the same model. This finds where
+     * such a particle ends up, and returns null for any other model. A child that overrides the
+     * texture gets its own answer.
+     */
+    private String particle(JsonObject model) throws IOException {
+        Map<String, String> textures = new HashMap<>();
+        JsonObject part = model;
+        while (part != null) {
+            if (part.has("textures")) {
+                part.getAsJsonObject("textures").entrySet()
+                    .forEach(texture -> textures.putIfAbsent(texture.getKey(), texture.getValue().getAsString()));
+            }
+            Path parent = null;
+            if (part.has("parent")) {
+                ResourceLocation name = new ResourceLocation(part.get("parent").getAsString());
+                if (!"minecraft".equals(name.getNamespace())) {
+                    parent = this.root.resolve("models/" + name.getPath() + ".json");
+                }
+            }
+            part = parent == null || !Files.isRegularFile(parent) ? null
+                : new Gson().fromJson(new String(Files.readAllBytes(parent), StandardCharsets.UTF_8), JsonObject.class);
+        }
+
+        String value = textures.get("particle");
+        if (value == null || !value.startsWith("#")) {
+            return null;
+        }
+        while (value != null && value.startsWith("#")) {
+            value = textures.get(value.substring(1));
+        }
+        return value == null ? null : value.replace("create:", Prompt.ID + ":");
     }
 
     @Override
