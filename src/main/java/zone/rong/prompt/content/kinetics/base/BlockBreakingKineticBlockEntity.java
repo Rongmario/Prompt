@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockAir;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
@@ -119,6 +120,7 @@ public abstract class BlockBreakingKineticBlockEntity extends KineticBlockEntity
 
     public void onBlockBroken(IBlockState stateToBreak) {
         stateToBreak.getBlock().dropBlockAsItem(this.world, this.breakingPos, stateToBreak, 0);
+        this.world.playEvent(2001, this.breakingPos, Block.getStateId(stateToBreak));
         this.world.setBlockToAir(this.breakingPos);
     }
 

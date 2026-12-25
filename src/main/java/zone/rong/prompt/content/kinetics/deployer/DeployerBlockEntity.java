@@ -19,6 +19,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -37,12 +38,13 @@ import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * Reaches out two blocks and either punches or right clicks, through a fake player of its own.
  *
- * <p>Create gives it a filter, which Prompt's deployer lacks. Sneaking on it with an empty hand
- * toggles the mode, where Create uses a wrench. See {@code docs/divergences.md}.
+ * <p>A wrench on the pole toggles the mode. A filter keeps only matching items in the hand.
  */
 public class DeployerBlockEntity extends KineticBlockEntity {
 
@@ -63,6 +65,7 @@ public class DeployerBlockEntity extends KineticBlockEntity {
 
     private final List<ItemStack> overflowItems = new ArrayList<>();
     private final DeployerItemHandler itemHandler = new DeployerItemHandler(this);
+    private FilteringBehaviour filtering;
 
     /** Held until the world is available, because the fake player needs a server world to exist. */
     private @Nullable NBTTagList deferredInventory;
@@ -124,6 +127,24 @@ public class DeployerBlockEntity extends KineticBlockEntity {
         behaviours.add(new BeltProcessingBehaviour(this)
             .whenItemEnters(this::onItemReceived)
             .whileItemHeld(this::whenItemHeld));
+        behaviours.add(this.filtering = new FilteringBehaviour(this));
+    }
+
+    public FilteringBehaviour getFiltering() {
+        return this.filtering;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<String> tooltip, boolean sneaking) {
+        tooltip.add(TextFormatting.GRAY + PromptLang.translate("tooltip.deployer.header").string());
+        tooltip.add(" " + TextFormatting.YELLOW + PromptLang.translate(
+            this.mode == Mode.USE ? "tooltip.deployer.using" : "tooltip.deployer.punching").string());
+        if (!this.heldItem.isEmpty()) {
+            tooltip.add(" " + TextFormatting.GREEN + PromptLang.translate("tooltip.deployer.contains",
+                this.heldItem.getDisplayName(), this.heldItem.getCount()).string());
+        }
+        super.addToGoggleTooltip(tooltip, sneaking);
+        return true;
     }
 
     private @Nullable ProcessingRecipe getRecipe(ItemStack input) {
@@ -288,7 +309,7 @@ public class DeployerBlockEntity extends KineticBlockEntity {
                 break;
             }
             ItemStack stack = this.player.inventory.getStackInSlot(slot);
-            if (stack.isEmpty() || stack == held) {
+            if (stack.isEmpty() || stack == held && this.filtering.test(stack)) {
                 continue;
             }
             this.overflowItems.add(stack);
@@ -296,6 +317,7 @@ public class DeployerBlockEntity extends KineticBlockEntity {
             changed = true;
         }
         if (changed) {
+            this.heldItem = this.player.getHeldItemMainhand();
             this.sendData();
             this.timer = this.getTimerSpeed() * 10;
             return;
@@ -354,11 +376,8 @@ public class DeployerBlockEntity extends KineticBlockEntity {
         DeployerHandler.activate(this.player, center, this.pos.offset(facing, 2),
             this.getMovementVector(), this.mode);
 
-        int before = this.heldItem.getCount();
         this.heldItem = this.player.getHeldItemMainhand();
-        if (before != this.heldItem.getCount()) {
-            this.markDirty();
-        }
+        this.markDirty();
     }
 
     public Vec3d getMovementVector() {

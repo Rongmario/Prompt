@@ -18,6 +18,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -25,6 +26,7 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import zone.rong.prompt.content.kinetics.fan.EncasedFanBlockEntity;
 import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -33,11 +35,8 @@ import zone.rong.prompt.foundation.item.ItemHelper;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
- * One item falling through a chute. It drops at a fixed rate, hands itself to whatever inventory
- * or chute waits below, and falls out of the bottom when nothing does.
- *
- * <p>Create also lets a fan blow items up a chute, and draws the air stream. Nothing here reads
- * fan pressure, so a chute only ever moves items downwards. See {@code docs/divergences.md}.
+ * One item moving through a chute. It falls unless a fan above or below lifts it, hands itself to
+ * whatever inventory or chute waits ahead, and drops out of the end when nothing does.
  */
 public class ChuteBlockEntity extends SmartBlockEntity {
 
@@ -52,6 +51,10 @@ public class ChuteBlockEntity extends SmartBlockEntity {
 
     private boolean canPickUpItems;
 
+    /** Fan speed reaching this chute from above and from below. */
+    private float pull;
+    private float push;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         behaviours.add(new DirectBeltInputBehaviour(this)
@@ -64,8 +67,72 @@ public class ChuteBlockEntity extends SmartBlockEntity {
         return this.item;
     }
 
+    /** Chutes a tick, upwards when positive. Gravity helps a fan pulling down but not one lifting. */
     public float getItemMotion() {
-        return ITEM_SPEED;
+        float motion = MathHelper.clamp((this.push + this.pull) / 64.0F, -20.0F, 20.0F);
+        return motion > 0 ? motion / 20.0F : motion / 20.0F + ITEM_SPEED;
+    }
+
+    /** The speed of a fan above, or what the chutes above hand down. */
+    private float calculatePull() {
+        TileEntity above = this.world.getTileEntity(this.pos.up());
+        if (above instanceof EncasedFanBlockEntity fan
+            && fan.getAirflowOriginSide() == EnumFacing.DOWN) {
+            return fan.getSpeed();
+        }
+        float total = 0;
+        for (ChuteBlockEntity input : this.getInputChutes()) {
+            total += input.pull;
+        }
+        return total;
+    }
+
+    /** The speed of a fan below, or a share of what the chute below pushes up. */
+    private float calculatePush(int branches) {
+        TileEntity below = this.world.getTileEntity(this.pos.down());
+        if (below instanceof EncasedFanBlockEntity fan && fan.getAirflowOriginSide() == EnumFacing.UP) {
+            return fan.getSpeed();
+        }
+        ChuteBlockEntity target = this.getTargetChute(this.getBlockState());
+        return target == null ? 0 : target.push / branches;
+    }
+
+    public void updatePull() {
+        float total = this.calculatePull();
+        if (this.pull == total) {
+            return;
+        }
+        this.pull = total;
+        this.markDirty();
+        this.sendData();
+        ChuteBlockEntity target = this.getTargetChute(this.getBlockState());
+        if (target != null) {
+            target.updatePull();
+        }
+    }
+
+    public void updatePush(int branches) {
+        float total = this.calculatePush(branches);
+        if (this.push == total) {
+            return;
+        }
+        this.push = total;
+        this.markDirty();
+        this.sendData();
+        List<ChuteBlockEntity> inputs = this.getInputChutes();
+        inputs.forEach(input -> input.updatePush(inputs.size()));
+    }
+
+    /** A chute or fan that came or went is picked up here. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (this.world.isRemote) {
+            return;
+        }
+        this.updatePull();
+        ChuteBlockEntity target = this.getTargetChute(this.getBlockState());
+        this.updatePush(target == null ? 1 : Math.max(1, target.getInputChutes().size()));
     }
 
     protected boolean canActivate() {
@@ -85,7 +152,7 @@ public class ChuteBlockEntity extends SmartBlockEntity {
     }
 
     public void setItem(ItemStack stack) {
-        this.setItem(stack, 1.0F);
+        this.setItem(stack, this.getItemMotion() > 0 ? 0.0F : 1.0F);
     }
 
     public void setItem(ItemStack stack, float insertionPos) {
@@ -103,23 +170,86 @@ public class ChuteBlockEntity extends SmartBlockEntity {
         if (!this.world.isRemote) {
             this.canPickUpItems = this.canDirectlyInsert();
         }
+        float motion = this.getItemMotion();
         if (this.item.isEmpty()) {
-            if (!this.world.isRemote) {
-                this.handleInput(this.grabCapability(EnumFacing.UP));
+            if (!this.world.isRemote && motion != 0) {
+                EnumFacing source = motion < 0 ? EnumFacing.UP : EnumFacing.DOWN;
+                this.handleInput(this.grabCapability(source), motion < 0 ? 1.0F : 0.0F);
             }
             return;
         }
 
-        float nextOffset = this.itemPosition.getValue() + this.getItemMotion();
-        if (nextOffset < 0.5F) {
+        float nextOffset = this.itemPosition.getValue() + motion;
+        if (motion < 0 && nextOffset < 0.5F) {
             if (!this.handleOutput(true)) {
                 nextOffset = 0.5F;
             } else if (nextOffset < 0) {
                 this.handleOutput(this.world.isRemote);
                 nextOffset = this.itemPosition.getValue();
             }
+        } else if (motion > 0 && nextOffset > 0.5F) {
+            if (!this.handleUpwardOutput(true)) {
+                nextOffset = 0.5F;
+            } else if (nextOffset > 1) {
+                this.handleUpwardOutput(this.world.isRemote);
+                nextOffset = this.itemPosition.getValue();
+            }
         }
         this.itemPosition.setValue(nextOffset);
+    }
+
+    private boolean handleUpwardOutput(boolean simulate) {
+        if (!this.canActivate()) {
+            return false;
+        }
+        if (AbstractChuteBlock.isOpenChute(this.getBlockState())) {
+            IItemHandler above = this.grabCapability(EnumFacing.UP);
+            if (above != null) {
+                if (this.world.isRemote) {
+                    return false;
+                }
+                ItemStack held = this.item;
+                ItemStack remainder = ItemHandlerHelper.insertItemStacked(above, held, simulate);
+                if (!simulate) {
+                    this.setItem(remainder, this.itemPosition.getValue());
+                }
+                return remainder.getCount() != held.getCount();
+            }
+        }
+
+        ChuteBlockEntity best = null;
+        List<ChuteBlockEntity> inputs = this.getInputChutes();
+        for (ChuteBlockEntity input : inputs) {
+            if (input.canAcceptItem(this.item) && input.getItemMotion() >= 0
+                && (best == null || best.getItemMotion() < input.getItemMotion())) {
+                best = input;
+            }
+        }
+        if (best != null) {
+            if (!simulate) {
+                best.setItem(this.item, 0.0F);
+                this.setItem(ItemStack.EMPTY);
+            }
+            return true;
+        }
+
+        BlockPos over = this.pos.up();
+        IBlockState above = this.world.getBlockState(over);
+        if (AbstractFunnelBlock.getFunnelFacing(above) == EnumFacing.UP
+            || above.isSideSolid(this.world, over, EnumFacing.DOWN) || !inputs.isEmpty()) {
+            return false;
+        }
+        if (!simulate) {
+            Vec3d at = VecHelper.getCenterOf(this.pos).add(0, 0.5D, 0);
+            EntityItem thrown = new EntityItem(this.world, at.x, at.y, at.z, this.item.copy());
+            thrown.setDefaultPickupDelay();
+            thrown.motionX = 0;
+            thrown.motionY = this.getItemMotion() * 2;
+            thrown.motionZ = 0;
+            this.world.spawnEntity(thrown);
+            this.setItem(ItemStack.EMPTY);
+        }
+        return true;
     }
 
     private boolean canDirectlyInsert() {
@@ -134,7 +264,7 @@ public class ChuteBlockEntity extends SmartBlockEntity {
         return AbstractChuteBlock.isOpenChute(state);
     }
 
-    private void handleInput(@Nullable IItemHandler inventory) {
+    private void handleInput(@Nullable IItemHandler inventory, float from) {
         if (inventory == null || !this.canActivate()) {
             return;
         }
@@ -142,7 +272,7 @@ public class ChuteBlockEntity extends SmartBlockEntity {
         ItemStack extracted = ItemHelper.extract(inventory, canAccept, this.getExtractionMode(),
             this.getExtractionAmount(), false);
         if (!extracted.isEmpty()) {
-            this.setItem(extracted, 1.0F);
+            this.setItem(extracted, from);
         }
     }
 
@@ -283,6 +413,8 @@ public class ChuteBlockEntity extends SmartBlockEntity {
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setTag("Item", this.item.writeToNBT(new NBTTagCompound()));
         tag.setFloat("ItemPosition", this.itemPosition.getValue());
+        tag.setFloat("Pull", this.pull);
+        tag.setFloat("Push", this.push);
         return super.write(tag, clientPacket);
     }
 
@@ -291,5 +423,7 @@ public class ChuteBlockEntity extends SmartBlockEntity {
         super.read(tag, clientPacket);
         this.item = new ItemStack(tag.getCompoundTag("Item"));
         this.itemPosition.startWithValue(tag.getFloat("ItemPosition"));
+        this.pull = tag.getFloat("Pull");
+        this.push = tag.getFloat("Push");
     }
 }

@@ -11,6 +11,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.base.BlockBreakingMovementBehaviour;
 import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
@@ -19,8 +20,7 @@ import zone.rong.prompt.foundation.utility.VecHelper;
 /**
  * A saw riding a contraption, which cuts the block in front of it.
  *
- * <p>Create fells a whole tree from one cut through its own {@code TreeCutter}, which Prompt has
- * not ported, so a moving saw takes one block at a time. See {@code docs/divergences.md}.
+ * <p>One cut at the base fells the whole tree, into the structure's inventories.
  */
 public class SawMovementBehaviour extends BlockBreakingMovementBehaviour {
 
@@ -57,6 +57,17 @@ public class SawMovementBehaviour extends BlockBreakingMovementBehaviour {
 
     @Override
     public boolean canBreak(World world, BlockPos breakingPos, IBlockState state) {
-        return super.canBreak(world, breakingPos, state) && SawBlockEntity.isSawable(state);
+        return super.canBreak(world, breakingPos, state)
+            && SawBlockEntity.isSawable(world, breakingPos, state);
+    }
+
+    @Override
+    protected void onBlockBroken(MovementContext context, BlockPos pos, IBlockState brokenState) {
+        super.onBlockBroken(context, pos, brokenState);
+        if (brokenState.getBlock().isLeaves(brokenState, context.world, pos)) {
+            return;
+        }
+        TreeCutter.fell(context.world, pos, brokenState, (from, stack) -> this.collectOrDropItem(context,
+            ItemHandlerHelper.insertItemStacked(context.contraption.getStorage().getItems(), stack, false)));
     }
 }

@@ -6,56 +6,51 @@
 package zone.rong.prompt.content.fluids.drain;
 
 import java.util.List;
+
 import javax.annotation.Nullable;
+
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.fluids.FluidActionResult;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.content.fluids.transfer.ItemFluids;
+import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
-import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
-import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
-import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
- * An item drain. A container put on it is emptied into its tank, and the empty container comes
- * back out of the same slot.
- *
- * <p>Create's drain takes items off a belt, rolls them across its top and hands them on to the
- * next belt. Prompt empties whatever is inserted and leaves it in the slot for the next machine to
- * take. See {@code docs/divergences.md}.
+ * Items roll onto the grate from a side, empty over twenty ticks in the middle, and roll off the
+ * other side.
  */
 public class ItemDrainBlockEntity extends SmartBlockEntity {
 
-    public static final int CAPACITY = 1000;
+    public static final int CAPACITY = 1500;
 
-    private final ItemStackHandler inventory = new ItemStackHandler(1) {
+    private static final int EMPTYING_TIME = 20;
 
-        @Override
-        public int getSlotLimit(int slot) {
-            return 1;
-        }
+    private static final float ROLL_SPEED = 1 / 8.0F;
 
-        @Override
-        protected void onContentsChanged(int slot) {
-            ItemDrainBlockEntity.this.markDirty();
-            ItemDrainBlockEntity.this.sendData();
-        }
-    };
+    private @Nullable TransportedItemStack held;
+    private int processingTicks;
 
     private SmartFluidTankBehaviour tank;
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        this.tank = SmartFluidTankBehaviour.single(this, CAPACITY);
+        behaviours.add(new DirectBeltInputBehaviour(this)
+            .allowingBeltFunnels()
+            .setInsertionHandler(this::tryInsert));
+        this.tank = SmartFluidTankBehaviour.single(this, CAPACITY).forbidInsertion();
         behaviours.add(this.tank);
     }
 
@@ -63,8 +58,12 @@ public class ItemDrainBlockEntity extends SmartBlockEntity {
         return this.tank;
     }
 
+    public @Nullable TransportedItemStack getTransported() {
+        return this.held;
+    }
+
     public ItemStack getHeldItem() {
-        return this.inventory.getStackInSlot(0);
+        return this.held == null ? ItemStack.EMPTY : this.held.stack;
     }
 
     @Nullable
@@ -72,68 +71,238 @@ public class ItemDrainBlockEntity extends SmartBlockEntity {
         return this.tank.getPrimaryHandler().getFluid();
     }
 
+    /** @param direction the way the item is travelling */
+    private ItemStack tryInsert(TransportedItemStack incoming, EnumFacing direction, boolean simulate) {
+        ItemStack stack = incoming.stack;
+        if (this.held != null) {
+            return stack;
+        }
+        // One container at a time, so each gets emptied.
+        ItemStack rest = ItemStack.EMPTY;
+        if (stack.getCount() > 1 && ItemFluids.empty(stack, this.world.rand) != null) {
+            rest = ItemHandlerHelper.copyStackWithSize(stack, stack.getCount() - 1);
+            stack = ItemHandlerHelper.copyStackWithSize(stack, 1);
+        }
+        if (!simulate) {
+            TransportedItemStack transported = incoming.copy();
+            transported.stack = stack.copy();
+            transported.insertedFrom = direction;
+            transported.beltPosition = direction.getAxis().isVertical() ? 0.5F : 0.0F;
+            transported.prevBeltPosition = transported.beltPosition;
+            transported.locked = false;
+            this.hold(transported);
+        }
+        return rest;
+    }
+
+    private void hold(@Nullable TransportedItemStack transported) {
+        this.held = transported;
+        this.processingTicks = 0;
+        this.markDirty();
+        this.sendData();
+    }
+
+    /** Takes the item off the grate by hand. */
+    public ItemStack takeHeldItem() {
+        ItemStack stack = this.getHeldItem();
+        if (!stack.isEmpty()) {
+            this.hold(null);
+        }
+        return stack;
+    }
+
     @Override
     public void tick() {
         super.tick();
-        if (this.world.isRemote) {
+        if (this.held == null) {
             return;
         }
-        ItemStack held = this.inventory.getStackInSlot(0);
-        ProcessingRecipe recipe = held.isEmpty() ? null : ProcessingRecipes.EMPTYING.find(held);
-        if (recipe != null) {
-            FluidStack fluid = recipe.getFluidResults().get(0);
-            IFluidHandler handler = this.tank.getPrimaryHandler();
-            if (handler.fill(fluid.copy(), false) == fluid.amount) {
-                handler.fill(fluid.copy(), true);
-                List<ItemStack> results = recipe.rollResults(this.world.rand);
-                this.inventory.setStackInSlot(0, results.isEmpty() ? ItemStack.EMPTY : results.get(0));
+
+        if (this.processingTicks > 0) {
+            this.held.prevBeltPosition = 0.5F;
+            this.processingTicks--;
+            if (!this.world.isRemote) {
+                this.continueEmptying();
             }
             return;
         }
-        if (held.isEmpty() || FluidUtil.getFluidHandler(held.copy()) == null) {
+
+        float previous = this.held.beltPosition;
+        this.held.prevBeltPosition = previous;
+        this.held.beltPosition = Math.min(1.0F, previous + ROLL_SPEED);
+        if (previous < 0.5F && this.held.beltPosition >= 0.5F
+            && ItemFluids.empty(this.held.stack, this.world.rand) != null) {
+            this.held.beltPosition = 0.5F;
+            if (!this.world.isRemote) {
+                this.processingTicks = EMPTYING_TIME;
+                this.sendData();
+            }
             return;
         }
-        FluidActionResult result = FluidUtil.tryEmptyContainer(held,
-            this.tank.getPrimaryHandler(), CAPACITY, null, true);
-        if (result.isSuccess()) {
-            this.inventory.setStackInSlot(0, result.getResult());
+        if (this.held.beltPosition >= 1.0F && !this.world.isRemote) {
+            this.rollOff();
+        }
+    }
+
+    private void continueEmptying() {
+        ItemFluids.Emptied emptied = ItemFluids.empty(this.held.stack, this.world.rand);
+        if (emptied == null) {
+            this.processingTicks = 0;
+            this.sendData();
+            return;
+        }
+        this.tank.allowInsertion();
+        IFluidHandler handler = this.tank.getPrimaryHandler();
+        boolean fits = handler.fill(emptied.fluid().copy(), false) == emptied.fluid().amount;
+        if (fits && this.processingTicks == 0) {
+            handler.fill(emptied.fluid().copy(), true);
+        }
+        this.tank.forbidInsertion();
+
+        if (!fits) {
+            this.processingTicks = EMPTYING_TIME;
+        } else if (this.processingTicks == 0) {
+            if (emptied.container().isEmpty()) {
+                this.held = null;
+            } else {
+                this.held.stack = emptied.container();
+            }
+            this.markDirty();
+            this.sendData();
+        }
+    }
+
+    private void rollOff() {
+        EnumFacing side = this.held.insertedFrom;
+        if (side.getAxis().isVertical()) {
+            return;
+        }
+        BlockPos next = this.pos.offset(side);
+        DirectBeltInputBehaviour input =
+            BlockEntityBehaviour.get(this.world, next, DirectBeltInputBehaviour.TYPE);
+        if (input == null) {
+            if (this.world.getBlockState(next).isSideSolid(this.world, next, side.getOpposite())) {
+                return;
+            }
+            EntityItem thrown = new EntityItem(this.world, this.pos.getX() + 0.5D + side.getXOffset() * 0.75D,
+                this.pos.getY() + 0.875D, this.pos.getZ() + 0.5D + side.getZOffset() * 0.75D, this.held.stack);
+            thrown.motionX = side.getXOffset() * ROLL_SPEED;
+            thrown.motionY = 0.125D;
+            thrown.motionZ = side.getZOffset() * ROLL_SPEED;
+            thrown.setDefaultPickupDelay();
+            this.world.spawnEntity(thrown);
+            this.hold(null);
+            return;
+        }
+        if (!input.canInsertFromSide(side)) {
+            return;
+        }
+        ItemStack remainder = input.handleInsertion(this.held.copy(), side, false);
+        if (remainder.isEmpty()) {
+            this.hold(null);
+        } else if (remainder.getCount() != this.held.stack.getCount()) {
+            this.held.stack = remainder;
+            this.sendData();
         }
     }
 
     @Override
     public void destroy() {
         super.destroy();
-        ItemHelper.dropContents(this.world, this.pos, this.inventory);
+        if (this.held != null) {
+            net.minecraft.block.Block.spawnAsEntity(this.world, this.pos, this.held.stack);
+            this.held = null;
+        }
     }
 
+    /** Items pass through the sides, and fluid leaves by any face but the grate. */
     @Override
     public boolean hasCapability(Capability<?> capability, @Nullable EnumFacing side) {
-        return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
-            || capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY
-            || super.hasCapability(capability, side);
+        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
+            return side != null && side.getAxis().isHorizontal();
+        }
+        if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) {
+            return side != EnumFacing.UP;
+        }
+        return super.hasCapability(capability, side);
     }
 
     @Override
-    public <T> T getCapability(Capability<T> capability, @Nullable EnumFacing side) {
+    public <T> @Nullable T getCapability(Capability<T> capability, @Nullable EnumFacing side) {
         if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
-            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.inventory);
+            return this.hasCapability(capability, side)
+                ? CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new SideHandler(side)) : null;
         }
         if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) {
-            return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY
-                .cast(this.tank.getCapability());
+            return this.hasCapability(capability, side)
+                ? CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(this.tank.getCapability()) : null;
         }
         return super.getCapability(capability, side);
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
-        tag.setTag("Inventory", this.inventory.serializeNBT());
+        tag.setInteger("ProcessingTicks", this.processingTicks);
+        if (this.held != null) {
+            tag.setTag("HeldItem", this.held.serializeNBT());
+        }
         return super.write(tag, clientPacket);
     }
 
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
-        this.inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
+        this.processingTicks = tag.getInteger("ProcessingTicks");
+        this.held = tag.hasKey("HeldItem")
+            ? TransportedItemStack.read(tag.getCompoundTag("HeldItem")) : null;
+    }
+
+    private class SideHandler implements IItemHandler {
+
+        private final EnumFacing side;
+
+        SideHandler(EnumFacing side) {
+            this.side = side;
+        }
+
+        @Override
+        public int getSlots() {
+            return 1;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return ItemDrainBlockEntity.this.getHeldItem();
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return stack.isEmpty() ? stack : ItemDrainBlockEntity.this.tryInsert(
+                new TransportedItemStack(stack), this.side.getOpposite(), simulate);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            ItemStack stack = ItemDrainBlockEntity.this.getHeldItem();
+            if (stack.isEmpty() || amount <= 0) {
+                return ItemStack.EMPTY;
+            }
+            ItemStack rest = stack.copy();
+            ItemStack taken = rest.splitStack(amount);
+            if (!simulate) {
+                if (rest.isEmpty()) {
+                    ItemDrainBlockEntity.this.hold(null);
+                } else {
+                    ItemDrainBlockEntity.this.held.stack = rest;
+                    ItemDrainBlockEntity.this.sendData();
+                }
+            }
+            return taken;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 64;
+        }
     }
 }

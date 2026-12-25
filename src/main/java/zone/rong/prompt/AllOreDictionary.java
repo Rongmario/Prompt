@@ -37,6 +37,10 @@ public enum AllOreDictionary {
 
     FAN_SPLASHING("promptFanProcessingCatalystsSplashing"),
 
+    FAN_SMOKING("promptFanProcessingCatalystsSmoking"),
+
+    FAN_HAUNTING("promptFanProcessingCatalystsHaunting"),
+
     /** Worth moving even though nothing collides with it. */
     MOVABLE_EMPTY_COLLIDER("promptMovableEmptyCollider"),
 

@@ -45,7 +45,7 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
         if (context.world.isRemote) {
             return;
         }
-        DeployerFakePlayer player = this.getPlayer(context);
+        DeployerFakePlayer player = getPlayer(context);
         if (player == null) {
             return;
         }
@@ -103,6 +103,7 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
         player.rotationPitch = AbstractContraptionEntity.pitchFromVector(facing) - 90;
 
         DeployerHandler.activate(player, center, pos, facing, mode);
+        this.disposeOfExcess(context, player);
     }
 
     @Override
@@ -110,7 +111,7 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
         if (context.world.isRemote || !context.stall) {
             return;
         }
-        DeployerFakePlayer player = this.getPlayer(context);
+        DeployerFakePlayer player = getPlayer(context);
         if (player == null) {
             return;
         }
@@ -136,7 +137,7 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
         if (context.world.isRemote) {
             return;
         }
-        DeployerFakePlayer player = this.getPlayer(context);
+        DeployerFakePlayer player = getPlayer(context);
         if (player != null) {
             player.clearBreakingProgress();
         }
@@ -147,7 +148,7 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
         if (context.world.isRemote) {
             return;
         }
-        DeployerFakePlayer player = this.getPlayer(context);
+        DeployerFakePlayer player = getPlayer(context);
         if (player == null) {
             return;
         }
@@ -168,14 +169,14 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
 
     @Override
     public void writeExtraData(MovementContext context) {
-        DeployerFakePlayer player = this.getPlayer(context);
+        DeployerFakePlayer player = getPlayer(context);
         if (player != null) {
             context.data.setTag("HeldItem",
                 player.getHeldItemMainhand().writeToNBT(new NBTTagCompound()));
         }
     }
 
-    private @Nullable DeployerFakePlayer getPlayer(MovementContext context) {
+    static @Nullable DeployerFakePlayer getPlayer(MovementContext context) {
         if (context.temporaryData instanceof DeployerFakePlayer player) {
             return player;
         }

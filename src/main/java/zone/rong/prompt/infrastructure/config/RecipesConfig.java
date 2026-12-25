@@ -13,6 +13,7 @@ public final class RecipesConfig {
     private static final String RECIPES = "recipes";
 
     public static boolean ALLOW_SHAPELESS_IN_MIXER;
+    public static boolean ALLOW_BREWING_IN_MIXER;
     public static boolean ALLOW_REGULAR_CRAFTING_IN_CRAFTER;
     public static int LIGHT_SOURCE_COUNT_FOR_REFINED_RADIANCE;
 
@@ -27,6 +28,8 @@ public final class RecipesConfig {
         ALLOW_SHAPELESS_IN_MIXER = config.getBoolean("allowShapelessInMixer", RECIPES, true,
             "Allow any shapeless crafting recipes to be processed by a Mechanical Mixer + Basin. "
                 + "Needs a restart.");
+        ALLOW_BREWING_IN_MIXER = config.getBoolean("allowBrewingInMixer", RECIPES, true,
+            "Allow any brewing recipes to be processed by a Mechanical Mixer + Basin. Needs a restart.");
         ALLOW_REGULAR_CRAFTING_IN_CRAFTER = config.getBoolean("allowRegularCraftingInCrafter", RECIPES,
             true,
             "Allow any standard crafting recipes to be processed by Mechanical Crafters.");

@@ -12,6 +12,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -21,14 +22,15 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
 
 /**
- * An arm on a shaft. Create switches it between punching and using with a wrench. Prompt's wrench
- * only turns it, and sneaking on it with an empty hand does the switching.
+ * An arm on a shaft. A wrench on the pole switches it between punching and using, and anywhere
+ * else turns it. Clicking the pole swaps the held item, and clicking a side sets the filter.
  */
 public class DeployerBlock extends DirectionalAxisKineticBlock {
 
@@ -47,11 +49,32 @@ public class DeployerBlock extends DirectionalAxisKineticBlock {
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
                                     EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-        if (!player.isSneaking() || !player.getHeldItem(hand).isEmpty()) {
+        if (!(world.getTileEntity(pos) instanceof DeployerBlockEntity deployer)) {
             return false;
         }
-        if (!world.isRemote && world.getTileEntity(pos) instanceof DeployerBlockEntity deployer) {
-            deployer.cycleMode();
+        EnumFacing front = state.getValue(FACING);
+        float hit = front.getAxis() == EnumFacing.Axis.X ? hitX
+            : front.getAxis() == EnumFacing.Axis.Y ? hitY : hitZ;
+        boolean onPole = (front.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE ? hit : 1 - hit)
+            > 0.75F + 1.0E-3F;
+
+        if (player.getHeldItem(hand).getItem() == AllItems.WRENCH.get()) {
+            if (!onPole) {
+                return false;
+            }
+            if (!world.isRemote) {
+                deployer.cycleMode();
+            }
+            return true;
+        }
+        if (!onPole) {
+            return facing.getAxis() != front.getAxis()
+                && deployer.getFiltering().handleInteraction(player, hand);
+        }
+        if (!world.isRemote) {
+            ItemStack held = player.getHeldItem(hand).copy();
+            player.setHeldItem(hand, deployer.heldItem.copy());
+            deployer.onExtract(held);
         }
         return true;
     }

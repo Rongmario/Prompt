@@ -28,6 +28,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
+import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import zone.rong.prompt.content.processing.recipe.ProcessingInventory;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
@@ -61,7 +62,12 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
     private boolean searchForEntity;
 
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(new DirectBeltInputBehaviour(this).onlyInsertWhen(side -> {
+            EnumFacing facing = this.getBlockState().getValue(CrushingWheelControllerBlock.FACING);
+            return facing == EnumFacing.DOWN || facing == side;
+        }));
+    }
 
     @Override
     public void tick() {
@@ -123,6 +129,16 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
         }
         this.inventory.remainingTime = 0;
 
+        if (facing != EnumFacing.UP) {
+            BlockPos below = this.pos.down().offset(facing, facing.getAxis().isVertical() ? 0 : 1);
+            DirectBeltInputBehaviour output =
+                BlockEntityBehaviour.get(this.world, below, DirectBeltInputBehaviour.TYPE);
+            if (output != null) {
+                this.handOver(output, facing);
+                return;
+            }
+        }
+
         Vec3d outPos = center.add(facing.getXOffset() * 0.55D, facing.getYOffset() * 0.55D,
             facing.getZOffset() * 0.55D);
         Vec3d outSpeed = new Vec3d(facing.getXOffset() * 0.25D,
@@ -145,6 +161,32 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
         }
         this.inventory.clear();
         this.sendData();
+    }
+
+    /** What does not fit stays between the wheels and is tried again next tick. */
+    private void handOver(DirectBeltInputBehaviour output, EnumFacing direction) {
+        if (!output.canInsertFromSide(direction)) {
+            return;
+        }
+        boolean changed = false;
+        for (int slot = 0; slot < this.inventory.getSlots(); slot++) {
+            ItemStack stack = this.inventory.getStackInSlot(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemStack remainder = output.handleInsertion(stack, direction, false);
+            if (remainder.getCount() != stack.getCount()) {
+                this.inventory.setStackInSlot(slot, remainder);
+                changed = true;
+            }
+        }
+        if (this.inventory.isEmpty()) {
+            this.inventory.clear();
+        }
+        if (changed) {
+            this.markDirty();
+            this.sendData();
+        }
     }
 
     /**

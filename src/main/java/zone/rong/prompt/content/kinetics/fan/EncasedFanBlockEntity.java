@@ -10,6 +10,7 @@ import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
+import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
@@ -52,6 +53,20 @@ public class EncasedFanBlockEntity extends KineticBlockEntity {
     public void onSpeedChanged(float previousSpeed) {
         super.onSpeedChanged(previousSpeed);
         this.updateAirFlow = true;
+        this.updateChute();
+    }
+
+    /** A chute on an upright fan takes its speed as suction or lift. */
+    private void updateChute() {
+        EnumFacing facing = this.getAirflowOriginSide();
+        if (this.world != null && !this.world.isRemote && facing.getAxis().isVertical()
+            && this.world.getTileEntity(this.pos.offset(facing)) instanceof ChuteBlockEntity chute) {
+            if (facing == EnumFacing.DOWN) {
+                chute.updatePull();
+            } else {
+                chute.updatePush(1);
+            }
+        }
     }
 
     @Override

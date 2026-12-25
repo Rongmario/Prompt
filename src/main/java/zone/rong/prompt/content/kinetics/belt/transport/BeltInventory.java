@@ -155,6 +155,9 @@ public class BeltInventory {
             if (BeltFunnelInteractionHandler.checkForFunnels(this, currentItem, nextOffset)) {
                 continue;
             }
+            if (BeltCrusherInteractionHandler.checkForCrushers(this, currentItem, nextOffset)) {
+                continue;
+            }
             if (BeltTunnelInteractionHandler.flapTunnelsAndCheckIfStuck(this, currentItem,
                 nextOffset)) {
                 continue;

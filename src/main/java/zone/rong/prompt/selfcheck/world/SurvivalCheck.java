@@ -180,7 +180,8 @@ public final class SurvivalCheck implements WorldCheck {
     public void read(WorldServer world, BlockPos plot, List<String> failures) {
         this.expectOn(failures, "under a press", 2, 1, 2, AllItems.IRON_SHEET.asStack());
         this.expectOn(failures, "under a deployer", 8, 1, 2, AllBlocks.COGWHEEL.asStack());
-        this.expectOn(failures, "in a drain", 11, 1, 2, new ItemStack(Items.GLASS_BOTTLE));
+        expect(failures, "bottles rolled off a drain",
+            this.dropped(this.at(11, 1, 3), new ItemStack(Items.GLASS_BOTTLE)), 1);
         FluidStack drained = this.fluids(11, 1, 2).drain(1000, false);
         expect(failures, "water from a bottle", drained == null ? 0 : drained.amount, 250);
         ItemStack bottle = this.items(5, 1, 2).getStackInSlot(0);
@@ -461,12 +462,12 @@ public final class SurvivalCheck implements WorldCheck {
 
     private IItemHandler items(int x, int y, int z) {
         TileEntity blockEntity = this.world.getTileEntity(this.at(x, y, z));
-        return blockEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
+        return blockEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
     }
 
     private IFluidHandler fluids(int x, int y, int z) {
         return this.world.getTileEntity(this.at(x, y, z))
-            .getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.UP);
+            .getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.NORTH);
     }
 
     private void insert(int x, int y, int z, ItemStack stack) {

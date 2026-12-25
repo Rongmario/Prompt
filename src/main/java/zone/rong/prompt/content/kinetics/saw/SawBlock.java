@@ -8,6 +8,9 @@ package zone.rong.prompt.content.kinetics.saw;
 import java.util.List;
 import java.util.Map;
 
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
@@ -32,18 +35,40 @@ import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
 /**
  * Facing up it cuts items that land on it. Facing sideways it chews through the block in front.
  *
- * <p>Create also has a {@code flipped} property, which only mirrors a vertical saw's blade model.
- * 1.12.2 has sixteen metadata values and the facing and axis alignment already take thirteen, so
- * the property is dropped and a vertical saw's blade always faces one way. See
- * {@code docs/divergences.md}.
+ * <p>Which way round a vertical saw faces is kept in the block entity, metadata being full.
  */
 public class SawBlock extends DirectionalAxisKineticBlock {
 
     private static final Map<EnumFacing, VoxelShape> SHAPES =
         Shapes.forDirectional(Shapes.boxPixels(0, 0, 0, 16, 12, 16));
 
+    public static final PropertyBool FLIPPED = PropertyBool.create("flipped");
+
     public SawBlock(BlockProperties properties) {
         super(properties);
+        this.setDefaultState(this.getDefaultState().withProperty(FLIPPED, false));
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, FACING, AXIS_ALONG_FIRST_COORDINATE, FLIPPED);
+    }
+
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof SawBlockEntity saw
+            ? state.withProperty(FLIPPED, saw.isFlipped()) : state;
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer,
+                                ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        if (!world.isRemote && state.getValue(FACING).getAxis().isVertical()
+            && placer.getHorizontalFacing().getAxisDirection() == EnumFacing.AxisDirection.POSITIVE
+            && world.getTileEntity(pos) instanceof SawBlockEntity saw) {
+            saw.setFlipped(true);
+        }
     }
 
     public static boolean isHorizontal(IBlockState state) {

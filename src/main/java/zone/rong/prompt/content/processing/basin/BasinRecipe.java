@@ -11,10 +11,12 @@ import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.Ingredient;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.processing.recipe.FluidIngredient;
@@ -33,11 +35,24 @@ public final class BasinRecipe {
     private BasinRecipe() {}
 
     public static boolean match(BasinBlockEntity basin, ProcessingRecipe recipe) {
-        return run(basin, recipe, true);
+        return passes(basin.getFiltering(), recipe) && run(basin, recipe, true);
     }
 
     public static boolean apply(BasinBlockEntity basin, ProcessingRecipe recipe) {
         return run(basin, recipe, false);
+    }
+
+    /** The filter picks a recipe by its first item result, or by what a bucket of its filter holds. */
+    private static boolean passes(FilteringBehaviour filtering, ProcessingRecipe recipe) {
+        if (filtering.isEmpty()) {
+            return true;
+        }
+        if (!recipe.getResults().isEmpty()) {
+            return filtering.test(recipe.getResults().get(0).stack());
+        }
+        FluidStack wanted = FluidUtil.getFluidContained(filtering.getFilter());
+        return wanted != null && !recipe.getFluidResults().isEmpty()
+            && wanted.getFluid() == recipe.getFluidResults().get(0).getFluid();
     }
 
     private static HeatLevel heatUnder(BasinBlockEntity basin) {

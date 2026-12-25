@@ -106,6 +106,10 @@ public final class Prompt {
         if (RecipesConfig.ALLOW_SHAPELESS_IN_MIXER) {
             ProcessingRecipes.loadShapelessMixing();
         }
+        ProcessingRecipes.loadSquareCompacting();
+        if (RecipesConfig.ALLOW_BREWING_IN_MIXER) {
+            ProcessingRecipes.loadBrewing();
+        }
         AllRecipes.registerSmelting();
         ProcessingRecipeLoader.loadAll();
     }

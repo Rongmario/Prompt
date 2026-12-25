@@ -7,6 +7,7 @@ package zone.rong.prompt;
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
+import zone.rong.prompt.content.kinetics.deployer.DeployerMovingInteraction;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
 import zone.rong.prompt.content.contraptions.actors.controls.ControlsMovingInteraction;
 import zone.rong.prompt.content.contraptions.behaviour.DoorMovingInteraction;
@@ -40,6 +41,8 @@ public final class AllInteractionBehaviours {
         ControlsMovingInteraction controls = new ControlsMovingInteraction();
         MovingInteractionBehaviour.register(AllBlocks.CONTROLS.get(), controls);
         MovingInteractionBehaviour.register(AllBlocks.CONTRAPTION_CONTROLS.get(), controls);
+
+        MovingInteractionBehaviour.register(AllBlocks.DEPLOYER.get(), new DeployerMovingInteraction());
 
         DoorMovingInteraction doors = new DoorMovingInteraction();
         for (Block door : WOODEN_DOORS) {

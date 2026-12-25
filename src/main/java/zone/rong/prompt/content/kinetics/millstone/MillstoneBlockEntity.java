@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.millstone;
 
+import java.util.List;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -21,8 +23,10 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.CombinedInvWrapper;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.item.ItemHelper;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
@@ -39,6 +43,12 @@ public class MillstoneBlockEntity extends KineticBlockEntity {
 
     public IItemHandler getInventory() {
         return this.inventory;
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(new DirectBeltInputBehaviour(this));
     }
 
     @Override

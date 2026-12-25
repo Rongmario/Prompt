@@ -54,6 +54,9 @@ import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlock;
 import zone.rong.prompt.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import zone.rong.prompt.content.kinetics.crusher.CrushingWheelControllerBlockEntity;
 import zone.rong.prompt.content.kinetics.fan.FanProcessingType;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
+import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.kinetics.mixer.MechanicalMixerBlockEntity;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
 import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
@@ -111,7 +114,10 @@ public final class KineticMachinesCheck implements WorldCheck {
         world.setBlockState(this.at(9, 0, 6), AllBlocks.ENCASED_FAN.getDefaultState()
             .withProperty(DirectionalKineticBlock.FACING, EnumFacing.EAST));
         world.setBlockState(this.at(10, -1, 6), Blocks.NETHERRACK.getDefaultState());
-        world.setBlockState(this.at(10, 0, 6), Blocks.FIRE.getDefaultState());
+        world.setBlockState(this.at(10, 0, 6), AllBlocks.BLAZE_BURNER.getDefaultState()
+            .withProperty(BlazeBurnerBlock.HEAT_LEVEL, HeatLevel.SMOULDERING));
+        ((BlazeBurnerBlockEntity) world.getTileEntity(this.at(10, 0, 6)))
+            .tryFeed(new ItemStack(Items.COAL), false);
         world.setBlockState(this.at(14, 0, 6), Blocks.STONE.getDefaultState());
         BlockPos stream = this.at(12, 0, 6);
         EntityItem ore = new EntityItem(world, stream.getX() + 0.5, stream.getY(),

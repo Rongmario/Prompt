@@ -269,6 +269,7 @@ public final class PromptAssets {
 
     private static void basin() {
         blockModel("basin/block");
+        blockModel("basin/block_directional");
         itemModel("basin");
         blockTexture("basin");
         blockTexture("industrial_iron_block");
@@ -1102,7 +1103,7 @@ private static void pistons() {
 
     /** Create's own fluids. */
     private static void fluidTextures() {
-        for (String name : new String[] { "honey", "chocolate", "tea", "milk" }) {
+        for (String name : new String[] { "honey", "chocolate", "tea", "milk", "potion" }) {
             for (String part : new String[] { "still", "flow" }) {
                 VERBATIM.add("assets/create/textures/fluid/" + name + "_" + part + ".png");
             }
@@ -1115,7 +1116,7 @@ private static void pistons() {
 
         // Create ships no .mcmeta for honey's still frame.
         VERBATIM.add("assets/create/textures/fluid/honey_flow.png.mcmeta");
-        for (String name : new String[] { "chocolate", "tea", "milk" }) {
+        for (String name : new String[] { "chocolate", "tea", "milk", "potion" }) {
             VERBATIM.add("assets/create/textures/fluid/" + name + "_still.png.mcmeta");
             VERBATIM.add("assets/create/textures/fluid/" + name + "_flow.png.mcmeta");
         }

@@ -19,6 +19,7 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.UniversalBucket;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import zone.rong.prompt.content.fluids.potion.PotionFluid;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
@@ -37,6 +38,9 @@ public final class AllFluids {
     /** Forge empties and fills the vanilla milk bucket once a fluid of this name exists. */
     public static final Fluid MILK = fluid("milk", 0xFFFFFFFF, 1024, 1024);
 
+    /** Carries its effects in the stack's data, and only ever sits in tanks and pipes. */
+    public static final Fluid POTION = register(new PotionFluid().setUnlocalizedName(Prompt.ID + ".potion"));
+
     private AllFluids() {}
 
     private static Fluid fluid(String name, int colour, int density, int viscosity) {
@@ -47,6 +51,10 @@ public final class AllFluids {
             .setViscosity(viscosity)
             .setColor(colour)
             .setUnlocalizedName(Prompt.ID + "." + name);
+        return register(fluid);
+    }
+
+    private static Fluid register(Fluid fluid) {
         FluidRegistry.registerFluid(fluid);
         return fluid;
     }

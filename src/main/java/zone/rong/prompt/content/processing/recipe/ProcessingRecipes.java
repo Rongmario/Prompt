@@ -13,6 +13,13 @@ import java.util.Map;
 import javax.annotation.Nullable;
 
 import net.minecraft.item.Item;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.potion.PotionType;
+import net.minecraft.potion.PotionUtils;
+import net.minecraft.util.NonNullList;
+import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
+import net.minecraftforge.fluids.Fluid;
+import zone.rong.prompt.content.fluids.potion.PotionFluid;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.Ingredient;
@@ -230,6 +237,79 @@ public final class ProcessingRecipes {
             converted.id = new ResourceLocation(id.getNamespace(), "shapeless/" + id.getPath());
             MIXING.recipes.add(converted);
         }
+    }
+
+    /**
+     * Create lets the press pack any crafting recipe that fills a two by two or three by three
+     * square with one ingredient. Each goes by the crafting recipe's name under {@code compacting/}.
+     */
+    public static void loadSquareCompacting() {
+        for (IRecipe recipe : ForgeRegistries.RECIPES) {
+            ItemStack output = recipe.getRecipeOutput();
+            List<Ingredient> inputs = recipe.getIngredients();
+            if (output.isEmpty() || inputs.size() != 4 && inputs.size() != 9 || !isUniform(inputs)) {
+                continue;
+            }
+
+            ProcessingRecipe.Builder packing = ProcessingRecipe.builder().output(output.copy());
+            inputs.forEach(packing::require);
+            ProcessingRecipe converted = packing.build();
+            ResourceLocation id = recipe.getRegistryName();
+            converted.id = new ResourceLocation(id.getNamespace(), "compacting/" + id.getPath());
+            COMPACTING.recipes.add(converted);
+        }
+    }
+
+    /**
+     * Every brewing step as a heated mixing recipe on a bucket of potion, as Create does. Asks the
+     * brewing registry, so recipes other mods add to the stand come along.
+     */
+    public static void loadBrewing() {
+        List<ItemStack> ingredients = new ArrayList<>();
+        NonNullList<ItemStack> variants = NonNullList.create();
+        for (Item item : ForgeRegistries.ITEMS) {
+            item.getSubItems(CreativeTabs.SEARCH, variants);
+        }
+        for (ItemStack variant : variants) {
+            if (BrewingRecipeRegistry.isValidIngredient(variant)) {
+                ingredients.add(variant);
+            }
+        }
+
+        int count = 0;
+        for (PotionFluid.Bottle bottle : PotionFluid.Bottle.values()) {
+            for (PotionType type : ForgeRegistries.POTION_TYPES) {
+                ItemStack input = PotionUtils.addPotionToItemStack(new ItemStack(bottle.item), type);
+                for (ItemStack ingredient : ingredients) {
+                    ItemStack output = BrewingRecipeRegistry.getOutput(input, ingredient);
+                    if (output.isEmpty() || !PotionFluid.isPotion(output)) {
+                        continue;
+                    }
+                    ProcessingRecipe brewing = ProcessingRecipe.builder()
+                        .require(Ingredient.fromStacks(ingredient))
+                        .require(new FluidIngredient(PotionFluid.of(input, Fluid.BUCKET_VOLUME)))
+                        .output(PotionFluid.of(output, Fluid.BUCKET_VOLUME))
+                        .requiresHeat(HeatCondition.HEATED)
+                        .build();
+                    brewing.id = new ResourceLocation(Prompt.ID, "potion_mixing/" + count++);
+                    MIXING.recipes.add(brewing);
+                }
+            }
+        }
+    }
+
+    private static boolean isUniform(List<Ingredient> ingredients) {
+        ItemStack[] first = ingredients.get(0).getMatchingStacks();
+        if (first.length == 0) {
+            return false;
+        }
+        for (Ingredient ingredient : ingredients) {
+            ItemStack[] matching = ingredient.getMatchingStacks();
+            if (matching.length != first.length || !ItemStack.areItemStacksEqual(matching[0], first[0])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

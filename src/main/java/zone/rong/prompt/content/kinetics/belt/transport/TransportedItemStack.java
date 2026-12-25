@@ -7,9 +7,12 @@ package zone.rong.prompt.content.kinetics.belt.transport;
 
 import java.util.Random;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
+import zone.rong.prompt.content.kinetics.fan.FanProcessingType;
 
 /**
  * One item riding a belt.
@@ -30,6 +33,10 @@ public class TransportedItemStack implements Comparable<TransportedItemStack> {
     public EnumFacing insertedFrom;
     public boolean locked;
     public boolean lockedExternally;
+
+    /** The fan type working on the item, or null, and how long it has left. Negative means it never will. */
+    public @Nullable FanProcessingType processedBy;
+    public int processingTime;
 
     public float prevBeltPosition;
     public float prevSideOffset;
@@ -52,6 +59,10 @@ public class TransportedItemStack implements Comparable<TransportedItemStack> {
         transported.insertedFrom = EnumFacing.byIndex(tag.getInteger("InDirection"));
         transported.locked = tag.getBoolean("Locked");
         transported.lockedExternally = tag.getBoolean("LockedExternally");
+        if (tag.hasKey("ProcessedBy")) {
+            transported.processedBy = FanProcessingType.values()[tag.getInteger("ProcessedBy")];
+            transported.processingTime = tag.getInteger("ProcessingTime");
+        }
         return transported;
     }
 
@@ -73,6 +84,8 @@ public class TransportedItemStack implements Comparable<TransportedItemStack> {
         TransportedItemStack copy = this.getSimilar();
         copy.angle = this.angle;
         copy.sideOffset = this.sideOffset;
+        copy.processedBy = this.processedBy;
+        copy.processingTime = this.processingTime;
         return copy;
     }
 
@@ -91,6 +104,10 @@ public class TransportedItemStack implements Comparable<TransportedItemStack> {
         }
         if (this.lockedExternally) {
             tag.setBoolean("LockedExternally", true);
+        }
+        if (this.processedBy != null) {
+            tag.setInteger("ProcessedBy", this.processedBy.ordinal());
+            tag.setInteger("ProcessingTime", this.processingTime);
         }
         return tag;
     }

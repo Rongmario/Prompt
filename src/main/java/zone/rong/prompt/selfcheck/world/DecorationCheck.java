@@ -426,8 +426,8 @@ public final class DecorationCheck implements WorldCheck {
         deployer.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
         deployer.interactionManager.tryHarvestBlock(below);
         expect(failures, "left of the stone a deployer mined", this.world.isAirBlock(below), true);
-        expect(failures, "cobblestone from a deployer", this.dropped(below,
-            new ItemStack(Blocks.COBBLESTONE)), 1);
+        expect(failures, "cobblestone a deployer kept",
+            deployer.inventory.hasItemStack(new ItemStack(Blocks.COBBLESTONE)), true);
         expect(failures, "potatoes left after a deployer fired one",
             deployer.inventory.getStackInSlot(9).getCount(), 0);
     }

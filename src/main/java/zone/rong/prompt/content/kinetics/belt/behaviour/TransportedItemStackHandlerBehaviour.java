@@ -49,6 +49,11 @@ public class TransportedItemStackHandlerBehaviour extends BlockEntityBehaviour {
         this.processingCallback.applyToAllItems(0.51F, other -> other == item ? result : null);
     }
 
+    /** Offers every item at this spot. A function answers null for one it leaves alone. */
+    public void handleProcessingOnAllItems(Function<TransportedItemStack, TransportedResult> function) {
+        this.processingCallback.applyToAllItems(0.51F, function);
+    }
+
     /**
      * Replaces one of the stack with the results.
      *

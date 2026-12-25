@@ -11,6 +11,9 @@ import javax.annotation.Nullable;
 
 import com.mojang.authlib.GameProfile;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.ItemStack;
 import net.minecraft.network.EnumPacketDirection;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.NetworkManager;
@@ -40,6 +43,23 @@ public class DeployerFakePlayer extends FakePlayer {
         super(world, PROFILE);
         this.interactionManager.setGameType(GameType.SURVIVAL);
         new SilentConnection(world.getMinecraftServer(), this);
+        // Nothing ticks a fake player, and one in the air digs five times slower.
+        this.onGround = true;
+    }
+
+    /** It reaches out from where it is put, so item ray traces start there too. */
+    @Override
+    public float getEyeHeight() {
+        return 0;
+    }
+
+    /** A full swing with the held item's own damage, neither of which an unticked player has. */
+    public void attack(Entity target) {
+        ItemStack held = this.getHeldItemMainhand();
+        this.getAttributeMap().applyAttributeModifiers(held.getAttributeModifiers(EntityEquipmentSlot.MAINHAND));
+        this.ticksSinceLastSwing = 100;
+        this.attackTargetEntityWithCurrentItem(target);
+        this.getAttributeMap().removeAttributeModifiers(held.getAttributeModifiers(EntityEquipmentSlot.MAINHAND));
     }
 
     /**

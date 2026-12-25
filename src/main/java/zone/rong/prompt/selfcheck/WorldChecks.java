@@ -24,6 +24,7 @@ import zone.rong.prompt.selfcheck.world.ItemTransportCheck;
 import zone.rong.prompt.selfcheck.world.KineticCoreCheck;
 import zone.rong.prompt.selfcheck.world.KineticMachinesCheck;
 import zone.rong.prompt.selfcheck.world.PackagesCheck;
+import zone.rong.prompt.selfcheck.world.ProductionCheck;
 import zone.rong.prompt.selfcheck.world.RedstoneCheck;
 import zone.rong.prompt.selfcheck.world.RelayRenderingCheck;
 import zone.rong.prompt.selfcheck.world.SurvivalCheck;
@@ -59,7 +60,8 @@ final class WorldChecks {
         new ClientBaseCheck(),
         new RelayRenderingCheck(),
         new SurvivalCheck(),
-        new ItemLossCheck());
+        new ItemLossCheck(),
+        new ProductionCheck());
 
     private WorldChecks() {}
 

@@ -10,6 +10,11 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.item.ItemFood;
+import net.minecraft.entity.passive.EntitySkeletonHorse;
+import net.minecraft.entity.passive.EntityHorse;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -38,13 +43,12 @@ import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
  * What a block in the air current does to the items blown through it.
- *
- * <p>Create has four types. Smoking is not ported, so a smouldering or lit blaze burner does nothing
- * here. See {@code docs/divergences.md}.
  */
 public enum FanProcessingType {
 
-    /** Fire, lava, magma or a fed blaze burner in the current. Runs the furnace's own recipes. */
+    /**
+     * Lava or a burner at fading heat and up. Smelts, and burns up food and whatever no furnace takes.
+     */
     BLASTING(EnumParticleTypes.FLAME) {
 
         @Override
@@ -54,14 +58,15 @@ public enum FanProcessingType {
             if (block instanceof BlazeBurnerBlock) {
                 return state.getValue(BlazeBurnerBlock.HEAT_LEVEL).isAtLeast(HeatLevel.FADING);
             }
-            return block == Blocks.LAVA || block == Blocks.FLOWING_LAVA || block == Blocks.FIRE
-                || block == Blocks.MAGMA || AllOreDictionary.FAN_BLASTING.matches(state);
+            return block == Blocks.LAVA || block == Blocks.FLOWING_LAVA
+                || AllOreDictionary.FAN_BLASTING.matches(state);
         }
 
         @Override
         public @Nullable List<ItemStack> process(ItemStack stack, World world) {
             ItemStack result = FurnaceRecipes.instance().getSmeltingResult(stack);
-            return result.isEmpty() ? null : ItemHelper.multipliedOutput(stack, result);
+            return result.isEmpty() || result.getItem() instanceof ItemFood
+                ? new ArrayList<>() : ItemHelper.multipliedOutput(stack, result);
         }
 
         @Override
@@ -108,14 +113,19 @@ public enum FanProcessingType {
         }
     },
 
-    /** A burner lit with soul fire. Haunts items, and slows and blinds whoever stands in it. */
+    /**
+     * A burner lit with soul fire. Haunts items, slows and blinds whoever stands in it, and turns a
+     * horse into a skeleton horse.
+     */
     HAUNTING(EnumParticleTypes.SMOKE_NORMAL) {
 
         @Override
         public boolean isValidAt(World world, BlockPos pos) {
             IBlockState state = world.getBlockState(pos);
-            return state.getBlock() instanceof LitBlazeBurnerBlock
-                && state.getValue(LitBlazeBurnerBlock.FLAME_TYPE) == LitBlazeBurnerBlock.FlameType.SOUL;
+            if (state.getBlock() instanceof LitBlazeBurnerBlock) {
+                return state.getValue(LitBlazeBurnerBlock.FLAME_TYPE) == LitBlazeBurnerBlock.FlameType.SOUL;
+            }
+            return AllOreDictionary.FAN_HAUNTING.matches(state);
         }
 
         @Override
@@ -129,8 +139,67 @@ public enum FanProcessingType {
                 living.addPotionEffect(new PotionEffect(MobEffects.BLINDNESS, 30, 0, false, false));
                 living.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 20, 1, false, false));
             }
+            if (!world.isRemote && entity instanceof EntityHorse horse) {
+                haunt(horse, world);
+            }
+        }
+    },
+
+    /** Fire or a burner that only smoulders. Cooks food, two damage at a time to whoever stands in it. */
+    SMOKING(EnumParticleTypes.SMOKE_NORMAL) {
+
+        @Override
+        public boolean isValidAt(World world, BlockPos pos) {
+            IBlockState state = world.getBlockState(pos);
+            net.minecraft.block.Block block = state.getBlock();
+            if (block instanceof BlazeBurnerBlock) {
+                return state.getValue(BlazeBurnerBlock.HEAT_LEVEL) == HeatLevel.SMOULDERING;
+            }
+            if (block instanceof LitBlazeBurnerBlock) {
+                return state.getValue(LitBlazeBurnerBlock.FLAME_TYPE) == LitBlazeBurnerBlock.FlameType.REGULAR;
+            }
+            return block == Blocks.FIRE || AllOreDictionary.FAN_SMOKING.matches(state);
+        }
+
+        @Override
+        public @Nullable List<ItemStack> process(ItemStack stack, World world) {
+            ItemStack result = FurnaceRecipes.instance().getSmeltingResult(stack);
+            return result.getItem() instanceof ItemFood ? ItemHelper.multipliedOutput(stack, result) : null;
+        }
+
+        @Override
+        public void affectEntity(Entity entity, World world) {
+            if (world.isRemote || entity.isImmuneToFire()) {
+                return;
+            }
+            entity.setFire(2);
+            entity.attackEntityFrom(PromptDamageSources.FAN_FIRE, 2.0F);
         }
     };
+
+    private static void haunt(EntityHorse horse, World world) {
+        NBTTagCompound data = horse.getEntityData();
+        int progress = data.getInteger("PromptHaunting");
+        if (progress < 100) {
+            data.setInteger("PromptHaunting", progress + 1);
+            return;
+        }
+
+        NBTTagCompound saved = horse.writeToNBT(new NBTTagCompound());
+        saved.removeTag("UUIDMost");
+        saved.removeTag("UUIDLeast");
+        if (saved.hasKey("ArmorItem")) {
+            horse.entityDropItem(new ItemStack(saved.getCompoundTag("ArmorItem")), 0.0F);
+        }
+        EntitySkeletonHorse skeleton = new EntitySkeletonHorse(world);
+        skeleton.readFromNBT(saved);
+        skeleton.setPositionAndRotation(horse.posX, horse.posY, horse.posZ, horse.rotationYaw,
+            horse.rotationPitch);
+        world.playSound(null, horse.getPosition(), SoundEvents.BLOCK_FIRE_EXTINGUISH,
+            SoundCategory.NEUTRAL, 1.25F, 0.65F);
+        horse.setDead();
+        world.spawnEntity(skeleton);
+    }
 
     private final EnumParticleTypes particle;
 
@@ -163,6 +232,20 @@ public enum FanProcessingType {
 
     public EnumParticleTypes getParticle() {
         return this.particle;
+    }
+
+    /** One in eight ticks, over an item the current is working on. */
+    public void spawnProcessingParticles(World world, Vec3d at) {
+        if (world.rand.nextInt(8) != 0) {
+            return;
+        }
+        EnumParticleTypes type = switch (this) {
+            case BLASTING -> EnumParticleTypes.SMOKE_LARGE;
+            case SMOKING -> EnumParticleTypes.EXPLOSION_NORMAL;
+            case HAUNTING -> EnumParticleTypes.FLAME;
+            case SPLASHING -> EnumParticleTypes.WATER_SPLASH;
+        };
+        world.spawnParticle(type, at.x, at.y + 0.25D, at.z, 0, 0.0625D, 0);
     }
 
     /** No block counts as both, so the order they are asked in does not matter. */

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.press;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -13,6 +14,7 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.foundation.item.ItemHelper;
 import zone.rong.prompt.content.kinetics.press.PressingBehaviour.PressingBehaviourSpecifics;
 import zone.rong.prompt.content.processing.basin.BasinBlockEntity;
 import zone.rong.prompt.content.processing.basin.BasinOperatingBlockEntity;
@@ -56,25 +58,20 @@ public class MechanicalPressBlockEntity extends BasinOperatingBlockEntity
         }
 
         this.pressingBehaviour.particleItems.add(item.copy());
-        List<ItemStack> results = recipe.rollResults(this.world.rand);
-        if (results.isEmpty()) {
-            return true;
+        int inputs = this.canProcessInBulk() ? item.getCount() : 1;
+        List<ItemStack> results = new ArrayList<>();
+        for (int roll = 0; roll < inputs; roll++) {
+            recipe.rollResults(this.world.rand).forEach(rolled -> ItemHelper.addToList(rolled, results));
         }
 
-        if (this.canProcessInBulk() || item.getCount() == 1) {
-            int inputs = item.getCount();
-            ItemStack first = results.get(0);
-            first.setCount(first.getCount() * inputs);
-            itemEntity.setItem(first);
-            for (int index = 1; index < results.size(); index++) {
-                ItemStack extra = results.get(index);
-                extra.setCount(extra.getCount() * inputs);
-                this.eject(itemEntity, extra);
-            }
-            return true;
+        item.shrink(inputs);
+        if (!item.isEmpty()) {
+            itemEntity.setItem(item);
+        } else if (results.isEmpty()) {
+            itemEntity.setDead();
+        } else {
+            itemEntity.setItem(results.remove(0));
         }
-
-        item.shrink(1);
         results.forEach(result -> this.eject(itemEntity, result));
         return true;
     }

@@ -496,7 +496,7 @@ public final class BlockEntityLifecycleCheck implements WorldCheck {
 
     private static IItemHandler handler(WorldServer world, BlockPos pos) {
         return world.getTileEntity(pos)
-            .getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
+            .getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
     }
 
     private static void tick(WorldServer world, int times, BlockPos... positions) {

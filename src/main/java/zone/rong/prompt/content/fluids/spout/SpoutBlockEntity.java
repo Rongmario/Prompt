@@ -7,6 +7,13 @@ package zone.rong.prompt.content.fluids.spout;
 
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraftforge.fluids.FluidRegistry;
+import zone.rong.prompt.content.fluids.transfer.ItemFluids;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.init.Blocks;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.BlockFarmland;
+import net.minecraft.block.BlockCauldron;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
@@ -48,7 +55,13 @@ public class SpoutBlockEntity extends SmartBlockEntity {
 
     private SmartFluidTankBehaviour tank;
 
+    private static final int FARMLAND_STEP = 100;
+
+    private static final int CAULDRON_LEVEL = 250;
+
     private int processingTicks = -1;
+
+    private boolean pouringOntoBlock;
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
@@ -84,11 +97,12 @@ public class SpoutBlockEntity extends SmartBlockEntity {
         if (this.processingTicks >= 0) {
             this.processingTicks--;
         }
+        this.tickBlockPouring();
     }
 
     private ProcessingResult onItemReceived(TransportedItemStack transported,
                                             TransportedItemStackHandlerBehaviour handler) {
-        if (!canBeFilled(transported.stack)) {
+        if (!ItemFluids.canFill(transported.stack)) {
             return ProcessingResult.PASS;
         }
         return this.tank.getPrimaryHandler().isEmpty() || this.getRequiredAmount(transported.stack) > 0
@@ -100,7 +114,7 @@ public class SpoutBlockEntity extends SmartBlockEntity {
         if (this.processingTicks > POUR_TIME) {
             return ProcessingResult.HOLD;
         }
-        if (!canBeFilled(transported.stack)) {
+        if (!ItemFluids.canFill(transported.stack)) {
             return ProcessingResult.PASS;
         }
         SmartFluidTank tank = this.tank.getPrimaryHandler();
@@ -121,54 +135,68 @@ public class SpoutBlockEntity extends SmartBlockEntity {
             AllSoundEvents.SPOUTING.playOnServer(this.world, this.pos, 0.75F,
                 0.9F + 0.2F * this.world.rand.nextFloat());
         } else if (this.processingTicks == POUR_TIME) {
-            handler.processOne(transported, this.fill(transported.stack, required), false);
+            handler.processOne(transported, this.fill(transported.stack), false);
             this.sendData();
         }
         return ProcessingResult.HOLD;
     }
 
-    private static boolean canBeFilled(ItemStack stack) {
-        return ProcessingRecipes.FILLING.find(stack) != null
-            || FluidUtil.getFluidHandler(ItemHandlerHelper.copyStackWithSize(stack, 1)) != null;
-    }
-
-    private @Nullable ProcessingRecipe getRecipe(ItemStack stack) {
-        FluidStack plenty = new FluidStack(this.getRenderedFluid(), CAPACITY);
-        for (ProcessingRecipe recipe : ProcessingRecipes.FILLING.findAll(stack)) {
-            if (recipe.getFluidIngredients().get(0).test(plenty)) {
-                return recipe;
-            }
-        }
-        return null;
-    }
-
     /** How much of the tank's fluid one of the items takes, or 0 when it takes none. */
     private int getRequiredAmount(ItemStack stack) {
-        ProcessingRecipe recipe = this.getRecipe(stack);
-        if (recipe != null) {
-            return recipe.getFluidIngredients().get(0).amount();
-        }
-        FluidTank plenty = new FluidTank(new FluidStack(this.getRenderedFluid(), CAPACITY), CAPACITY);
-        fillContainer(stack, plenty);
-        return CAPACITY - plenty.getFluidAmount();
+        FluidStack fluid = this.getRenderedFluid();
+        return fluid == null ? 0 : ItemFluids.requiredAmount(stack, fluid, this.world.rand);
     }
 
-    private List<ItemStack> fill(ItemStack stack, int amount) {
-        SmartFluidTank tank = this.tank.getPrimaryHandler();
-        ProcessingRecipe recipe = this.getRecipe(stack);
-        if (recipe == null) {
-            return List.of(fillContainer(stack, tank));
-        }
-        tank.drain(amount, true);
-        return recipe.rollResults(this.world.rand);
+    private List<ItemStack> fill(ItemStack stack) {
+        ItemStack filled = ItemFluids.fill(stack, this.tank.getPrimaryHandler(), this.world.rand);
+        return filled.isEmpty() ? List.of() : List.of(filled);
     }
 
-    /** Pours into one of the items. Empty when it takes none of the fluid. */
-    public static ItemStack fillContainer(ItemStack stack, IFluidHandler source) {
-        ItemStack container = ItemHandlerHelper.copyStackWithSize(stack, 1);
-        FluidActionResult filled = FluidBucketItem.tryFill(container, source);
-        return filled.isSuccess() ? filled.getResult()
-            : FluidUtil.tryFillContainer(container, source, CAPACITY, null, true).getResult();
+    /**
+     * Water wets farmland a step of moisture at a time, and raises a cauldron a level at a time.
+     *
+     * @return what one step costs, or 0 when the block takes nothing
+     */
+    private int pourOntoBlock(boolean simulate) {
+        FluidStack fluid = this.getRenderedFluid();
+        if (fluid == null || fluid.getFluid() != FluidRegistry.WATER) {
+            return 0;
+        }
+        BlockPos target = this.pos.down(2);
+        IBlockState state = this.world.getBlockState(target);
+        if (state.getBlock() == Blocks.FARMLAND && state.getValue(BlockFarmland.MOISTURE) < 7) {
+            if (!simulate) {
+                this.world.setBlockState(target, state.cycleProperty(BlockFarmland.MOISTURE), 2);
+            }
+            return FARMLAND_STEP;
+        }
+        if (state.getBlock() == Blocks.CAULDRON && state.getValue(BlockCauldron.LEVEL) < 3) {
+            if (!simulate) {
+                Blocks.CAULDRON.setWaterLevel(this.world, target, state, state.getValue(BlockCauldron.LEVEL) + 1);
+            }
+            return CAULDRON_LEVEL;
+        }
+        return 0;
+    }
+
+    private void tickBlockPouring() {
+        if (this.processingTicks == -1) {
+            int cost = this.pourOntoBlock(true);
+            if (cost > 0 && this.tank.getPrimaryHandler().getFluidAmount() >= cost) {
+                this.processingTicks = FILLING_TIME;
+                this.pouringOntoBlock = true;
+                this.sendData();
+            }
+        } else if (this.pouringOntoBlock && this.processingTicks == POUR_TIME) {
+            int cost = this.pourOntoBlock(true);
+            if (cost > 0 && this.tank.getPrimaryHandler().getFluidAmount() >= cost) {
+                this.pourOntoBlock(false);
+                this.tank.getPrimaryHandler().drain(cost, true);
+                AllSoundEvents.SPOUTING.playOnServer(this.world, this.pos, 0.75F,
+                    0.9F + 0.2F * this.world.rand.nextFloat());
+            }
+            this.pouringOntoBlock = false;
+        }
     }
 
     /** Fluid goes in from any side but the bottom, which is where it pours out. */

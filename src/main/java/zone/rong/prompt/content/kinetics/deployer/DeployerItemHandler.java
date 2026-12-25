@@ -8,12 +8,14 @@ package zone.rong.prompt.content.kinetics.deployer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 
 /**
  * Slot zero is what the deployer holds. The rest are its overflow, which can only be taken out.
  *
  * <p>Insertion only lands in slot zero, and only stacks with what is already there, so a hopper
- * tops the arm up rather than replacing what it is using.
+ * tops the arm up rather than replacing what it is using. With a filter set, what matches it stays
+ * in the hand.
  */
 public class DeployerItemHandler implements IItemHandlerModifiable {
 
@@ -49,7 +51,7 @@ public class DeployerItemHandler implements IItemHandlerModifiable {
 
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-        if (slot != 0 || stack.isEmpty()) {
+        if (slot != 0 || stack.isEmpty() || !this.deployer.getFiltering().test(stack)) {
             return stack;
         }
 
@@ -84,8 +86,11 @@ public class DeployerItemHandler implements IItemHandlerModifiable {
 
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (slot == 0 || amount == 0) {
+        if (amount == 0) {
             return ItemStack.EMPTY;
+        }
+        if (slot == 0) {
+            return this.extractHeld(amount, simulate);
         }
 
         int index = slot - 1;
@@ -106,6 +111,20 @@ public class DeployerItemHandler implements IItemHandlerModifiable {
             }
             this.deployer.markDirty();
             this.deployer.sendData();
+        }
+        return extracted;
+    }
+
+    private ItemStack extractHeld(int amount, boolean simulate) {
+        ItemStack held = this.deployer.heldItem;
+        FilteringBehaviour filtering = this.deployer.getFiltering();
+        if (held.isEmpty() || !filtering.isEmpty() && filtering.test(held)) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack remainder = held.copy();
+        ItemStack extracted = remainder.splitStack(amount);
+        if (!simulate) {
+            this.deployer.onExtract(remainder);
         }
         return extracted;
     }

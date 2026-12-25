@@ -18,6 +18,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.content.fluids.transfer.ItemFluids;
 import zone.rong.prompt.content.fluids.spout.SpoutBlockEntity;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
@@ -39,7 +40,7 @@ public final class SpoutCategory extends PromptRecipeCategory<ProcessingRecipe> 
             for (FluidStack fluid : ingredients.getAllIngredients(VanillaTypes.FLUID)) {
                 FluidTank tank = new FluidTank(new FluidStack(fluid, SpoutBlockEntity.CAPACITY),
                     SpoutBlockEntity.CAPACITY);
-                ItemStack filled = SpoutBlockEntity.fillContainer(stack, tank);
+                ItemStack filled = ItemFluids.fillContainer(stack, tank);
                 if (!filled.isEmpty()) {
                     recipes.add(ProcessingRecipe.builder().require(stack)
                         .require(new FluidStack(fluid, SpoutBlockEntity.CAPACITY - tank.getFluidAmount()))

@@ -5,15 +5,23 @@
 
 package zone.rong.prompt.content.processing.basin;
 
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
@@ -22,6 +30,11 @@ import net.minecraftforge.fluids.capability.IFluidTankProperties;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
+import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.item.ItemHelper;
 import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -34,8 +47,7 @@ import zone.rong.prompt.foundation.fluid.SmartFluidTank;
  * Nine item slots and two fluid tanks in, the same again out. A machine two blocks above reads the
  * contents and runs a recipe over them.
  *
- * <p>Create lets a basin push its results into an adjacent inventory. That is not ported, so the
- * results stay in the basin for a hand to take. See {@code docs/divergences.md}.
+ * <p>A basin turned to one side pours its results into whatever sits one block down on that side.
  */
 public class BasinBlockEntity extends SmartBlockEntity {
 
@@ -46,6 +58,13 @@ public class BasinBlockEntity extends SmartBlockEntity {
 
     public final BasinInventory inputInventory = new BasinInventory(9, this);
     public final BasinInventory outputInventory = new BasinInventory(9, this);
+
+    private final List<ItemStack> spoutItems = new ArrayList<>();
+    private final List<FluidStack> spoutFluids = new ArrayList<>();
+    private final Set<EnumFacing> disabledSpouts = EnumSet.noneOf(EnumFacing.class);
+    private @Nullable EnumFacing preferredSpout;
+
+    private FilteringBehaviour filtering;
 
     public LerpedFloat ingredientRotation = LerpedFloat.angular();
     public LerpedFloat ingredientRotationSpeed = LerpedFloat.linear();
@@ -80,6 +99,9 @@ public class BasinBlockEntity extends SmartBlockEntity {
 
         behaviours.add(this.inputTanks);
         behaviours.add(this.outputTanks);
+        behaviours.add(this.filtering = new FilteringBehaviour(this)
+            .withCallback(filter -> this.notifyChangeOfContents()));
+        behaviours.add(new DirectBeltInputBehaviour(this));
 
         this.inputFluidTanks = wrap(this.inputTanks);
         this.outputFluidTanks = wrap(this.outputTanks);
@@ -92,6 +114,10 @@ public class BasinBlockEntity extends SmartBlockEntity {
             tanks[index] = segments[index].getTank();
         }
         return new CombinedTankWrapper(tanks);
+    }
+
+    public FilteringBehaviour getFiltering() {
+        return this.filtering;
     }
 
     public BasinInventory getInputInventory() {
@@ -145,12 +171,33 @@ public class BasinBlockEntity extends SmartBlockEntity {
     }
 
     /**
-     * Whether everything would fit, and on the real pass, puts it there. Both lists are offered as
-     * a whole, so a recipe never half completes.
+     * Whether everything would fit, and on the real pass, takes it. Both lists are offered as a
+     * whole, so a recipe never half completes. A basin turned to one side only asks that something
+     * there can receive, and holds the results until it does.
      */
     public boolean acceptOutputs(List<ItemStack> items, List<FluidStack> fluids, boolean simulate) {
+        EnumFacing facing = this.getBlockState().getValue(BasinBlock.FACING);
+        if (facing != EnumFacing.DOWN) {
+            BlockPos target = this.pos.down().offset(facing);
+            if (!items.isEmpty() && !this.takesItems(target, facing)) {
+                return false;
+            }
+            boolean tankThere = this.fluidTarget(target, facing) != null;
+            if (!tankThere && !this.fillOutputTanks(fluids, simulate)) {
+                return false;
+            }
+            if (!simulate) {
+                items.forEach(stack -> this.spoutItems.add(stack.copy()));
+                if (tankThere) {
+                    fluids.forEach(stack -> this.spoutFluids.add(stack.copy()));
+                }
+                this.pourSpout();
+                this.markDirty();
+            }
+            return true;
+        }
+
         this.outputInventory.allowInsertion();
-        this.outputTanks.allowInsertion();
         try {
             for (ItemStack stack : items) {
                 if (!ItemHandlerHelper.insertItemStacked(this.outputInventory, stack.copy(), simulate)
@@ -158,6 +205,15 @@ public class BasinBlockEntity extends SmartBlockEntity {
                     return false;
                 }
             }
+        } finally {
+            this.outputInventory.forbidInsertion();
+        }
+        return this.fillOutputTanks(fluids, simulate);
+    }
+
+    private boolean fillOutputTanks(List<FluidStack> fluids, boolean simulate) {
+        this.outputTanks.allowInsertion();
+        try {
             for (FluidStack stack : fluids) {
                 if (this.outputFluidTanks.fill(stack.copy(), !simulate) != stack.amount) {
                     return false;
@@ -165,22 +221,142 @@ public class BasinBlockEntity extends SmartBlockEntity {
             }
             return true;
         } finally {
-            this.outputInventory.forbidInsertion();
             this.outputTanks.forbidInsertion();
         }
     }
 
-    /**
-     * True while the machine above has somewhere to put what it makes. A full basin stalls rather
-     * than voiding its results.
-     */
-    public boolean canContinueProcessing() {
-        for (int slot = 0; slot < this.outputInventory.getSlots(); slot++) {
-            if (this.outputInventory.getStackInSlot(slot).isEmpty()) {
-                return true;
+    private boolean takesItems(BlockPos target, EnumFacing facing) {
+        return BlockEntityBehaviour.get(this.world, target, DirectBeltInputBehaviour.TYPE) != null
+            || this.itemTarget(target, facing) != null;
+    }
+
+    private @Nullable IItemHandler itemTarget(BlockPos target, EnumFacing facing) {
+        TileEntity blockEntity = this.world.getTileEntity(target);
+        return blockEntity == null ? null : blockEntity.getCapability(
+            CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, facing.getOpposite());
+    }
+
+    private @Nullable IFluidHandler fluidTarget(BlockPos target, EnumFacing facing) {
+        TileEntity blockEntity = this.world.getTileEntity(target);
+        return blockEntity == null ? null : blockEntity.getCapability(
+            CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, facing.getOpposite());
+    }
+
+    private ItemStack pourItem(ItemStack stack, BlockPos target, EnumFacing facing) {
+        DirectBeltInputBehaviour input =
+            BlockEntityBehaviour.get(this.world, target, DirectBeltInputBehaviour.TYPE);
+        if (input != null) {
+            return input.canInsertFromSide(facing) ? input.handleInsertion(stack.copy(), facing, false) : stack;
+        }
+        IItemHandler handler = this.itemTarget(target, facing);
+        return handler == null ? stack : ItemHandlerHelper.insertItemStacked(handler, stack.copy(), false);
+    }
+
+    /** Moves what waits under the spout on. A basin turned back down drops it instead. */
+    private void pourSpout() {
+        EnumFacing facing = this.getBlockState().getValue(BasinBlock.FACING);
+        if (facing == EnumFacing.DOWN) {
+            this.spoutItems.forEach(stack -> Block.spawnAsEntity(this.world, this.pos, stack));
+            this.spoutItems.clear();
+            this.spoutFluids.clear();
+            this.notifyChangeOfContents();
+            return;
+        }
+
+        BlockPos target = this.pos.down().offset(facing);
+        boolean moved = false;
+        for (int index = 0; index < this.spoutItems.size(); index++) {
+            ItemStack stack = this.spoutItems.get(index);
+            ItemStack left = this.pourItem(stack, target, facing);
+            moved |= left.getCount() != stack.getCount();
+            this.spoutItems.set(index, left);
+        }
+        this.spoutItems.removeIf(ItemStack::isEmpty);
+
+        IFluidHandler tank = this.fluidTarget(target, facing);
+        if (tank != null) {
+            for (Iterator<FluidStack> iterator = this.spoutFluids.iterator(); iterator.hasNext();) {
+                FluidStack fluid = iterator.next();
+                if (tank.fill(fluid.copy(), false) == fluid.amount) {
+                    tank.fill(fluid.copy(), true);
+                    iterator.remove();
+                    moved = true;
+                }
             }
         }
-        return false;
+        if (moved) {
+            this.notifyChangeOfContents();
+        }
+    }
+
+    /**
+     * A click with the wrench aims the spout at that side. A second click on the side it already
+     * faces closes that side.
+     */
+    public void onWrenched(EnumFacing face) {
+        this.disabledSpouts.remove(face);
+        if (this.getBlockState().getValue(BasinBlock.FACING) == face) {
+            if (this.preferredSpout == face) {
+                this.preferredSpout = null;
+            }
+            this.disabledSpouts.add(face);
+        } else {
+            this.preferredSpout = face;
+        }
+        this.updateSpout();
+        this.markDirty();
+    }
+
+    public void updateSpout() {
+        EnumFacing facing = EnumFacing.DOWN;
+        if (this.preferredSpout != null && this.canSpoutTo(this.preferredSpout)) {
+            facing = this.preferredSpout;
+        } else {
+            for (EnumFacing side : EnumFacing.HORIZONTALS) {
+                if (!this.disabledSpouts.contains(side) && this.canSpoutTo(side)) {
+                    facing = side;
+                    break;
+                }
+            }
+        }
+        IBlockState state = this.getBlockState();
+        if (state.getValue(BasinBlock.FACING) != facing) {
+            this.world.setBlockState(this.pos, state.withProperty(BasinBlock.FACING, facing), 2);
+            this.notifyChangeOfContents();
+        }
+    }
+
+    private boolean canSpoutTo(EnumFacing side) {
+        if (side.getAxis().isVertical()) {
+            return false;
+        }
+        BlockPos beside = this.pos.offset(side);
+        BlockPos below = beside.down();
+        IBlockState state = this.world.getBlockState(beside);
+        if (AbstractFunnelBlock.isFunnel(state)) {
+            if (side == AbstractFunnelBlock.getFunnelFacing(state)) {
+                return false;
+            }
+        } else if (state.getCollisionBoundingBox(this.world, beside) != Block.NULL_AABB) {
+            return false;
+        } else if (this.world.getTileEntity(below) instanceof BeltBlockEntity belt) {
+            return belt.getSpeed() == 0 || belt.getMovementFacing() != side.getOpposite();
+        }
+        DirectBeltInputBehaviour input =
+            BlockEntityBehaviour.get(this.world, below, DirectBeltInputBehaviour.TYPE);
+        return input != null && input.canInsertFromSide(side);
+    }
+
+    /** A basin whose spout is backed up stalls rather than piling up more. */
+    public boolean canContinueProcessing() {
+        return this.spoutItems.isEmpty() && this.spoutFluids.isEmpty();
+    }
+
+    public void dropContents() {
+        ItemHelper.dropContents(this.world, this.pos, this.inputInventory);
+        ItemHelper.dropContents(this.world, this.pos, this.outputInventory);
+        this.spoutItems.forEach(stack -> Block.spawnAsEntity(this.world, this.pos, stack));
+        this.spoutItems.clear();
     }
 
     public float getTotalFluidUnits(float partialTicks) {
@@ -205,7 +381,14 @@ public class BasinBlockEntity extends SmartBlockEntity {
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if (!this.world.isRemote && this.recipeBackupCheck-- <= 0) {
+        if (this.world.isRemote) {
+            return;
+        }
+        this.updateSpout();
+        if (!this.spoutItems.isEmpty() || !this.spoutFluids.isEmpty()) {
+            this.pourSpout();
+        }
+        if (this.recipeBackupCheck-- <= 0) {
             this.recipeBackupCheck = RECIPE_BACKUP_CHECK;
             if (!this.isEmpty()) {
                 this.notifyChangeOfContents();
@@ -235,6 +418,17 @@ public class BasinBlockEntity extends SmartBlockEntity {
         NBTTagCompound result = super.write(tag, clientPacket);
         result.setTag("InputItems", this.inputInventory.serializeNBT());
         result.setTag("OutputItems", this.outputInventory.serializeNBT());
+        NBTTagList items = new NBTTagList();
+        this.spoutItems.forEach(stack -> items.appendTag(stack.serializeNBT()));
+        result.setTag("SpoutItems", items);
+        NBTTagList fluids = new NBTTagList();
+        this.spoutFluids.forEach(stack -> fluids.appendTag(stack.writeToNBT(new NBTTagCompound())));
+        result.setTag("SpoutFluids", fluids);
+        if (this.preferredSpout != null) {
+            result.setInteger("PreferredSpout", this.preferredSpout.getIndex());
+        }
+        result.setIntArray("DisabledSpouts",
+            this.disabledSpouts.stream().mapToInt(EnumFacing::getIndex).toArray());
         return result;
     }
 
@@ -243,6 +437,22 @@ public class BasinBlockEntity extends SmartBlockEntity {
         super.read(tag, clientPacket);
         this.inputInventory.deserializeNBT(tag.getCompoundTag("InputItems"));
         this.outputInventory.deserializeNBT(tag.getCompoundTag("OutputItems"));
+        this.spoutItems.clear();
+        NBTTagList items = tag.getTagList("SpoutItems", 10);
+        for (int index = 0; index < items.tagCount(); index++) {
+            this.spoutItems.add(new ItemStack(items.getCompoundTagAt(index)));
+        }
+        this.spoutFluids.clear();
+        NBTTagList fluids = tag.getTagList("SpoutFluids", 10);
+        for (int index = 0; index < fluids.tagCount(); index++) {
+            this.spoutFluids.add(FluidStack.loadFluidStackFromNBT(fluids.getCompoundTagAt(index)));
+        }
+        this.preferredSpout = tag.hasKey("PreferredSpout")
+            ? EnumFacing.byIndex(tag.getInteger("PreferredSpout")) : null;
+        this.disabledSpouts.clear();
+        for (int side : tag.getIntArray("DisabledSpouts")) {
+            this.disabledSpouts.add(EnumFacing.byIndex(side));
+        }
     }
 
     @Override
@@ -269,8 +479,7 @@ public class BasinBlockEntity extends SmartBlockEntity {
     }
 
     /**
-     * What the world sees. Items go into the input and come out of the output, never the other way
-     * round, so a hopper on top feeds the basin and a hopper below drains the results.
+     * What the world sees. Items only go into the input. Both halves give items back.
      */
     private class BasinItemHandler implements IItemHandler {
 
@@ -294,9 +503,7 @@ public class BasinBlockEntity extends SmartBlockEntity {
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return this.isInput(slot)
-                ? ItemStack.EMPTY
-                : BasinBlockEntity.this.outputInventory.extractItem(this.indexFor(slot), amount, simulate);
+            return this.handlerFor(slot).extractItem(this.indexFor(slot), amount, simulate);
         }
 
         @Override
@@ -319,7 +526,7 @@ public class BasinBlockEntity extends SmartBlockEntity {
     }
 
     /**
-     * Fluids fill the input tanks and drain from the output tanks, matching the item handler.
+     * Fluids only fill the input tanks. Draining takes results first, then ingredients.
      */
     private class BasinFluidHandler implements IFluidHandler {
 
@@ -340,12 +547,14 @@ public class BasinBlockEntity extends SmartBlockEntity {
 
         @Override
         public @Nullable FluidStack drain(@Nullable FluidStack resource, boolean doDrain) {
-            return BasinBlockEntity.this.outputFluidTanks.drain(resource, doDrain);
+            FluidStack drained = BasinBlockEntity.this.outputFluidTanks.drain(resource, doDrain);
+            return drained != null ? drained : BasinBlockEntity.this.inputFluidTanks.drain(resource, doDrain);
         }
 
         @Override
         public @Nullable FluidStack drain(int maxDrain, boolean doDrain) {
-            return BasinBlockEntity.this.outputFluidTanks.drain(maxDrain, doDrain);
+            FluidStack drained = BasinBlockEntity.this.outputFluidTanks.drain(maxDrain, doDrain);
+            return drained != null ? drained : BasinBlockEntity.this.inputFluidTanks.drain(maxDrain, doDrain);
         }
     }
 }

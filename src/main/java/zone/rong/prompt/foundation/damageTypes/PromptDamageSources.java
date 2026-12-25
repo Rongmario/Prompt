@@ -28,6 +28,9 @@ public final class PromptDamageSources {
     public static final DamageSource FAN_LAVA =
         new DamageSource("prompt.fan_lava").setDamageBypassesArmor().setFireDamage();
 
+    public static final DamageSource FAN_FIRE =
+        new DamageSource("prompt.fan_fire").setDamageBypassesArmor().setFireDamage();
+
     private PromptDamageSources() {}
 
     public static DamageSource potatoCannon(Entity projectile, @Nullable Entity shooter) {

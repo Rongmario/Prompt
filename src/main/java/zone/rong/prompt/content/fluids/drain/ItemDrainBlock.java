@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.content.fluids.drain;
 
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
+import zone.rong.prompt.content.fluids.transfer.ItemFluids;
+import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.Entity;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -26,7 +34,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 public class ItemDrainBlock extends BaseBlock {
 
     private static final AxisAlignedBB SHAPE =
-        new AxisAlignedBB(0, 0, 0, 1, 14 / 16.0D, 1);
+        new AxisAlignedBB(0, 0, 0, 1, 13 / 16.0D, 1);
 
     public ItemDrainBlock(BlockProperties properties) {
         super(properties);
@@ -69,23 +77,66 @@ public class ItemDrainBlock extends BaseBlock {
             return true;
         }
         ItemStack held = player.getHeldItem(hand);
-        net.minecraftforge.items.IItemHandler inventory = drain.getCapability(
-            net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, facing);
-        if (inventory == null) {
-            return false;
-        }
-        if (held.isEmpty()) {
-            ItemStack taken = inventory.extractItem(0, 1, false);
-            if (!taken.isEmpty()) {
-                ItemHandlerHelper.giveItemToPlayer(player, taken);
+        if (!held.isEmpty()) {
+            if (emptyByHand(world, pos, player, hand, drain)) {
+                return true;
             }
-            return true;
+            IFluidHandler tank = drain.getTank().getPrimaryHandler();
+            if (FluidBucketItem.interact(player, hand, tank)) {
+                return true;
+            }
         }
-        ItemStack remainder = inventory.insertItem(0, ItemHandlerHelper.copyStackWithSize(held, 1),
-            false);
-        if (remainder.isEmpty()) {
-            held.shrink(1);
+        ItemStack taken = drain.takeHeldItem();
+        if (!taken.isEmpty()) {
+            ItemHandlerHelper.giveItemToPlayer(player, taken);
         }
         return true;
+    }
+
+    /** A full container pours straight into the drain instead of being laid on the grate. */
+    private static boolean emptyByHand(World world, BlockPos pos, EntityPlayer player, EnumHand hand,
+                                       ItemDrainBlockEntity drain) {
+        ItemStack held = player.getHeldItem(hand);
+        ItemFluids.Emptied emptied = ItemFluids.empty(held, world.rand);
+        if (emptied == null) {
+            return false;
+        }
+        IFluidHandler tank = drain.getTank().getPrimaryHandler();
+        drain.getTank().allowInsertion();
+        boolean fits = tank.fill(emptied.fluid().copy(), false) == emptied.fluid().amount;
+        if (fits) {
+            tank.fill(emptied.fluid().copy(), true);
+        }
+        drain.getTank().forbidInsertion();
+        if (!fits) {
+            return true;
+        }
+        world.playSound(null, pos, emptied.fluid().getFluid().getEmptySound(emptied.fluid()),
+            SoundCategory.BLOCKS, 1.0F, 1.0F);
+        if (!player.isCreative()) {
+            held.shrink(1);
+            ItemHandlerHelper.giveItemToPlayer(player, emptied.container());
+        }
+        return true;
+    }
+
+    /** A dropped item rolls onto the grate the way it was moving. */
+    @Override
+    public void onEntityCollision(World world, BlockPos pos, IBlockState state, Entity entity) {
+        if (world.isRemote || !(entity instanceof EntityItem item) || !entity.isEntityAlive()) {
+            return;
+        }
+        DirectBeltInputBehaviour input = BlockEntityBehaviour.get(world, pos, DirectBeltInputBehaviour.TYPE);
+        if (input == null) {
+            return;
+        }
+        EnumFacing direction = entity.motionX == 0 && entity.motionZ == 0 ? EnumFacing.NORTH
+            : EnumFacing.getFacingFromVector((float) entity.motionX, 0, (float) entity.motionZ);
+        ItemStack remainder = input.handleInsertion(item.getItem(), direction, false);
+        if (remainder.isEmpty()) {
+            entity.setDead();
+        } else {
+            item.setItem(remainder);
+        }
     }
 }

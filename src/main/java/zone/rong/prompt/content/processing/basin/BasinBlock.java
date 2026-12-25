@@ -7,6 +7,9 @@ package zone.rong.prompt.content.processing.basin;
 
 import java.util.List;
 
+import net.minecraft.block.properties.PropertyDirection;
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
@@ -24,22 +27,23 @@ import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.BooleanOp;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
-import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
  * An open container for the items and fluids a machine above works on.
  *
- * <p>Create gives the basin an output direction a wrench aims, so its results spout into an
- * adjacent inventory. This basin does not answer the wrench and has no facing, so the results
- * wait for a hand. See {@code docs/divergences.md}.
+ * <p>The facing is the side its spout pours towards, or down when it has none and keeps results.
  */
-public class BasinBlock extends BaseBlock {
+public class BasinBlock extends BaseBlock implements IWrenchable {
+
+    public static final PropertyDirection FACING =
+        PropertyDirection.create("facing", side -> side != EnumFacing.UP);
 
     /** Walls and a floor, hollow from two pixels up. */
     private static final VoxelShape SHAPE = Shapes.join(Shapes.block(),
@@ -47,6 +51,32 @@ public class BasinBlock extends BaseBlock {
 
     public BasinBlock(BlockProperties properties) {
         super(properties);
+        this.setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.DOWN));
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, FACING);
+    }
+
+    @Override
+    public int getMetaFromState(IBlockState state) {
+        return state.getValue(FACING).getIndex();
+    }
+
+    @Override
+    public IBlockState getStateFromMeta(int meta) {
+        EnumFacing side = EnumFacing.byIndex(meta);
+        return this.getDefaultState().withProperty(FACING, side == EnumFacing.UP ? EnumFacing.DOWN : side);
+    }
+
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        if (!world.isRemote && world.getTileEntity(pos) instanceof BasinBlockEntity basin) {
+            basin.onWrenched(face);
+        }
+        return EnumActionResult.SUCCESS;
     }
 
     public static boolean isBasin(IBlockAccess world, BlockPos pos) {
@@ -54,7 +84,8 @@ public class BasinBlock extends BaseBlock {
     }
 
     /**
-     * A bucket fills or empties the tanks. An empty hand takes the results, then the ingredients.
+     * A bucket fills or empties the tanks. Any other item on a side sets the recipe filter, and an
+     * empty hand there clears it. An empty hand otherwise takes the results, then the ingredients.
      */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
@@ -64,9 +95,16 @@ public class BasinBlock extends BaseBlock {
         }
 
         ItemStack held = player.getHeldItem(hand);
+        boolean onSide = facing.getAxis().isHorizontal();
         if (!held.isEmpty()) {
             IFluidHandler tanks = FluidUtil.getFluidHandler(world, pos, facing);
-            return tanks != null && FluidBucketItem.interact(player, hand, tanks);
+            if (tanks != null && FluidBucketItem.interact(player, hand, tanks)) {
+                return true;
+            }
+            return onSide && basin.getFiltering().handleInteraction(player, hand);
+        }
+        if (onSide && !basin.getFiltering().isEmpty()) {
+            return basin.getFiltering().handleInteraction(player, hand);
         }
 
         if (world.isRemote) {
@@ -125,8 +163,7 @@ public class BasinBlock extends BaseBlock {
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
         TileEntity blockEntity = world.getTileEntity(pos);
         if (blockEntity instanceof BasinBlockEntity basin) {
-            ItemHelper.dropContents(world, pos, basin.getInputInventory());
-            ItemHelper.dropContents(world, pos, basin.getOutputInventory());
+            basin.dropContents();
         }
         super.breakBlock(world, pos, state);
     }

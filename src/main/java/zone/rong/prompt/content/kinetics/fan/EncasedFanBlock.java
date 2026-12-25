@@ -16,6 +16,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.logistics.chute.AbstractChuteBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
 import zone.rong.prompt.content.kinetics.base.IRotate;
@@ -38,6 +39,13 @@ public class EncasedFanBlock extends DirectionalKineticBlock {
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
                                             float hitY, float hitZ, int meta, EntityLivingBase placer,
                                             EnumHand hand) {
+        // Onto or under a chute, the fan turns to blow into it.
+        if (AbstractChuteBlock.isChute(world.getBlockState(pos.offset(facing.getOpposite())))) {
+            return this.getDefaultState().withProperty(FACING, facing.getOpposite());
+        }
+        if (AbstractChuteBlock.isChute(world.getBlockState(pos.offset(facing)))) {
+            return this.getDefaultState().withProperty(FACING, facing);
+        }
         EnumFacing preferred = getPreferredFacing(world, pos);
         if (preferred == null) {
             preferred = facing.getOpposite();

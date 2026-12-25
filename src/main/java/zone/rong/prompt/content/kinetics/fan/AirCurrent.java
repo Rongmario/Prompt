@@ -11,6 +11,11 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.init.Blocks;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.BlockLeaves;
+import net.minecraft.block.BlockFence;
+import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -22,6 +27,12 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.decoration.palettes.MetalBarsBlock;
+import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.LitBlazeBurnerBlock;
 import zone.rong.prompt.infrastructure.config.ClientConfig;
@@ -34,10 +45,8 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * item blown over water and then over lava is washed before it is smelted. Segments are rebuilt
  * when the fan's speed changes or a block in the column does.
  *
- * <p>Create pushes items on belts through the current as well, through its transported item
- * handler behaviour. That is not ported, so only loose entities are affected. Create also draws
- * the current with a particle of its own; this uses vanilla particles chosen by segment. See
- * {@code docs/divergences.md}.
+ * <p>Create draws the current with a particle of its own; this uses vanilla particles chosen by
+ * segment. See {@code docs/divergences.md}.
  */
 public class AirCurrent {
 
@@ -46,6 +55,7 @@ public class AirCurrent {
     private final EncasedFanBlockEntity source;
     private final List<Segment> segments = new ArrayList<>();
     private final List<Entity> caught = new ArrayList<>();
+    private final List<AffectedHandler> handlers = new ArrayList<>();
 
     private AxisAlignedBB bounds = new AxisAlignedBB(0, 0, 0, 0, 0, 0);
     private @Nullable EnumFacing direction;
@@ -63,6 +73,8 @@ public class AirCurrent {
         private float end;
         private @Nullable FanProcessingType type;
     }
+
+    private record AffectedHandler(TransportedItemStackHandlerBehaviour handler, FanProcessingType type) {}
 
     public float getMaxDistance() {
         return this.maxDistance;
@@ -166,36 +178,158 @@ public class AirCurrent {
     }
 
     /**
-     * How far the air reaches before something solid stops it. A block whose collision shape is
-     * empty is passed through.
+     * How far the air reaches before something solid stops it. A partial block lets it in as far as
+     * its shape starts, and a shape with a hole through it lets it pass.
      */
     private static float flowLimit(World world, BlockPos start, float max, EnumFacing facing) {
+        List<AxisAlignedBB> boxes = new ArrayList<>();
         for (int offset = 0; offset < max; offset++) {
             BlockPos pos = start.offset(facing, offset + 1);
             if (!world.isBlockLoaded(pos)) {
                 return offset;
             }
 
-            net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
-            if (state.getCollisionBoundingBox(world, pos) == null
-                || state.getBlock() instanceof BlazeBurnerBlock
-                || state.getBlock() instanceof LitBlazeBurnerBlock) {
+            IBlockState state = world.getBlockState(pos);
+            if (alwaysPasses(state)) {
+                continue;
+            }
+            boxes.clear();
+            state.addCollisionBoxToList(world, pos, new AxisAlignedBB(pos), boxes, null, false);
+            if (boxes.isEmpty()) {
                 continue;
             }
             if (state.isFullCube()) {
                 return offset;
             }
-            // A partial block eats part of the span rather than all of it.
-            return Math.min(offset + 1.0F, max);
+            double depth = depthOf(boxes, pos, facing);
+            if (depth != Double.POSITIVE_INFINITY) {
+                return (float) Math.min(offset + depth + 1 / 32.0D, max);
+            }
         }
         return max;
     }
 
+    private static boolean alwaysPasses(IBlockState state) {
+        Block block = state.getBlock();
+        return block instanceof BlazeBurnerBlock || block instanceof LitBlazeBurnerBlock
+            || block instanceof MetalBarsBlock || block instanceof BlockFence || block instanceof BlockLeaves
+            || block == Blocks.IRON_BARS || block == AllBlocks.SAIL_FRAME.get()
+            || block == AllBlocks.COPYCAT_BASE.get();
+    }
+
+    private static final double[][] DEPTH_TESTS =
+        { { 0.25D, 0.25D }, { 0.25D, 0.75D }, { 0.5D, 0.5D }, { 0.75D, 0.25D }, { 0.75D, 0.75D } };
+
+    /** The deepest the air gets at five spots across the face, or infinity when one is open right through. */
+    private static double depthOf(List<AxisAlignedBB> boxes, BlockPos pos, EnumFacing facing) {
+        EnumFacing.Axis axis = facing.getAxis();
+        double deepest = 0;
+        for (double[] test : DEPTH_TESTS) {
+            double nearest = Double.POSITIVE_INFINITY;
+            for (AxisAlignedBB world : boxes) {
+                AxisAlignedBB box = world.offset(-pos.getX(), -pos.getY(), -pos.getZ());
+                boolean covers = switch (axis) {
+                    case X -> covers(box.minY, box.maxY, test[0]) && covers(box.minZ, box.maxZ, test[1]);
+                    case Y -> covers(box.minX, box.maxX, test[0]) && covers(box.minZ, box.maxZ, test[1]);
+                    case Z -> covers(box.minX, box.maxX, test[0]) && covers(box.minY, box.maxY, test[1]);
+                };
+                if (!covers) {
+                    continue;
+                }
+                double entry = facing.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE
+                    ? switch (axis) {
+                        case X -> box.minX;
+                        case Y -> box.minY;
+                        case Z -> box.minZ;
+                    }
+                    : 1 - switch (axis) {
+                        case X -> box.maxX;
+                        case Y -> box.maxY;
+                        case Z -> box.maxZ;
+                    };
+                nearest = Math.min(nearest, entry);
+            }
+            if (nearest == Double.POSITIVE_INFINITY) {
+                return nearest;
+            }
+            deepest = Math.max(deepest, nearest);
+        }
+        return deepest;
+    }
+
+    private static boolean covers(double min, double max, double at) {
+        return min <= at && at <= max;
+    }
+
+    /** The belts and depots inside a sideways current, or just under it. */
+    private void findHandlers() {
+        this.handlers.clear();
+        World world = this.source.getWorld();
+        int limit = MathHelper.ceil(this.maxDistance);
+        for (int offset = 1; offset <= limit; offset++) {
+            for (int below = 0; below < (this.direction.getAxis().isVertical() ? 1 : 2); below++) {
+                BlockPos pos = this.source.getPos().offset(this.direction, offset).down(below);
+                TransportedItemStackHandlerBehaviour handler =
+                    BlockEntityBehaviour.get(world, pos, TransportedItemStackHandlerBehaviour.TYPE);
+                if (handler == null) {
+                    continue;
+                }
+                FanProcessingType type = FanProcessingType.getAt(world, pos);
+                if (type == null) {
+                    type = this.typeAt(offset - 0.5F);
+                }
+                if (type != null) {
+                    this.handlers.add(new AffectedHandler(handler, type));
+                }
+            }
+        }
+    }
+
+    private void tickHandlers(World world) {
+        for (AffectedHandler affected : this.handlers) {
+            FanProcessingType type = affected.type();
+            BlockPos pos = affected.handler().getPos();
+            affected.handler().handleProcessingOnAllItems(transported -> {
+                if (world.isRemote) {
+                    type.spawnProcessingParticles(world, new Vec3d(pos.getX() + 0.5D, pos.getY() + 0.75D,
+                        pos.getZ() + 0.5D));
+                    return null;
+                }
+                return this.processTransported(transported, type, world);
+            });
+        }
+    }
+
+    private @Nullable TransportedResult processTransported(TransportedItemStack transported,
+                                                           FanProcessingType type, World world) {
+        if (transported.processedBy != type) {
+            transported.processedBy = type;
+            int stackModifier = (transported.stack.getCount() - 1) / 16 + 1;
+            transported.processingTime = type.canProcess(transported.stack, world)
+                ? KineticsConfig.FAN_PROCESSING_TIME * stackModifier + 1 : -1;
+            return null;
+        }
+        if (transported.processingTime < 0 || transported.processingTime-- > 0) {
+            return null;
+        }
+        List<ItemStack> results = type.process(transported.stack, world);
+        if (results == null) {
+            return null;
+        }
+        return new TransportedResult(results.stream().map(stack -> {
+            TransportedItemStack output = transported.getSimilar();
+            output.stack = stack;
+            return output;
+        }).toList(), null);
+    }
+
     public void findEntities() {
         this.caught.clear();
+        this.handlers.clear();
         if (this.maxDistance < 0.25F || this.source.getWorld() == null) {
             return;
         }
+        this.findHandlers();
         this.caught.addAll(this.source.getWorld().getEntitiesWithinAABB(Entity.class, this.bounds));
     }
 
@@ -212,6 +346,7 @@ public class AirCurrent {
             this.spawnParticles(world);
         }
         this.tickEntities(world);
+        this.tickHandlers(world);
     }
 
     /**
@@ -262,7 +397,11 @@ public class AirCurrent {
             }
 
             if (entity instanceof EntityItem itemEntity) {
-                if (!world.isRemote) {
+                if (world.isRemote) {
+                    if (type.canProcess(itemEntity.getItem(), world)) {
+                        type.spawnProcessingParticles(world, itemEntity.getPositionVector());
+                    }
+                } else {
                     this.processItem(itemEntity, type, world);
                 }
                 continue;

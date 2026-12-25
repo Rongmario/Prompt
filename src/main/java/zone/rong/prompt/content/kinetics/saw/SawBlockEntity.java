@@ -11,6 +11,11 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.material.Material;
+import net.minecraft.world.World;
+import net.minecraft.block.BlockSapling;
+import net.minecraft.block.BlockReed;
+import net.minecraft.block.BlockCactus;
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.Item;
@@ -26,6 +31,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import zone.rong.prompt.content.kinetics.base.BlockBreakingKineticBlockEntity;
+import zone.rong.prompt.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import zone.rong.prompt.content.processing.recipe.ProcessingInventory;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
@@ -37,8 +43,8 @@ import zone.rong.prompt.foundation.item.ItemHelper;
  * An item slides across the blade while its countdown runs, the recipe applies just before the
  * middle, and the results slide off the far side.
  *
- * <p>Create hands its results to a belt or a funnel where one is there to take them. This saw
- * looks for neither, so it always throws them. See {@code docs/divergences.md}.
+ * <p>Results go to a belt, depot or funnel in the direction of travel, and are thrown where
+ * there is none.
  */
 public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
 
@@ -49,6 +55,9 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
 
     private FilteringBehaviour filtering;
 
+    /** Which way round a vertical saw faces. Block metadata has no room for it. */
+    private boolean flipped;
+
     public SawBlockEntity() {
         this.inventory.remainingTime = -1;
     }
@@ -57,10 +66,21 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
         behaviours.add(this.filtering = new FilteringBehaviour(this));
+        behaviours.add(new DirectBeltInputBehaviour(this).onlyInsertWhen(side -> this.canProcess()));
     }
 
     public FilteringBehaviour getFiltering() {
         return this.filtering;
+    }
+
+    public boolean isFlipped() {
+        return this.flipped;
+    }
+
+    public void setFlipped(boolean flipped) {
+        this.flipped = flipped;
+        this.markDirty();
+        this.sendData();
     }
 
     /** The recipes whose first result the filter lets through. */
@@ -127,6 +147,13 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
 
     private void ejectResults() {
         Vec3d movement = this.getItemMovementVec();
+        EnumFacing direction = EnumFacing.getFacingFromVector((float) movement.x, 0, (float) movement.z);
+        DirectBeltInputBehaviour next = BlockEntityBehaviour.get(this.world, this.pos.offset(direction),
+            DirectBeltInputBehaviour.TYPE);
+        if (next != null) {
+            this.handOver(next, direction);
+            return;
+        }
         Vec3d outPos = new Vec3d(this.pos.getX() + 0.5D, this.pos.getY() + 0.5D, this.pos.getZ() + 0.5D)
             .add(movement.scale(0.5D))
             .add(0, 0.5D, 0);
@@ -148,6 +175,33 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
         this.inventory.clear();
         this.inventory.remainingTime = -1;
         this.sendData();
+    }
+
+    /** What does not fit stays on the saw and is tried again next tick. */
+    private void handOver(DirectBeltInputBehaviour next, EnumFacing direction) {
+        if (!next.canInsertFromSide(direction)) {
+            return;
+        }
+        boolean changed = false;
+        for (int slot = 0; slot < this.inventory.getSlots(); slot++) {
+            ItemStack stack = this.inventory.getStackInSlot(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemStack remainder = next.handleInsertion(stack, direction, false);
+            if (remainder.getCount() != stack.getCount()) {
+                this.inventory.setStackInSlot(slot, remainder);
+                changed = true;
+            }
+        }
+        if (this.inventory.isEmpty()) {
+            this.inventory.clear();
+            this.inventory.remainingTime = -1;
+        }
+        if (changed) {
+            this.markDirty();
+            this.sendData();
+        }
     }
 
     /**
@@ -266,17 +320,34 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
 
     @Override
     public boolean canBreak(IBlockState stateToBreak, float hardness) {
-        return super.canBreak(stateToBreak, hardness) && isSawable(stateToBreak);
+        return super.canBreak(stateToBreak, hardness)
+            && isSawable(this.world, this.breakingPos, stateToBreak);
     }
 
-    /**
-     * Create fells a whole tree through its own {@code TreeCutter}. Prompt has not ported that, so
-     * the saw takes one log or leaf block at a time.
-     */
-    public static boolean isSawable(IBlockState state) {
-        Material material = state.getMaterial();
-        return material == Material.WOOD || material == Material.LEAVES || material == Material.CACTUS
-            || material == Material.PLANTS || material == Material.GOURD;
+    /** Wood, leaves and the plants a saw harvests. Flowers, grass and saplings stay. */
+    public static boolean isSawable(World world, BlockPos pos, IBlockState state) {
+        Block block = state.getBlock();
+        if (block instanceof BlockSapling) {
+            return false;
+        }
+        return TreeCutter.isLog(world, pos) || block.isLeaves(state, world, pos) || TreeCutter.isChorus(state)
+            || block instanceof BlockCactus || block instanceof BlockReed || state.getMaterial() == Material.GOURD;
+    }
+
+    @Override
+    public void onBlockBroken(IBlockState stateToBreak) {
+        super.onBlockBroken(stateToBreak);
+        BlockPos cut = this.breakingPos;
+        TreeCutter.fell(this.world, cut, stateToBreak, (pos, stack) -> {
+            float distance = (float) Math.sqrt(pos.distanceSq(cut));
+            EntityItem entity = new EntityItem(this.world, pos.getX() + 0.5D, pos.getY() + 0.5D,
+                pos.getZ() + 0.5D, stack);
+            // It topples away from the saw, faster the higher it was.
+            entity.motionX = (cut.getX() - this.pos.getX()) * distance / 20.0F;
+            entity.motionY = (cut.getY() - this.pos.getY()) * distance / 20.0F;
+            entity.motionZ = (cut.getZ() - this.pos.getZ()) * distance / 20.0F;
+            this.world.spawnEntity(entity);
+        });
     }
 
     @Override
@@ -290,6 +361,7 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
         NBTTagCompound result = super.write(tag, clientPacket);
         result.setTag("Inventory", this.inventory.serializeNBT());
         result.setInteger("RecipeIndex", this.recipeIndex);
+        result.setBoolean("Flipped", this.flipped);
         return result;
     }
 
@@ -298,6 +370,11 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
         super.read(tag, clientPacket);
         this.inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
         this.recipeIndex = tag.getInteger("RecipeIndex");
+        boolean wasFlipped = this.flipped;
+        this.flipped = tag.getBoolean("Flipped");
+        if (clientPacket && this.world != null && wasFlipped != this.flipped) {
+            this.world.markBlockRangeForRenderUpdate(this.pos, this.pos);
+        }
     }
 
     @Override
