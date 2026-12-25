@@ -845,6 +845,10 @@ private static void pistons() {
             itemModel("package/rigging_" + size);
         }
         blockModel("stock_ticker");
+        for (String shape : new String[] { "vertical", "horizontal" }) {
+            blockModel("stock_link/block_" + shape);
+            blockModel("stock_link/block_" + shape + "_powered");
+        }
         itemModel("stock_link");
         itemModel("stock_ticker");
         blockTexture("stock_ticker");
@@ -911,6 +915,8 @@ private static void pistons() {
         VERBATIM.add("assets/create/textures/item/linked_controller_powered.png");
         blockTexture("redstone_antenna_powered");
 
+        blockModel("display_link/block");
+        blockModel("display_link/block_powered");
         blockModel("display_link/glow");
         blockModel("display_link/tube");
         itemModel("display_link");
@@ -918,6 +924,7 @@ private static void pistons() {
         blockTexture("link_base_unpowered");
         blockTexture("link_details");
 
+        blockModel("nixie_tube/block");
         blockModel("nixie_tube/item");
         itemModel("nixie_tube");
         blockTexture("nixie_tube");

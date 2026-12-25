@@ -14,7 +14,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.IResourcePack;
@@ -56,8 +62,25 @@ public final class FetchedAssetPack implements IResourcePack {
             return Files.newInputStream(file);
         }
         String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-        return new ByteArrayInputStream(
-            text.replace("\"create:", "\"" + Prompt.ID + ":").getBytes(StandardCharsets.UTF_8));
+        text = text.replace("\"create:", "\"" + Prompt.ID + ":");
+
+        // 1.12.2 has no composite loader, so each child's textures and elements move to the root.
+        if (text.contains("\"neoforge:composite\"")) {
+            JsonObject model = new Gson().fromJson(text, JsonObject.class);
+            JsonObject textures = model.getAsJsonObject("textures");
+            JsonArray elements = new JsonArray();
+            for (Map.Entry<String, JsonElement> child : model.getAsJsonObject("children").entrySet()) {
+                JsonObject part = child.getValue().getAsJsonObject();
+                part.getAsJsonObject("textures").entrySet()
+                    .forEach(texture -> textures.add(texture.getKey(), texture.getValue()));
+                elements.addAll(part.getAsJsonArray("elements"));
+            }
+            model.remove("loader");
+            model.remove("children");
+            model.add("elements", elements);
+            text = model.toString();
+        }
+        return new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
     }
 
     @Override
