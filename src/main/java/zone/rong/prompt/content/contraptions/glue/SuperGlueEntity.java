@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions.glue;
 
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.world.WorldServer;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -165,6 +167,27 @@ public class SuperGlueEntity extends Entity implements IEntityAdditionalSpawnDat
                 && blockEntity.isSticky(direction);
         }
         return false;
+    }
+
+    /** Slime along the twelve edges of the box. */
+    public void spawnParticles() {
+        if (!(this.world instanceof WorldServer server)) {
+            return;
+        }
+        AxisAlignedBB box = this.getEntityBoundingBox();
+        double[] min = {box.minX, box.minY, box.minZ};
+        double[] max = {box.maxX, box.maxY, box.maxZ};
+        for (int axis = 0; axis < 3; axis++) {
+            for (int corner = 0; corner < 4; corner++) {
+                for (double along = min[axis]; along <= max[axis]; along += 0.5) {
+                    double[] at = new double[3];
+                    at[axis] = along;
+                    at[(axis + 1) % 3] = (corner & 1) == 0 ? min[(axis + 1) % 3] : max[(axis + 1) % 3];
+                    at[(axis + 2) % 3] = (corner & 2) == 0 ? min[(axis + 2) % 3] : max[(axis + 2) % 3];
+                    server.spawnParticle(EnumParticleTypes.SLIME, at[0], at[1], at[2], 1, 0, 0, 0, 0.0);
+                }
+            }
+        }
     }
 
     public boolean contains(BlockPos pos) {

@@ -21,6 +21,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.level.LightSource;
+import zone.rong.prompt.content.contraptions.storage.MountedStorageManager;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
@@ -86,6 +87,7 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
         LightProbeFor probe = new LightProbeFor(entity, partialTick);
         baked.opaque.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), probe);
         baked.translucent.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_TRANSLUCENT_LIT), probe);
+        baked.showStorage(contraption.getStorage());
         renderBlockEntities(baked, partialTick, pose, buffer, probe);
         renderActors(contraption, baked, partialTick, pose, buffer, probe);
 
@@ -187,6 +189,7 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
         private final StructureBuffer translucent;
         private final Map<BlockPos, TileEntity> blockEntities;
         private final int revision;
+        private int storageRevision = -1;
 
         private Baked(ContraptionWorld structure, StructureBuffer opaque,
                       StructureBuffer translucent, Map<BlockPos, TileEntity> blockEntities,
@@ -196,6 +199,20 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
             this.translucent = translucent;
             this.blockEntities = blockEntities;
             this.revision = revision;
+        }
+
+        /** Brings the block entities up to what the storages carried now hold. */
+        private void showStorage(MountedStorageManager storage) {
+            if (this.storageRevision == storage.getSyncRevision()) {
+                return;
+            }
+            this.storageRevision = storage.getSyncRevision();
+            storage.forEachSynced((pos, synced) -> {
+                TileEntity blockEntity = this.blockEntities.get(pos);
+                if (blockEntity != null) {
+                    synced.afterSync(blockEntity);
+                }
+            });
         }
     }
 

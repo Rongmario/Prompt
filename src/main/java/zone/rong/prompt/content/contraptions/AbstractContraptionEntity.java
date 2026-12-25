@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceMovement;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -40,6 +41,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 import zone.rong.collision.Matrix3d;
+import zone.rong.prompt.content.contraptions.storage.MountedStorageInventory;
 import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
@@ -241,6 +243,9 @@ public abstract class AbstractContraptionEntity extends Entity
         }
 
         this.tickContraption();
+        if (!this.world.isRemote && this.contraption != null) {
+            this.contraption.getStorage().tick(this);
+        }
         super.onUpdate();
     }
 
@@ -366,6 +371,19 @@ public abstract class AbstractContraptionEntity extends Entity
         this.setStalled(this.contraption.stalled);
     }
 
+    /** Has every storage interface aboard look for its other half where it stands now. */
+    public void refreshInterfaces() {
+        if (this.contraption == null) {
+            return;
+        }
+        for (Contraption.Actor actor : this.contraption.getActors()) {
+            if (actor.context != null && actor.context.position != null
+                && MovementBehaviour.get(actor.info.state()) instanceof PortableStorageInterfaceMovement movement) {
+                movement.findInterface(actor.context, new BlockPos(actor.context.position));
+            }
+        }
+    }
+
     /**
      * Whether the actor has reached somewhere new. Crossing a block boundary counts, and so does
      * the structure's very first movement, so an actor acts on the block it started over.
@@ -393,7 +411,8 @@ public abstract class AbstractContraptionEntity extends Entity
             return false;
         }
         MovingInteractionBehaviour behaviour = this.contraption.getInteractors().get(localPos);
-        return behaviour != null && behaviour.handlePlayerInteraction(player, hand, localPos, this);
+        return behaviour != null ? behaviour.handlePlayerInteraction(player, hand, localPos, this)
+            : this.contraption.getStorage().handleInteraction(player, this, localPos);
     }
 
     /** Called on the server, this also tells every client tracking the entity. */
@@ -457,6 +476,7 @@ public abstract class AbstractContraptionEntity extends Entity
 
         StructureTransform transform = this.makeStructureTransform();
         this.skipActorStop = true;
+        MountedStorageInventory.closeAll(this);
         this.contraption.stop(this.world);
         this.contraption.addBlocksToWorld(this.world, transform);
         this.disassembleSubContraptions(transform);

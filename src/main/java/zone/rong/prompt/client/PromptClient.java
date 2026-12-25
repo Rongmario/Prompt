@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.contraptions.actors.psi.PortableFluidInterfaceBlockEntity;
+import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlockEntity;
+import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import zone.rong.prompt.foundation.item.ItemDescription;
@@ -259,6 +262,7 @@ public final class PromptClient {
             PotatoProjectileRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(PackageEntity.class,
             PackageRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(SuperGlueEntity.class, SuperGlueRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(BlueprintEntity.class,
             BlueprintRenderer::new);
 
@@ -297,6 +301,10 @@ public final class PromptClient {
         BlockEntityRenderers.register(StickerBlockEntity.class, new StickerRenderer());
         BlockEntityRenderers.register(SpeedControllerBlockEntity.class, new SpeedControllerRenderer());
         BlockEntityRenderers.register(HarvesterBlockEntity.class, new HarvesterRenderer());
+        BlockEntityRenderers.register(PortableStorageInterfaceBlockEntity.class,
+            new PortableStorageInterfaceRenderer());
+        BlockEntityRenderers.register(PortableFluidInterfaceBlockEntity.class,
+            new PortableStorageInterfaceRenderer());
         BlockEntityRenderers.register(RollerBlockEntity.class, new RollerRenderer());
         BlockEntityRenderers.register(CrushingWheelBlockEntity.class, new CrushingWheelRenderer());
         BlockEntityRenderers.register(MechanicalPistonBlockEntity.class,
@@ -483,6 +491,7 @@ public final class PromptClient {
             ValueSettingsClient.tick();
             BeltConnectorHandler.tick();
             EjectorTargetHandler.tick();
+            SuperGlueSelectionHandler.tick();
             ArmPointHandler.tick();
         }
         Minecraft client = Minecraft.getMinecraft();

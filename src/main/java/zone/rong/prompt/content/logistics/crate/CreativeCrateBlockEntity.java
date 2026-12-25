@@ -10,6 +10,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -21,6 +22,11 @@ public class CreativeCrateBlockEntity extends SmartBlockEntity {
 
     private final BottomlessItemHandler inventory =
         new BottomlessItemHandler(() -> this.filtering.getFilter());
+
+    /** What the crate supplies, empty when nothing has been set. */
+    public ItemStack getFilter() {
+        return this.filtering.getFilter();
+    }
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {

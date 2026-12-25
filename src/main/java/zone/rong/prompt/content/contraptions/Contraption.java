@@ -385,7 +385,7 @@ public abstract class Contraption {
                 this.captureMultiblock(part, captured.nbt());
             }
         }
-        this.storage.capture(this.toLocalPos(pos), blockEntity);
+        this.storage.capture(world, world.getBlockState(pos), pos, this.toLocalPos(pos), blockEntity);
         if (this.blocks.size() > KineticsConfig.MAX_BLOCKS_MOVED) {
             throw AssemblyException.structureTooLarge(KineticsConfig.MAX_BLOCKS_MOVED);
         }
@@ -1015,11 +1015,9 @@ public abstract class Contraption {
         }
         tag.setBoolean(STALLED_KEY, this.stalled);
 
-        if (!spawnPacket) {
-            NBTTagCompound storageTag = new NBTTagCompound();
-            this.storage.write(storageTag);
-            tag.setTag(STORAGE_KEY, storageTag);
-        }
+        NBTTagCompound storageTag = new NBTTagCompound();
+        this.storage.write(storageTag, spawnPacket);
+        tag.setTag(STORAGE_KEY, storageTag);
 
         // Widened past the blocks at assembly, so the blocks alone cannot bring them back.
         NBTTagCompound boundsTag = new NBTTagCompound();

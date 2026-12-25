@@ -45,6 +45,13 @@ public final class ContraptionPacketHandlers {
         }
     }
 
+    public static void storageChanged(int entityId, NBTTagCompound storage) {
+        AbstractContraptionEntity entity = contraption(entityId);
+        if (entity != null && entity.getContraption() != null) {
+            entity.getContraption().getStorage().handleSync(storage);
+        }
+    }
+
     public static void disassembled(int entityId, StructureTransform transform) {
         AbstractContraptionEntity entity = contraption(entityId);
         if (entity != null) {

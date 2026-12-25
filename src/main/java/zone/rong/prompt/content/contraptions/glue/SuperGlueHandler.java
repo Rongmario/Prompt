@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.contraptions.glue;
 
+import java.util.HashSet;
+import java.util.Set;
+import zone.rong.prompt.api.contraption.BlockMovementChecks;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
@@ -32,7 +36,19 @@ public final class SuperGlueHandler {
     @SubscribeEvent
     public static void onBlockPlaced(BlockEvent.EntityPlaceEvent event) {
         World world = event.getWorld();
-        if (world.isRemote || !(event.getEntity() instanceof EntityPlayer player)) {
+        if (world.isRemote || event.getEntity() == null) {
+            return;
+        }
+        BlockPos placed = event.getPos();
+        Set<SuperGlueEntity> glue = new HashSet<>();
+        for (EnumFacing side : EnumFacing.VALUES) {
+            BlockPos beside = placed.offset(side);
+            if (SuperGlueEntity.isGlued(world, placed, side, glue)
+                && BlockMovementChecks.isMovementNecessary(world.getBlockState(beside), world, beside)) {
+                PromptNetwork.sendToClientsTracking(world, placed, new GlueEffectPacket(placed, side));
+            }
+        }
+        if (!(event.getEntity() instanceof EntityPlayer player)) {
             return;
         }
 

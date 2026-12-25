@@ -6,6 +6,7 @@
 package zone.rong.prompt;
 
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceMovement;
 import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterMovementBehaviour;
 import zone.rong.prompt.content.contraptions.actors.plough.PloughMovementBehaviour;
 import zone.rong.prompt.content.kinetics.deployer.DeployerMovementBehaviour;
@@ -29,6 +30,9 @@ public final class AllMovementBehaviours {
         MovementBehaviour.register(AllBlocks.MECHANICAL_HARVESTER.get(),
             new HarvesterMovementBehaviour());
         MovementBehaviour.register(AllBlocks.DEPLOYER.get(), new DeployerMovementBehaviour());
+        PortableStorageInterfaceMovement psi = new PortableStorageInterfaceMovement();
+        MovementBehaviour.register(AllBlocks.PORTABLE_STORAGE_INTERFACE.get(), psi);
+        MovementBehaviour.register(AllBlocks.PORTABLE_FLUID_INTERFACE.get(), psi);
         MovementBehaviour.register(AllBlocks.MECHANICAL_PLOUGH.get(),
             new PloughMovementBehaviour());
         MovementBehaviour.register(AllBlocks.REDSTONE_CONTACT.get(),

@@ -12,6 +12,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.tileentity.TileEntityChest;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.ContainerChest;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.block.BlockChest;
 import net.minecraft.block.BlockFenceGate;
 import net.minecraft.block.BlockLadder;
@@ -56,6 +60,7 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.backport.render.BufferSource;
@@ -122,6 +127,7 @@ public final class ContraptionCoreCheck implements WorldCheck {
     private static final BlockPos DEPOT = new BlockPos(5, 1, 0);
     private static final BlockPos DROPPER = new BlockPos(5, 1, 1);
     private static final BlockPos SHULKER_BOX = new BlockPos(6, 1, 0);
+    private static final BlockPos CRATE = new BlockPos(6, 1, 1);
 
     private final List<String> clientFailures = Collections.synchronizedList(new ArrayList<>());
 
@@ -672,6 +678,7 @@ public final class ContraptionCoreCheck implements WorldCheck {
         world.setBlockState(floor.add(DEPOT), AllBlocks.DEPOT.getDefaultState());
         world.setBlockState(floor.add(DROPPER), Blocks.DROPPER.getDefaultState());
         world.setBlockState(floor.add(SHULKER_BOX), Blocks.BLUE_SHULKER_BOX.getDefaultState());
+        world.setBlockState(floor.add(CRATE), AllBlocks.CREATIVE_CRATE.getDefaultState());
         world.spawnEntity(new SuperGlueEntity(world, SuperGlueEntity.span(floor, floor.add(6, 3, 1))));
     }
 
@@ -693,6 +700,9 @@ public final class ContraptionCoreCheck implements WorldCheck {
         fill(world, floor.add(DROPPER), 0, Items.REDSTONE, 9);
         fill(world, floor.add(SHULKER_BOX), 0, Items.QUARTZ, 7);
 
+        ((SmartBlockEntity) world.getTileEntity(floor.add(CRATE))).getBehaviour(FilteringBehaviour.TYPE)
+            .setFilter(new ItemStack(Blocks.COBBLESTONE));
+
         Contraption contraption = assemble(world, floor);
         contraption.removeBlocksFromWorld(world, BlockPos.ORIGIN);
         this.checkCarried(contraption, "a lifted", failures);
@@ -712,11 +722,17 @@ public final class ContraptionCoreCheck implements WorldCheck {
         take(items, Items.EMERALD, 32);
         take(items, Items.GOLD_INGOT, 5);
         contraption.getStorage().getFluids().drain(5000, true);
+        take(items, Item.getItemFromBlock(Blocks.COBBLESTONE), 100);
+
+        this.checkStorageSync(world, contraption, failures);
+        this.moveThroughScreen(world, contraption, floor, failures);
 
         BlockPos landed = floor.south(5);
         contraption.addBlocksToWorld(world, new StructureTransform(landed, 0, 0, 0));
 
         BlockPos chest = landed.add(CHEST);
+        expect(failures, "diamonds where the screen put them", 58,
+            ((TileEntityChest) world.getTileEntity(chest.south())).getStackInSlot(26).getCount());
         expect(failures, "diamonds landed", 58, count(handler(world, chest), Items.DIAMOND));
         int iron = 0;
         BlockPos corner = landed.add(VAULT);
@@ -745,6 +761,46 @@ public final class ContraptionCoreCheck implements WorldCheck {
             drops(world, new AxisAlignedBB(floor, landed.add(7, 4, 2))));
     }
 
+    /** A client built from the spawn payload, then told of what has changed since. */
+    private void checkStorageSync(WorldServer world, Contraption contraption, List<String> failures) {
+        contraption.getStorage().takeChanges();
+        Contraption shown = copy(world, contraption, true);
+        contraption.getStorage().getFluids().drain(1000, true);
+        NBTTagCompound changes = contraption.getStorage().takeChanges();
+        if (changes == null) {
+            failures.add("draining a mounted tank changed nothing for clients");
+            return;
+        }
+        shown.getStorage().handleSync(changes);
+        FluidStack water = shown.getStorage().getFluids().drain(Integer.MAX_VALUE, false);
+        expect(failures, "water a client sees", WATER - 6000, water == null ? 0 : water.amount);
+        contraption.getStorage().getFluids()
+            .fill(new FluidStack(FluidRegistry.WATER, 1000), true);
+    }
+
+    /** Opens the double chest on the structure and moves what is in it to the far end. */
+    private void moveThroughScreen(WorldServer world, Contraption contraption, BlockPos floor,
+                                   List<String> failures) {
+        OrientedContraptionEntity carrier = new OrientedContraptionEntity(world);
+        carrier.setContraption(contraption);
+        EntityPlayerMP viewer = (EntityPlayerMP) world.playerEntities.get(0);
+        BlockPos local = floor.add(CHEST).subtract(contraption.anchor);
+        if (!carrier.handlePlayerInteraction(viewer, EnumHand.MAIN_HAND, local)
+            || !(viewer.openContainer instanceof ContainerChest screen)) {
+            failures.add("a chest on a contraption did not open");
+            return;
+        }
+        IInventory shown = screen.getLowerChestInventory();
+        expect(failures, "slots on screen for a double chest", 54, shown.getSizeInventory());
+        for (int slot = 0; slot < shown.getSizeInventory() - 1; slot++) {
+            if (shown.getStackInSlot(slot).getItem() == Items.DIAMOND) {
+                shown.setInventorySlotContents(53, shown.removeStackFromSlot(slot));
+                break;
+            }
+        }
+        viewer.closeScreen();
+    }
+
     private void checkCarried(Contraption contraption, String how, List<String> failures) {
         IItemHandler items = contraption.getStorage().getItems();
         expect(failures, "diamonds on " + how + " contraption", 128, count(items, Items.DIAMOND));
@@ -752,8 +808,10 @@ public final class ContraptionCoreCheck implements WorldCheck {
         expect(failures, "coal on " + how + " contraption", 0, count(items, Items.COAL));
         expect(failures, "emeralds on " + how + " contraption", 32, count(items, Items.EMERALD));
         expect(failures, "gold on " + how + " contraption", 5, count(items, Items.GOLD_INGOT));
-        expect(failures, "redstone on " + how + " contraption", 9, count(items, Items.REDSTONE));
+        expect(failures, "redstone within reach on " + how + " contraption", 0, count(items, Items.REDSTONE));
         expect(failures, "quartz on " + how + " contraption", 7, count(items, Items.QUARTZ));
+        expect(failures, "cobblestone from the crate on " + how + " contraption", 64,
+            count(items, Item.getItemFromBlock(Blocks.COBBLESTONE)));
         FluidStack water = contraption.getStorage().getFluids().drain(Integer.MAX_VALUE, false);
         expect(failures, "water on " + how + " contraption", WATER, water == null ? 0 : water.amount);
     }

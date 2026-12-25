@@ -112,6 +112,15 @@ public final class AllPartialModels {
     public static final PartialModel SAW_BLADE_VERTICAL_REVERSED =
         block("mechanical_saw/blade_vertical_reversed");
 
+    public static final PartialModel PSI_MIDDLE = block("portable_storage_interface/block_middle");
+    public static final PartialModel PSI_MIDDLE_POWERED =
+        block("portable_storage_interface/block_middle_powered");
+    public static final PartialModel PSI_TOP = block("portable_storage_interface/block_top");
+    public static final PartialModel PSI_FLUID_MIDDLE = block("portable_fluid_interface/block_middle");
+    public static final PartialModel PSI_FLUID_MIDDLE_POWERED =
+        block("portable_fluid_interface/block_middle_powered");
+    public static final PartialModel PSI_FLUID_TOP = block("portable_fluid_interface/block_top");
+
     public static final PartialModel DRILL_HEAD = block("mechanical_drill/head");
 
     public static final PartialModel DEPLOYER_POLE = block("deployer/pole");

@@ -93,6 +93,7 @@ public final class Prompt {
         GameRegistry.registerWorldGenerator(new PromptWorldGenerator(), 0);
         AllMovementBehaviours.register();
         AllInteractionBehaviours.register();
+        AllMountedStorageTypes.associateBlocks();
     }
 
     /**

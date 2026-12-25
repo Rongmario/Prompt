@@ -3,8 +3,13 @@
  * SPDX-License-Identifier: MIT
  */
 
-package zone.rong.prompt.content.contraptions.storage;
+package zone.rong.prompt.content.fluids.tank;
 
+import net.minecraft.tileentity.TileEntity;
+import zone.rong.prompt.api.contraption.storage.SyncedMountedStorage;
+import net.minecraft.nbt.NBTBase;
+import zone.rong.prompt.api.contraption.storage.MountedFluidStorage;
+import zone.rong.prompt.api.contraption.storage.MountedFluidStorageType;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -14,15 +19,12 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import zone.rong.prompt.content.contraptions.StructureTransform;
-import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
-import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
-import zone.rong.prompt.foundation.fluid.CombinedTankWrapper;
 
 /**
- * The fluid half of {@link MountedStorage}. Only Create's fluid tank rides along as storage, and a
+ * The fluid half of {@link zone.rong.prompt.api.contraption.storage.MountedItemStorage}. Only Create's fluid tank rides along as storage, and a
  * multiblock of them is mounted once, through its controller.
  */
-public class MountedFluidStorage {
+public class TankMountedStorage extends MountedFluidStorage implements SyncedMountedStorage {
 
     private static final String CAPACITY_KEY = "Capacity";
     private static final String HEIGHT_KEY = "Height";
@@ -33,28 +35,30 @@ public class MountedFluidStorage {
     private static final int OLD_CAPACITY = 8_000;
 
     private final FluidTank[] tanks;
-    private final CombinedTankWrapper handler;
+    private @Nullable FluidStack synced;
 
     /** The box of tanks that was captured, whatever a block of tank holds by now. */
     private final int height;
     private final int width;
 
-    public MountedFluidStorage(FluidTankBlockEntity blockEntity) {
+    public TankMountedStorage(MountedFluidStorageType type, FluidTankBlockEntity blockEntity) {
+        super(type);
         FluidTank source = blockEntity.getTank();
         this.tanks = new FluidTank[] {
             create(blockEntity instanceof CreativeFluidTankBlockEntity, source.getCapacity()) };
         FluidStack contents = source.getFluid();
         this.tanks[0].setFluid(contents == null ? null : contents.copy());
-        this.handler = new CombinedTankWrapper(this.tanks);
         this.height = blockEntity.getHeight();
         this.width = blockEntity.getWidth();
+        this.markClean();
     }
 
-    private MountedFluidStorage(FluidTank[] tanks, int height, int width) {
+    private TankMountedStorage(MountedFluidStorageType type, FluidTank[] tanks, int height, int width) {
+        super(type);
         this.tanks = tanks;
         this.height = height;
         this.width = width;
-        this.handler = new CombinedTankWrapper(tanks);
+        this.markClean();
     }
 
     private static FluidTank create(boolean creative, int capacity) {
@@ -62,7 +66,8 @@ public class MountedFluidStorage {
             : new FluidTank(capacity);
     }
 
-    public static MountedFluidStorage read(NBTTagList list) {
+    public static TankMountedStorage read(MountedFluidStorageType type, NBTBase tag) {
+        NBTTagList list = (NBTTagList) tag;
         FluidTank[] tanks = new FluidTank[list.tagCount()];
         int height = 0;
         int width = 1;
@@ -74,11 +79,32 @@ public class MountedFluidStorage {
                 : tanks[index].getCapacity() / OLD_CAPACITY;
             width = Math.max(1, entry.getInteger(WIDTH_KEY));
         }
-        return new MountedFluidStorage(tanks, height, width);
+        return new TankMountedStorage(type, tanks, height, width);
     }
 
-    public IFluidHandler getHandler() {
-        return this.handler;
+    @Override
+    public boolean isDirty() {
+        FluidStack now = this.tanks[0].getFluid();
+        return now == null ? this.synced != null : !now.isFluidStackIdentical(this.synced);
+    }
+
+    @Override
+    public void markClean() {
+        FluidStack now = this.tanks[0].getFluid();
+        this.synced = now == null ? null : now.copy();
+    }
+
+    @Override
+    public void afterSync(TileEntity blockEntity) {
+        if (blockEntity instanceof FluidTankBlockEntity tank) {
+            FluidStack now = this.tanks[0].getFluid();
+            tank.getTank().setFluid(now == null ? null : now.copy());
+        }
+    }
+
+    @Override
+    public FluidTank[] getTanks() {
+        return this.tanks;
     }
 
     /**
@@ -87,6 +113,7 @@ public class MountedFluidStorage {
      *
      * @return what found no room, or null when there is none
      */
+    @Override
     @Nullable
     public FluidStack unmount(World world, BlockPos localPos, StructureTransform transform) {
         if (this.tanks.length != 1 || this.tanks[0] instanceof CreativeFluidTankBlockEntity.Endless
@@ -99,7 +126,8 @@ public class MountedFluidStorage {
     }
 
     /** Fills the tanks these blocks are part of now, taking what fits off the stack. */
-    void pour(World world, BlockPos localPos, StructureTransform transform, FluidStack contents) {
+    @Override
+    public void pour(World world, BlockPos localPos, StructureTransform transform, FluidStack contents) {
         for (int y = 0; y < this.height; y++) {
             for (int x = 0; x < this.width; x++) {
                 for (int z = 0; z < this.width; z++) {
@@ -116,6 +144,7 @@ public class MountedFluidStorage {
         }
     }
 
+    @Override
     public NBTTagList write() {
         NBTTagList list = new NBTTagList();
         for (FluidTank tank : this.tanks) {

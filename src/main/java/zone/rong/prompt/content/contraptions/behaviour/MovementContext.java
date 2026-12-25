@@ -19,8 +19,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.StructureBlockInfo;
-import zone.rong.prompt.content.contraptions.storage.MountedFluidStorage;
-import zone.rong.prompt.content.contraptions.storage.MountedStorage;
+import zone.rong.prompt.api.contraption.storage.MountedFluidStorage;
+import zone.rong.prompt.api.contraption.storage.MountedItemStorage;
 import zone.rong.prompt.content.logistics.filter.FilterItemStack;
 
 /**
@@ -98,7 +98,7 @@ public class MovementContext {
     }
 
     /** The actor's own mounted inventory, for a block that carries one. */
-    public @Nullable MountedStorage getItemStorage() {
+    public @Nullable MountedItemStorage getItemStorage() {
         return this.contraption.getStorage().getItemsAt(this.localPos);
     }
 

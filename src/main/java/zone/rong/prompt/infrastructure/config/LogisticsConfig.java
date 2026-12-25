@@ -13,6 +13,7 @@ public final class LogisticsConfig {
     private static final String LOGISTICS = "logistics";
 
     public static int DEFAULT_EXTRACTION_TIMER;
+    public static int PSI_TIMEOUT;
     public static int MECHANICAL_ARM_RANGE;
     public static int LINK_RANGE;
     public static int DISPLAY_LINK_RANGE;
@@ -33,6 +34,9 @@ public final class LogisticsConfig {
             8, 1, Integer.MAX_VALUE,
             "The amount of ticks a funnel waits between item transferrals, when it is not "
                 + "re-activated by redstone.");
+        PSI_TIMEOUT = config.getInt("psiTimeout", LOGISTICS, 60, 1, Integer.MAX_VALUE,
+            "The amount of ticks a portable storage interface waits without a transfer before it "
+                + "lets go.");
         MECHANICAL_ARM_RANGE = config.getInt("mechanicalArmRange", LOGISTICS, 5, 1, Integer.MAX_VALUE,
             "Maximum distance in blocks a Mechanical Arm can reach across.");
         LINK_RANGE = config.getInt("linkRange", LOGISTICS, 256, 1, Integer.MAX_VALUE,
