@@ -23,7 +23,7 @@ conventions {
             curseforge {
                 projectId = curseforge_project_id
                 it.requires('assetmover')
-                it.optional('crankshaft')
+                it.requires('crankshaft')
                 heiDependency(it)
             }
         }

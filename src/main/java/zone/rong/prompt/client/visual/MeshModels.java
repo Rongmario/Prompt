@@ -1,0 +1,113 @@
+/*
+ * Copyright (c) 2026 Rongmario
+ * SPDX-License-Identifier: LGPL-3.0-only
+ */
+
+package zone.rong.prompt.client.visual;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import dev.engine_room.flywheel.api.material.CardinalLightingMode;
+import dev.engine_room.flywheel.api.material.Material;
+import dev.engine_room.flywheel.api.model.Model;
+import dev.engine_room.flywheel.api.vertex.MutableVertexList;
+import dev.engine_room.flywheel.lib.material.CutoutShaders;
+import dev.engine_room.flywheel.lib.material.SimpleMaterial;
+import dev.engine_room.flywheel.lib.model.QuadMesh;
+import dev.engine_room.flywheel.lib.model.SimpleModel;
+import dev.engine_room.flywheel.lib.util.RendererReloadCache;
+import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.joml.Vector4f;
+import org.joml.Vector4fc;
+import zone.rong.prompt.backport.render.SuperByteBuffer;
+
+/** Turns the geometry the renderers draw into CrankShaft models. */
+@SideOnly(Side.CLIENT)
+final class MeshModels {
+
+    private static final int STRIDE = 7;
+    private static final int QUAD = STRIDE * 4;
+
+    private static final RendererReloadCache<Key, Model> CACHE = new RendererReloadCache<>(MeshModels::create);
+
+    record Key(SuperByteBuffer model, ResourceLocation texture, boolean diffuse) {}
+
+    private MeshModels() {}
+
+    static Model get(Key key) {
+        return CACHE.get(key);
+    }
+
+    /** Quads that take no face shading go in their own mesh, under a material that applies none. */
+    private static Model create(Key key) {
+        int[] vertices = key.model().vertices();
+        List<Model.ConfiguredMesh> meshes = new ArrayList<>(2);
+        for (boolean shaded : new boolean[] { true, false }) {
+            int count = 0;
+            int[] quads = new int[vertices.length];
+            for (int quad = 0; quad * QUAD < vertices.length; quad++) {
+                if ((key.diffuse() && key.model().shaded(quad)) == shaded) {
+                    System.arraycopy(vertices, quad * QUAD, quads, count, QUAD);
+                    count += QUAD;
+                }
+            }
+            if (count > 0) {
+                meshes.add(new Model.ConfiguredMesh(material(key.texture(), shaded), new Quads(quads, count / STRIDE)));
+            }
+        }
+        return new SimpleModel(meshes);
+    }
+
+    private static Material material(ResourceLocation texture, boolean shaded) {
+        return SimpleMaterial.builder()
+            .cutout(CutoutShaders.ONE_TENTH)
+            .texture(texture)
+            .mipmap(TextureMap.LOCATION_BLOCKS_TEXTURE.equals(texture))
+            .cardinalLightingMode(shaded ? CardinalLightingMode.CHUNK : CardinalLightingMode.OFF)
+            .ambientOcclusion(false)
+            .useOverlay(false)
+            .build();
+    }
+
+    private record Quads(int[] data, int vertexCount) implements QuadMesh {
+
+        @Override
+        public void write(MutableVertexList vertices) {
+            for (int i = 0; i < this.vertexCount; i++) {
+                int base = i * STRIDE;
+                int colour = this.data[base + 3];
+                int normal = this.data[base + 6];
+                vertices.x(i, Float.intBitsToFloat(this.data[base]));
+                vertices.y(i, Float.intBitsToFloat(this.data[base + 1]));
+                vertices.z(i, Float.intBitsToFloat(this.data[base + 2]));
+                vertices.r(i, (colour & 0xFF) / 255.0F);
+                vertices.g(i, (colour >> 8 & 0xFF) / 255.0F);
+                vertices.b(i, (colour >> 16 & 0xFF) / 255.0F);
+                vertices.a(i, (colour >>> 24) / 255.0F);
+                vertices.u(i, Float.intBitsToFloat(this.data[base + 4]));
+                vertices.v(i, Float.intBitsToFloat(this.data[base + 5]));
+                vertices.overlay(i, 0);
+                vertices.light(i, 0);
+                vertices.normalX(i, (byte) normal / 127.0F);
+                vertices.normalY(i, (byte) (normal >> 8) / 127.0F);
+                vertices.normalZ(i, (byte) (normal >> 16) / 127.0F);
+            }
+        }
+
+        @Override
+        public Vector4fc boundingSphere() {
+            float radius = 0.0F;
+            for (int base = 0; base < this.vertexCount * STRIDE; base += STRIDE) {
+                float x = Float.intBitsToFloat(this.data[base]) - 0.5F;
+                float y = Float.intBitsToFloat(this.data[base + 1]) - 0.5F;
+                float z = Float.intBitsToFloat(this.data[base + 2]) - 0.5F;
+                radius = Math.max(radius, (float) Math.sqrt(x * x + y * y + z * z));
+            }
+            return new Vector4f(0.5F, 0.5F, 0.5F, radius);
+        }
+    }
+}

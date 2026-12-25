@@ -53,7 +53,7 @@ public final class Prompt {
     @Mod.Instance(ID)
     public static Prompt INSTANCE;
 
-    public static final String DEPENDENCIES = "required-after:assetmover;after:crankshaft";
+    public static final String DEPENDENCIES = "required-after:assetmover;client-required-after:flywheel";
 
     public static final Logger LOGGER = LogManager.getLogger("@{MOD_NAME}");
 

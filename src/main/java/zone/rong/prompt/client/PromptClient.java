@@ -44,6 +44,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.client.visual.InstancedRendering;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllFluids;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
@@ -285,6 +286,8 @@ public final class PromptClient {
 
         BlockEntityRenderers.register(StandardBogeyBlockEntity.class,
             new BogeyBlockEntityRenderer());
+
+        InstancedRendering.register();
 
         EntityRenderers.register(ControlledContraptionEntity.class,
             new ControlledContraptionEntityRenderer());
