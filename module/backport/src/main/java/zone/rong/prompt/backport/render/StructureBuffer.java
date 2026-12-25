@@ -111,7 +111,7 @@ public final class StructureBuffer {
     /**
      * Writes every baked vertex through the transform.
      *
-     * @param probe asked for each vertex's light. Pass {@link LightProbe#baked} to keep the light
+     * @param probe asked for each vertex's light. Pass {@link LightProbe#BAKED} to keep the light
      *              the bake captured.
      */
     public void emit(PoseStack pose, VertexConsumer out, LightProbe probe) {
