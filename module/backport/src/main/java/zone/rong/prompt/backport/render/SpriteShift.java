@@ -18,7 +18,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * <p>The sheet stays out of the block atlas. 1.12.2 rejects a non-square sprite that carries no
  * animation metadata, and declaring one as an animation would put a single frame in the atlas,
  * which is the opposite of what scrolling through the frames needs. So the sheet is bound as a
- * texture of its own and the shift maps into it directly. See {@code docs/divergences.md}.
+ * texture of its own and the shift maps into it directly.
  */
 @SideOnly(Side.CLIENT)
 public final class SpriteShift {

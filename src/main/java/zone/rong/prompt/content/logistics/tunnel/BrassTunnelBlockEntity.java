@@ -43,7 +43,7 @@ import zone.rong.prompt.infrastructure.config.LogisticsConfig;
  *
  * <p>Create gives each side of a tunnel its own filter through a sided value box, and scrolls the
  * selection mode in one. Prompt has one filter for the whole tunnel, set by right-clicking it, and
- * the wrench cycles the selection mode. See {@code docs/divergences.md}.
+ * the wrench cycles the selection mode.
  */
 public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
 

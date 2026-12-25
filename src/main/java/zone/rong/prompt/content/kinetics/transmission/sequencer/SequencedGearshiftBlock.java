@@ -33,7 +33,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  *
  * <p>The progress light is an unsaved property read back off the block entity. Axis, vertical and
  * six light states would be 24 combinations, and 1.12.2 metadata holds 16, so only the two
- * placement bits are stored. See {@code docs/divergences.md}.
+ * placement bits are stored.
  */
 public class SequencedGearshiftBlock extends HorizontalAxisKineticBlock {
 

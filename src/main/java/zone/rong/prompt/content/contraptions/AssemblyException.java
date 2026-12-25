@@ -18,7 +18,7 @@ import net.minecraft.util.text.ITextComponent;
  * block that tried.
  *
  * <p>Create carries a translated component and an optional position. Prompt ships no lang file, so
- * the message is the reason's own plain text. See {@code docs/divergences.md}.
+ * the message is the reason's own plain text.
  */
 public class AssemblyException extends Exception {
 

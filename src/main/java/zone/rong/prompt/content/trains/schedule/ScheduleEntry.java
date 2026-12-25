@@ -18,7 +18,7 @@ import zone.rong.prompt.content.trains.schedule.destination.ScheduleInstruction;
  *
  * <p>Create lets a stop hold several columns of conditions, any one of which releases the train.
  * A schedule here is built by clicking, which can only ever produce one column, so the conditions
- * are a single list and the train waits for each in turn. See {@code docs/divergences.md}.
+ * are a single list and the train waits for each in turn.
  */
 public class ScheduleEntry {
 

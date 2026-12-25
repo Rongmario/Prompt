@@ -23,7 +23,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  *
  * <p>Create works out its power from the water in the tank and the heat under it, burning the
  * water as it runs. Prompt reads the tank's height and the burner's heat and never consumes the
- * water. See {@code docs/divergences.md}.
+ * water.
  */
 public class SteamEngineBlockEntity extends SmartBlockEntity {
 

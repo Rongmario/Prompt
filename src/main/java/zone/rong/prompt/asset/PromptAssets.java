@@ -24,7 +24,7 @@ import zone.rong.prompt.foundation.utility.DyeNames;
  *
  * <p>Create's assets are All Rights Reserved, so Prompt ships none of them. The source is the jar
  * on Create's Maven rather than a CurseForge file, because the coordinate is stable and the
- * checksum is published. See {@code docs/research/09-assets.md}.
+ * checksum is published.
  *
  * <p>Paths keep Create's namespace, and {@link FetchedAssetPack} serves them under Prompt's. The manifest grows with each content stage rather than listing all 5016 files up front, so an
  * unported block never drags its textures along. Regenerate candidates with

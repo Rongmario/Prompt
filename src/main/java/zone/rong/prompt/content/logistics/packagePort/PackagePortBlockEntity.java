@@ -27,8 +27,7 @@ import zone.rong.prompt.foundation.item.SmartInventory;
  *
  * <p>Create routes packages over chain conveyors with a registry of target types, and lets a
  * player pick the port's target with a screen. Prompt's port takes packages through its item
- * handler, and a frogport serves the inventory it was placed against. See
- * {@code docs/divergences.md}.
+ * handler, and a frogport serves the inventory it was placed against.
  */
 public abstract class PackagePortBlockEntity extends SmartBlockEntity {
 

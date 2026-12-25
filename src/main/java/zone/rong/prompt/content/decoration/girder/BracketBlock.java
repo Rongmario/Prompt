@@ -19,7 +19,7 @@ import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
  * <p>Create's bracket picks one of three shapes from what it wraps, and is attached to that block
  * rather than placed on its own, which with its six faces is thirty-six blockstates. Prompt's
  * bracket keeps the face and the axis and always draws the cog shape, so it fits in twelve
- * metadata values. See {@code docs/divergences.md}.
+ * metadata values.
  */
 public class BracketBlock extends DirectionalAxisKineticBlock {
 

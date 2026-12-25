@@ -32,8 +32,7 @@ import zone.rong.prompt.infrastructure.config.LogisticsConfig;
  * stays put. A dye recolours it.
  *
  * <p>Create ties seats into contraptions, so a seat on a moving structure carries its rider.
- * Prompt's seat sits still, and the rider steps off when the block goes. See
- * {@code docs/divergences.md}.
+ * Prompt's seat sits still, and the rider steps off when the block goes.
  */
 public class SeatBlock extends BaseBlock {
 

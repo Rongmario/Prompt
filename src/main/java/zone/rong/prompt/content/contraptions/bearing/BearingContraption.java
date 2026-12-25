@@ -26,7 +26,7 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  *
  * <p>Sails are counted as the structure is captured, because a windmill's generated speed is a
  * function of how many it has. Create reads a block tag for that; there are no tags here, so the
- * sail blocks and plain wool are named directly. See {@code docs/divergences.md}.
+ * sail blocks and plain wool are named directly.
  */
 public class BearingContraption extends Contraption {
 

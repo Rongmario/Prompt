@@ -26,7 +26,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  *
  * <p>Create keeps the links in timed caches and a saved global manager, so an unloaded chunk's
  * link still counts towards a network. Prompt keeps the loaded ones in a plain map, so a network
- * only sees what is loaded. See {@code docs/divergences.md}.
+ * only sees what is loaded.
  */
 public class LogisticallyLinkedBehaviour extends BlockEntityBehaviour {
 

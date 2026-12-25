@@ -24,8 +24,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  *
  * <p>Create pairs this block with a second one mounted on the contraption, and the two latch onto
  * each other for a moment before any item moves. Prompt reaches straight into the contraption
- * that is in front of the block, so there is nothing to mount and nothing to latch. See
- * {@code docs/divergences.md}.
+ * that is in front of the block, so there is nothing to mount and nothing to latch.
  */
 public class PortableStorageInterfaceBlockEntity extends SmartBlockEntity {
 

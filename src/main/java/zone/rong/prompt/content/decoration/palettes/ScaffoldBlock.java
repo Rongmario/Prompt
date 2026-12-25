@@ -19,8 +19,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * Scaffolding. It can be climbed, and shows its decking when nothing is stacked on top.
  *
  * <p>Create's scaffolding is placed in runs that reach out from a support and fall when the
- * support goes, the way vanilla's does. Prompt's is a plain climbable block. See
- * {@code docs/divergences.md}.
+ * support goes, the way vanilla's does. Prompt's is a plain climbable block.
  */
 public class ScaffoldBlock extends BaseBlock {
 

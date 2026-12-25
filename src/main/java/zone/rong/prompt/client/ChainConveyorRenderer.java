@@ -30,7 +30,7 @@ import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity
  * The chains a wheel holds, and the packages riding them.
  *
  * <p>Create draws the strand from the vanilla chain texture, which 1.12.2 does not have, so iron
- * bars stand in for the links. See {@code docs/divergences.md}.
+ * bars stand in for the links.
  */
 @SideOnly(Side.CLIENT)
 public final class ChainConveyorRenderer extends BlockEntityRenderer<ChainConveyorBlockEntity> {

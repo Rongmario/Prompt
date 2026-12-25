@@ -40,8 +40,7 @@ import zone.rong.prompt.content.equipment.wrench.IWrenchable;
  * every receiver tuned to the same two items.
  *
  * <p>Create also keeps a POWERED state for the lit model, which with the facing and the receiver
- * flag is 24 metadata values. The lit model is dropped to stay inside twelve. See
- * {@code docs/divergences.md}.
+ * flag is 24 metadata values. The lit model is dropped to stay inside twelve.
  */
 public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
 

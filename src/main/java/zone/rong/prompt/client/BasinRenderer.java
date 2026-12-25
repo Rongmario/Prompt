@@ -36,7 +36,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.fluid.SmartFluidTankBeh
  *
  * <p>Create draws the fluid through Flywheel's fluid renderer, which knows the whole box. This
  * draws the top face only, which is all that is visible through the opening, straight to the fixed
- * pipeline. See {@code docs/divergences.md}.
+ * pipeline.
  */
 @SideOnly(Side.CLIENT)
 public final class BasinRenderer extends BlockEntityRenderer<BasinBlockEntity> {

@@ -30,8 +30,7 @@ import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
  * where chutes meet it widens into an intersection.
  *
  * <p>Create has a fourth shape for a chute wrapped in industrial iron casing. Five facings and
- * four shapes would need twenty metadata values, so the casing is left out. See
- * {@code docs/divergences.md}.
+ * four shapes would need twenty metadata values, so the casing is left out.
  */
 public class ChuteBlock extends AbstractChuteBlock {
 

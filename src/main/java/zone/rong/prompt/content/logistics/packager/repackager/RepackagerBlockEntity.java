@@ -22,7 +22,7 @@ import zone.rong.prompt.foundation.item.ItemHelper;
  *
  * <p>Create's reassembles the fragments of one order by the order id written into each box, and
  * can split the result along the recipes the order was made of. Prompt's packages carry no order
- * id, so this one pools whatever arrives and packs it tight. See {@code docs/divergences.md}.
+ * id, so this one pools whatever arrives and packs it tight.
  */
 public class RepackagerBlockEntity extends PackagerBlockEntity {
 

@@ -22,7 +22,7 @@ import zone.rong.prompt.content.trains.entity.Train;
  * is what stops two trains claiming the same stretch in the same tick.
  *
  * <p>Create also gives each group a colour, for the debug overlay and the signal's own display.
- * Prompt has neither, so colours are not ported. See {@code docs/divergences.md}.
+ * Prompt has neither, so colours are not ported.
  */
 public class SignalEdgeGroup {
 

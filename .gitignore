@@ -126,5 +126,5 @@ $RECYCLE.BIN/
 runs
 
 ## Prompt
-# Shallow reference checkouts, recreate with tools/fetch-research.sh
+# Shallow reference checkouts
 .research/

@@ -44,8 +44,8 @@ import zone.rong.prompt.infrastructure.config.ConfigSyncPacket;
 /**
  * Prompt's packet channel. Mirrors Create's {@code AllPackets}.
  *
- * <p>Everything before stage 7 synced through vanilla's block entity update packet, which is enough
- * for a machine that sits still. A moving structure is an entity whose blocks a client has to be
+ * <p>Vanilla's block entity update packet is enough to sync a machine that sits still. A moving
+ * structure is an entity whose blocks a client has to be
  * told about, and a player standing on one has to tell the server where it put them, so the
  * contraptions need a channel of their own.
  *

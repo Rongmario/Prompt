@@ -70,8 +70,7 @@ public abstract class Builder<T, S extends Builder<T, S>> {
     }
 
     /**
-     * Tags this entry belongs to. Recorded until the tag system lands, see
-     * {@code PLAN.md} stage 1e.
+     * Tags this entry belongs to. Recorded until the tag system lands.
      */
     public S tag(ResourceLocation... tags) {
         for (ResourceLocation tag : tags) {

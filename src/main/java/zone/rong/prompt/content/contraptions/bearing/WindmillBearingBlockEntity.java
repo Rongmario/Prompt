@@ -14,7 +14,7 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * structure has, so it only has a speed at all while something is assembled.
  *
  * <p>Create picks the direction from a value box. Prompt has none, so sneaking on the block flips
- * it. See {@code docs/divergences.md}.
+ * it.
  */
 public class WindmillBearingBlockEntity extends MechanicalBearingBlockEntity {
 

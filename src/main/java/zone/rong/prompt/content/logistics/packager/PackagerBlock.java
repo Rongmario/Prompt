@@ -29,8 +29,7 @@ import zone.rong.prompt.content.logistics.box.PackageItem;
  * The packager. It faces the inventory it packs from, and a redstone pulse sends one box.
  *
  * <p>Create also keeps a LINKED state for the model with a stock link attached, which with the
- * facing and POWERED is 24 metadata values. The link is read from the world instead. See
- * {@code docs/divergences.md}.
+ * facing and POWERED is 24 metadata values. The link is read from the world instead.
  */
 public class PackagerBlock extends BaseBlock implements IWrenchable {
 

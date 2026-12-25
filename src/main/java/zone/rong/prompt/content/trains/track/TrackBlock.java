@@ -37,7 +37,7 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  *
  * <p>Create also connects two distant track blocks with a bezier curve, which needs a block entity
  * per curve and a model built at runtime. Curves are not ported, so track is laid one block at a
- * time on the shapes the state already holds. See {@code docs/divergences.md}.
+ * time on the shapes the state already holds.
  */
 public class TrackBlock extends BaseBlock implements ITrackBlock {
 
@@ -128,7 +128,7 @@ public class TrackBlock extends BaseBlock implements ITrackBlock {
      * A railway casing clicked onto track becomes a bogey standing on it.
      *
      * <p>Create places bogeys through the station's assembly screen. Prompt has no screen, so the
-     * casing itself is the tool. See {@code docs/divergences.md}.
+     * casing itself is the tool.
      */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,

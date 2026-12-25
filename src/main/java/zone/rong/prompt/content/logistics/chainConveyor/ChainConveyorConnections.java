@@ -27,7 +27,7 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * is kept by both.
  *
  * <p>Create strings the chain with a vanilla chain item, which 1.12.2 has none of, so a lead
- * stands in for it. See {@code docs/divergences.md}.
+ * stands in for it.
  */
 public final class ChainConveyorConnections {
 

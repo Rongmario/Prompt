@@ -22,7 +22,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * One of Create's doors. It swings like a vanilla door.
  *
  * <p>Create's own doors slide into their frame and fold as they open, drawn by a renderer and a
- * {@code visible} state Prompt has no equivalent of. See {@code docs/divergences.md}.
+ * {@code visible} state Prompt has no equivalent of.
  */
 public class MetalDoorBlock extends BlockDoor {
 

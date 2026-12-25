@@ -29,8 +29,7 @@ import zone.rong.prompt.infrastructure.config.LogisticsConfig;
  *
  * <p>Create's board holds four panels per block, wires them to each other to drive whole crafting
  * chains, and reserves stock with promises while packages are in flight. Prompt keeps one panel
- * per block in Create's restocker role, with a cooldown in place of the promises. See
- * {@code docs/divergences.md}.
+ * per block in Create's restocker role, with a cooldown in place of the promises.
  */
 public class FactoryPanelBlockEntity extends StockCheckingBlockEntity {
 

@@ -31,8 +31,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  * and transmits on them while the matching key is held.
  *
  * <p>Create binds and shows the slots in a screen with its own item slots. Clicking a link copies
- * that link's pair into the next slot instead, and sneak-clicking the air clears them all. See
- * {@code docs/divergences.md}.
+ * that link's pair into the next slot instead, and sneak-clicking the air clears them all.
  */
 public class LinkedControllerItem extends Item {
 

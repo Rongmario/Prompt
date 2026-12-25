@@ -46,7 +46,7 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * when the fan's speed changes or a block in the column does.
  *
  * <p>Create draws the current with a particle of its own; this uses vanilla particles chosen by
- * segment. See {@code docs/divergences.md}.
+ * segment.
  */
 public class AirCurrent {
 

@@ -21,7 +21,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
  *
  * <p>Create picks the targets on the client before the arm is even placed, with a ghost preview
  * and a packet carrying the list. Prompt marks them on the placed block, so this handler is all
- * that is needed and nothing has to cross the network. See {@code docs/divergences.md}.
+ * that is needed and nothing has to cross the network.
  */
 public final class ArmInteractionHandler {
 

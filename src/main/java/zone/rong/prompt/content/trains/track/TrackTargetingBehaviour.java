@@ -41,7 +41,6 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  *
  * <p>Create picks the target when the block is placed, by clicking a track up to eight blocks
  * away. Prompt looks for track next to the block instead, because that needs no item of its own.
- * See {@code docs/divergences.md}.
  */
 public class TrackTargetingBehaviour<T extends TrackEdgePoint> extends BlockEntityBehaviour {
 

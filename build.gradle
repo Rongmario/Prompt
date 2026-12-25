@@ -161,7 +161,7 @@ jar {
     }
 }
 
-// Assert-based self-checks for the backport layer. No test framework, see PLAN.md conventions.
+// Assert-based self-checks for the backport layer. No test framework.
 tasks.register('selfCheck', JavaExec) {
     group 'verification'
     description 'Runs the backport layer self-checks'

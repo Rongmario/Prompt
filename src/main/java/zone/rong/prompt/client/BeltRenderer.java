@@ -48,7 +48,7 @@ import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
  *
  * <p>Items go through vanilla's item renderer in immediate mode rather than the batched buffer,
  * because an item model can live on either atlas and carries its own display transform. The belt
- * geometry is still batched. See {@code docs/divergences.md}.
+ * geometry is still batched.
  */
 @SideOnly(Side.CLIENT)
 public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {

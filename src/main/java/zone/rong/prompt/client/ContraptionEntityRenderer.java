@@ -50,7 +50,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
  *
  * <p>Create splits the local transform out into {@code ContraptionMatrices}, which exists to feed
  * Flywheel's separate projection stacks. Nothing here has those, so the transform is applied inline
- * and the mover-specific part is a method a subclass overrides. See {@code docs/divergences.md}.
+ * and the mover-specific part is a method a subclass overrides.
  */
 @SideOnly(Side.CLIENT)
 public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
@@ -105,7 +105,7 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
      * so a renderer that asks its block entity where it is gets the position it has inside the
      * structure. They never tick, which is enough for a renderer that animates off world time and
      * the component's own speed, and wrong for one that animates off a counter the block entity
-     * advances itself. See {@code docs/divergences.md}.
+     * advances itself.
      */
     private static void renderBlockEntities(Baked baked, float partialTick, PoseStack pose,
                                             MultiBufferSource buffer, LightProbeFor probe) {

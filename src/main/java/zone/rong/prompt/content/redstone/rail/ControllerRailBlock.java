@@ -40,7 +40,7 @@ import zone.rong.prompt.content.equipment.wrench.IWrenchable;
  * so a long stretch holds one speed.
  *
  * <p>The power lives on {@link ControllerRailBlockEntity}, because the shape and the direction
- * already fill 1.12.2's four metadata bits. See {@code docs/divergences.md}.
+ * already fill 1.12.2's four metadata bits.
  */
 public class ControllerRailBlock extends BlockRailBase implements IWrenchable {
 

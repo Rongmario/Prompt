@@ -35,7 +35,7 @@ import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
  *
  * <p>Create keeps one instance per side on its mod class. There is nothing on the client that reads
  * the graph until a carriage does, so this one is server side only and the single instance lives
- * here. See {@code docs/divergences.md}.
+ * here.
  */
 @Mod.EventBusSubscriber(modid = Prompt.ID)
 public class GlobalRailwayManager {

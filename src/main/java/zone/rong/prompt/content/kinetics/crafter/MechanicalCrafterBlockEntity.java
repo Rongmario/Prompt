@@ -34,7 +34,7 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  *
  * <p>Create lets a wrench join neighbouring crafters into one wider input slot, has slot covers
  * for the gaps, and recipes of up to five by five. Prompt keeps one slot per crafter and the
- * vanilla three by three. See {@code docs/divergences.md}.
+ * vanilla three by three.
  */
 public class MechanicalCrafterBlockEntity extends KineticBlockEntity {
 

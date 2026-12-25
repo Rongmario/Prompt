@@ -33,7 +33,7 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  *
  * <p>Create's burner has a blaze inside that looks around, wears goggles and eats from a data map of
  * fuels. Prompt keeps the heat and the fuel, with vanilla furnace fuel for a kindled burn and a
- * blaze cake for a seething one. See {@code docs/divergences.md}.
+ * blaze cake for a seething one.
  */
 public class BlazeBurnerBlockEntity extends SmartBlockEntity {
 

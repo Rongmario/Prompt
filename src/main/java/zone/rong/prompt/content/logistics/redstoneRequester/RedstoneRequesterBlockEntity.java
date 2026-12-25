@@ -22,7 +22,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  *
  * <p>Create encodes the order through a screen and can copy it onto an item for a clipboard or a
  * factory panel. Prompt builds the order by clicking items onto the block, which records the item
- * and the amount held. See {@code docs/divergences.md}.
+ * and the amount held.
  */
 public class RedstoneRequesterBlockEntity extends StockCheckingBlockEntity {
 

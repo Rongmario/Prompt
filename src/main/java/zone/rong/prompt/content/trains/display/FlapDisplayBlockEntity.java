@@ -24,7 +24,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
  *
  * <p>Create's board is a grid of flaps that spin into place, with sections per line, train
  * timetables and dyed and glowing lines. Prompt keeps the text itself, two lines per block tall,
- * with a colour per line and no animation. See {@code docs/divergences.md}.
+ * with a colour per line and no animation.
  */
 public class FlapDisplayBlockEntity extends KineticBlockEntity {
 

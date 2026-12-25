@@ -21,7 +21,7 @@ import zone.rong.prompt.content.trains.signal.SingleBlockEntityEdgePoint;
  * once the train has gone, which is what turns the redstone signal back off.
  *
  * <p>Create's observer can also filter on what the train is carrying. Prompt has no train cargo,
- * so it reports any train. See {@code docs/divergences.md}.
+ * so it reports any train.
  */
 public class TrackObserver extends SingleBlockEntityEdgePoint {
 

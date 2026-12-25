@@ -12,7 +12,7 @@ import net.minecraft.util.math.Vec3d;
  * edges, one each way, so a direction of travel always has an edge of its own.
  *
  * <p>Create's edges may also be bezier curves. Curves are not ported, so an edge is a straight
- * line and the position along it is a plain interpolation. See {@code docs/divergences.md}.
+ * line and the position along it is a plain interpolation.
  */
 public class TrackEdge {
 
@@ -77,7 +77,7 @@ public class TrackEdge {
      * <p>Create allows about thirty degrees, since its curves bend before the join. Every edge here
      * is straight, so a switch meets the line it leaves at forty five degrees and nothing shallower
      * exists on the half block grid nodes sit on. The limit is widened to that, which leaves the
-     * ninety degree turn at a crossing or a diagonal fork refused. See {@code docs/divergences.md}.
+     * ninety degree turn at a crossing or a diagonal fork refused.
      */
     public boolean canTravelTo(TrackEdge other) {
         return this.getDirection(false).dotProduct(other.getDirection(true)) > 0.7D;

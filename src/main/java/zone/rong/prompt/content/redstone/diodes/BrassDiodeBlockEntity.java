@@ -18,7 +18,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  * The count a brass diode keeps, and the interval it counts to.
  *
  * <p>Create scrolls the interval on a value box. Sneak-clicking steps through a handful of preset
- * intervals instead. See {@code docs/divergences.md}.
+ * intervals instead.
  */
 public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
 

@@ -52,7 +52,7 @@ public final class ItemBuilder<T extends Item, P> extends Builder<T, ItemBuilder
 
     /**
      * Accepted and ignored. Item models come from the fetched Create assets rather than from
-     * datagen, see {@code docs/research/09-assets.md}.
+     * datagen.
      */
     public ItemBuilder<T, P> model(Object generator) {
         return this;

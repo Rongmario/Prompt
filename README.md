@@ -59,8 +59,6 @@ The backlog is ranked by how much each item matters to gameplay.
 | 9 | Ponder and advancements | The Ponder UI, Create's scenes and advancements |
 | 10 | Visuals, sounds and debug | Animations, particles, connected textures, instancing for belts and contraptions |
 
-See [PLAN.md](PLAN.md) for the architecture.
-
 ## Requirements
 
 - Cleanroom 0.7.4-alpha or newer. Vanilla Forge 1.12.2 is not supported.
@@ -90,16 +88,10 @@ Full notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 ./gradlew runClient
 ```
 
-Reference checkouts of the upstream projects:
-
-```bash
-./tools/fetch-research.sh
-```
-
 | Path | What |
 |---|---|
 | `src/main/` | The Create port |
 | `module/backport/` | Modern-API shims for 1.12.2 |
 | `module/collision/` | Oriented box collision |
 | `module/level/` | Virtual and delegating worlds |
-| `tools/` | Research checkout, asset manifest and CrankShaft drift scripts |
+| `tools/` | Asset manifest script |

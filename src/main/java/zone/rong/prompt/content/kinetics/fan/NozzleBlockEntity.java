@@ -25,7 +25,7 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  * in every direction.
  *
  * <p>Create's nozzle also throws particles about and blows up when too many entities pile into it.
- * Prompt moves the entities only. See {@code docs/divergences.md}.
+ * Prompt moves the entities only.
  */
 public class NozzleBlockEntity extends SmartBlockEntity {
 

@@ -15,7 +15,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  * Holds a controller rail's redstone power.
  *
  * <p>The shape and the direction fill 1.12.2's four metadata bits on their own, and the models never
- * look at the power, so it lives here rather than in the state. See {@code docs/divergences.md}.
+ * look at the power, so it lives here rather than in the state.
  */
 public class ControllerRailBlockEntity extends SmartBlockEntity {
 

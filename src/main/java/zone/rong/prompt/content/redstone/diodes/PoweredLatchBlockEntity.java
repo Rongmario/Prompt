@@ -13,7 +13,7 @@ import net.minecraft.world.World;
 
 /**
  * Whether a powered latch was last seen powered from the side. Its facing, output and back input
- * already fill 1.12.2's four metadata bits. See {@code docs/divergences.md}.
+ * already fill 1.12.2's four metadata bits.
  */
 public class PoweredLatchBlockEntity extends TileEntity {
 

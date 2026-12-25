@@ -15,7 +15,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
  * dusk.
  *
  * <p>Create opens the clock's doors for a pig at noon and a creeper at dusk, and the mysterious
- * clock explodes. Prompt plays the chime and moves the hands. See {@code docs/divergences.md}.
+ * clock explodes. Prompt plays the chime and moves the hands.
  */
 public class CuckooClockBlockEntity extends KineticBlockEntity {
 

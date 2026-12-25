@@ -28,8 +28,7 @@ import zone.rong.prompt.foundation.fluid.SmartFluidTank;
  * or pours the tank back out when the pulley runs the other way.
  *
  * <p>Create drains and fills a whole body of fluid, finding every connected block and treating an
- * ocean as endless. Prompt works one block at a time from the hose end downwards. See
- * {@code docs/divergences.md}.
+ * ocean as endless. Prompt works one block at a time from the hose end downwards.
  */
 public class HosePulleyBlockEntity extends KineticBlockEntity {
 

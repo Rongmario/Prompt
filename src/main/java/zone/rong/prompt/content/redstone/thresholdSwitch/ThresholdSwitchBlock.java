@@ -28,7 +28,7 @@ import zone.rong.prompt.content.equipment.wrench.IWrenchable;
  *
  * <p>Create draws a bar in six steps and splits the direction into a facing and an attachment
  * face, which is 72 metadata values. One six-way facing and a bar that is either empty or full
- * fits in twelve. See {@code docs/divergences.md}.
+ * fits in twelve.
  */
 public class ThresholdSwitchBlock extends BaseBlock implements IWrenchable {
 

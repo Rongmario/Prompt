@@ -42,7 +42,7 @@ import zone.rong.prompt.foundation.fluid.SmartFluidTank;
  * A spout. It pours into the item on the depot or belt two blocks below, by a filling recipe or as
  * into any fluid container.
  *
- * <p>The stream is only a still column. See {@code docs/divergences.md}.
+ * <p>The stream is only a still column.
  */
 public class SpoutBlockEntity extends SmartBlockEntity {
 

@@ -24,7 +24,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * rendered column of fluid, and lets a wrench block a connection. Prompt treats a run of pipe as a
  * graph a pump walks, so the pipe keeps no state and a connection is made wherever something can
  * take fluid. Six connection flags will not fit in metadata either, so they are computed from the
- * world the way vanilla's panes and fences are. See {@code docs/divergences.md}.
+ * world the way vanilla's panes and fences are.
  */
 public class FluidPipeBlock extends BaseBlock {
 

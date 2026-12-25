@@ -59,7 +59,7 @@ import zone.rong.prompt.infrastructure.config.TrainsConfig;
  * it and hands it back as blocks when asked.
  *
  * <p>Create drives all of this from two screens. Neither is ported, so the station is driven by
- * clicking it and by redstone. See {@code docs/divergences.md}.
+ * clicking it and by redstone.
  */
 public class StationBlockEntity extends SmartBlockEntity {
 

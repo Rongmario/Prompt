@@ -67,8 +67,7 @@ public final class BlockBuilder<T extends Block> extends Builder<T, BlockBuilder
 
     /**
      * Accepted and ignored, as are {@link #loot} and {@link #recipe}. Blockstates and models come
-     * from the fetched Create assets rather than from datagen, see
-     * {@code docs/research/09-assets.md}.
+     * from the fetched Create assets rather than from datagen.
      */
     public BlockBuilder<T> blockstate(Object generator) {
         return this;

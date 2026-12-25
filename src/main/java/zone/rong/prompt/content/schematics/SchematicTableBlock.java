@@ -23,8 +23,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * A schematic table.
  *
  * <p>Create writes a schematic file onto an empty schematic here, and the cannon reads it back.
- * Prompt has no schematic files, so the table and the cannon are furniture. See
- * {@code docs/divergences.md}.
+ * Prompt has no schematic files, so the table and the cannon are furniture.
  */
 public class SchematicTableBlock extends BaseBlock {
 

@@ -22,8 +22,7 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  *
  * <p>Create has a registry of point types, so a belt is grabbed at a segment, a deployer at its
  * held item, a crafter at its one slot, a blaze burner by dropping fuel in, and so on. Prompt
- * takes any block with an item handler and reaches into it from the top. See
- * {@code docs/divergences.md}.
+ * takes any block with an item handler and reaches into it from the top.
  */
 public class ArmInteractionPoint {
 

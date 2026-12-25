@@ -64,8 +64,7 @@ import zone.rong.prompt.infrastructure.network.PromptNetwork;
  *
  * <p>The structure's own blocks are sent once, at spawn, through
  * {@link IEntityAdditionalSpawnData}. Create sends them in its own packet and sends later block
- * changes too; nothing here changes a block mid-flight yet, so one payload at spawn is enough. See
- * {@code docs/divergences.md}.
+ * changes too; nothing here changes a block mid-flight yet, so one payload at spawn is enough.
  */
 public abstract class AbstractContraptionEntity extends Entity
     implements IEntityAdditionalSpawnData {

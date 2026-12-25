@@ -24,8 +24,7 @@ import net.minecraft.util.math.Vec3d;
  * Which way the track on a block runs. One axis for a plain piece, two for a crossing.
  *
  * <p>Create's four teleport shapes, which carry track through a nether portal, are not ported.
- * Dropping them leaves fifteen values, which is what 1.12.2's four metadata bits hold. See
- * {@code docs/divergences.md}.
+ * Dropping them leaves fifteen values, which is what 1.12.2's four metadata bits hold.
  */
 public enum TrackShape implements IStringSerializable {
 

@@ -135,8 +135,7 @@ import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlockEntity;
 
 /**
  * Client wiring. Renderers are bound here rather than from the registry declarations, because
- * binding one loads client-only classes and those declarations run on both sides. See
- * {@code docs/divergences.md}.
+ * binding one loads client-only classes and those declarations run on both sides.
  */
 @SideOnly(Side.CLIENT)
 @Mod.EventBusSubscriber(value = Side.CLIENT, modid = Prompt.ID)

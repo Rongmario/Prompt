@@ -26,8 +26,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * A steam whistle. Redstone makes it sound.
  *
  * <p>Create gives it three pitches, stacking extensions to lower the note, and sounds it from the
- * steam in the tank below. Prompt sounds one note on a redstone pulse. See
- * {@code docs/divergences.md}.
+ * steam in the tank below. Prompt sounds one note on a redstone pulse.
  */
 public class WhistleBlock extends BaseBlock {
 

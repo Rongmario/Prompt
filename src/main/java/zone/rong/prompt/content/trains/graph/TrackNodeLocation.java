@@ -25,7 +25,7 @@ import net.minecraft.world.World;
  * coordinates makes both cases whole numbers and the location safe to use as a map key.
  *
  * <p>Create identifies the world with a {@code ResourceKey}; 1.12.2 has a dimension id, which is
- * already one int, so there is no palette to encode it through. See {@code docs/divergences.md}.
+ * already one int, so there is no palette to encode it through.
  */
 public class TrackNodeLocation extends Vec3i {
 

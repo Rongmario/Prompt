@@ -21,8 +21,7 @@ import zone.rong.prompt.content.trains.entity.Train;
  * Hands a schedule to a train and takes it back.
  *
  * <p>Create does this by giving the schedule to a conductor sitting in the train. A carriage here
- * carries no riders in its seats, so the carriage itself is what gets clicked. See
- * {@code docs/divergences.md}.
+ * carries no riders in its seats, so the carriage itself is what gets clicked.
  */
 public final class ScheduleHandler {
 

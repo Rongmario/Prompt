@@ -28,7 +28,7 @@ import zone.rong.prompt.content.contraptions.minecart.capability.MinecartControl
  * checks the pair again before it couples anything.
  *
  * <p>Create's wrench takes a coupling off again. Prompt's wrench does not answer carts, so sneaking
- * with the coupling in hand does it instead. See {@code docs/divergences.md}.
+ * with the coupling in hand does it instead.
  */
 @Mod.EventBusSubscriber(modid = Prompt.ID)
 public class MinecartCouplingItem extends BaseItem {

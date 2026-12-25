@@ -26,7 +26,7 @@ import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
  *
  * <p>Create swaps the wheel's plank and log textures for the material it was built from. Prompt
  * bakes one wheel in oak, because the material needs a block tag and tags are Cleanroom's to
- * own. See {@code docs/divergences.md}.
+ * own.
  */
 @SideOnly(Side.CLIENT)
 public final class WaterWheelRenderer extends BlockEntityRenderer<WaterWheelBlockEntity> {

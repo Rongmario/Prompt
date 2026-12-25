@@ -15,7 +15,7 @@ import net.minecraft.nbt.NBTTagCompound;
  *
  * <p>Upstream this rides along the network and a contraption actor reads it to stop itself after
  * the right angle or distance. Prompt has no actors yet, so the gearshift records its own and
- * nothing downstream asks. See {@code docs/divergences.md}.
+ * nothing downstream asks.
  */
 public record SequenceContext(SequencerInstructions instruction, double relativeValue) {
 

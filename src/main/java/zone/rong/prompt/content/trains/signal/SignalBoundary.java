@@ -33,7 +33,7 @@ import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
  *
  * <p>Create also has chain signals, which read the signals beyond them before turning green. Its
  * wrench cycles a signal between the two. That is not ported, so every signal here is an entry
- * signal. See {@code docs/divergences.md}.
+ * signal.
  */
 public class SignalBoundary extends TrackEdgePoint {
 

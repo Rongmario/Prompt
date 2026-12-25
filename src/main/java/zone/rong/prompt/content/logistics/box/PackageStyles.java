@@ -14,8 +14,7 @@ import net.minecraft.item.ItemStack;
 /**
  * The cardboard box sizes a package comes in, and the rare boxes with contributor art.
  *
- * <p>Create rolls a rare box one time in 7500. Prompt registers them but never rolls one. See
- * {@code docs/divergences.md}.
+ * <p>Create rolls a rare box one time in 7500. Prompt registers them but never rolls one.
  */
 public final class PackageStyles {
 

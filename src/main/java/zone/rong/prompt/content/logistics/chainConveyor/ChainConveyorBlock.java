@@ -24,8 +24,7 @@ import zone.rong.prompt.content.logistics.box.PackageItem;
  * A chain conveyor wheel. Chains run between wheels and carry packages along them.
  *
  * <p>Create also rides players on its chains and routes packages by address. Prompt carries a
- * package to the next wheel and hands it to whatever is next to it. See
- * {@code docs/divergences.md}.
+ * package to the next wheel and hands it to whatever is next to it.
  */
 public class ChainConveyorBlock extends AbstractSimpleShaftBlock {
 

@@ -21,7 +21,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  *
  * <p>Create's ticker opens a shop screen listing the whole network, with categories, payments and
  * crafting chains. Prompt asks for one filtered item at a time, in the amount the filter was set
- * to. See {@code docs/divergences.md}.
+ * to.
  */
 public class StockTickerBlockEntity extends StockCheckingBlockEntity {
 

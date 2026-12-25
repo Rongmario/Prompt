@@ -23,7 +23,7 @@ import zone.rong.prompt.backport.blockentity.BlockEntityType;
  * <p>There is no {@code renderer} or {@code visual} here on purpose. Binding a renderer loads
  * client-only classes, and on 1.12.2 a call site in a class the server also initialises would
  * resolve them and fail. Renderers are bound from a client-only class instead, through
- * {@code BlockEntityRenderers.register}. See {@code docs/divergences.md}.
+ * {@code BlockEntityRenderers.register}.
  */
 public final class BlockEntityBuilder<T extends TileEntity>
     extends Builder<BlockEntityType<T>, BlockEntityBuilder<T>> {

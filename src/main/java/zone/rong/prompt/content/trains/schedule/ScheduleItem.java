@@ -33,7 +33,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  * train.
  *
  * <p>Create builds a schedule in a screen, which can express several conditions per stop and
- * instructions other than going somewhere. See {@code docs/divergences.md}.
+ * instructions other than going somewhere.
  */
 public class ScheduleItem extends Item {
 

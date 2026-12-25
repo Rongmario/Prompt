@@ -24,7 +24,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  * How full the watched inventory is, and the two thresholds the switch flips between.
  *
  * <p>Create types the thresholds into a screen. Sneak-clicking steps through presets instead, and
- * the count is always in items rather than stacks. See {@code docs/divergences.md}.
+ * the count is always in items rather than stacks.
  */
 public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
 

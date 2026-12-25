@@ -41,8 +41,7 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  *
  * <p>Create picks the target in a placement screen and sets the stack size to wait for with a
  * scroll value box. Neither exists here, so the ejector scans in front of itself for a target when
- * it is placed or wrenched, and throws as soon as it holds anything. See
- * {@code docs/divergences.md}.
+ * it is placed or wrenched, and throws as soon as it holds anything.
  */
 public class EjectorBlockEntity extends KineticBlockEntity {
 

@@ -21,8 +21,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
  * whatever the pipes in front of it reach.
  *
  * <p>Create's pump sends a pressure wave down the pipes and every segment carries its own flow.
- * Prompt moves fluid straight from one end of the run to the other, at a rate its speed sets. See
- * {@code docs/divergences.md}.
+ * Prompt moves fluid straight from one end of the run to the other, at a rate its speed sets.
  */
 public class PumpBlockEntity extends KineticBlockEntity {
 

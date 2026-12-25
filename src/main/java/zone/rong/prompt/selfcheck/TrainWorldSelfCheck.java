@@ -823,7 +823,7 @@ public final class TrainWorldSelfCheck {
     /**
      * The third site. A fork needs two edges meeting at one node, which only diagonals do here:
      * an ortho end sits at the middle of a block face and a diagonal end sits on a block corner,
-     * so the two never meet. See {@code docs/divergences.md}.
+     * so the two never meet.
      */
     private static void wyeBuilding(Minecraft mc) {
         MinecraftServer server = server(mc);

@@ -45,7 +45,7 @@ import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocatio
  * the shapes that are leave no room for a fork: a node sits half a block along the track's own
  * axis, so an ortho end lands in the middle of a block face and a diagonal end lands on a corner,
  * and the two never share one. All three ends here are face centres, so plain track joins the
- * switch on every side and the graph needs nothing new. See {@code docs/divergences.md}.
+ * switch on every side and the graph needs nothing new.
  *
  * <p>The three ends are the entry behind the block, the straight end in front, and the branch end
  * at one side. Both edges leave the entry, one running straight through the block and one cutting

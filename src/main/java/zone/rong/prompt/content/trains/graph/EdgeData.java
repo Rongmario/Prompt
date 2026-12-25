@@ -26,7 +26,7 @@ import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
  * asked for separately.
  *
  * <p>Create also tracks where bezier curves cross one another here. Prompt has no curves, so a
- * crossing is a graph node and needs no extra bookkeeping. See {@code docs/divergences.md}.
+ * crossing is a graph node and needs no extra bookkeeping.
  */
 public class EdgeData {
 

@@ -49,7 +49,6 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  *
  * <p>Create also runs this for trains, which brings damage from being run over, and keeps per
  * player locks that stop a client clipping through a fast platform in multiplayer. Neither is here.
- * See {@code docs/divergences.md}.
  */
 public final class ContraptionCollider {
 

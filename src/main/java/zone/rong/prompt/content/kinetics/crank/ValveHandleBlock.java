@@ -36,7 +36,6 @@ import zone.rong.prompt.backport.shape.VoxelShape;
  *
  * <p>Create lets the angle be scrolled between 1 and 180 degrees through its value settings UI.
  * That UI is a behaviour subsystem Prompt has not ported, so every click here turns a quarter.
- * See {@code docs/divergences.md}.
  */
 public class ValveHandleBlock extends HandCrankBlock {
 

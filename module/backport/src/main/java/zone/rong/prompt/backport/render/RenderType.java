@@ -201,8 +201,7 @@ public final class RenderType {
 
     /**
      * Returns the state to the baseline 1.12.2 render code expects. Not a full restore, because
-     * nothing knows what the previous state was, see the GL state discussion in
-     * {@code docs/research/05-cleanroom-kirino.md}.
+     * nothing knows what the previous state was.
      */
     public void clearState() {
         if (this.extraClear != null) {

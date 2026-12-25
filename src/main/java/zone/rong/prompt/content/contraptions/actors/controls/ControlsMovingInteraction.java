@@ -16,7 +16,7 @@ import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
  * from that block and stay there until they sneak off.
  *
  * <p>Create also drives a train from here. The rider's keys do not reach Prompt's trains yet, so
- * the binding seats the player and no more. See {@code docs/divergences.md}.
+ * the binding seats the player and no more.
  */
 public class ControlsMovingInteraction extends MovingInteractionBehaviour {
 

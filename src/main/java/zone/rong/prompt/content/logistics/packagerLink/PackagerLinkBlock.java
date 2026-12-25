@@ -28,7 +28,6 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  *
  * <p>Create splits the direction into an attachment face and a horizontal facing, which with
  * POWERED and waterlogging is 48 metadata values. One six-way facing and POWERED fits in twelve.
- * See {@code docs/divergences.md}.
  */
 public class PackagerLinkBlock extends BaseBlock {
 

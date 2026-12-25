@@ -21,7 +21,7 @@ import net.minecraft.world.World;
  *
  * <p>Create lays a whole curve or run from one click with its own placement pass. Without curves
  * there is nothing to fit, so the item places one block and only has to handle the case where it
- * meets track running the other way. See {@code docs/divergences.md}.
+ * meets track running the other way.
  */
 public class TrackBlockItem extends ItemBlock {
 

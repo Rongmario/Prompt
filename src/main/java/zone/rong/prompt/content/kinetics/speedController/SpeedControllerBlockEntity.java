@@ -25,8 +25,7 @@ public class SpeedControllerBlockEntity extends KineticBlockEntity {
 
     /**
      * Create scrolls the target freely between the speed limits. Prompt has no value box UI, so
-     * clicking doubles or halves it instead, down to this and up to the limit. See
-     * {@code docs/divergences.md}.
+     * clicking doubles or halves it instead, down to this and up to the limit.
      */
     private static final int LOWEST_SPEED = 4;
 

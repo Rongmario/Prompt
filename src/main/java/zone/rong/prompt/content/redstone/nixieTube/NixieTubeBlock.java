@@ -37,8 +37,7 @@ import zone.rong.prompt.content.equipment.wrench.IWrenchable;
  * across the whole row of tubes.
  *
  * <p>Create has a tube in every dye colour and a reversed wall face, which with waterlogging is 32
- * metadata values per colour. Prompt keeps the orange tube and three faces. See
- * {@code docs/divergences.md}.
+ * metadata values per colour. Prompt keeps the orange tube and three faces.
  */
 public class NixieTubeBlock extends BaseBlock implements IWrenchable {
 

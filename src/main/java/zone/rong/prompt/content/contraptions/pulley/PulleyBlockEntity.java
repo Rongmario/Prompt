@@ -29,8 +29,7 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * read out of the world rather than trusted from NBT.
  *
  * <p>Create shares one contraption between pulleys standing side by side, so a wide platform hangs
- * from several ropes. That is not ported; each pulley carries its own structure. See
- * {@code docs/divergences.md}.
+ * from several ropes. That is not ported; each pulley carries its own structure.
  */
 public class PulleyBlockEntity extends LinearActuatorBlockEntity {
 
