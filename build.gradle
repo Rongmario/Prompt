@@ -22,6 +22,8 @@ conventions {
         if (curseforge_project_id) {
             curseforge {
                 projectId = curseforge_project_id
+                it.requires('assetmover')
+                it.optional('crankshaft')
                 heiDependency(it)
             }
         }
