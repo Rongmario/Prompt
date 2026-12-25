@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockRailBase;
 import net.minecraft.block.state.IBlockState;
@@ -48,9 +49,12 @@ public class CartAssemblerBlockItem extends ItemBlock {
             return EnumActionResult.FAIL;
         }
 
-        world.setBlockState(pos, this.block.getDefaultState()
-            .withProperty(CartAssemblerBlock.RAIL_SHAPE, shape)
-            .withProperty(CartAssemblerBlock.RAIL_TYPE, type), 11);
+        IBlockState assembler = CartAssemblerBlock.stateFor(type, shape);
+        if (type == CartAssembleRailType.CONTROLLER_RAIL) {
+            assembler = assembler.withProperty(ControllerCartAssemblerBlock.BACKWARDS,
+                state.getValue(ControllerRailBlock.BACKWARDS));
+        }
+        world.setBlockState(pos, assembler, 11);
         world.playSound(player, pos, SoundEvents.BLOCK_STONE_PLACE, SoundCategory.BLOCKS, 1.0F, 1.0F);
         if (!player.capabilities.isCreativeMode) {
             held.shrink(1);

@@ -319,7 +319,7 @@ public final class AllBlockEntityTypes {
         Prompt.REGISTRATE
             .blockEntity("cart_assembler", CartAssemblerBlockEntity.class,
                 CartAssemblerBlockEntity::new)
-            .validBlocks(AllBlocks.CART_ASSEMBLER)
+            .validBlocks(AllBlocks.CART_ASSEMBLER, AllBlocks.CONTROLLER_CART_ASSEMBLER)
             .register();
 
     public static final BlockEntityEntry<ElevatorPulleyBlockEntity> ELEVATOR_PULLEY =

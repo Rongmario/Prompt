@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.behaviour;
 
+import net.minecraft.block.material.Material;
 import net.minecraft.block.BlockFenceGate;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.IBlockState;
@@ -32,11 +33,14 @@ public class TrapdoorMovingInteraction extends SimpleBlockMovingInteraction {
 
         boolean open = currentState.getValue(openProperty);
         boolean gate = currentState.getBlock() instanceof BlockFenceGate;
+        boolean iron = currentState.getMaterial() == Material.IRON;
         float pitch = player.world.rand.nextFloat() * 0.1F + 0.9F;
 
         this.playSound(player, open
-            ? gate ? SoundEvents.BLOCK_FENCE_GATE_CLOSE : SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE
-            : gate ? SoundEvents.BLOCK_FENCE_GATE_OPEN : SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN,
+            ? gate ? SoundEvents.BLOCK_FENCE_GATE_CLOSE
+                : iron ? SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE : SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE
+            : gate ? SoundEvents.BLOCK_FENCE_GATE_OPEN
+                : iron ? SoundEvents.BLOCK_IRON_TRAPDOOR_OPEN : SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN,
             pitch);
 
         return currentState.withProperty(openProperty, !open);

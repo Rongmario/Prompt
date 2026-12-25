@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import static zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock.isExtensionPole;
 import static zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock.isPiston;
 import static zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock.isPistonHead;
@@ -43,7 +44,7 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * One segment of a piston's reach. A run of poles between a base and a head is how far that piston
  * can travel, and breaking any one of them collapses the whole run.
  */
-public class PistonExtensionPoleBlock extends BaseBlock {
+public class PistonExtensionPoleBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
 

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
@@ -14,7 +15,6 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A bearing holds a structure by one face and turns it. The shaft enters from the opposite face, so
@@ -56,12 +56,7 @@ public abstract class BearingBlock extends DirectionalKineticBlock {
         }
 
         if (player.isSneaking()) {
-            // A windmill has no rotation mode to pick, so sneaking flips which way it turns.
-            String key = bearing instanceof WindmillBearingBlockEntity windmill
-                ? (windmill.flipDirection() ? "generic.clockwise" : "generic.counter_clockwise")
-                : bearing.cycleRotationMode().translationKey();
-            PromptLang.translate(key).sendStatus(player);
-            return true;
+            return false;
         }
         if (bearing.isRunning()) {
             bearing.disassemble();
@@ -69,5 +64,17 @@ public abstract class BearingBlock extends DirectionalKineticBlock {
         }
         bearing.assembleNextTick = true;
         return true;
+    }
+
+    /** A bearing that is turned lets its structure down first. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        EnumActionResult result = super.onWrenched(state, world, pos, face, player);
+        if (!world.isRemote
+            && world.getTileEntity(pos) instanceof MechanicalBearingBlockEntity bearing) {
+            bearing.disassemble();
+        }
+        return result;
     }
 }

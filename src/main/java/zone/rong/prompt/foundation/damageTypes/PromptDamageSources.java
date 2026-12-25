@@ -19,6 +19,9 @@ public final class PromptDamageSources {
     public static final DamageSource CRUSH =
         new DamageSource("prompt.crush").setDamageBypassesArmor().setDifficultyScaled();
 
+    public static final DamageSource ROLLER =
+        new DamageSource("prompt.mechanical_roller").setDamageBypassesArmor();
+
     public static final DamageSource DRILL =
         new DamageSource("prompt.mechanical_drill").setDamageBypassesArmor();
 

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.chassis;
 
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
@@ -34,7 +35,7 @@ import zone.rong.prompt.content.contraptions.TransformableBlock;
  * {@code extended} lives in the block entity and reaches the state through {@link #getActualState}.
  * Powered stays in the state because it picks the model.
  */
-public class StickerBlock extends BaseBlock implements TransformableBlock {
+public class StickerBlock extends BaseBlock implements TransformableBlock, IWrenchable {
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
     public static final PropertyBool POWERED = PropertyBool.create("powered");

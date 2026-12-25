@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions.pulley;
 
+import zone.rong.prompt.content.contraptions.MoverValueBox;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -250,5 +252,10 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
         this.initialOffset = tag.getInteger("InitialOffset");
         this.needsContraption = tag.getBoolean("NeedsContraption");
         super.read(tag, clientPacket);
+    }
+
+    @Override
+    protected ValueBoxTransform getMovementModeSlot() {
+        return new MoverValueBox((state, side) -> side == EnumFacing.UP);
     }
 }

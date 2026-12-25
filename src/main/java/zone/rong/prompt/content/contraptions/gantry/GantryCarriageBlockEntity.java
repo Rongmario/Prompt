@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.gantry;
 
+import zone.rong.prompt.content.contraptions.IDisplayAssemblyExceptions;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -23,11 +24,13 @@ import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencerInstruc
  * The carriage's own block entity. It assembles when its shaft starts turning and plays no part in
  * the travel afterwards, because that belongs to {@link GantryContraptionEntity}.
  */
-public class GantryCarriageBlockEntity extends KineticBlockEntity {
+public class GantryCarriageBlockEntity extends KineticBlockEntity
+    implements IDisplayAssemblyExceptions {
 
     private boolean assembleNextTick;
     private @Nullable AssemblyException lastException;
 
+    @Override
     public @Nullable AssemblyException getLastAssemblyException() {
         return this.lastException;
     }

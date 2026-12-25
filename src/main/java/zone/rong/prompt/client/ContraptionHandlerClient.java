@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraft.entity.player.EntityPlayer;
+import zone.rong.prompt.infrastructure.config.ClientConfig;
+import zone.rong.prompt.foundation.utility.AngleHelper;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -51,6 +55,28 @@ public final class ContraptionHandlerClient {
      * <p>Vanilla's own interact events come once per hand, only for some held items, and a click
      * cancelled there still reaches the server.
      */
+    private static AbstractContraptionEntity seatedOn;
+    private static float seatedYaw;
+
+    @SubscribeEvent
+    public static void turnSeatedPlayer(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        EntityPlayer player = Minecraft.getMinecraft().player;
+        if (!ClientConfig.ROTATE_WHEN_SEATED || player == null
+            || !(player.getRidingEntity() instanceof AbstractContraptionEntity entity)) {
+            seatedOn = null;
+            return;
+        }
+        float yaw = entity.getRotationState().yRotation;
+        if (entity == seatedOn) {
+            player.rotationYaw += AngleHelper.shortestAngleDiff(yaw, seatedYaw);
+        }
+        seatedOn = entity;
+        seatedYaw = yaw;
+    }
+
     @SubscribeEvent
     public static void onInput(InputEvent event) {
         Minecraft client = Minecraft.getMinecraft();

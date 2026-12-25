@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.chassis;
 
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.properties.IProperty;
@@ -29,7 +30,6 @@ import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.TransformableBlock;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A block a piston or bearing drags its neighbours along with. Which neighbours is the block
@@ -41,7 +41,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  * {@link ChassisBlockEntity#isSticky} rather than the state, since only the renderer sees the
  * resolved one.
  */
-public abstract class AbstractChassisBlock extends BaseBlock implements TransformableBlock {
+public abstract class AbstractChassisBlock extends BaseBlock implements TransformableBlock, IWrenchable {
 
     public static final PropertyEnum<EnumFacing.Axis> AXIS =
         PropertyEnum.create("axis", EnumFacing.Axis.class);
@@ -101,14 +101,6 @@ public abstract class AbstractChassisBlock extends BaseBlock implements Transfor
 
         if (slimeBall && chassis.isSticky(facing)) {
             return this.spreadGlue(world, pos, state, chassis, hitX, hitY, hitZ);
-        }
-
-        if (!slimeBall && held.isEmpty() && !player.isSneaking()) {
-            if (!world.isRemote) {
-                int range = chassis.cycleRange();
-                PromptLang.labelled("generic.range", range).sendStatus(player);
-            }
-            return true;
         }
 
         if (!slimeBall && !held.isEmpty()) {

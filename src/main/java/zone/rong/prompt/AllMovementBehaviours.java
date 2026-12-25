@@ -5,6 +5,14 @@
 
 package zone.rong.prompt;
 
+import net.minecraft.init.Blocks;
+import zone.rong.prompt.content.contraptions.behaviour.DispenserMovementBehaviour;
+import zone.rong.prompt.content.contraptions.behaviour.DropperMovementBehaviour;
+import zone.rong.prompt.content.contraptions.actors.roller.RollerMovementBehaviour;
+import net.minecraft.item.EnumDyeColor;
+import zone.rong.prompt.content.contraptions.actors.seat.SeatMovementBehaviour;
+import zone.rong.prompt.content.logistics.funnel.FunnelMovementBehaviour;
+import zone.rong.prompt.content.processing.basin.BasinMovementBehaviour;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceMovement;
 import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterMovementBehaviour;
@@ -33,9 +41,19 @@ public final class AllMovementBehaviours {
         PortableStorageInterfaceMovement psi = new PortableStorageInterfaceMovement();
         MovementBehaviour.register(AllBlocks.PORTABLE_STORAGE_INTERFACE.get(), psi);
         MovementBehaviour.register(AllBlocks.PORTABLE_FLUID_INTERFACE.get(), psi);
+        MovementBehaviour.register(AllBlocks.ANDESITE_FUNNEL.get(), new FunnelMovementBehaviour(false));
+        MovementBehaviour.register(AllBlocks.BRASS_FUNNEL.get(), new FunnelMovementBehaviour(true));
+        SeatMovementBehaviour seat = new SeatMovementBehaviour();
+        for (EnumDyeColor colour : EnumDyeColor.values()) {
+            MovementBehaviour.register(AllBlocks.seat(colour).get(), seat);
+        }
+        MovementBehaviour.register(AllBlocks.BASIN.get(), new BasinMovementBehaviour());
+        MovementBehaviour.register(AllBlocks.MECHANICAL_ROLLER.get(), new RollerMovementBehaviour());
         MovementBehaviour.register(AllBlocks.MECHANICAL_PLOUGH.get(),
             new PloughMovementBehaviour());
         MovementBehaviour.register(AllBlocks.REDSTONE_CONTACT.get(),
             new ContactMovementBehaviour());
+        MovementBehaviour.register(Blocks.DISPENSER, new DispenserMovementBehaviour());
+        MovementBehaviour.register(Blocks.DROPPER, new DropperMovementBehaviour());
     }
 }

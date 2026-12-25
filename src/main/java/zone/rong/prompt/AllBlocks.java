@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.contraptions.mounted.ControllerCartAssemblerBlock;
+import zone.rong.prompt.content.contraptions.actors.roller.RollerBlockItem;
 import zone.rong.prompt.content.fluids.tank.FluidTankItem;
 import zone.rong.prompt.content.logistics.depot.EjectorItem;
 import java.util.ArrayList;
@@ -463,7 +465,8 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new RollerBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<CartAssemblerBlock> CART_ASSEMBLER = Prompt.REGISTRATE
@@ -473,6 +476,14 @@ public final class AllBlocks {
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new CartAssemblerBlockItem(block)).build()
         .register();
+
+    /** No item: the cart assembler's item places it over a controller rail. */
+    public static final BlockEntry<ControllerCartAssemblerBlock> CONTROLLER_CART_ASSEMBLER =
+        Prompt.REGISTRATE
+            .block("controller_cart_assembler", ControllerCartAssemblerBlock::new)
+            .properties(properties -> properties.sound(SoundType.METAL).strength(2.0F))
+            .properties(BlockProperties::noOcclusion)
+            .register();
 
     /** No item: it only ever exists inside a moving structure, placed by the contraption itself. */
     public static final BlockEntry<MinecartAnchorBlock> MINECART_ANCHOR = Prompt.REGISTRATE

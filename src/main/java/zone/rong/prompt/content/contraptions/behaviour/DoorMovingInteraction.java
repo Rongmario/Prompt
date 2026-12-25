@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.behaviour;
 
+import net.minecraft.block.material.Material;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -39,8 +40,10 @@ public class DoorMovingInteraction extends SimpleBlockMovingInteraction {
         }
 
         float pitch = player.world.rand.nextFloat() * 0.1F + 0.9F;
-        this.playSound(player, open ? SoundEvents.BLOCK_WOODEN_DOOR_CLOSE
-            : SoundEvents.BLOCK_WOODEN_DOOR_OPEN, pitch);
+        boolean iron = currentState.getMaterial() == Material.IRON;
+        this.playSound(player, open
+            ? iron ? SoundEvents.BLOCK_IRON_DOOR_CLOSE : SoundEvents.BLOCK_WOODEN_DOOR_CLOSE
+            : iron ? SoundEvents.BLOCK_IRON_DOOR_OPEN : SoundEvents.BLOCK_WOODEN_DOOR_OPEN, pitch);
 
         return currentState.withProperty(BlockDoor.OPEN, !open);
     }

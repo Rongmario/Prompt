@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
+import zone.rong.prompt.content.contraptions.MoverValueBox;
+import zone.rong.prompt.content.kinetics.base.IRotate;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -173,5 +177,11 @@ public class MechanicalPistonBlockEntity extends LinearActuatorBlockEntity {
         this.extensionLength = tag.getInteger("ExtensionLength");
         this.pistonState = PistonState.values()[tag.getInteger("PistonState")];
         super.read(tag, clientPacket);
+    }
+
+    @Override
+    protected ValueBoxTransform getMovementModeSlot() {
+        return MoverValueBox.behind(DirectionalAxisKineticBlock.FACING, (state, side) ->
+            side.getAxis() != ((IRotate) state.getBlock()).getRotationAxis(state));
     }
 }

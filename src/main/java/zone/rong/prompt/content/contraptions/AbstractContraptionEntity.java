@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import net.minecraft.entity.passive.EntityTameable;
+import zone.rong.prompt.content.contraptions.actors.seat.SeatBlock;
+import zone.rong.prompt.content.contraptions.actors.seat.SeatEntity;
+import zone.rong.prompt.content.contraptions.sync.ContraptionSeatMappingPacket;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceMovement;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -100,6 +105,9 @@ public abstract class AbstractContraptionEntity extends Entity
      * Dropped after three, so an entity that steps off is not carried along by disassembly.
      */
     public final Map<Entity, Integer> collidingEntities = new IdentityHashMap<>();
+
+    /** Riders who got up, placed once vanilla has finished dismounting them. */
+    private final Map<Entity, Vec3d> dismounted = new IdentityHashMap<>();
 
     protected AbstractContraptionEntity(World world) {
         super(world);
@@ -206,9 +214,64 @@ public abstract class AbstractContraptionEntity extends Entity
             || this.getPassengers().stream().allMatch(OrientedContraptionEntity.class::isInstance);
     }
 
+    public void addSittingPassenger(Entity passenger, int seatIndex) {
+        Entity occupant = this.getSeated(seatIndex);
+        if (occupant != null) {
+            if (occupant instanceof EntityPlayer || !(passenger instanceof EntityPlayer)) {
+                return;
+            }
+            occupant.dismountRidingEntity();
+        }
+        passenger.startRiding(this, true);
+        if (passenger instanceof EntityTameable tameable) {
+            tameable.setSitting(true);
+        }
+        this.contraption.getSeatMapping().put(passenger.getUniqueID(), seatIndex);
+        this.syncSeats();
+    }
+
+    public @Nullable Entity getSeated(int seatIndex) {
+        for (Entity passenger : this.getPassengers()) {
+            Integer seat = this.contraption.getSeatMapping().get(passenger.getUniqueID());
+            if (seat != null && seat == seatIndex) {
+                return passenger;
+            }
+        }
+        return null;
+    }
+
+    /** Gets a rider up and puts them at the given spot. */
+    public void ejectPassenger(Entity passenger, Vec3d to) {
+        passenger.dismountRidingEntity();
+        this.dismounted.put(passenger, to);
+    }
+
+    private void syncSeats() {
+        PromptNetwork.sendToClientsTracking(this,
+            new ContraptionSeatMappingPacket(this.getEntityId(), this.contraption.getSeatMapping()));
+    }
+
+    private void placeDismounted() {
+        this.dismounted.forEach((entity, position) -> {
+            if (!entity.isDead && !entity.isRiding()) {
+                entity.setPositionAndUpdate(position.x, position.y, position.z);
+            }
+        });
+        this.dismounted.clear();
+    }
+
     @Override
     public void removePassenger(Entity passenger) {
         BlockPos seat = this.getControlsSeat();
+        if (!this.world.isRemote && this.contraption != null
+            && this.contraption.getSeatOf(passenger.getUniqueID()) != null) {
+            this.dismounted.put(passenger, this.getPassengerPosition(passenger, 1.0F));
+            this.contraption.getSeatMapping().remove(passenger.getUniqueID());
+            this.syncSeats();
+            if (passenger instanceof EntityTameable tameable) {
+                tameable.setSitting(false);
+            }
+        }
         super.removePassenger(passenger);
         if (seat != null && !(passenger instanceof AbstractContraptionEntity)) {
             this.setControlsSeat(null);
@@ -217,6 +280,7 @@ public abstract class AbstractContraptionEntity extends Entity
 
     @Override
     public void onUpdate() {
+        this.placeDismounted();
         if (this.contraption == null) {
             this.setDead();
             return;
@@ -273,6 +337,12 @@ public abstract class AbstractContraptionEntity extends Entity
             return null;
         }
         if (!(passenger instanceof OrientedContraptionEntity)) {
+            BlockPos taken = this.contraption.getSeatOf(passenger.getUniqueID());
+            if (taken != null) {
+                // The rider stays upright however the structure is tilted.
+                Vec3d centre = this.toGlobalVector(VecHelper.getCenterOf(taken), partialTicks);
+                return centre.add(0, SeatEntity.riderHeight(passenger) - 0.5, 0);
+            }
             BlockPos seat = this.getControlsSeat();
             return seat == null ? null
                 : this.toGlobalVector(VecHelper.getCenterOf(seat), partialTicks)
@@ -410,6 +480,17 @@ public abstract class AbstractContraptionEntity extends Entity
         if (this.contraption == null) {
             return false;
         }
+        int seat = this.contraption.getSeats().indexOf(localPos);
+        if (seat != -1 && !AllItems.WRENCH.isIn(player.getHeldItem(hand))) {
+            Entity occupant = this.getSeated(seat);
+            if (player.isRiding() || occupant instanceof EntityPlayer) {
+                return false;
+            }
+            if (!this.world.isRemote) {
+                this.addSittingPassenger(SeatBlock.leashedBy(this.world, player), seat);
+            }
+            return true;
+        }
         MovingInteractionBehaviour behaviour = this.contraption.getInteractors().get(localPos);
         return behaviour != null ? behaviour.handlePlayerInteraction(player, hand, localPos, this)
             : this.contraption.getStorage().handleInteraction(player, this, localPos);
@@ -480,7 +561,9 @@ public abstract class AbstractContraptionEntity extends Entity
         this.contraption.stop(this.world);
         this.contraption.addBlocksToWorld(this.world, transform);
         this.disassembleSubContraptions(transform);
+        this.reseat(transform);
         this.removePassengers();
+        this.placeDismounted();
         this.moveCollidedEntitiesOnDisassembly(transform);
         if (!this.world.isRemote) {
             PromptNetwork.sendToClientsTracking(this,
@@ -488,6 +571,21 @@ public abstract class AbstractContraptionEntity extends Entity
             AllSoundEvents.CONTRAPTION_DISASSEMBLE.playOnServer(this.world, this.getBlockPosition());
         }
         this.setDead();
+    }
+
+    /** Riders sit down again on the seats as they now stand in the world. */
+    private void reseat(StructureTransform transform) {
+        for (Entity passenger : new ArrayList<>(this.getPassengers())) {
+            BlockPos seat = this.contraption.getSeatOf(passenger.getUniqueID());
+            if (seat == null) {
+                continue;
+            }
+            BlockPos landed = transform.apply(seat);
+            if (this.world.getBlockState(landed).getBlock() instanceof SeatBlock
+                && !SeatBlock.isOccupied(this.world, landed)) {
+                SeatBlock.sitDown(this.world, landed, passenger);
+            }
+        }
     }
 
     /** A stabilized sub-structure lands where its own bearing ended up, and comes apart there. */

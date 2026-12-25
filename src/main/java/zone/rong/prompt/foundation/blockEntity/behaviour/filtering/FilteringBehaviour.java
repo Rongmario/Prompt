@@ -70,6 +70,11 @@ public class FilteringBehaviour extends BlockEntityBehaviour implements ValueSet
         this.slot = slot;
     }
 
+    public FilteringBehaviour withLabel(String label) {
+        this.label = label;
+        return this;
+    }
+
     public FilteringBehaviour forRecipes() {
         this.label = "prompt.logistics.recipe_filter";
         return this;

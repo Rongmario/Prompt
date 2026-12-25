@@ -13,7 +13,6 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 public class ClockworkBearingBlock extends BearingBlock {
 
@@ -47,8 +46,7 @@ public class ClockworkBearingBlock extends BearingBlock {
         }
 
         if (player.isSneaking()) {
-            PromptLang.translate(bearing.cycleOperationMode().translationKey()).sendStatus(player);
-            return true;
+            return false;
         }
         if (bearing.isRunning()) {
             bearing.disassemble();

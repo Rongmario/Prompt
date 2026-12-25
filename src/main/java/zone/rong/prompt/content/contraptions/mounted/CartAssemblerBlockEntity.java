@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
+import zone.rong.prompt.content.contraptions.MoverValueBox;
+import net.minecraft.util.math.Vec3i;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
+import zone.rong.prompt.content.contraptions.IDisplayAssemblyExceptions;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -39,27 +45,29 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  * <p>The cooldown stops a cart that is sitting still from being assembled and disassembled on
  * alternating ticks.
  */
-public class CartAssemblerBlockEntity extends SmartBlockEntity {
+public class CartAssemblerBlockEntity extends SmartBlockEntity
+    implements IDisplayAssemblyExceptions {
 
     private static final int ASSEMBLY_COOLDOWN = 8;
 
-    public CartMovementMode movementMode = CartMovementMode.ROTATE;
+    private ScrollOptionBehaviour<CartMovementMode> movementMode;
 
     private int ticksSinceMinecartUpdate = ASSEMBLY_COOLDOWN;
     private @Nullable EntityMinecart cartToAssemble;
     private @Nullable AssemblyException lastException;
 
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
-
-    public @Nullable AssemblyException getLastAssemblyException() {
-        return this.lastException;
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        // On the two sides the rail does not run out of, just clear of the block.
+        behaviours.add(this.movementMode = new ScrollOptionBehaviour<>(CartMovementMode.class,
+            "prompt.contraptions.cart_movement_mode", this,
+            new MoverValueBox(7, 17.5, (state, side) -> side.getAxis().isHorizontal()
+                && side.getAxis() != MountedContraption.railAxis(state))));
     }
 
-    public CartMovementMode cycleMovementMode() {
-        this.movementMode = this.movementMode.next();
-        this.notifyUpdate();
-        return this.movementMode;
+    @Override
+    public @Nullable AssemblyException getLastAssemblyException() {
+        return this.lastException;
     }
 
     public void assembleNextTick(EntityMinecart cart) {
@@ -101,6 +109,17 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity {
 
         switch (action) {
             case ASSEMBLE_ACCELERATE -> this.accelerate(state, cart);
+            case ASSEMBLE_ACCELERATE_DIRECTIONAL -> {
+                Vec3i way = ControllerRailBlock.getAccelerationVector(AllBlocks.CONTROLLER_RAIL
+                    .getDefaultState()
+                    .withProperty(ControllerRailBlock.SHAPE, state.getValue(CartAssemblerBlock.RAIL_SHAPE))
+                    .withProperty(ControllerRailBlock.BACKWARDS,
+                        state.getValue(ControllerCartAssemblerBlock.BACKWARDS)));
+                float speed = cart.getMaxCartSpeedOnRail();
+                cart.motionX = way.getX() * speed;
+                cart.motionY = 0.0D;
+                cart.motionZ = way.getZ() * speed;
+            }
             // Pulls the cart onto the rail's centre so the structure lands on the grid.
             case DISASSEMBLE_BRAKE -> {
                 Vec3d diff = VecHelper.getCenterOf(this.pos).subtract(cart.getPositionVector());
@@ -148,7 +167,7 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity {
             return;
         }
 
-        MountedContraption contraption = new MountedContraption(this.movementMode);
+        MountedContraption contraption = new MountedContraption(this.movementMode.get());
         try {
             if (!contraption.assemble(world, pos)) {
                 return;
@@ -260,7 +279,6 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity {
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
-        tag.setInteger("MovementMode", this.movementMode.ordinal());
         if (this.lastException != null) {
             tag.setTag("LastException", this.lastException.serialize());
         }
@@ -269,7 +287,6 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity {
 
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
-        this.movementMode = CartMovementMode.values()[tag.getInteger("MovementMode")];
         this.lastException = tag.hasKey("LastException")
             ? AssemblyException.deserialize(tag.getCompoundTag("LastException")) : null;
         super.read(tag, clientPacket);

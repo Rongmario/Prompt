@@ -131,27 +131,31 @@ public final class ControlsCheck implements WorldCheck {
             (SequencedGearshiftBlockEntity) world.getTileEntity(at);
         MechanicalBearingBlockEntity bearing =
             (MechanicalBearingBlockEntity) world.getTileEntity(at.up());
-        world.setBlockState(at.east(), Blocks.REDSTONE_BLOCK.getDefaultState());
-
-        float turned = 0;
-        int turning = 0;
-        for (int pulse = 0; pulse < 2; pulse++) {
-            // The second round stands for an unrelated neighbour update while still powered.
+        CreativeMotorBlockEntity motor = (CreativeMotorBlockEntity) world.getTileEntity(at.down());
+        for (int rpm : new int[] { 16, 64, 256 }) {
+            world.setBlockToAir(at.east());
             world.getBlockState(at).getBlock()
                 .updateTick(world, at, world.getBlockState(at), world.rand);
-            for (int tick = 0; tick < 40; tick++) {
-                gearshift.update();
-                bearing.update();
-                float angle = Math.abs(bearing.getInterpolatedAngle(0));
-                turned = Math.max(turned, Math.min(angle, 360 - angle));
-                if (bearing.getSpeed() != 0) {
-                    turning++;
+            motor.setGeneratedSpeed(rpm);
+            world.setBlockState(at.east(), Blocks.REDSTONE_BLOCK.getDefaultState());
+
+            float start = bearing.getInterpolatedAngle(0);
+            float turned = 0;
+            for (int pulse = 0; pulse < 2; pulse++) {
+                // The second round stands for an unrelated neighbour update while still powered.
+                world.getBlockState(at).getBlock()
+                    .updateTick(world, at, world.getBlockState(at), world.rand);
+                for (int tick = 0; tick < 40; tick++) {
+                    gearshift.update();
+                    bearing.update();
+                    float angle = Math.abs(bearing.getInterpolatedAngle(0) - start) % 360;
+                    turned = Math.max(turned, Math.min(angle, 360 - angle));
                 }
             }
-        }
-        if (Math.abs(turned - 90) > 0.01F || turning > 23 || !gearshift.isIdle()) {
-            failures.add("a gearshift told to turn 90 degrees turned a bearing by " + turned
-                + " over " + turning + " ticks");
+            if (Math.abs(turned - 90) > 0.01F || !gearshift.isIdle()) {
+                failures.add("a gearshift told to turn 90 degrees at " + rpm
+                    + " RPM turned a bearing by " + turned);
+            }
         }
 
         FakePlayer player = player(world, at);

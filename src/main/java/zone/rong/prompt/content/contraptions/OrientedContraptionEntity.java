@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import net.minecraft.entity.item.EntityMinecartFurnace;
+import net.minecraft.init.Items;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import zone.rong.prompt.foundation.item.ExtractionCountMode;
+import zone.rong.prompt.foundation.item.ItemHelper;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -251,6 +256,16 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
 
         boolean stalled = this.isStalled();
         MinecartController controller = CapabilityMinecartController.controllerOf(riding);
+        if (!this.world.isRemote && !stalled) {
+            MinecartController[] coupled = onCoupling ? this.getCoupledCartsIfPresent() : null;
+            if (coupled == null) {
+                this.fuelFromStorage(riding);
+            } else {
+                for (MinecartController end : coupled) {
+                    this.fuelFromStorage(end.cart());
+                }
+            }
+        }
 
         // A coupled cart is held by its own controller, so the stall has to go through that
         // instead of zeroing the motion here and fighting the coupling physics.
@@ -274,6 +289,18 @@ public class OrientedContraptionEntity extends AbstractContraptionEntity {
             riding.motionY = this.motionBeforeStall.y;
             riding.motionZ = this.motionBeforeStall.z;
             this.motionBeforeStall = Vec3d.ZERO;
+        }
+    }
+
+    /** A furnace cart below burns the coal carried on the structure. */
+    private void fuelFromStorage(@Nullable Entity riding) {
+        if (!(riding instanceof EntityMinecartFurnace cart) || cart.fuel >= 5 || this.contraption == null) {
+            return;
+        }
+        IItemHandlerModifiable carried = this.contraption.getStorage().getFuelItems();
+        if (carried != null && !ItemHelper.extract(carried, stack -> stack.getItem() == Items.COAL,
+            ExtractionCountMode.UPTO, 1, false).isEmpty()) {
+            cart.fuel += 3600;
         }
     }
 

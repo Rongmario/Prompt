@@ -52,11 +52,13 @@ public class MinecartCouplingItem extends BaseItem {
         }
 
         ItemStack held = player.getHeldItem(event.getHand());
-        if (held.getItem() != AllItems.MINECART_COUPLING.get()) {
+        boolean wrench = held.getItem() == AllItems.WRENCH.get()
+            && (controller.isConnectedToCoupling() || controller.isLeadingCoupling());
+        if (!wrench && held.getItem() != AllItems.MINECART_COUPLING.get()) {
             return;
         }
 
-        if (player.isSneaking()) {
+        if (wrench || player.isSneaking()) {
             decouple(event.getWorld(), player, controller);
         } else if (controller.isFullyCoupled() && !event.getWorld().isRemote) {
             CouplingHandler.status(player, "two_couplings_max");

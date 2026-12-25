@@ -5,25 +5,38 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.INamedIconOptions;
+import zone.rong.prompt.foundation.gui.AllIcons;
 import java.util.Locale;
 
 /** What a cart contraption does about corners. Set on the cart assembler. */
-public enum CartMovementMode {
+public enum CartMovementMode implements INamedIconOptions {
 
     /** Swing round to face the way the cart is going. */
-    ROTATE,
-
+    ROTATE(AllIcons.I_CART_ROTATE),
     /** Swing round, but hold the actors still until the turn is finished. */
-    ROTATE_PAUSED,
-
+    ROTATE_PAUSED(AllIcons.I_CART_ROTATE_PAUSED),
     /** Keep the orientation it was assembled at. */
-    ROTATION_LOCKED;
+    ROTATION_LOCKED(AllIcons.I_CART_ROTATE_LOCKED);
 
-    public CartMovementMode next() {
-        return values()[(this.ordinal() + 1) % values().length];
+    private final AllIcons icon;
+
+    CartMovementMode(AllIcons icon) {
+        this.icon = icon;
     }
 
-    public String translationKey() {
-        return "contraptions.cart_movement_mode." + this.name().toLowerCase(Locale.ROOT);
+    @Override
+    public int iconColumn() {
+        return this.icon.iconX / AllIcons.ICON_SIZE;
+    }
+
+    @Override
+    public int iconRow() {
+        return this.icon.iconY / AllIcons.ICON_SIZE;
+    }
+
+    @Override
+    public String getTranslationKey() {
+        return "prompt.contraptions.cart_movement_mode." + this.name().toLowerCase(Locale.ROOT);
     }
 }

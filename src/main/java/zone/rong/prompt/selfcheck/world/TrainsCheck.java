@@ -695,6 +695,13 @@ public final class TrainsCheck implements WorldCheck {
             Type element = list.getActualTypeArguments()[0];
             return List.of(sample(element, seed), sample(element, seed + 1));
         }
+        if (type instanceof ParameterizedType map && map.getRawType() == Map.class) {
+            Type[] pair = map.getActualTypeArguments();
+            return Map.of(sample(pair[0], seed), sample(pair[1], seed));
+        }
+        if (type == UUID.class) {
+            return new UUID(seed, seed + 1);
+        }
         if (type == int.class || type == Integer.class) {
             return seed;
         }

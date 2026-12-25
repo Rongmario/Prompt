@@ -15,6 +15,8 @@ public final class ClientConfig {
 
     public static float FAN_PARTICLE_DENSITY;
 
+    public static boolean ROTATE_WHEN_SEATED;
+
     public static boolean ENABLE_OVERSTRESSED_TOOLTIP;
 
     public static boolean OVERLAY_CUSTOM_COLOR;
@@ -35,6 +37,9 @@ public final class ClientConfig {
     static void load(Configuration config) {
         FAN_PARTICLE_DENSITY = config.getFloat("fanParticleDensity", CLIENT, 0.5F, 0, 1,
             "Higher density means more spawned particles.");
+
+        ROTATE_WHEN_SEATED = config.getBoolean("rotateWhenSeated", CLIENT, true,
+            "Turn the view with the structure you sit on.");
 
         OVERLAY_OFFSET_X = config.getInt("overlayOffsetX", OVERLAY,
             20, Integer.MIN_VALUE, Integer.MAX_VALUE,

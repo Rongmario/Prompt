@@ -244,8 +244,7 @@ public class PistonContraption extends TranslatingContraption {
                 if (retracting) {
                     return true;
                 }
-                throw AssemblyException.unmovableBlock(current,
-                    String.valueOf(state.getBlock().getRegistryName()));
+                throw AssemblyException.unmovableBlock(current, state);
             }
             if (retracting && state.getBlock().getPushReaction(state) == EnumPushReaction.PUSH_ONLY) {
                 return true;

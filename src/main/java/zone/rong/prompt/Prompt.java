@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.api.contraption.ContraptionMovementSetting;
+import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
@@ -93,6 +95,8 @@ public final class Prompt {
         GameRegistry.registerWorldGenerator(new PromptWorldGenerator(), 0);
         AllMovementBehaviours.register();
         AllInteractionBehaviours.register();
+        MinecartContraptionItem.registerDispenserBehaviour();
+        ContraptionMovementSetting.registerDefaults();
         AllMountedStorageTypes.associateBlocks();
     }
 
@@ -110,6 +114,7 @@ public final class Prompt {
             ProcessingRecipes.loadBrewing();
         }
         AllRecipes.registerSmelting();
+        AllInteractionBehaviours.registerDoors();
         ProcessingRecipeLoader.loadAll();
     }
 

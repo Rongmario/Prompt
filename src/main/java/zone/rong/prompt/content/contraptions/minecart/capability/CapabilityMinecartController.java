@@ -128,6 +128,7 @@ public final class CapabilityMinecartController {
         if (controller != null) {
             // The capability was built before the cart had a world, so it learns its cart here.
             controller.sendData(cart);
+            queueAddition(event.getWorld(), cart);
         }
     }
 

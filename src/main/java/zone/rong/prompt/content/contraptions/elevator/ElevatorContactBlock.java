@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.math.RayTraceResult;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import java.util.Random;
 
 import javax.annotation.Nullable;
@@ -37,7 +41,7 @@ import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
  * in {@link ElevatorContactBlockEntity} and reach the state through {@link #getActualState}.
  * {@code powering} stays in the state because every redstone lookup reads it.
  */
-public class ElevatorContactBlock extends BaseBlock {
+public class ElevatorContactBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
     public static final PropertyBool POWERING = PropertyBool.create("powering");
@@ -93,6 +97,12 @@ public class ElevatorContactBlock extends BaseBlock {
         if (world.isRemote
             || !(world.getTileEntity(pos) instanceof ElevatorContactBlockEntity contact)) {
             return;
+        }
+
+        EnumFacing facing = state.getValue(FACING);
+        if (fromPos.equals(pos.offset(facing))
+            && state.getValue(POWERING) != RedstoneContactBlock.hasValidContact(world, pos, facing)) {
+            this.scheduleActivation(world, pos);
         }
 
         boolean wasPowered = contact.isPowered();
@@ -182,6 +192,29 @@ public class ElevatorContactBlock extends BaseBlock {
             return 0;
         }
         return state.getValue(POWERING) ? 15 : 0;
+    }
+
+    /** Turns it, and back into a plain redstone contact wherever no elevator column uses it. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        EnumActionResult result = IWrenchable.super.onWrenched(state, world, pos, face, player);
+        IBlockState turned = world.getBlockState(pos);
+        if (world.isRemote || turned.getBlock() != this) {
+            return result;
+        }
+        EnumFacing facing = turned.getValue(FACING);
+        if (facing.getAxis().isVertical()
+            || ElevatorColumn.get(world, new ColumnCoords(pos.getX(), pos.getZ(), facing)) == null) {
+            world.setBlockState(pos, AllBlocks.REDSTONE_CONTACT.getDefaultState().withProperty(FACING, facing));
+        }
+        return result;
+    }
+
+    @Override
+    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos,
+                                  EntityPlayer player) {
+        return new ItemStack(AllBlocks.REDSTONE_CONTACT.get());
     }
 
     @Override

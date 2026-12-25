@@ -204,7 +204,8 @@ public final class BlockMovementChecks {
     }
 
     private static boolean isMovementAllowedFallback(IBlockState state, World world, BlockPos pos) {
-        if (state.getBlockHardness(world, pos) == -1 || state.getBlock() instanceof StationBlock) {
+        if (state.getBlockHardness(world, pos) == -1 || state.getBlock() instanceof StationBlock
+            || ContraptionMovementSetting.get(state.getBlock()) == ContraptionMovementSetting.UNMOVABLE) {
             return false;
         }
         // A mover that is carrying something of its own stays where it is.

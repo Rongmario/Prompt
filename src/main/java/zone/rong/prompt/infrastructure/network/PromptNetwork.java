@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.contraptions.sync.ContraptionSeatMappingPacket;
 import zone.rong.prompt.content.contraptions.storage.MountedStorageSyncPacket;
 import zone.rong.prompt.content.contraptions.glue.GlueEffectPacket;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueRemovalPacket;
@@ -81,6 +82,7 @@ public final class PromptNetwork {
     public static void register() {
         int id = 0;
         toClient(ContraptionStallPacket.class, id++);
+        toClient(ContraptionSeatMappingPacket.class, id++);
         toClient(ContraptionBlockChangedPacket.class, id++);
         toClient(ContraptionDisassemblyPacket.class, id++);
         toClient(GantryContraptionUpdatePacket.class, id++);

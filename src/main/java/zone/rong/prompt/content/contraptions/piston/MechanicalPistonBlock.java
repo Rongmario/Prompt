@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
+import net.minecraft.util.EnumActionResult;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,7 +34,6 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
-import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
@@ -125,8 +125,7 @@ public class MechanicalPistonBlock extends DirectionalAxisKineticBlock {
                 return false;
             }
             if (player.isSneaking()) {
-                PromptLang.translate(piston.cycleMovementMode().translationKey()).sendStatus(player);
-                return true;
+                return false;
             }
             piston.assembleNextTick = true;
             return true;
@@ -271,5 +270,15 @@ public class MechanicalPistonBlock extends DirectionalAxisKineticBlock {
         public String getName() {
             return this.name;
         }
+    }
+
+    /** An extended piston stays as it is, so that it does not leave its poles behind. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        if (stateOf(world, pos) != PistonState.RETRACTED) {
+            return EnumActionResult.PASS;
+        }
+        return super.onWrenched(state, world, pos, face, player);
     }
 }

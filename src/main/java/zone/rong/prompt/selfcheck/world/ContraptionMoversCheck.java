@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -414,9 +415,7 @@ public final class ContraptionMoversCheck implements WorldCheck {
         buildMotor(world, pos.down(), EnumFacing.UP);
         buildSlab(world, pos.up(), EnumFacing.Axis.Y);
         ClockworkBearingBlockEntity bearing = (ClockworkBearingBlockEntity) world.getTileEntity(pos);
-        while (bearing.cycleOperationMode() != ClockHands.HOUR_FIRST_24) {
-            continue;
-        }
+        bearing.getBehaviour(ScrollValueBehaviour.TYPE).setValue(ClockHands.HOUR_FIRST_24.ordinal());
         drive(world, pos.down(), SLOW);
         run(world, pos, 15);
         List<AbstractContraptionEntity> moving = contraptions(world, pos);

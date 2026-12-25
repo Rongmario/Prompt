@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
+import java.util.List;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import zone.rong.prompt.content.contraptions.IDisplayAssemblyExceptions;
 import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencerInstructions;
 import javax.annotation.Nullable;
 
@@ -31,7 +36,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
  * block stops it where it is and disassembles it if the mode allows.
  */
 public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
-    implements IControlContraption {
+    implements IControlContraption, IDisplayAssemblyExceptions {
 
     public float offset;
     public boolean running;
@@ -43,7 +48,7 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
     protected boolean waitingForSpeedChange;
     protected boolean removed;
     protected @Nullable AssemblyException lastException;
-    protected MovementMode movementMode = MovementMode.MOVE_PLACE;
+    protected ScrollOptionBehaviour<MovementMode> movementMode;
 
     /** How far the server says the offset has moved since the client last heard, spread over ticks. */
     protected float clientOffsetDiff;
@@ -70,13 +75,17 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
     /** Run on each whole block of travel, which is where the pulley looks for a new platform. */
     protected void visitNewPosition() {}
 
-    public MovementMode cycleMovementMode() {
-        this.movementMode = this.movementMode.next();
-        this.waitingForSpeedChange = false;
-        this.notifyUpdate();
-        return this.movementMode;
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(this.movementMode = new ScrollOptionBehaviour<>(MovementMode.class,
+            "prompt.contraptions.movement_mode", this, this.getMovementModeSlot()));
+        this.movementMode.withCallback(value -> this.waitingForSpeedChange = false);
     }
 
+    protected abstract ValueBoxTransform getMovementModeSlot();
+
+    @Override
     public @Nullable AssemblyException getLastAssemblyException() {
         return this.lastException;
     }
@@ -202,7 +211,7 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
 
     /** The elevator is always {@code MOVE_NEVER_PLACE}, so its mode is not the cycled one. */
     protected MovementMode getMovementMode() {
-        return this.movementMode;
+        return this.movementMode.get();
     }
 
     @Override
@@ -323,8 +332,13 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
     }
 
     public float getMovementSpeed() {
-        return MathHelper.clamp(convertToLinear(this.getSpeed()), -0.49F, 0.49F)
+        float speed = MathHelper.clamp(convertToLinear(this.getSpeed()), -0.49F, 0.49F)
             + this.clientOffsetDiff / 2.0F;
+        if (this.sequencedOffsetLimit >= 0) {
+            float limit = (float) this.sequencedOffsetLimit;
+            speed = MathHelper.clamp(speed, -limit, limit);
+        }
+        return speed;
     }
 
     public Vec3d getMotionVector() {
@@ -379,7 +393,6 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
         tag.setBoolean("Waiting", this.waitingForSpeedChange);
         tag.setFloat("Offset", this.offset);
         tag.setDouble("SequencedOffsetLimit", this.sequencedOffsetLimit);
-        tag.setInteger("MovementMode", this.movementMode.ordinal());
         if (this.lastException != null) {
             tag.setTag("LastException", this.lastException.serialize());
         }
@@ -402,7 +415,6 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
         this.offset = tag.getFloat("Offset");
         this.sequencedOffsetLimit =
             tag.hasKey("SequencedOffsetLimit") ? tag.getDouble("SequencedOffsetLimit") : -1;
-        this.movementMode = MovementMode.values()[tag.getInteger("MovementMode")];
         this.lastException = tag.hasKey("LastException")
             ? AssemblyException.deserialize(tag.getCompoundTag("LastException")) : null;
         super.read(tag, clientPacket);

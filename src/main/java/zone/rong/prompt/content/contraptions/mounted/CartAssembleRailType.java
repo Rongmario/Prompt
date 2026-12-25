@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import java.util.function.Supplier;
+import zone.rong.prompt.AllBlocks;
 import java.util.Locale;
 
 import javax.annotation.Nullable;
@@ -25,22 +27,24 @@ import net.minecraft.util.IStringSerializable;
  */
 public enum CartAssembleRailType implements IStringSerializable {
 
-    REGULAR(Blocks.RAIL),
-    POWERED_RAIL(Blocks.GOLDEN_RAIL),
-    DETECTOR_RAIL(Blocks.DETECTOR_RAIL),
-    ACTIVATOR_RAIL(Blocks.ACTIVATOR_RAIL);
+    REGULAR(() -> Blocks.RAIL),
+    POWERED_RAIL(() -> Blocks.GOLDEN_RAIL),
+    DETECTOR_RAIL(() -> Blocks.DETECTOR_RAIL),
+    ACTIVATOR_RAIL(() -> Blocks.ACTIVATOR_RAIL),
+    /** Held by its own block, because the first four fill the metadata. */
+    CONTROLLER_RAIL(() -> AllBlocks.CONTROLLER_RAIL.get());
 
-    private final Block rail;
+    private final Supplier<Block> rail;
     private final String name;
 
-    CartAssembleRailType(Block rail) {
+    CartAssembleRailType(Supplier<Block> rail) {
         this.rail = rail;
         this.name = this.name().toLowerCase(Locale.ROOT);
     }
 
     public static @Nullable CartAssembleRailType forItem(Item item) {
         for (CartAssembleRailType type : values()) {
-            if (Item.getItemFromBlock(type.rail) == item) {
+            if (Item.getItemFromBlock(type.rail.get()) == item) {
                 return type;
             }
         }
@@ -48,16 +52,16 @@ public enum CartAssembleRailType implements IStringSerializable {
     }
 
     public Block getBlock() {
-        return this.rail;
+        return this.rail.get();
     }
 
     public Item getItem() {
-        return Item.getItemFromBlock(this.rail);
+        return Item.getItemFromBlock(this.rail.get());
     }
 
     /** The rail this assembler stands in for, shaped the same way, which is what it drops. */
     public IBlockState getRailState(BlockRailBase.EnumRailDirection shape) {
-        BlockRailBase rail = (BlockRailBase) this.rail;
+        BlockRailBase rail = (BlockRailBase) this.rail.get();
         return rail.getDefaultState().withProperty(rail.getShapeProperty(), shape);
     }
 

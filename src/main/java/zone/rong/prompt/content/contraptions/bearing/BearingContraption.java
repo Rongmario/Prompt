@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import net.minecraft.nbt.NBTUtil;
+import zone.rong.prompt.AllBlocks;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -75,7 +77,7 @@ public class BearingContraption extends Contraption {
 
     @Override
     protected void addBlock(BlockPos pos, StructureBlockInfo captured) {
-        if (!this.blocks.containsKey(this.toLocalPos(pos)) && isSail(captured.state())) {
+        if (!this.blocks.containsKey(this.toLocalPos(pos)) && isSail(captured)) {
             this.sailBlocks++;
         }
         super.addBlock(pos, captured);
@@ -93,7 +95,12 @@ public class BearingContraption extends Contraption {
         return facing.getAxis() == this.facing.getAxis();
     }
 
-    private static boolean isSail(IBlockState state) {
+    /** A copycat panel counts as whatever it wears. */
+    private static boolean isSail(StructureBlockInfo captured) {
+        IBlockState state = captured.state();
+        if (state.getBlock() == AllBlocks.COPYCAT_PANEL.get() && captured.nbt() != null) {
+            state = NBTUtil.readBlockState(captured.nbt().getCompoundTag("Material"));
+        }
         return state.getBlock() instanceof SailBlock || state.getBlock() == Blocks.WOOL;
     }
 

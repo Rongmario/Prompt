@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import java.util.List;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
+import zone.rong.prompt.content.contraptions.MoverValueBox;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
@@ -21,11 +25,26 @@ public class WindmillBearingBlockEntity extends MechanicalBearingBlockEntity {
     /** Sails beyond this add nothing, which is Create's own cap. */
     private static final int MAX_GENERATED_RPM = 16;
 
-    private boolean clockwise = true;
+    private ScrollOptionBehaviour<RotationDirection> direction;
     private float lastGeneratedSpeed;
 
     /** Set when the structure has to come apart for a reason other than the player asking. */
     private boolean queuedReassembly;
+
+    /** A windmill picks which way it turns where other bearings pick what happens on stopping. */
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.remove(this.rotationMode);
+        behaviours.add(this.direction = new ScrollOptionBehaviour<>(RotationDirection.class,
+            "prompt.contraptions.windmill.rotation_direction", this,
+            MoverValueBox.behind(BearingBlock.FACING, (state, side) -> true)));
+        this.direction.withCallback(value -> {
+            if (this.running && !this.world.isRemote) {
+                this.updateGeneratedRotation();
+            }
+        });
+    }
 
     @Override
     protected boolean isWindmill() {
@@ -76,15 +95,6 @@ public class WindmillBearingBlockEntity extends MechanicalBearingBlockEntity {
         this.queuedReassembly = true;
     }
 
-    public boolean flipDirection() {
-        this.clockwise = !this.clockwise;
-        if (this.running && !this.world.isRemote) {
-            this.updateGeneratedRotation();
-        }
-        this.notifyUpdate();
-        return this.clockwise;
-    }
-
     @Override
     public float getGeneratedSpeed() {
         if (!this.running) {
@@ -95,14 +105,13 @@ public class WindmillBearingBlockEntity extends MechanicalBearingBlockEntity {
             return this.lastGeneratedSpeed;
         }
         int sails = contraption.getSailBlocks() / KineticsConfig.WINDMILL_SAILS_PER_RPM;
-        return MathHelper.clamp(sails, 1, MAX_GENERATED_RPM) * (this.clockwise ? 1 : -1);
+        return MathHelper.clamp(sails, 1, MAX_GENERATED_RPM) * (this.direction.get() == RotationDirection.CLOCKWISE ? 1 : -1);
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setFloat("LastGenerated", this.lastGeneratedSpeed);
         tag.setBoolean("QueueAssembly", this.queuedReassembly);
-        tag.setBoolean("Clockwise", this.clockwise);
         return super.write(tag, clientPacket);
     }
 
@@ -112,7 +121,6 @@ public class WindmillBearingBlockEntity extends MechanicalBearingBlockEntity {
             this.lastGeneratedSpeed = tag.getFloat("LastGenerated");
         }
         this.queuedReassembly = tag.getBoolean("QueueAssembly");
-        this.clockwise = !tag.hasKey("Clockwise") || tag.getBoolean("Clockwise");
         super.read(tag, clientPacket);
     }
 }

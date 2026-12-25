@@ -5,6 +5,15 @@
 
 package zone.rong.prompt;
 
+import net.minecraft.item.EnumDyeColor;
+import zone.rong.prompt.content.contraptions.actors.seat.SeatInteractionBehaviour;
+import net.minecraft.block.BlockDoor;
+import net.minecraft.block.BlockFenceGate;
+import net.minecraft.block.BlockTrapDoor;
+import net.minecraft.block.material.Material;
+import zone.rong.prompt.content.decoration.palettes.MetalDoorBlock;
+import zone.rong.prompt.content.decoration.palettes.MetalTrapDoorBlock;
+import zone.rong.prompt.content.logistics.depot.MountedDepotInteractionBehaviour;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import zone.rong.prompt.content.kinetics.deployer.DeployerMovingInteraction;
@@ -23,16 +32,6 @@ import zone.rong.prompt.content.contraptions.behaviour.TrapdoorMovingInteraction
  */
 public final class AllInteractionBehaviours {
 
-    private static final Block[] WOODEN_DOORS = {
-        Blocks.OAK_DOOR, Blocks.SPRUCE_DOOR, Blocks.BIRCH_DOOR, Blocks.JUNGLE_DOOR,
-        Blocks.ACACIA_DOOR, Blocks.DARK_OAK_DOOR,
-    };
-
-    private static final Block[] OPENABLE = {
-        Blocks.TRAPDOOR, Blocks.OAK_FENCE_GATE, Blocks.SPRUCE_FENCE_GATE, Blocks.BIRCH_FENCE_GATE,
-        Blocks.JUNGLE_FENCE_GATE, Blocks.ACACIA_FENCE_GATE, Blocks.DARK_OAK_FENCE_GATE,
-    };
-
     private AllInteractionBehaviours() {}
 
     public static void register() {
@@ -44,14 +43,25 @@ public final class AllInteractionBehaviours {
 
         MovingInteractionBehaviour.register(AllBlocks.DEPLOYER.get(), new DeployerMovingInteraction());
 
-        DoorMovingInteraction doors = new DoorMovingInteraction();
-        for (Block door : WOODEN_DOORS) {
-            MovingInteractionBehaviour.register(door, doors);
+        SeatInteractionBehaviour seat = new SeatInteractionBehaviour();
+        for (EnumDyeColor colour : EnumDyeColor.values()) {
+            MovingInteractionBehaviour.register(AllBlocks.seat(colour).get(), seat);
         }
+        MovingInteractionBehaviour.register(AllBlocks.DEPOT.get(), new MountedDepotInteractionBehaviour());
+    }
 
+    /** Every door, trapdoor and gate a hand can open, once all mods have registered theirs. */
+    public static void registerDoors() {
+        DoorMovingInteraction doors = new DoorMovingInteraction();
         TrapdoorMovingInteraction openable = new TrapdoorMovingInteraction();
-        for (Block block : OPENABLE) {
-            MovingInteractionBehaviour.register(block, openable);
+        for (Block block : Block.REGISTRY) {
+            boolean wooden = block.getDefaultState().getMaterial() == Material.WOOD;
+            if (block instanceof MetalDoorBlock || wooden && block instanceof BlockDoor) {
+                MovingInteractionBehaviour.REGISTRY.putIfAbsent(block, doors);
+            } else if (block instanceof BlockFenceGate || block instanceof MetalTrapDoorBlock
+                || wooden && block instanceof BlockTrapDoor) {
+                MovingInteractionBehaviour.REGISTRY.putIfAbsent(block, openable);
+            }
         }
     }
 }

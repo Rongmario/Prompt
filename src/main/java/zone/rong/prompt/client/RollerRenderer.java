@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.block.state.IBlockState;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -30,9 +32,22 @@ public final class RollerRenderer extends BlockEntityRenderer<RollerBlockEntity>
     @Override
     public void render(RollerBlockEntity blockEntity, float partialTick, PoseStack pose,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        EnumFacing facing = blockEntity.getBlockState().getValue(AttachedActorBlock.FACING);
         double time = AnimationTickHolder.getRenderTime(partialTick) / 20.0D;
         float angle = (float) (time * blockEntity.getAnimatedSpeed() % 360.0D);
+        draw(blockEntity.getBlockState(), angle, pose, buffer, packedLight, packedOverlay);
+    }
+
+    public static void renderInContraption(MovementContext context, PoseStack pose, MultiBufferSource buffer,
+                                           float partialTick, int packedLight) {
+        double time = AnimationTickHolder.getRenderTime(partialTick) / 20.0D;
+        float angle = context.contraption.stalled ? 0
+            : (float) (time * context.getAnimationSpeed() % 360.0D);
+        draw(context.state, angle, pose, buffer, packedLight, 0);
+    }
+
+    private static void draw(IBlockState state, float angle, PoseStack pose, MultiBufferSource buffer,
+                             int packedLight, int packedOverlay) {
+        EnumFacing facing = state.getValue(AttachedActorBlock.FACING);
 
         pose.pushPose();
         pose.translate(0.0F, -0.25F, 0.0F);

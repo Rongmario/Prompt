@@ -29,7 +29,6 @@ import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The rope pulley, and the rope and magnet it leaves behind.
@@ -77,8 +76,7 @@ public class PulleyBlock extends HorizontalAxisKineticBlock {
             return false;
         }
         if (player.isSneaking()) {
-            PromptLang.translate(pulley.cycleMovementMode().translationKey()).sendStatus(player);
-            return true;
+            return false;
         }
         pulley.assembleNextTick = true;
         return true;

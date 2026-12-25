@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.config;
 
+import java.util.Arrays;
+import zone.rong.prompt.api.contraption.ContraptionMovementSetting;
 import net.minecraftforge.common.config.Configuration;
 
 /** The kinetics settings, with Create's names, defaults and ranges. */
@@ -36,12 +38,16 @@ public final class KineticsConfig {
     public static int MAX_CHASSIS_RANGE;
     public static int MAX_PISTON_POLES;
     public static int MAX_ROPE_LENGTH;
+    public static int ROLLER_FILL_DEPTH;
     public static int MAX_CART_COUPLING_LENGTH;
     public static boolean SURVIVAL_CONTRAPTION_PICKUP;
     public static boolean MOVE_ITEMS_TO_STORAGE;
     public static boolean HARVEST_PARTIALLY_GROWN;
     public static boolean HARVESTER_REPLANTS;
     public static boolean NO_DROP_WHEN_CONTRAPTION_REPLACE_BLOCKS;
+
+    public static ContraptionMovementSetting SPAWNER_MOVEMENT;
+    public static ContraptionMovementSetting OBSIDIAN_MOVEMENT;
 
     public static float MEDIUM_SPEED;
     public static float FAST_SPEED;
@@ -97,6 +103,8 @@ public final class KineticsConfig {
             "Maximum amount of extension poles behind a Mechanical Piston.");
         MAX_ROPE_LENGTH = config.getInt("maxRopeLength", CONTRAPTIONS, 384, 1, Integer.MAX_VALUE,
             "Max length of rope available off a Rope Pulley.");
+        ROLLER_FILL_DEPTH = config.getInt("rollerFillDepth", CONTRAPTIONS, 12, 1, Integer.MAX_VALUE,
+            "Max depth of blocks filled in using a Mechanical Roller.");
         MAX_CART_COUPLING_LENGTH = config.getInt("maxCartCouplingLength", CONTRAPTIONS,
             32, 1, Integer.MAX_VALUE,
             "Maximum allowed distance of two coupled minecarts.");
@@ -112,9 +120,25 @@ public final class KineticsConfig {
             CONTRAPTIONS, false,
             "Whether to prevent block dropping when contraption is placed inside in-world blocks.");
 
+        SPAWNER_MOVEMENT = movement(config, "movableSpawners", ContraptionMovementSetting.NO_PICKUP,
+            "Whether contraptions can move mob spawners.");
+        OBSIDIAN_MOVEMENT = movement(config, "movableObsidian", ContraptionMovementSetting.UNMOVABLE,
+            "Whether contraptions can move obsidian.");
+
         MEDIUM_SPEED = config.getFloat("mediumSpeed", STATS, 30.0F, 0, 4096,
             "[in Revolutions per Minute] Minimum speed of rotation to be considered 'medium'.");
         FAST_SPEED = config.getFloat("fastSpeed", STATS, 100.0F, 0, 65535,
             "[in Revolutions per Minute] Minimum speed of rotation to be considered 'fast'.");
+    }
+
+    private static ContraptionMovementSetting movement(Configuration config, String name,
+                                                       ContraptionMovementSetting fallback,
+                                                       String comment) {
+        String chosen = config.getString(name, CONTRAPTIONS, fallback.name(), comment,
+            Arrays.stream(ContraptionMovementSetting.values()).map(Enum::name).toArray(String[]::new));
+        return Arrays.stream(ContraptionMovementSetting.values())
+            .filter(setting -> setting.name().equalsIgnoreCase(chosen))
+            .findFirst()
+            .orElse(fallback);
     }
 }

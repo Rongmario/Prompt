@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.actors.controls;
 
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
@@ -27,7 +28,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * <p>On a moving structure a click binds the player to the controls and rides them along. Create
  * also drives a train from there, which is not wired up yet.
  */
-public class ControlsBlock extends BaseBlock {
+public class ControlsBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
 
@@ -91,5 +92,12 @@ public class ControlsBlock extends BaseBlock {
     @Override
     public boolean isOpaqueCube(IBlockState state) {
         return false;
+    }
+
+    /** The controls only face the four horizontal ways. */
+    @Override
+    public IBlockState getRotatedBlockState(IBlockState state, EnumFacing face) {
+        return face.getAxis() == EnumFacing.Axis.Y
+            ? state.withProperty(FACING, state.getValue(FACING).rotateY()) : state;
     }
 }

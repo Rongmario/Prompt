@@ -35,19 +35,20 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  */
 public class ChassisBlockEntity extends SmartBlockEntity implements TransformableBlockEntity {
 
-    private static final String RANGE_KEY = "Range";
     private static final String STICKY_KEY = "Sticky";
 
-    private int range = KineticsConfig.MAX_CHASSIS_RANGE / 2;
+    ChassisRangeBehaviour range;
 
     /** One bit per {@link EnumFacing#ordinal()}. */
     private int sticky;
 
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(this.range = new ChassisRangeBehaviour(this));
+    }
 
     public int getRange() {
-        return this.range;
+        return this.range.getValue();
     }
 
     public boolean isSticky(EnumFacing face) {
@@ -62,15 +63,6 @@ public class ChassisBlockEntity extends SmartBlockEntity implements Transformabl
         }
         this.sticky = updated;
         this.notifyUpdate();
-    }
-
-    /**
-     * Create scrolls the range in a value box. Clicking steps it up and wraps at the maximum.
-     */
-    public int cycleRange() {
-        this.range = this.range % KineticsConfig.MAX_CHASSIS_RANGE + 1;
-        this.notifyUpdate();
-        return this.range;
     }
 
     @Override
@@ -190,7 +182,7 @@ public class ChassisBlockEntity extends SmartBlockEntity implements Transformabl
                 continue;
             }
 
-            for (int distance = 1; distance <= this.range; distance++) {
+            for (int distance = 1; distance <= this.getRange(); distance++) {
                 BlockPos current = this.pos.offset(facing, distance);
                 IBlockState currentState = this.world.getBlockState(current);
 
@@ -233,7 +225,7 @@ public class ChassisBlockEntity extends SmartBlockEntity implements Transformabl
                 if (visited.contains(current)) {
                     continue;
                 }
-                if (current.distanceSq(this.pos) > (this.range + 0.5D) * (this.range + 0.5D)) {
+                if (current.distanceSq(this.pos) > (this.getRange() + 0.5D) * (this.getRange() + 0.5D)) {
                     continue;
                 }
 
@@ -268,13 +260,11 @@ public class ChassisBlockEntity extends SmartBlockEntity implements Transformabl
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
-        this.range = tag.hasKey(RANGE_KEY) ? tag.getInteger(RANGE_KEY) : KineticsConfig.MAX_CHASSIS_RANGE / 2;
         this.sticky = tag.getInteger(STICKY_KEY);
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
-        tag.setInteger(RANGE_KEY, this.range);
         tag.setInteger(STICKY_KEY, this.sticky);
         return super.write(tag, clientPacket);
     }

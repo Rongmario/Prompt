@@ -99,7 +99,7 @@ public class SeatBlock extends BaseBlock {
     }
 
     /** The mob the player leads here, or the player when there is none that can sit. */
-    private static Entity leashedBy(World world, EntityPlayer player) {
+    public static Entity leashedBy(World world, EntityPlayer player) {
         for (EntityLiving mob : world.getEntitiesWithinAABB(EntityLiving.class,
             player.getEntityBoundingBox().grow(10))) {
             if (mob.getLeashHolder() == player && canSit(mob)) {
@@ -113,12 +113,17 @@ public class SeatBlock extends BaseBlock {
     @Override
     public void onLanded(World world, Entity entity) {
         BlockPos pos = new BlockPos(entity);
-        if (!canSit(entity) || isOccupied(world, pos)
-            || !(world.getBlockState(pos).getBlock() instanceof SeatBlock)) {
+        if (canSit(entity) && !isOccupied(world, pos)
+            && world.getBlockState(pos).getBlock() instanceof SeatBlock) {
+            sitDown(world, pos, entity);
+            return;
+        }
+        // Whatever does not sit is bounced off the cushion, unless it is sneaking.
+        if (entity.isSneaking() || entity.motionY >= 0) {
             super.onLanded(world, entity);
             return;
         }
-        sitDown(world, pos, entity);
+        entity.motionY *= entity instanceof EntityLivingBase ? -0.66D : -0.528D;
     }
 
     @Override
@@ -130,8 +135,9 @@ public class SeatBlock extends BaseBlock {
         return !seatsAt(world, pos).isEmpty();
     }
 
-    private static List<SeatEntity> seatsAt(World world, BlockPos pos) {
-        return world.getEntitiesWithinAABB(SeatEntity.class, new AxisAlignedBB(pos));
+    public static List<SeatEntity> seatsAt(World world, BlockPos pos) {
+        return world.getEntitiesWithinAABB(SeatEntity.class, new AxisAlignedBB(pos),
+            seat -> !seat.isDead);
     }
 
     public static boolean canSit(Entity entity) {

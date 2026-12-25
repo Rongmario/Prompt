@@ -9,9 +9,11 @@ import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 import javax.annotation.Nullable;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentTranslation;
 
 /**
  * Why a structure refused to assemble. Thrown during capture and shown back to the player by the
@@ -38,9 +40,9 @@ public class AssemblyException extends Exception {
         this(PromptLang.translateDirect("gui.assembly.exception." + langKey, args));
     }
 
-    public static AssemblyException unmovableBlock(BlockPos pos, String blockName) {
+    public static AssemblyException unmovableBlock(BlockPos pos, IBlockState state) {
         AssemblyException exception = new AssemblyException("unmovableBlock", pos.getX(),
-            pos.getY(), pos.getZ(), blockName);
+            pos.getY(), pos.getZ(), new TextComponentTranslation(state.getBlock().getTranslationKey() + ".name"));
         exception.position = pos;
         return exception;
     }

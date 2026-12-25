@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.actors.roller;
 
+import net.minecraft.item.ItemStack;
 import java.util.List;
 
 import net.minecraft.block.Block;
@@ -75,6 +76,15 @@ public class RollerBlock extends AttachedActorBlock {
     @Override
     public boolean isFullCube(IBlockState state) {
         return true;
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer,
+                                ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        if (world.getTileEntity(pos) instanceof RollerBlockEntity roller) {
+            roller.searchForSharedValues();
+        }
     }
 
     @Override

@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import java.util.List;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
+import zone.rong.prompt.content.contraptions.MoverValueBox;
+import zone.rong.prompt.content.contraptions.IDisplayAssemblyExceptions;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -26,7 +31,7 @@ import zone.rong.prompt.foundation.utility.AngleHelper;
  * not how far they go.
  */
 public class ClockworkBearingBlockEntity extends KineticBlockEntity
-    implements IBearingBlockEntity {
+    implements IBearingBlockEntity, IDisplayAssemblyExceptions {
 
     protected @Nullable ControlledContraptionEntity hourHand;
     protected @Nullable ControlledContraptionEntity minuteHand;
@@ -38,7 +43,7 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
 
     protected boolean running;
     public boolean assembleNextTick;
-    protected ClockHands operationMode = ClockHands.HOUR_FIRST;
+    protected ScrollOptionBehaviour<ClockHands> operationMode;
     protected @Nullable AssemblyException lastException;
 
     public ClockworkBearingBlockEntity() {
@@ -54,14 +59,17 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
         return this.running;
     }
 
+    @Override
     public @Nullable AssemblyException getLastAssemblyException() {
         return this.lastException;
     }
 
-    public ClockHands cycleOperationMode() {
-        this.operationMode = this.operationMode.next();
-        this.notifyUpdate();
-        return this.operationMode;
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(this.operationMode = new ScrollOptionBehaviour<>(ClockHands.class,
+            "prompt.contraptions.clockwork.clock_hands", this,
+            MoverValueBox.behind(BearingBlock.FACING, (state, side) -> true)));
     }
 
     @Override
@@ -122,7 +130,7 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
     public float getHourArmSpeed() {
         float speed = this.getAngularSpeed() / 2.0F;
         if (speed != 0) {
-            float target = switch (this.operationMode) {
+            float target = switch (this.operationMode.get()) {
                 case HOUR_FIRST -> this.getHourTarget(false);
                 case MINUTE_FIRST -> this.getMinuteTarget();
                 case HOUR_FIRST_24 -> this.getHourTarget(true);
@@ -135,7 +143,7 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
     public float getMinuteArmSpeed() {
         float speed = this.getAngularSpeed();
         if (speed != 0) {
-            float target = this.operationMode == ClockHands.MINUTE_FIRST
+            float target = this.operationMode.get() == ClockHands.MINUTE_FIRST
                 ? this.getHourTarget(false) : this.getMinuteTarget();
             speed = this.approach(speed, this.minuteAngle, target);
         }
@@ -329,7 +337,9 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
         tag.setBoolean("Running", this.running);
         tag.setFloat("HourAngle", this.hourAngle);
         tag.setFloat("MinuteAngle", this.minuteAngle);
-        tag.setInteger("OperationMode", this.operationMode.ordinal());
+        if (this.lastException != null) {
+            tag.setTag("LastException", this.lastException.serialize());
+        }
         return super.write(tag, clientPacket);
     }
 
@@ -341,7 +351,8 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
         this.running = tag.getBoolean("Running");
         this.hourAngle = tag.getFloat("HourAngle");
         this.minuteAngle = tag.getFloat("MinuteAngle");
-        this.operationMode = ClockHands.values()[tag.getInteger("OperationMode")];
+        this.lastException = tag.hasKey("LastException")
+            ? AssemblyException.deserialize(tag.getCompoundTag("LastException")) : null;
         super.read(tag, clientPacket);
 
         if (!clientPacket) {

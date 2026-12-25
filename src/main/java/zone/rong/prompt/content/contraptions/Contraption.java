@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagLong;
+import zone.rong.prompt.content.contraptions.actors.seat.SeatBlock;
+import zone.rong.prompt.content.contraptions.actors.seat.SeatEntity;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -107,6 +112,8 @@ public abstract class Contraption {
     private static final String DISABLED_ACTORS_KEY = "DisabledActors";
     private static final String STORAGE_KEY = "Storage";
     private static final String SUB_CONTRAPTIONS_KEY = "SubContraptions";
+    private static final String SEATS_KEY = "Seats";
+    private static final String PASSENGERS_KEY = "Passengers";
     private static final String BOUNDS_KEY = "Bounds";
     private static final String CONTROLLER_KEY = "Controller";
     private static final String LAST_KNOWN_POS_KEY = "LastKnownPos";
@@ -150,6 +157,13 @@ public abstract class Contraption {
     protected final List<ItemStack> disabledActors = new ArrayList<>();
 
     protected final Map<BlockPos, MovingInteractionBehaviour> interactors = new HashMap<>();
+
+    /** Local positions of the seats, in the order riders refer to them by. */
+    protected final List<BlockPos> seats = new ArrayList<>();
+    private final Map<UUID, Integer> seatMapping = new HashMap<>();
+
+    /** Who sat in the world's seats at assembly, until the entity exists to carry them. */
+    private final Map<BlockPos, Entity> initialPassengers = new HashMap<>();
 
     protected final MountedStorageManager storage = new MountedStorageManager();
 
@@ -241,6 +255,11 @@ public abstract class Contraption {
 
     public Map<BlockPos, StructureBlockInfo> getBlocks() {
         return this.blocks;
+    }
+
+    /** Has clients bake the structure again. */
+    public void redraw() {
+        this.revision++;
     }
 
     public Map<BlockPos, NBTTagCompound> getUpdateTags() {
@@ -352,7 +371,7 @@ public abstract class Contraption {
             return true;
         }
         if (!this.movementAllowed(state, world, pos)) {
-            throw AssemblyException.unmovableBlock(pos, blockName(state));
+            throw AssemblyException.unmovableBlock(pos, state);
         }
 
         if (state.getBlock() instanceof AbstractChassisBlock
@@ -664,7 +683,7 @@ public abstract class Contraption {
             IBlockState neighbour = world.getBlockState(neighbourPos);
             if (!this.movementAllowed(neighbour, world, neighbourPos)) {
                 if (offset == forcedDirection) {
-                    throw AssemblyException.unmovableBlock(pos, blockName(state));
+                    throw AssemblyException.unmovableBlock(pos, state);
                 }
                 continue;
             }
@@ -747,6 +766,9 @@ public abstract class Contraption {
         this.bounds = this.bounds.union(new AxisAlignedBB(localPos));
         this.revision++;
 
+        if (local.state().getBlock() instanceof SeatBlock) {
+            this.seats.add(localPos);
+        }
         if (MovementBehaviour.get(local.state()) != null) {
             this.actors.add(new Actor(local));
         }
@@ -754,6 +776,25 @@ public abstract class Contraption {
         if (interaction != null) {
             this.interactors.put(localPos, interaction);
         }
+    }
+
+    public List<BlockPos> getSeats() {
+        return this.seats;
+    }
+
+    /** Which seat each rider is in. */
+    public Map<UUID, Integer> getSeatMapping() {
+        return this.seatMapping;
+    }
+
+    public void setSeatMapping(Map<UUID, Integer> mapping) {
+        this.seatMapping.clear();
+        this.seatMapping.putAll(mapping);
+    }
+
+    public @Nullable BlockPos getSeatOf(UUID entityId) {
+        Integer seat = this.seatMapping.get(entityId);
+        return seat == null || seat >= this.seats.size() ? null : this.seats.get(seat);
     }
 
     public MountedStorageManager getStorage() {
@@ -808,6 +849,12 @@ public abstract class Contraption {
         if (world.isRemote) {
             return;
         }
+        this.initialPassengers.forEach((seat, passenger) -> {
+            if (!passenger.isDead) {
+                entity.addSittingPassenger(passenger, this.seats.indexOf(seat));
+            }
+        });
+        this.initialPassengers.clear();
         for (OrientedContraptionEntity sub : world.getEntitiesWithinAABB(
             OrientedContraptionEntity.class, entity.getEntityBoundingBox().grow(1))) {
             if (this.stabilizedSubContraptions.containsKey(sub.getUniqueID())) {
@@ -1032,6 +1079,21 @@ public abstract class Contraption {
             subList.appendTag(subEntry);
         }
         tag.setTag(SUB_CONTRAPTIONS_KEY, subList);
+
+        NBTTagList seatList = new NBTTagList();
+        for (BlockPos seat : this.seats) {
+            seatList.appendTag(new NBTTagLong(seat.toLong()));
+        }
+        tag.setTag(SEATS_KEY, seatList);
+
+        NBTTagList passengerList = new NBTTagList();
+        this.seatMapping.forEach((id, seat) -> {
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setUniqueId("Id", id);
+            entry.setInteger("Seat", seat);
+            passengerList.appendTag(entry);
+        });
+        tag.setTag(PASSENGERS_KEY, passengerList);
         return tag;
     }
 
@@ -1114,6 +1176,16 @@ public abstract class Contraption {
             this.stabilizedSubContraptions.put(subEntry.getUniqueId("Id"),
                 BlockFace.read(subEntry.getCompoundTag("Location")));
         }
+        this.seats.clear();
+        for (NBTBase seat : tag.getTagList(SEATS_KEY, 4)) {
+            this.seats.add(BlockPos.fromLong(((NBTTagLong) seat).getLong()));
+        }
+        this.seatMapping.clear();
+        NBTTagList passengerList = tag.getTagList(PASSENGERS_KEY, 10);
+        for (int index = 0; index < passengerList.tagCount(); index++) {
+            NBTTagCompound entry = passengerList.getCompoundTagAt(index);
+            this.seatMapping.put(entry.getUniqueId("Id"), entry.getInteger("Seat"));
+        }
         this.anchor = tag.hasKey(ANCHOR_KEY) ? BlockPos.fromLong(tag.getLong(ANCHOR_KEY)) : null;
         this.stalled = tag.getBoolean(STALLED_KEY);
         this.collisionWorld = new ContraptionWorld(world, this);
@@ -1132,6 +1204,14 @@ public abstract class Contraption {
      */
     public void removeBlocksFromWorld(World world, BlockPos offset) {
         BlockPos origin = offset.add(this.anchor == null ? BlockPos.ORIGIN : this.anchor);
+
+        for (BlockPos seat : this.seats) {
+            for (SeatEntity occupied : SeatBlock.seatsAt(world, origin.add(seat))) {
+                if (occupied.isBeingRidden()) {
+                    this.initialPassengers.put(seat, occupied.getPassengers().get(0));
+                }
+            }
+        }
 
         for (SuperGlueEntity glue : this.glueToRemove) {
             this.superglue.add(glue.getEntityBoundingBox()
@@ -1452,9 +1532,5 @@ public abstract class Contraption {
         BlockPos next = iterator.next();
         iterator.remove();
         return next;
-    }
-
-    private static String blockName(IBlockState state) {
-        return String.valueOf(state.getBlock().getRegistryName());
     }
 }

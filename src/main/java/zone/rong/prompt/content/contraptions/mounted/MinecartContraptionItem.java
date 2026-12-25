@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import zone.rong.prompt.api.contraption.ContraptionMovementSetting;
+import net.minecraft.block.BlockDispenser;
+import net.minecraft.block.material.Material;
+import net.minecraft.dispenser.BehaviorDefaultDispenseItem;
+import net.minecraft.dispenser.IBlockSource;
+import net.minecraft.item.Item;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
@@ -66,6 +72,56 @@ public class MinecartContraptionItem extends BaseItem {
         this.minecartType = minecartType;
     }
 
+    /** Lets a dispenser set the structure down on the rail in front of it. */
+    public static void registerDispenserBehaviour() {
+        BehaviorDefaultDispenseItem behaviour = new BehaviorDefaultDispenseItem() {
+
+            private final BehaviorDefaultDispenseItem plain = new BehaviorDefaultDispenseItem();
+
+            @Override
+            protected ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
+                World world = source.getWorld();
+                EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
+                BlockPos ahead = source.getBlockPos().offset(facing);
+                IBlockState rail = world.getBlockState(ahead);
+                double height;
+                if (BlockRailBase.isRailBlock(rail)) {
+                    height = isAscending(world, ahead, rail) ? 0.6 : 0.1;
+                } else if (rail.getMaterial() == Material.AIR && BlockRailBase.isRailBlock(world, ahead.down())) {
+                    height = facing != EnumFacing.DOWN
+                        && isAscending(world, ahead.down(), world.getBlockState(ahead.down())) ? -0.4 : -0.9;
+                } else {
+                    return this.plain.dispense(source, stack);
+                }
+
+                EntityMinecart cart = EntityMinecart.create(world, source.getX() + facing.getXOffset() * 1.125,
+                    Math.floor(source.getY()) + facing.getYOffset() + height,
+                    source.getZ() + facing.getZOffset() * 1.125,
+                    ((MinecartContraptionItem) stack.getItem()).minecartType);
+                if (stack.hasDisplayName()) {
+                    cart.setCustomNameTag(stack.getDisplayName());
+                }
+                world.spawnEntity(cart);
+                addContraptionToMinecart(world, stack, cart, facing.getAxis().isHorizontal() ? facing : null);
+                stack.shrink(1);
+                return stack;
+            }
+
+            @Override
+            protected void playDispenseSound(IBlockSource source) {
+                source.getWorld().playEvent(1000, source.getBlockPos(), 0);
+            }
+        };
+        for (Item item : new Item[] { AllItems.MINECART_CONTRAPTION.get(),
+            AllItems.FURNACE_MINECART_CONTRAPTION.get(), AllItems.CHEST_MINECART_CONTRAPTION.get() }) {
+            BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(item, behaviour);
+        }
+    }
+
+    private static boolean isAscending(World world, BlockPos pos, IBlockState state) {
+        return ((BlockRailBase) state.getBlock()).getRailDirection(world, pos, state, null).isAscending();
+    }
+
     @Override
     public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
                                       EnumFacing facing, float hitX, float hitY, float hitZ) {
@@ -121,8 +177,11 @@ public class MinecartContraptionItem extends BaseItem {
     public static void onPickUpCartContraption(PlayerInteractEvent.EntityInteract event) {
         EntityPlayer player = event.getEntityPlayer();
         Entity target = event.getTarget();
-        if (player == null || target == null || !player.isSneaking()
-            || !player.getHeldItem(event.getHand()).isEmpty()
+        if (player == null || target == null) {
+            return;
+        }
+        ItemStack held = player.getHeldItem(event.getHand());
+        if (!(player.isSneaking() && held.isEmpty()) && held.getItem() != AllItems.WRENCH.get()
             || !KineticsConfig.SURVIVAL_CONTRAPTION_PICKUP && !player.capabilities.isCreativeMode) {
             return;
         }
@@ -149,6 +208,15 @@ public class MinecartContraptionItem extends BaseItem {
             return;
         }
 
+        Contraption contraption = contraptionEntity.getContraption();
+        if (contraption != null
+            && ContraptionMovementSetting.isNoPickup(contraption.getBlocks().values())) {
+            player.sendStatusMessage(
+                new TextComponentTranslation("prompt.contraption.minecart_contraption_illegal_pickup")
+                    .setStyle(new Style().setColor(TextFormatting.RED)), true);
+            return;
+        }
+
         if (cart.hasCustomName()) {
             stack.setStackDisplayName(cart.getCustomNameTag());
         }
@@ -159,7 +227,6 @@ public class MinecartContraptionItem extends BaseItem {
             return;
         }
 
-        Contraption contraption = contraptionEntity.getContraption();
         if (contraption != null) {
             contraption.stop(event.getWorld());
         }

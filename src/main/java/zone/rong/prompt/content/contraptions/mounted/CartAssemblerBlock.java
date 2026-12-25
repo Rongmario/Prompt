@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.Rotation;
+import net.minecraftforge.common.ForgeHooks;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import net.minecraft.nbt.NBTTagCompound;
 import java.util.List;
 import java.util.Map;
 
@@ -37,7 +43,6 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The rail a cart contraption is built on.
@@ -50,7 +55,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  * 1.12.2's metadata holds. Create also has a backwards flag, which only its own controller rail
  * uses, and the assembler cannot stand in for that rail here.
  */
-public class CartAssemblerBlock extends BlockRailBase {
+public class CartAssemblerBlock extends BlockRailBase implements IWrenchable {
 
     public static final PropertyEnum<BlockRailBase.EnumRailDirection> RAIL_SHAPE =
         PropertyEnum.create("shape", BlockRailBase.EnumRailDirection.class,
@@ -101,6 +106,8 @@ public class CartAssemblerBlock extends BlockRailBase {
                 : CartAssemblerAction.DISASSEMBLE_BRAKE;
             case REGULAR -> powered ? CartAssemblerAction.ASSEMBLE
                 : CartAssemblerAction.DISASSEMBLE;
+            case CONTROLLER_RAIL -> powered ? CartAssemblerAction.ASSEMBLE_ACCELERATE_DIRECTIONAL
+                : CartAssemblerAction.DISASSEMBLE_BRAKE;
         };
     }
 
@@ -125,27 +132,12 @@ public class CartAssemblerBlock extends BlockRailBase {
         }
     }
 
-    /**
-     * Holding a rail swaps which one the assembler stands in for. Create picks the movement mode
-     * out of a value box, which Prompt has no equivalent of, so sneaking with an empty hand steps
-     * it instead.
-     */
+    /** Holding a rail swaps which one the assembler stands in for. */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
         ItemStack held = player.getHeldItem(hand);
-        if (player.isSneaking() && held.isEmpty()) {
-            if (world.isRemote) {
-                return true;
-            }
-            if (!(world.getTileEntity(pos) instanceof CartAssemblerBlockEntity assembler)) {
-                return false;
-            }
-            PromptLang.translate(assembler.cycleMovementMode().translationKey()).sendStatus(player);
-            return true;
-        }
-
         Item previous = state.getValue(RAIL_TYPE).getItem();
         if (held.getItem() == previous) {
             return false;
@@ -160,12 +152,35 @@ public class CartAssemblerBlock extends BlockRailBase {
         }
 
         world.playSound(null, pos, SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 1.0F, 1.0F);
-        world.setBlockState(pos, state.withProperty(RAIL_TYPE, replacement), 2);
+        this.swapRail(world, pos, state, replacement);
         if (!player.capabilities.isCreativeMode) {
             held.shrink(1);
             player.inventory.addItemStackToInventory(new ItemStack(previous));
         }
         return true;
+    }
+
+    /** A change of block takes the block entity with it, so its settings are carried over. */
+    private void swapRail(World world, BlockPos pos, IBlockState state, CartAssembleRailType type) {
+        IBlockState next = stateFor(type, state.getValue(RAIL_SHAPE))
+            .withProperty(POWERED, state.getValue(POWERED));
+        if (next.getBlock() == this) {
+            world.setBlockState(pos, next, 2);
+            return;
+        }
+        NBTTagCompound kept = world.getTileEntity(pos).writeToNBT(new NBTTagCompound());
+        world.setBlockState(pos, next, 2);
+        world.getTileEntity(pos).readFromNBT(kept);
+    }
+
+    /** The assembler standing in for this rail. */
+    public static IBlockState stateFor(CartAssembleRailType type,
+                                       BlockRailBase.EnumRailDirection shape) {
+        Block block = type == CartAssembleRailType.CONTROLLER_RAIL
+            ? AllBlocks.CONTROLLER_CART_ASSEMBLER.get() : AllBlocks.CART_ASSEMBLER.get();
+        return block.getDefaultState()
+            .withProperty(RAIL_SHAPE, shape)
+            .withProperty(RAIL_TYPE, type);
     }
 
     @Override
@@ -257,7 +272,8 @@ public class CartAssemblerBlock extends BlockRailBase {
     public int getMetaFromState(IBlockState state) {
         return (state.getValue(RAIL_SHAPE) == BlockRailBase.EnumRailDirection.NORTH_SOUTH ? 0 : 1)
             | (state.getValue(POWERED) ? 2 : 0)
-            | state.getValue(RAIL_TYPE).ordinal() << 2;
+            // Every state needs a meta below 16, the unused controller rail one included.
+            | (state.getValue(RAIL_TYPE).ordinal() & 3) << 2;
     }
 
     /** What a cart arriving on this rail should do. */
@@ -265,16 +281,64 @@ public class CartAssemblerBlock extends BlockRailBase {
 
         ASSEMBLE,
         ASSEMBLE_ACCELERATE,
+        /** Leaves the way the controller rail points, whatever way it came in. */
+        ASSEMBLE_ACCELERATE_DIRECTIONAL,
         DISASSEMBLE,
         DISASSEMBLE_BRAKE,
         PASS;
 
         public boolean shouldAssemble() {
-            return this == ASSEMBLE || this == ASSEMBLE_ACCELERATE;
+            return this == ASSEMBLE || this == ASSEMBLE_ACCELERATE
+                || this == ASSEMBLE_ACCELERATE_DIRECTIONAL;
         }
 
         public boolean shouldDisassemble() {
             return this == DISASSEMBLE || this == DISASSEMBLE_BRAKE;
         }
+    }
+
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        if (!world.isRemote) {
+            world.setBlockState(pos, state.withRotation(Rotation.CLOCKWISE_90), 3);
+            IWrenchable.playRotateSound(world, pos);
+        }
+        return EnumActionResult.SUCCESS;
+    }
+
+    /** Takes the assembler off and leaves the rail it stood in for. */
+    @Override
+    public EnumActionResult onSneakWrenched(IBlockState state, World world, BlockPos pos,
+                                            EntityPlayer player) {
+        if (world.isRemote || !(player instanceof EntityPlayerMP serverPlayer)
+            || ForgeHooks.onBlockBreakEvent(world, serverPlayer.interactionManager.getGameType(),
+                serverPlayer, pos) == -1) {
+            return EnumActionResult.SUCCESS;
+        }
+        if (!player.isCreative()) {
+            ItemStack assembler = new ItemStack(AllBlocks.CART_ASSEMBLER.get());
+            if (!player.inventory.addItemStackToInventory(assembler)) {
+                Block.spawnAsEntity(world, pos, assembler);
+            }
+        }
+        world.setBlockState(pos, this.getRailState(state), 3);
+        IWrenchable.playRemoveSound(world, pos);
+        return EnumActionResult.SUCCESS;
+    }
+
+    protected IBlockState getRailState(IBlockState state) {
+        return state.getValue(RAIL_TYPE).getRailState(state.getValue(RAIL_SHAPE));
+    }
+
+    @Override
+    public IBlockState withRotation(IBlockState state, Rotation rotation) {
+        if (rotation != Rotation.CLOCKWISE_90 && rotation != Rotation.COUNTERCLOCKWISE_90) {
+            return state;
+        }
+        return state.withProperty(RAIL_SHAPE,
+            state.getValue(RAIL_SHAPE) == BlockRailBase.EnumRailDirection.NORTH_SOUTH
+                ? BlockRailBase.EnumRailDirection.EAST_WEST
+                : BlockRailBase.EnumRailDirection.NORTH_SOUTH);
     }
 }

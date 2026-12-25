@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
+import java.util.List;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
@@ -314,5 +316,12 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
         this.offset = tag.getFloat("Offset");
         this.initialOffsetReceived = true;
         this.resetContraptionToOffset();
+    }
+
+    /** An elevator never places its cabin, so it has no mode to pick. */
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.remove(this.movementMode);
     }
 }

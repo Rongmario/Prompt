@@ -49,16 +49,19 @@ public class SeatEntity extends Entity {
         }
     }
 
-    /** A rider's feet, or what a rider that bends its legs sits on, rest on the cushion. */
     @Override
     public void updatePassenger(Entity passenger) {
         if (!this.isPassenger(passenger)) {
             return;
         }
+        passenger.setPosition(this.posX, MathHelper.floor(this.posY) + riderHeight(passenger), this.posZ);
+    }
+
+    /** A rider's feet, or what a rider that bends its legs sits on, rest on the cushion. */
+    public static double riderHeight(Entity passenger) {
         double hips = passenger instanceof EntityPlayer ? 0.6D
             : passenger.getYOffset() < 0 ? 0.7D : 0.0D;
-        passenger.setPosition(this.posX, MathHelper.floor(this.posY) + CUSHION_HEIGHT - hips
-            + riderOffset(passenger), this.posZ);
+        return CUSHION_HEIGHT - hips + riderOffset(passenger);
     }
 
     /** What some models need on top, because they sit lower than their own feet. */

@@ -10,10 +10,15 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import zone.rong.prompt.selfcheck.world.CouplingAndSettingsCheck;
+import zone.rong.prompt.selfcheck.world.DispenserCheck;
+import zone.rong.prompt.selfcheck.world.ValueBoxCheck;
+import zone.rong.prompt.selfcheck.world.WrenchCheck;
 import zone.rong.prompt.selfcheck.world.BlockEntityLifecycleCheck;
 import zone.rong.prompt.selfcheck.world.BurnersAndFluidsCheck;
 import zone.rong.prompt.selfcheck.world.CartsAndActorsCheck;
 import zone.rong.prompt.selfcheck.world.ClientBaseCheck;
+import zone.rong.prompt.selfcheck.world.CartAndContactCheck;
 import zone.rong.prompt.selfcheck.world.ContraptionCoreCheck;
 import zone.rong.prompt.selfcheck.world.ContraptionMoversCheck;
 import zone.rong.prompt.selfcheck.world.DecorationCheck;
@@ -32,7 +37,11 @@ import zone.rong.prompt.selfcheck.world.KineticCoreCheck;
 import zone.rong.prompt.selfcheck.world.KineticMachinesCheck;
 import zone.rong.prompt.selfcheck.world.PackagesCheck;
 import zone.rong.prompt.selfcheck.world.PortableInterfaceCheck;
+import zone.rong.prompt.selfcheck.world.ContraptionSeatCheck;
+import zone.rong.prompt.selfcheck.world.MachineMovementCheck;
 import zone.rong.prompt.selfcheck.world.ProductionCheck;
+import zone.rong.prompt.selfcheck.world.RollerCheck;
+import zone.rong.prompt.selfcheck.world.SailAndErrorCheck;
 import zone.rong.prompt.selfcheck.world.RedstoneCheck;
 import zone.rong.prompt.selfcheck.world.RelayRenderingCheck;
 import zone.rong.prompt.selfcheck.world.SurvivalCheck;
@@ -48,7 +57,7 @@ final class WorldChecks {
     private static final int SPACING = 32;
 
     /** Every row stays inside the player's view distance and clear of the builds at the origin. */
-    private static final int[] ROWS = { 48, 80, -56, -88, 112, -120 };
+    private static final int[] ROWS = { 48, 80, -56, -88, 112, -120, 144, -152, 176 };
 
     private static final List<WorldCheck> CHECKS = List.of(
         new BlockEntityLifecycleCheck(),
@@ -77,7 +86,16 @@ final class WorldChecks {
         new ItemLossCheck(),
         new ProductionCheck(),
         new GlueSelectionCheck(),
-        new PortableInterfaceCheck());
+        new PortableInterfaceCheck(),
+        new MachineMovementCheck(),
+        new ContraptionSeatCheck(),
+        new RollerCheck(),
+        new CartAndContactCheck(),
+        new SailAndErrorCheck(),
+        new CouplingAndSettingsCheck(),
+        new ValueBoxCheck(),
+        new WrenchCheck(),
+        new DispenserCheck());
 
     private WorldChecks() {}
 

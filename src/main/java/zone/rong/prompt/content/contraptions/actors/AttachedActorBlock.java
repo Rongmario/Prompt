@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.contraptions.actors;
 
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumActionResult;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import java.util.List;
 import java.util.Map;
 
@@ -33,7 +36,7 @@ import zone.rong.prompt.backport.shape.VoxelShape;
  * A contraption actor that hangs off the side of the block behind it. It does nothing while the
  * structure stands still, which is also true upstream.
  */
-public abstract class AttachedActorBlock extends BaseBlock {
+public abstract class AttachedActorBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
 
@@ -141,5 +144,12 @@ public abstract class AttachedActorBlock extends BaseBlock {
     @Override
     public boolean hasTileEntity(IBlockState state) {
         return true;
+    }
+
+    /** An actor only comes off with a wrench. Turning it would leave what it hangs on. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        return EnumActionResult.FAIL;
     }
 }

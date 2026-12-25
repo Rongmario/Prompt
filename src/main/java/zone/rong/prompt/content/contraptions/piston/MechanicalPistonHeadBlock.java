@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
+import net.minecraft.util.EnumActionResult;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import static zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock.isExtensionPole;
 import static zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock.isPiston;
 
@@ -42,7 +44,7 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * The plate on the end of a piston's poles. It is never placed by hand, only left behind when a
  * piston extends, so it drops a pole and collapses the run when broken.
  */
-public class MechanicalPistonHeadBlock extends BaseBlock {
+public class MechanicalPistonHeadBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
 
@@ -158,5 +160,12 @@ public class MechanicalPistonHeadBlock extends BaseBlock {
     public int getMetaFromState(IBlockState state) {
         return state.getValue(FACING).getIndex()
             | (state.getValue(TYPE) == BlockPistonExtension.EnumPistonType.STICKY ? STICKY_BIT : 0);
+    }
+
+    /** Turning a head would part it from its poles. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        return EnumActionResult.PASS;
     }
 }

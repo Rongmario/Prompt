@@ -101,11 +101,14 @@ public final class CouplingHandlerClient {
         EnumParticleTypes particle =
             highlight ? EnumParticleTypes.END_ROD : EnumParticleTypes.REDSTONE;
 
+        // Redstone dust reads its speed as a colour, and all ones is white.
+        int speed = highlight ? 0 : 1;
+
         for (int i = 0; i < (highlight ? 100 : 2); i++) {
             double angle = world.rand.nextDouble() * Math.PI * 2;
             double height = (world.rand.nextDouble() - 0.5D) / 4;
             world.spawnParticle(particle, center.x + Math.cos(angle), center.y + height,
-                center.z + Math.sin(angle), 0, 0, 0);
+                center.z + Math.sin(angle), speed, speed, speed);
         }
     }
 }

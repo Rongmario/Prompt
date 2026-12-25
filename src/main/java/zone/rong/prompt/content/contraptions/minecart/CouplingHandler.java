@@ -153,9 +153,13 @@ public final class CouplingHandler {
                 Prompt.LOGGER.warn("Infinite loop while walking a coupling chain");
                 return false;
             }
+            if (current.getCoupledCart(forward) == null) {
+                return true;
+            }
             current = getNextInCouplingChain(world, current, forward);
             if (current == null) {
-                return true;
+                status(player, "unloaded");
+                return false;
             }
             if (current == looking) {
                 status(player, "no_loops");

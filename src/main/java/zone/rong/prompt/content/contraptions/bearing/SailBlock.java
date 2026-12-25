@@ -5,8 +5,10 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import java.util.Comparator;
+import net.minecraft.block.SoundType;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,15 +51,20 @@ import zone.rong.prompt.foundation.utility.AxisHelper;
  * <p>Dye applied to one sail spreads across the whole connected face, which is what makes a
  * pattern practical to paint on a windmill. Shears take the canvas back off and leave the frame.
  */
-public class SailBlock extends BaseBlock {
+public class SailBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
 
     /** How far dye walks across a face before giving up, as in Create. */
     private static final int DYE_SPREAD_LIMIT = 100;
 
-    private static final Map<EnumFacing.Axis, VoxelShape> SAIL_SHAPES = shapes(10);
-    private static final Map<EnumFacing.Axis, VoxelShape> FRAME_SHAPES = shapes(9);
+    private static final Map<EnumFacing, VoxelShape> SAIL_SHAPES =
+        Shapes.forDirectional(Shapes.boxPixels(0, 5, 0, 16, 10, 16));
+    private static final Map<EnumFacing, VoxelShape> FRAME_SHAPES =
+        Shapes.forDirectional(Shapes.boxPixels(0, 5, 0, 16, 9, 16));
+    private static final Map<EnumFacing, VoxelShape> FRAME_COLLISION_SHAPES = Shapes.forDirectional(
+        Shapes.or(Shapes.boxPixels(0, 5, 0, 2, 9, 16), Shapes.boxPixels(14, 5, 0, 16, 9, 16),
+            Shapes.boxPixels(2, 5, 0, 14, 9, 2), Shapes.boxPixels(2, 5, 14, 14, 9, 16)));
 
     private final boolean frame;
     private final EnumDyeColor color;
@@ -89,11 +96,16 @@ public class SailBlock extends BaseBlock {
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
                                     EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
         ItemStack held = player.getHeldItem(hand);
+        Vec3d hit = new Vec3d(pos).add(hitX, hitY, hitZ);
+
+        if (!player.isSneaking() && this.extend(state, world, pos, player, held, hit)) {
+            return true;
+        }
 
         if (held.getItem() instanceof ItemShears) {
             if (!world.isRemote) {
                 world.playSound(null, pos, SoundEvents.ENTITY_SHEEP_SHEAR, SoundCategory.BLOCKS, 1.0F, 1.0F);
-                this.applyDye(state, world, pos, facing, null);
+                this.applyDye(state, world, pos, hit, null);
             }
             return true;
         }
@@ -109,9 +121,51 @@ public class SailBlock extends BaseBlock {
         if (!world.isRemote) {
             world.playSound(null, pos, SoundEvents.ENTITY_SHEEP_SHEAR, SoundCategory.BLOCKS, 1.0F,
                 1.1F - world.rand.nextFloat() * 0.2F);
-            this.applyDye(state, world, pos, facing, dye);
+            this.applyDye(state, world, pos, hit, dye);
         }
         return true;
+    }
+
+    /** A held sail goes beside this one, on the side nearest the click that has room. */
+    private boolean extend(IBlockState state, World world, BlockPos pos, EntityPlayer player, ItemStack held,
+                           Vec3d hit) {
+        Block placing = Block.getBlockFromItem(held.getItem());
+        if (placing != AllBlocks.SAIL.get() && placing != AllBlocks.SAIL_FRAME.get()) {
+            return false;
+        }
+        EnumFacing facing = state.getValue(FACING);
+        for (EnumFacing side : nearestSides(pos, hit, facing.getAxis())) {
+            BlockPos beside = pos.offset(side);
+            if (!world.getBlockState(beside).getBlock().isReplaceable(world, beside)
+                || !player.canPlayerEdit(beside, side, held)) {
+                continue;
+            }
+            if (!world.isRemote) {
+                world.setBlockState(beside, placing.getDefaultState().withProperty(FACING, facing));
+                SoundType sound = placing.getSoundType();
+                world.playSound(null, beside, sound.getPlaceSound(), SoundCategory.BLOCKS,
+                    (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+                if (!player.isCreative()) {
+                    held.shrink(1);
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** The four sides across the sail's face, the one the click was nearest to first. */
+    private static List<EnumFacing> nearestSides(BlockPos pos, Vec3d hit, EnumFacing.Axis normal) {
+        Vec3d fromCentre = hit.subtract(new Vec3d(pos).add(0.5, 0.5, 0.5));
+        List<EnumFacing> sides = new ArrayList<>();
+        for (EnumFacing side : EnumFacing.VALUES) {
+            if (side.getAxis() != normal) {
+                sides.add(side);
+            }
+        }
+        sides.sort(Comparator.comparingDouble(
+            side -> -fromCentre.dotProduct(new Vec3d(side.getDirectionVec()))));
+        return sides;
     }
 
     /**
@@ -120,7 +174,7 @@ public class SailBlock extends BaseBlock {
      *
      * @param color null to strip the canvas back to a frame
      */
-    public void applyDye(IBlockState state, World world, BlockPos pos, EnumFacing hitFace,
+    public void applyDye(IBlockState state, World world, BlockPos pos, Vec3d hit,
                          @Nullable EnumDyeColor color) {
         EnumFacing facing = state.getValue(FACING);
         IBlockState target = (color == null ? AllBlocks.SAIL_FRAME.getDefaultState()
@@ -133,10 +187,7 @@ public class SailBlock extends BaseBlock {
 
         // Already that colour, so the whole connected face is painted instead. A single adjacent
         // sail of another colour takes it first, which is what lets a pattern be drawn by hand.
-        for (EnumFacing side : AxisHelper.DIRECTIONS) {
-            if (side.getAxis() == facing.getAxis()) {
-                continue;
-            }
+        for (EnumFacing side : nearestSides(pos, hit, facing.getAxis())) {
             BlockPos offset = pos.offset(side);
             IBlockState adjacent = world.getBlockState(offset);
             if (!(adjacent.getBlock() instanceof SailBlock sail) || sail.frame) {
@@ -234,14 +285,14 @@ public class SailBlock extends BaseBlock {
     }
 
     private VoxelShape shapeOf(IBlockState state) {
-        EnumFacing.Axis axis = state.getValue(FACING).getAxis();
-        return this.frame ? FRAME_SHAPES.get(axis) : SAIL_SHAPES.get(axis);
+        return (this.frame ? FRAME_SHAPES : SAIL_SHAPES).get(state.getValue(FACING));
     }
 
     @Override
     public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area,
                                       List<AxisAlignedBB> boxes, Entity entity, boolean isActualState) {
-        this.shapeOf(state).addBoxesTo(pos, area, boxes);
+        VoxelShape shape = this.frame ? FRAME_COLLISION_SHAPES.get(state.getValue(FACING)) : this.shapeOf(state);
+        shape.addBoxesTo(pos, area, boxes);
     }
 
     @Override
@@ -253,17 +304,6 @@ public class SailBlock extends BaseBlock {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return this.shapeOf(state).bounds();
-    }
-
-    /**
-     * The sail is a slab across the middle of the block, on whichever axis it faces.
-     */
-    private static Map<EnumFacing.Axis, VoxelShape> shapes(int thickTo) {
-        Map<EnumFacing.Axis, VoxelShape> shapes = new EnumMap<>(EnumFacing.Axis.class);
-        shapes.put(EnumFacing.Axis.X, Shapes.boxPixels(5, 0, 0, thickTo, 16, 16));
-        shapes.put(EnumFacing.Axis.Y, Shapes.boxPixels(0, 5, 0, 16, thickTo, 16));
-        shapes.put(EnumFacing.Axis.Z, Shapes.boxPixels(0, 0, 5, 16, 16, thickTo));
-        return shapes;
     }
 
     /**

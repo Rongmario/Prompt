@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.contraptions.IDisplayAssemblyExceptions;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -93,6 +94,9 @@ public final class GoggleOverlayRenderer {
             if (!informer.addToTooltip(tooltip, sneaking) && spaced) {
                 tooltip.remove(tooltip.size() - 1);
             }
+        }
+        if (blockEntity instanceof IDisplayAssemblyExceptions failed) {
+            failed.addExceptionToTooltip(tooltip);
         }
         if (goggles && state.getBlock() == AllBlocks.PISTON_EXTENSION_POLE.get()) {
             addPoleLength(mc, pos, state, tooltip);

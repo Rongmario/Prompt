@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import java.util.Map;
+import java.util.UUID;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -30,6 +32,13 @@ import zone.rong.prompt.content.contraptions.minecart.capability.MinecartControl
 public final class ContraptionPacketHandlers {
 
     private ContraptionPacketHandlers() {}
+
+    public static void seats(int entityId, Map<UUID, Integer> mapping) {
+        AbstractContraptionEntity entity = contraption(entityId);
+        if (entity != null && entity.getContraption() != null) {
+            entity.getContraption().setSeatMapping(mapping);
+        }
+    }
 
     public static void stalled(int entityId, double x, double y, double z, float angle) {
         AbstractContraptionEntity entity = contraption(entityId);

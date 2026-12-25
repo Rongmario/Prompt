@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
+import zone.rong.prompt.content.contraptions.MoverValueBox;
+import java.util.List;
+import net.minecraft.util.text.ITextComponent;
+import zone.rong.prompt.foundation.item.TooltipHelper;
+import zone.rong.prompt.content.contraptions.IDisplayAssemblyExceptions;
 import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencerInstructions;
 import net.minecraft.util.math.MathHelper;
 import javax.annotation.Nullable;
@@ -30,7 +37,7 @@ import zone.rong.prompt.foundation.utility.AngleHelper;
  * ticks instead of snapping.
  */
 public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
-    implements IBearingBlockEntity {
+    implements IBearingBlockEntity, IDisplayAssemblyExceptions {
 
     /** How far off the start a structure may be and still count as returned, in degrees. */
     private static final float RETURN_TOLERANCE = 22.5F;
@@ -44,7 +51,7 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
     private double sequencedAngleLimit = -1;
     protected boolean running;
     protected float clientAngleDiff;
-    protected RotationMode rotationMode = RotationMode.ROTATE_PLACE;
+    protected ScrollOptionBehaviour<RotationMode> rotationMode;
     protected @Nullable AssemblyException lastException;
 
     public MechanicalBearingBlockEntity() {
@@ -68,14 +75,35 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         return this.movedContraption;
     }
 
+    /** A powered bearing with something in front that never became a structure wants a hint. */
+    @Override
+    public boolean addToTooltip(List<ITextComponent> tooltip, boolean isPlayerSneaking) {
+        if (super.addToTooltip(tooltip, isPlayerSneaking)) {
+            return true;
+        }
+        if (isPlayerSneaking || this.running || !this.isWindmill() && this.getSpeed() == 0
+            || !(this.getBlockState().getBlock() instanceof BearingBlock)) {
+            return false;
+        }
+        BlockPos ahead = this.pos.offset(this.getBlockState().getValue(BearingBlock.FACING));
+        if (this.world.getBlockState(ahead).getBlock().isReplaceable(this.world, ahead)) {
+            return false;
+        }
+        TooltipHelper.addHint(tooltip, "hint.empty_bearing");
+        return true;
+    }
+
+    @Override
     public @Nullable AssemblyException getLastAssemblyException() {
         return this.lastException;
     }
 
-    public RotationMode cycleRotationMode() {
-        this.rotationMode = this.rotationMode.next();
-        this.notifyUpdate();
-        return this.rotationMode;
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(this.rotationMode = new ScrollOptionBehaviour<>(RotationMode.class,
+            "prompt.contraptions.movement_mode", this,
+            MoverValueBox.behind(BearingBlock.FACING, (state, side) -> true)));
     }
 
     @Override
@@ -88,7 +116,12 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         if (this.movedContraption == null || this.movedContraption.isStalled() || !this.running) {
             partialTicks = 0;
         }
-        return this.angle + this.getAngularSpeed() * partialTicks;
+        float speed = this.getAngularSpeed();
+        if (this.sequencedAngleLimit >= 0) {
+            float limit = (float) this.sequencedAngleLimit;
+            speed = MathHelper.clamp(speed, -limit, limit);
+        }
+        return this.angle + speed * partialTicks;
     }
 
     public float getAngularSpeed() {
@@ -198,8 +231,9 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
             return false;
         }
 
-        boolean canPlace = this.rotationMode == RotationMode.ROTATE_PLACE
-            || this.isNearInitialAngle() && this.rotationMode == RotationMode.ROTATE_PLACE_RETURNED;
+        boolean canPlace = this.rotationMode.get() == RotationMode.ROTATE_PLACE
+            || this.isNearInitialAngle()
+            && this.rotationMode.get() == RotationMode.ROTATE_PLACE_RETURNED;
         boolean empty = this.movedContraption == null
             || this.movedContraption.getContraption() == null
             || this.movedContraption.getContraption().getBlocks().isEmpty();
@@ -308,7 +342,6 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         tag.setBoolean("Running", this.running);
         tag.setFloat("Angle", this.angle);
         tag.setDouble("SequencedAngleLimit", this.sequencedAngleLimit);
-        tag.setInteger("RotationMode", this.rotationMode.ordinal());
         if (this.lastException != null) {
             tag.setTag("LastException", this.lastException.serialize());
         }
@@ -327,7 +360,6 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         this.angle = tag.getFloat("Angle");
         this.sequencedAngleLimit =
             tag.hasKey("SequencedAngleLimit") ? tag.getDouble("SequencedAngleLimit") : -1;
-        this.rotationMode = RotationMode.values()[tag.getInteger("RotationMode")];
         this.lastException = tag.hasKey("LastException")
             ? AssemblyException.deserialize(tag.getCompoundTag("LastException")) : null;
         super.read(tag, clientPacket);
