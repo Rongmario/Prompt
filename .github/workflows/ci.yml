@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches:
-      - main
+      - master
       - 'develop/**'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, review_requested]
@@ -16,4 +16,4 @@ jobs:
   build:
     uses: CleanroomMC/Conventions/.github/workflows/build.yml@1.9.1
     with:
-      release-branch: main
+      release-branch: master
