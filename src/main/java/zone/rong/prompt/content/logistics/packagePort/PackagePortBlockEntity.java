@@ -113,8 +113,8 @@ public abstract class PackagePortBlockEntity extends SmartBlockEntity {
                 this.inventory.setStackInSlot(slot, remainder);
                 this.markDirty();
                 this.sendData();
+                return;
             }
-            return;
         }
     }
 

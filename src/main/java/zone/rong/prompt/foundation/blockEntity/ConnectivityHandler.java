@@ -19,6 +19,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.FluidStack;
 
 /**
  * Merges and splits multiblocks of identical parts. The search picks the largest square cross
@@ -121,6 +122,9 @@ public final class ConnectivityHandler {
                 return bestAmount;
             }
             splitMultiAndInvalidate(blockEntity, cache, false);
+            if (blockEntity instanceof IMultiBlockEntityContainer.Fluid tank) {
+                tank.setTankSize(bestAmount);
+            }
             tryToFormNewMultiOfWidth(blockEntity, bestWidth, cache, false);
             blockEntity.preventConnectivityUpdate();
             blockEntity.setWidth(bestWidth);
@@ -141,6 +145,8 @@ public final class ConnectivityHandler {
         EnumFacing.Axis axis = blockEntity.getMainConnectionAxis();
         int amount = 0;
         int height = 0;
+        // Tanks of different fluids never merge.
+        FluidStack held = fluidOf(blockEntity);
 
         search:
         for (int length = 0; length < blockEntity.getMaxLength(axis, width); length++) {
@@ -168,6 +174,12 @@ public final class ConnectivityHandler {
                         && !fitsWithin(axis, origin, controllerPos, width, otherWidth)) {
                         break search;
                     }
+                    FluidStack other = fluidOf(controller);
+                    if (held == null) {
+                        held = other;
+                    } else if (other != null && !held.isFluidEqual(other)) {
+                        break search;
+                    }
                 }
             }
             amount += width * width;
@@ -186,7 +198,14 @@ public final class ConnectivityHandler {
                     if (part == null || part == blockEntity) {
                         continue;
                     }
+                    // Split first, since a multiblock reaching in from below hands its fluid to
+                    // this part, and only then can it be taken.
                     splitMultiAndInvalidate(part, cache, false);
+                    FluidStack contents = fluidOf(part);
+                    if (contents != null) {
+                        ((IMultiBlockEntityContainer.Fluid) blockEntity).takeFluid(contents);
+                        ((IMultiBlockEntityContainer.Fluid) part).getTank().setFluid(null);
+                    }
                     part.setController(origin);
                     part.preventConnectivityUpdate();
                     cache.put(pos, blockEntity);
@@ -255,6 +274,20 @@ public final class ConnectivityHandler {
         EnumFacing.Axis axis = controller.getMainConnectionAxis();
         List<T> frontier = new ArrayList<>();
 
+        // The controller keeps one block's worth if it stays, and the other parts share the rest.
+        FluidStack spread = fluidOf(controller);
+        int share = 0;
+        if (controller instanceof IMultiBlockEntityContainer.Fluid tank) {
+            if (spread != null) {
+                spread = spread.copy();
+            }
+            tank.setTankSize(1);
+            share = tank.getTank().getCapacity();
+            if (spread != null && !controller.isInvalid()) {
+                spread.amount -= share;
+            }
+        }
+
         for (int length = 0; length < height; length++) {
             for (int first = 0; first < width; first++) {
                 for (int second = 0; second < width; second++) {
@@ -264,6 +297,12 @@ public final class ConnectivityHandler {
                         continue;
                     }
                     part.removeController(true);
+                    if (spread != null && spread.amount > 0 && part != controller) {
+                        FluidStack portion = spread.copy();
+                        portion.amount = Math.min(share, spread.amount);
+                        spread.amount -= portion.amount;
+                        ((IMultiBlockEntityContainer.Fluid) part).takeFluid(portion);
+                    }
                     if (tryReconnect) {
                         frontier.add(part);
                         part.preventConnectivityUpdate();
@@ -279,6 +318,15 @@ public final class ConnectivityHandler {
             formMulti(controller.getClass(), world,
                 cache == null ? new SearchCache<>() : cache, frontier);
         }
+    }
+
+    @Nullable
+    private static FluidStack fluidOf(TileEntity blockEntity) {
+        if (!(blockEntity instanceof IMultiBlockEntityContainer.Fluid tank)) {
+            return null;
+        }
+        FluidStack held = tank.getTank().getFluid();
+        return held == null || held.amount <= 0 ? null : held;
     }
 
     @Nullable

@@ -1679,7 +1679,9 @@ public final class AllBlocks {
                 .properties(BlockProperties::noOcclusion)
                 .onRegister(block -> block.setCreativeTab(Prompt.TAB))
                 .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
-                .simpleItem()
+                .item()
+                .properties(properties -> properties.stacksTo(1))
+                .build()
                 .register());
         }
         return boxes;

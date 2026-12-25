@@ -1586,6 +1586,10 @@ private static void pistons() {
             blockModel("fluid_tank/block_" + part + "_window");
             blockModel("creative_" + part);
             blockModel("creative_" + part + "_window");
+            for (String corner : new String[] {"nw", "sw", "ne", "se"}) {
+                blockModel("fluid_tank/block_" + part + "_window_" + corner);
+                blockModel("creative_" + part + "_window_" + corner);
+            }
         }
         itemModel("fluid_tank");
         itemModel("creative_fluid_tank");

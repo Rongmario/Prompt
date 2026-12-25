@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.equipment.toolbox;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -31,8 +32,9 @@ public final class ToolboxHandler {
 
     public static final String DATA = "PromptToolboxData";
 
+    /** Both sides of a single player game reach this, each through its own world. */
     private static final Map<World, WeakHashMap<BlockPos, ToolboxBlockEntity>> TOOLBOXES =
-        new WeakHashMap<>();
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     private static final int VALIDATION_TIMER = 20;
 

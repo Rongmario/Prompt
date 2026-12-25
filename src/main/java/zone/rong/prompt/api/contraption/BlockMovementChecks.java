@@ -56,7 +56,6 @@ import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlock;
-import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.content.kinetics.crank.HandCrankBlock;
 import zone.rong.prompt.content.kinetics.drill.DrillBlock;
 import zone.rong.prompt.content.kinetics.fan.NozzleBlock;
@@ -325,9 +324,7 @@ public final class BlockMovementChecks {
             return direction.getAxis() != state.getValue(SailBlock.FACING).getAxis();
         }
         if (block instanceof FluidTankBlock) {
-            return world.getTileEntity(pos) instanceof FluidTankBlockEntity tank
-                && world.getTileEntity(pos.offset(direction)) instanceof FluidTankBlockEntity other
-                && tank.getController().equals(other.getController());
+            return ConnectivityHandler.isConnected(world, pos, pos.offset(direction));
         }
         if (block instanceof ItemVaultBlock) {
             return ConnectivityHandler.isConnected(world, pos, pos.offset(direction));

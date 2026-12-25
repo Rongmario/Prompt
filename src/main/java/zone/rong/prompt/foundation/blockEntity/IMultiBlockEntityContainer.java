@@ -11,6 +11,8 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTank;
 
 /**
  * One block of a multiblock that merges with its neighbours, such as the item vault. One part is
@@ -64,6 +66,18 @@ public interface IMultiBlockEntityContainer {
             }
         }
         return EnumFacing.Axis.Y;
+    }
+
+    interface Fluid extends IMultiBlockEntityContainer {
+        FluidTank getTank();
+
+        /** Sizes the tank to this many blocks, losing what no longer fits. */
+        void setTankSize(int blocks);
+
+        /** Takes in what another part held when it joins this one. */
+        default void takeFluid(FluidStack fluid) {
+            this.getTank().fill(fluid.copy(), true);
+        }
     }
 
     interface Inventory extends IMultiBlockEntityContainer {

@@ -107,6 +107,11 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         return this.animationTicks > 0;
     }
 
+    @Nullable
+    public IItemHandler getTargetHandler() {
+        return this.targetInventory.getInventory();
+    }
+
     /** What the inventory behind the packager holds, counted per item. */
     public InventorySummary getAvailableItems() {
         InventorySummary summary = new InventorySummary();

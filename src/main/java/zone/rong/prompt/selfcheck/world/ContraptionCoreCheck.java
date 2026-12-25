@@ -824,7 +824,7 @@ public final class ContraptionCoreCheck implements WorldCheck {
             Contraption contraption = assemble(world, pos);
             contraption.getStorage().getFluids().drain(Integer.MAX_VALUE, true);
             StructureTransform transform = land(world, contraption, angle, 0, 0);
-            ((FluidTankBlockEntity) world.getTileEntity(pos)).getController().lazyTick();
+            ((FluidTankBlockEntity) world.getTileEntity(pos)).getControllerBlockEntity().lazyTick();
             expect(failures, "water in a drained creative tank turned " + angle + " degrees", 16_000,
                 water(world, transform.apply(BlockPos.ORIGIN.up())));
             clear(world, pos);

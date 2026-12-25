@@ -27,7 +27,6 @@ import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.CombinedInvWrapper;
 import zone.rong.prompt.content.contraptions.StructureTransform;
-import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.foundation.fluid.CombinedTankWrapper;
 
@@ -123,18 +122,11 @@ public class MountedStorageManager {
         return this.fluids.get(localPos);
     }
 
-    /**
-     * Hands the moved items back to the block that has just been placed. A tank is only emptied of
-     * the fluid it was captured with, since {@link #unmountFluids} needs the whole column.
-     */
+    /** Hands the moved items back to the block that has just been placed. */
     public void unmount(BlockPos localPos, TileEntity blockEntity) {
         MountedStorage storage = this.items.get(localPos);
         if (storage != null) {
             storage.unmount(blockEntity);
-        }
-        if (this.fluids.containsKey(localPos) && blockEntity instanceof FluidTankBlockEntity tank
-            && !(tank instanceof CreativeFluidTankBlockEntity)) {
-            tank.getTank().setFluid(null);
         }
     }
 
@@ -152,7 +144,6 @@ public class MountedStorageManager {
             }
             this.fluids.forEach((otherPos, other) ->
                 other.pour(world, otherPos, transform, leftover));
-            this.fluids.get(localPos).keep(world, localPos, transform, leftover);
         });
     }
 

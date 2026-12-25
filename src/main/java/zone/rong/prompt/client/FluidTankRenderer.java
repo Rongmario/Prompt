@@ -14,8 +14,8 @@ import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 
 /**
- * What a tank column holds. The lowest tank draws the whole column, so the surface sits at the
- * right height however tall the stack is.
+ * What a tank holds. The controller draws the whole multiblock, so the surface sits at the right
+ * height however large it is.
  */
 @SideOnly(Side.CLIENT)
 public final class FluidTankRenderer extends BlockEntityRenderer<FluidTankBlockEntity> {
@@ -32,11 +32,12 @@ public final class FluidTankRenderer extends BlockEntityRenderer<FluidTankBlockE
         if (fluid == null || fluid.amount == 0) {
             return;
         }
-        float height = blockEntity.getColumnHeight() * blockEntity.getFillLevel();
+        float height = blockEntity.getHeight() * blockEntity.getFillLevel();
         if (height <= 0) {
             return;
         }
         FluidCuboid.render(pose, fluid, packedLight,
-            INSET, INSET, INSET, 1 - INSET, height - INSET, 1 - INSET);
+            INSET, INSET, INSET, blockEntity.getWidth() - INSET, height - INSET,
+            blockEntity.getWidth() - INSET);
     }
 }

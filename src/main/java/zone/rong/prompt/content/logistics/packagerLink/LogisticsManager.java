@@ -7,10 +7,13 @@ package zone.rong.prompt.content.logistics.packagerLink;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.packager.InventorySummary;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
@@ -26,10 +29,11 @@ public final class LogisticsManager {
 
     public static InventorySummary getSummaryOfNetwork(UUID freqId) {
         InventorySummary summary = new InventorySummary();
+        Set<IItemHandler> counted = new HashSet<>();
         for (LogisticallyLinkedBehaviour link
             : LogisticallyLinkedBehaviour.getAllPresent(freqId, false)) {
             InventorySummary linkSummary = link.getSummary();
-            if (!linkSummary.isEmpty()) {
+            if (!linkSummary.isEmpty() && isFirstOn(counted, link)) {
                 summary.contributingLinks++;
                 summary.add(linkSummary);
             }
@@ -39,9 +43,13 @@ public final class LogisticsManager {
 
     public static int getStockOf(UUID freqId, ItemStack stack) {
         int sum = 0;
+        Set<IItemHandler> counted = new HashSet<>();
         for (LogisticallyLinkedBehaviour link
             : LogisticallyLinkedBehaviour.getAllPresent(freqId, false)) {
-            sum += link.getSummary().getCountOf(stack);
+            InventorySummary linkSummary = link.getSummary();
+            if (!linkSummary.isEmpty() && isFirstOn(counted, link)) {
+                sum += linkSummary.getCountOf(stack);
+            }
         }
         return sum;
     }
@@ -60,12 +68,9 @@ public final class LogisticsManager {
             return false;
         }
         requests.forEach((packager, list) -> {
-            while (!list.isEmpty()) {
-                int before = list.size();
+            // One call packs one box. The limit guards against an inventory that gives nothing up.
+            for (int box = 0; box < 100 && !list.isEmpty(); box++) {
                 packager.attemptToSend(list);
-                if (list.size() == before) {
-                    break;
-                }
             }
         });
         return true;
@@ -82,13 +87,14 @@ public final class LogisticsManager {
         }
 
         Map<PackagerBlockEntity, List<PackagingRequest>> requests = new HashMap<>();
+        Set<IItemHandler> counted = new HashSet<>();
         for (LogisticallyLinkedBehaviour link
             : LogisticallyLinkedBehaviour.getAllPresent(freqId, true)) {
             if (!(link.blockEntity instanceof PackagerLinkBlockEntity linkEntity)) {
                 continue;
             }
             PackagerBlockEntity packager = linkEntity.getPackager();
-            if (packager == null || packager.isAnimationInProgress()) {
+            if (packager == null || !isFirstOn(counted, link)) {
                 continue;
             }
             InventorySummary summary = packager.getAvailableItems();
@@ -108,5 +114,15 @@ public final class LogisticsManager {
             }
         }
         return requests;
+    }
+
+    /** Two links on one inventory see the same items, so only the first of them counts. */
+    private static boolean isFirstOn(Set<IItemHandler> counted, LogisticallyLinkedBehaviour link) {
+        if (!(link.blockEntity instanceof PackagerLinkBlockEntity linkEntity)) {
+            return true;
+        }
+        PackagerBlockEntity packager = linkEntity.getPackager();
+        IItemHandler inventory = packager == null ? null : packager.getTargetHandler();
+        return inventory == null || counted.add(inventory);
     }
 }

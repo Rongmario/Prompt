@@ -7,6 +7,7 @@ package zone.rong.prompt.content.contraptions.elevator;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,8 +33,9 @@ import net.minecraft.world.World;
  */
 public class ElevatorColumn {
 
+    /** Both sides of a single player game reach this, each through its own world. */
     private static final Map<World, Map<ColumnCoords, ElevatorColumn>> LOADED_COLUMNS =
-        new WeakHashMap<>();
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     private final World world;
     private final ColumnCoords coords;

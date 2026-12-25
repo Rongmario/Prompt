@@ -9,8 +9,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 
 /**
- * What a funnel or a belt sees of a package port. Only packages addressed to the port get in, and
- * nothing is pulled back out, since a port's whole job is to hold its deliveries.
+ * What a funnel or a belt sees of a package port. Only packages addressed to the port get in or
+ * out, since nothing else has arrived there.
  */
 public class PackagePortItemHandler implements IItemHandler {
 
@@ -45,7 +45,15 @@ public class PackagePortItemHandler implements IItemHandler {
 
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        return ItemStack.EMPTY;
+        if (!this.port.acceptsPackage(this.port.inventory.getStackInSlot(slot))) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack extracted = this.port.inventory.extractItem(slot, amount, simulate);
+        if (!simulate && !extracted.isEmpty()) {
+            this.port.markDirty();
+            this.port.sendData();
+        }
+        return extracted;
     }
 
     @Override

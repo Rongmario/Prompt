@@ -904,7 +904,10 @@ public final class RedstoneCheck implements WorldCheck {
             BlockPos tank = this.pos(0, 24, z);
             this.put(tank, AllBlocks.FLUID_TANK.getDefaultState());
             this.pour(tank, fluid);
-            this.fillBucket(tank, bucket);
+            // A survival player's bucket gets nothing out of a tank.
+            this.click(tank, new ItemStack(Items.BUCKET), false);
+            this.expect("fluid left in a tank of " + fluid.getName(),
+                this.fluids(tank).drain(Fluid.BUCKET_VOLUME, false) != null, true);
             BlockPos basin = this.pos(2, 24, z);
             this.put(basin, AllBlocks.BASIN.getDefaultState());
             ((BasinBlockEntity) this.world.getTileEntity(basin)).acceptOutputs(List.of(),

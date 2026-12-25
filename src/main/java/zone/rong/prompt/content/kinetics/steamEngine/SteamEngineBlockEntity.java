@@ -53,13 +53,22 @@ public class SteamEngineBlockEntity extends SmartBlockEntity {
         }
         int efficiency = this.heatUnder(tank);
         shaft.update(this.pos, efficiency,
-            efficiency == 0 ? 0 : tank.getColumnHeight()
+            efficiency == 0 ? 0 : tank.getHeight()
                 * (float) BlockStressValues.getCapacity(this.getBlockState().getBlock()));
     }
 
-    /** How hot the burner below the tank column runs, as a multiplier on the engine's output. */
+    /** How hot the hottest burner below the tank runs, as a multiplier on the engine's output. */
     private int heatUnder(FluidTankBlockEntity tank) {
-        BlockPos below = tank.getPos().down();
+        int hottest = 0;
+        for (int x = 0; x < tank.getWidth(); x++) {
+            for (int z = 0; z < tank.getWidth(); z++) {
+                hottest = Math.max(hottest, this.heatAt(tank.getPos().add(x, -1, z)));
+            }
+        }
+        return hottest;
+    }
+
+    private int heatAt(BlockPos below) {
         IBlockState state = this.world.getBlockState(below);
         if (!(state.getBlock() instanceof BlazeBurnerBlock)) {
             return 0;
@@ -89,6 +98,6 @@ public class SteamEngineBlockEntity extends SmartBlockEntity {
         }
         EnumFacing facing = state.getValue(SteamEngineBlock.FACING);
         TileEntity blockEntity = this.world.getTileEntity(this.pos.offset(facing.getOpposite()));
-        return blockEntity instanceof FluidTankBlockEntity tank ? tank.getController() : null;
+        return blockEntity instanceof FluidTankBlockEntity tank ? tank.getControllerBlockEntity() : null;
     }
 }

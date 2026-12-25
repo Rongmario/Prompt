@@ -40,6 +40,8 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
 
     private int openCount;
 
+    private String customName;
+
     public ToolboxBlockEntity() {
         this.setLazyTickRate(10);
     }
@@ -65,6 +67,26 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
 
     public void setUniqueId(UUID uniqueId) {
         this.uniqueId = uniqueId;
+    }
+
+    @Nullable
+    public String getCustomName() {
+        return this.customName;
+    }
+
+    public void setCustomName(String customName) {
+        this.customName = customName;
+        this.markDirty();
+    }
+
+    /** Whether there are neither items nor filters to keep. */
+    boolean isBlank() {
+        for (int slot = 0; slot < this.inventory.getSlots(); slot++) {
+            if (!this.inventory.getStackInSlot(slot).isEmpty()) {
+                return false;
+            }
+        }
+        return this.inventory.filters.stream().allMatch(ItemStack::isEmpty);
     }
 
     public EnumDyeColor getColor() {
@@ -230,6 +252,9 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
         NBTTagCompound result = super.write(tag, clientPacket);
         result.setTag("Inventory", this.inventory.serializeNBT());
         result.setUniqueId("UniqueId", this.uniqueId);
+        if (this.customName != null) {
+            result.setString("CustomName", this.customName);
+        }
         if (clientPacket) {
             result.setInteger("OpenCount", this.openCount);
         }
@@ -243,6 +268,7 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
         if (tag.hasUniqueId("UniqueId")) {
             this.uniqueId = tag.getUniqueId("UniqueId");
         }
+        this.customName = tag.hasKey("CustomName") ? tag.getString("CustomName") : null;
         if (clientPacket) {
             this.openCount = tag.getInteger("OpenCount");
         }

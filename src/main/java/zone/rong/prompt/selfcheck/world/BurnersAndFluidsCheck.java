@@ -538,28 +538,32 @@ public final class BurnersAndFluidsCheck implements WorldCheck {
         this.put(pos, AIR);
     }
 
-    /** A tank set under a full one takes its fluid, and leaves it where the two do not mix. */
+    /** Tanks that join pool their fluid, and stay apart where the two do not mix. */
     private void checkStackedTanks() {
         for (Fluid below : new Fluid[] { null, FluidRegistry.WATER, FluidRegistry.LAVA }) {
             BlockPos pos = this.pos(below == null ? 1 : below == FluidRegistry.WATER ? 3 : 5, 0, 20);
-            for (int y = 1; y <= 2; y++) {
-                this.put(pos.up(y), AllBlocks.FLUID_TANK.getDefaultState());
-            }
-            this.tank(pos.up()).lazyTick();
-            this.tank(pos.up()).getTank().setFluid(new FluidStack(FluidRegistry.WATER, 12_000));
             this.put(pos, AllBlocks.FLUID_TANK.getDefaultState());
             if (below != null) {
                 this.tank(pos).getTank().setFluid(new FluidStack(below, 1000));
             }
+            // The top tank stands apart until the one between joins the two.
+            this.put(pos.up(2), AllBlocks.FLUID_TANK.getDefaultState());
+            this.tank(pos.up(2)).getTank().setFluid(new FluidStack(FluidRegistry.WATER, 8_000));
+            this.put(pos.up(), AllBlocks.FLUID_TANK.getDefaultState());
             boolean mixes = below != FluidRegistry.LAVA;
             String what = " with " + (below == null ? "nothing" : below.getName()) + " under it";
             this.after(20, () -> {
-                this.expect("bottom of a column" + what, this.tank(pos).getTank().getFluidAmount(),
-                    below == null ? 12_000 : mixes ? 13_000 : 1000);
-                this.expect("tank above" + what, this.tank(pos.up()).getTank().getFluidAmount(),
-                    mixes ? 0 : 12_000);
+                // Which pair merges first is a tie with unlike fluids, so ask each end's controller.
+                this.expect("bottom of a column" + what, this.held(pos),
+                    below == null ? 8_000 : mixes ? 9_000 : 1000);
+                this.expect("top of a column" + what, this.held(pos.up(2)), mixes && below != null
+                    ? 9_000 : 8_000);
             });
         }
+    }
+
+    private int held(BlockPos pos) {
+        return this.tank(pos).getControllerBlockEntity().getTank().getFluidAmount();
     }
 
     private FluidTankBlockEntity tank(BlockPos pos) {

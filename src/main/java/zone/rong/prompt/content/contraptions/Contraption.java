@@ -23,6 +23,8 @@ import net.minecraft.block.BlockButton;
 import net.minecraft.block.BlockChest;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockPistonExtension;
+import net.minecraft.block.BlockPressurePlate;
+import net.minecraft.block.BlockPressurePlateWeighted;
 import net.minecraft.block.BlockSlime;
 import net.minecraft.block.BlockTripWire;
 import net.minecraft.block.BlockTripWireHook;
@@ -43,10 +45,12 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.collision.BoxList;
+import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
 import zone.rong.prompt.api.contraption.BlockMovementChecks;
 import zone.rong.prompt.api.contraption.ContraptionType;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.contraptions.chassis.AbstractChassisBlock;
 import zone.rong.prompt.content.contraptions.chassis.ChassisBlockEntity;
@@ -65,10 +69,17 @@ import zone.rong.prompt.content.contraptions.piston.PistonExtensionPoleBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlock;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 import zone.rong.prompt.content.contraptions.storage.MountedStorageManager;
+import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
+import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
+import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlock;
-import zone.rong.prompt.content.logistics.vault.ItemVaultBlock;
+import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
+import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
+import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
+import zone.rong.prompt.content.trains.entity.CarriageContraption;
+import zone.rong.prompt.foundation.blockEntity.ConnectivityHandler;
 import zone.rong.prompt.foundation.blockEntity.IMultiBlockEntityContainer;
 import zone.rong.prompt.foundation.utility.BlockFace;
 import zone.rong.prompt.foundation.utility.VecHelper;
@@ -114,6 +125,8 @@ public abstract class Contraption {
 
     /** Only the server thread takes blocks out of the world, so a plain flag is enough. */
     private static boolean lifting;
+
+    private static boolean placing;
 
     /** The entity carrying this contraption, set when the two are joined. */
     public @Nullable AbstractContraptionEntity entity;
@@ -171,6 +184,11 @@ public abstract class Contraption {
      */
     public static boolean isLifting() {
         return lifting;
+    }
+
+    /** Whether a structure is setting a block down right now. */
+    public static boolean isPlacing() {
+        return placing;
     }
 
     /** Which subclass this is, so {@link #fromNBT} can rebuild it. */
@@ -381,6 +399,10 @@ public abstract class Contraption {
     private void captureMultiblock(IMultiBlockEntityContainer part, NBTTagCompound nbt) {
         NBTTagCompound controller = NBTUtil.createPosTag(this.toLocalPos(part.getController()));
         nbt.setTag(CONTROLLER_KEY, controller);
+        // Mounted storage carries what a tank holds, so it must not land with its save data too.
+        if (part instanceof FluidTankBlockEntity && !(part instanceof CreativeFluidTankBlockEntity)) {
+            nbt.removeTag("Tank");
+        }
         if (part.isController() && part.getWidth() <= 1 && part.getHeight() <= 1) {
             nbt.setTag(LAST_KNOWN_POS_KEY, controller);
         } else {
@@ -699,6 +721,17 @@ public abstract class Contraption {
 
         if (state.getBlock() instanceof BlockButton) {
             state = state.withProperty(BlockButton.POWERED, false);
+        } else if (state.getBlock() instanceof BlockPressurePlate) {
+            state = state.withProperty(BlockPressurePlate.POWERED, false);
+        } else if (state.getBlock() instanceof BlockPressurePlateWeighted) {
+            state = state.withProperty(BlockPressurePlateWeighted.POWER, 0);
+        } else if (state.getBlock() instanceof RedstoneContactBlock) {
+            state = state.withProperty(RedstoneContactBlock.POWERED, true);
+        } else if (state.getBlock() instanceof PoweredShaftBlock) {
+            state = AllBlocks.SHAFT.getDefaultState().withProperty(RotatedPillarKineticBlock.AXIS,
+                state.getValue(RotatedPillarKineticBlock.AXIS));
+        } else if (state.getBlock() instanceof ControlsBlock && this instanceof CarriageContraption) {
+            state = state.withProperty(ControlsBlock.OPEN, true);
         }
 
         return new StructureBlockInfo(pos, state, getBlockEntityNBT(world, pos));
@@ -1217,18 +1250,31 @@ public abstract class Contraption {
                     continue;
                 }
 
-                if (world.getBlockState(target).getBlockHardness(world, target) == -1.0F) {
+                // What cannot be broken stays, and so does a solid block in the way of one that
+                // takes no room.
+                IBlockState existing = world.getBlockState(target);
+                if (existing.getBlockHardness(world, target) == -1.0F
+                    || state.getCollisionBoundingBox(world, target) == Block.NULL_AABB
+                    && existing.getCollisionBoundingBox(world, target) != Block.NULL_AABB) {
                     if (shouldDropBlocks) {
-                        Block.spawnAsEntity(world, target, new ItemStack(state.getBlock(), 1,
-                            state.getBlock().getMetaFromState(state)));
+                        state.getBlock().dropBlockAsItem(world, target, state, 0);
                     }
                     continue;
                 }
 
                 world.destroyBlock(target, shouldDropBlocks);
+                if (state.getBlock() instanceof ShaftBlock
+                    && PoweredShaftBlock.stillValid(state, world, target)) {
+                    state = PoweredShaftBlock.getEquivalent(state);
+                }
                 // A door missing its other half breaks when it hears of a neighbour, so what hangs
                 // off something stays quiet until all of it stands.
-                world.setBlockState(target, state, stage == FIRM ? PLACE_FLAGS : REMOVE_FLAGS);
+                placing = true;
+                try {
+                    world.setBlockState(target, state, stage == FIRM ? PLACE_FLAGS : REMOVE_FLAGS);
+                } finally {
+                    placing = false;
+                }
 
                 // A door or a rope would point somewhere it cannot exist, so it drops instead.
                 if (verticalRotation && (state.getBlock() instanceof BlockDoor
@@ -1247,7 +1293,13 @@ public abstract class Contraption {
                     if (blockEntity instanceof IMultiBlockEntityContainer
                         && (verticalRotation || data.hasKey(LAST_KNOWN_POS_KEY))) {
                         data.removeTag(CONTROLLER_KEY);
-                        data.setTag(LAST_KNOWN_POS_KEY, NBTUtil.createPosTag(target.down()));
+                        if (blockEntity instanceof FluidTankBlockEntity) {
+                            data.removeTag("Size");
+                            data.removeTag("Height");
+                            data.removeTag(LAST_KNOWN_POS_KEY);
+                        } else {
+                            data.setTag(LAST_KNOWN_POS_KEY, NBTUtil.createPosTag(target.down()));
+                        }
                     }
                     if (verticalRotation && blockEntity instanceof PulleyBlockEntity) {
                         data.removeTag("Offset");
@@ -1268,6 +1320,13 @@ public abstract class Contraption {
             }
         }
         this.storage.unmountFluids(world, transform);
+        // Tanks that landed loose form once they hold their fluid, so unlike fluids stay apart.
+        for (StructureBlockInfo block : this.blocks.values()) {
+            if (!world.isRemote && world.getTileEntity(transform.apply(block.pos()))
+                instanceof FluidTankBlockEntity tank) {
+                ConnectivityHandler.formMulti(tank);
+            }
+        }
 
         for (AxisAlignedBB box : this.superglue) {
             if (world.isRemote) {
@@ -1280,13 +1339,14 @@ public abstract class Contraption {
     }
 
     /**
-     * Points every part of a vault at where its controller lands. The controller is the corner with
-     * the lowest coordinates, so a turn can hand that role, and the size with it, to another part.
+     * Points every part of a vault or tank at where its controller lands. The controller is the
+     * corner with the lowest coordinates, so a turn can hand that role, and what it holds, to
+     * another part.
      */
     private void moveMultiblocks(StructureTransform transform) {
         Map<BlockPos, List<StructureBlockInfo>> multiblocks = new HashMap<>();
         for (StructureBlockInfo block : this.blocks.values()) {
-            if (block.state().getBlock() instanceof ItemVaultBlock && block.nbt() != null
+            if (block.nbt() != null && block.nbt().hasKey(CONTROLLER_KEY)
                 && !block.nbt().hasKey(LAST_KNOWN_POS_KEY)) {
                 multiblocks.computeIfAbsent(
                     NBTUtil.getPosFromTag(block.nbt().getCompoundTag(CONTROLLER_KEY)),
@@ -1307,8 +1367,11 @@ public abstract class Contraption {
                 return;
             }
             parts.forEach(part -> part.nbt().setTag(CONTROLLER_KEY, cornerTag));
-            to.nbt().setTag("Size", from.nbt().getTag("Size"));
-            to.nbt().setTag("Length", from.nbt().getTag("Length"));
+            for (String key : new String[] { "Size", "Length", "Height", "Tank" }) {
+                if (from.nbt().hasKey(key)) {
+                    to.nbt().setTag(key, from.nbt().getTag(key));
+                }
+            }
         });
     }
 

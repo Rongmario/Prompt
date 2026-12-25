@@ -7,12 +7,12 @@ package zone.rong.prompt.content.fluids.tank;
 
 import java.util.Locale;
 
-import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
@@ -22,28 +22,29 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.fluids.bucket.FluidBucketItem;
+import zone.rong.prompt.foundation.blockEntity.ConnectivityHandler;
 import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
- * A fluid tank. The shape says whether this block shows a window, and TOP and BOTTOM hide the rim
- * between two tanks of a column.
- *
- * <p>Create also has the four corner window shapes for a wide tank, which with top and bottom is
- * 24 blockstates. Prompt keeps the plain and window shapes for sixteen metadata values.
+ * A fluid tank. The shape says which window this block shows, and TOP and BOTTOM hide the rim
+ * between two tanks of a multiblock. Metadata only keeps whether there is a window, and which
+ * one follows from where the block sits.
  */
 public class FluidTankBlock extends BaseBlock implements IWrenchable {
 
     public enum Shape implements IStringSerializable {
-        PLAIN, WINDOW;
+        PLAIN, WINDOW, WINDOW_NW, WINDOW_SW, WINDOW_NE, WINDOW_SE;
 
         @Override
         public String getName() {
-            return this.name().toLowerCase(java.util.Locale.ROOT);
+            return this.name().toLowerCase(Locale.ROOT);
         }
     }
 
@@ -88,20 +89,42 @@ public class FluidTankBlock extends BaseBlock implements IWrenchable {
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return (state.getValue(SHAPE) == Shape.WINDOW ? 1 : 0)
+        return (state.getValue(SHAPE) == Shape.PLAIN ? 0 : 1)
             | (state.getValue(TOP) ? 2 : 0)
             | (state.getValue(BOTTOM) ? 4 : 0);
     }
 
-    @Override
-    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return state
-            .withProperty(TOP, !isTank(world, pos.up()))
-            .withProperty(BOTTOM, !isTank(world, pos.down()));
+    public static boolean hasWindow(IBlockState state) {
+        return state.getBlock() instanceof FluidTankBlock && state.getValue(SHAPE) != Shape.PLAIN;
     }
 
-    private static boolean isTank(IBlockAccess world, BlockPos pos) {
-        return world.getBlockState(pos).getBlock() instanceof FluidTankBlock;
+    static void setWindow(World world, BlockPos pos, boolean window) {
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof FluidTankBlock && hasWindow(state) != window) {
+            world.setBlockState(pos, state.withProperty(SHAPE, window ? Shape.WINDOW : Shape.PLAIN), 2);
+        }
+    }
+
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        if (!(world.getTileEntity(pos) instanceof FluidTankBlockEntity tank)
+            || !(world.getTileEntity(tank.getController()) instanceof FluidTankBlockEntity source)) {
+            return state;
+        }
+        BlockPos offset = pos.subtract(source.getPos());
+        state = state
+            .withProperty(TOP, offset.getY() == source.getHeight() - 1)
+            .withProperty(BOTTOM, offset.getY() == 0);
+        if (!hasWindow(state)) {
+            return state;
+        }
+        // Two wide shows a window at each corner, and three wide one in the middle of each side.
+        return state.withProperty(SHAPE, switch (source.getWidth()) {
+            case 2 -> offset.getX() == 0 ? offset.getZ() == 0 ? Shape.WINDOW_NW : Shape.WINDOW_SW
+                : offset.getZ() == 0 ? Shape.WINDOW_NE : Shape.WINDOW_SE;
+            case 3 -> Math.abs(offset.getX() - offset.getZ()) == 1 ? Shape.WINDOW : Shape.PLAIN;
+            default -> Shape.WINDOW;
+        });
     }
 
     @Override
@@ -115,13 +138,11 @@ public class FluidTankBlock extends BaseBlock implements IWrenchable {
     }
 
     @Override
-    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
-                                BlockPos fromPos) {
-        if (!world.isRemote && (fromPos.equals(pos.up()) || fromPos.equals(pos.down()))) {
-            TileEntity blockEntity = world.getTileEntity(pos);
-            if (blockEntity instanceof FluidTankBlockEntity tank) {
-                tank.lazyTick();
-            }
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        // A structure being set down brings its own controllers, so it forms nothing here.
+        if (!world.isRemote && !Contraption.isPlacing()
+            && world.getTileEntity(pos) instanceof FluidTankBlockEntity tank) {
+            ConnectivityHandler.formMulti(tank);
         }
     }
 
@@ -129,41 +150,74 @@ public class FluidTankBlock extends BaseBlock implements IWrenchable {
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
         if (!world.isRemote && !Contraption.isLifting()
             && world.getTileEntity(pos) instanceof FluidTankBlockEntity tank) {
-            tank.splitColumn();
+            world.removeTileEntity(pos);
+            ConnectivityHandler.splitMulti(tank);
         }
         super.breakBlock(world, pos, state);
     }
 
-    /** A bucket or a tank item fills or drains the column, an empty hand reports what is in it. */
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        if (!(world.getTileEntity(pos) instanceof FluidTankBlockEntity tank)
+            || !(world.getTileEntity(tank.getController()) instanceof FluidTankBlockEntity source)) {
+            return 0;
+        }
+        float level = source.getFillLevel();
+        return level <= 0 ? 0 : 1 + (int) (level * 14);
+    }
+
+    /**
+     * Buckets work for a creative player or on a creative tank. An empty hand reports what is in
+     * the tank.
+     */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (!(blockEntity instanceof FluidTankBlockEntity tank)) {
+        if (!(world.getTileEntity(pos) instanceof FluidTankBlockEntity tank)) {
             return false;
         }
-        FluidTankBlockEntity controller = tank.getController();
-        if (!player.getHeldItem(hand).isEmpty() && FluidBucketItem.interact(player, hand,
-            controller.getTank())) {
-            return true;
+        FluidTankBlockEntity controller = tank.getControllerBlockEntity();
+        if (controller == null) {
+            return false;
+        }
+        ItemStack held = player.getHeldItem(hand);
+        if (!held.isEmpty() && (player.isCreative() || this.creative)) {
+            if (this.creative && player.isCreative()
+                && held.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) {
+                if (!world.isRemote) {
+                    controller.getTank().setFluid(FluidUtil.getFluidContained(held));
+                }
+                return true;
+            }
+            if (FluidBucketItem.interact(player, hand, controller.getTank())) {
+                return true;
+            }
+        }
+        if (!held.isEmpty() && held.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) {
+            return false;
         }
         if (!world.isRemote) {
-            FluidStack held = controller.getTank().getFluid();
-            (held == null ? PromptLang.translate("generic.empty")
-                : PromptLang.translate("fluid_tank.contents", held.amount,
-                    controller.getTank().getCapacity(), PromptLang.fluidName(held))).sendStatus(player);
+            FluidStack contents = controller.getTank().getFluid();
+            (contents == null ? PromptLang.translate("generic.empty")
+                : PromptLang.translate("fluid_tank.contents", contents.amount,
+                    controller.getTank().getCapacity(), PromptLang.fluidName(contents)))
+                .sendStatus(player);
         }
         return true;
     }
 
-    /** A wrench switches the window on and off. */
+    /** A wrench switches the windows on and off. */
     @Override
     public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
                                        EnumFacing side, EntityPlayer player) {
-        if (!world.isRemote) {
-            world.setBlockState(pos, state.withProperty(SHAPE,
-                state.getValue(SHAPE) == Shape.WINDOW ? Shape.PLAIN : Shape.WINDOW));
+        if (!world.isRemote && world.getTileEntity(pos) instanceof FluidTankBlockEntity tank) {
+            tank.toggleWindows();
         }
         return EnumActionResult.SUCCESS;
     }

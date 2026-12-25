@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockColored;
@@ -913,12 +912,9 @@ public final class EquipmentCheck implements WorldCheck {
         this.world.destroyBlock(pos, true);
         this.expectHotbar(failures, "after breaking the toolbox", 2, cobble, 0);
         this.expectHotbar(failures, "after breaking the toolbox", 3, dirt, 0);
-        Predicate<EntityItem> isCobble = item -> item.getItem().getItem() == cobble.getItem();
-        expect(failures, "cobblestone in all", this.carried(cobble) + this.dropped(pos).stream()
-            .filter(isCobble).mapToInt(item -> item.getItem().getCount()).sum(), 40);
-        expect(failures, "dirt in all", this.carried(dirt) + this.dropped(pos).stream()
-            .filter(item -> item.getItem().getItem() == dirt.getItem())
-            .mapToInt(item -> item.getItem().getCount()).sum(), 15);
+        expect(failures, "cobblestone in all",
+            this.carried(cobble) + this.stored(pos, cobble), 40);
+        expect(failures, "dirt in all", this.carried(dirt) + this.stored(pos, dirt), 15);
 
         this.dropped(pos).forEach(item -> this.world.removeEntityDangerously(item));
         this.readToolboxLoans(failures, pos, cobble);
@@ -976,9 +972,26 @@ public final class EquipmentCheck implements WorldCheck {
         this.world.destroyBlock(pos, true);
         this.player.isDead = false;
         expect(failures, "cobblestone dropped by a toolbox whose borrower logged out",
-            this.dropped(pos).stream().filter(item -> item.getItem().isItemEqual(cobble))
-                .mapToInt(item -> item.getItem().getCount()).sum(), 8);
+            this.stored(pos, cobble), 8);
         ToolboxHandler.data(this.player).removeTag("1");
+    }
+
+    /** How much of a thing sits inside the toolbox items lying around. */
+    private int stored(BlockPos pos, ItemStack of) {
+        int total = 0;
+        for (EntityItem item : this.dropped(pos)) {
+            NBTTagCompound data = item.getItem().getSubCompound("BlockEntityTag");
+            if (data == null) {
+                continue;
+            }
+            ToolboxInventory inventory = new ToolboxInventory(null);
+            inventory.deserializeNBT(data.getCompoundTag("Inventory"));
+            for (int slot = 0; slot < inventory.getSlots(); slot++) {
+                ItemStack stack = inventory.getStackInSlot(slot);
+                total += stack.isItemEqual(of) ? stack.getCount() : 0;
+            }
+        }
+        return total;
     }
 
     private void expectHotbar(List<String> failures, String when, int slot, ItemStack of,

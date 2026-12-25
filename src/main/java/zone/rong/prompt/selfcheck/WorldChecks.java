@@ -19,6 +19,7 @@ import zone.rong.prompt.selfcheck.world.ContraptionMoversCheck;
 import zone.rong.prompt.selfcheck.world.DecorationCheck;
 import zone.rong.prompt.selfcheck.world.EquipmentCheck;
 import zone.rong.prompt.selfcheck.world.FiltersCheck;
+import zone.rong.prompt.selfcheck.world.ItemLossCheck;
 import zone.rong.prompt.selfcheck.world.ItemTransportCheck;
 import zone.rong.prompt.selfcheck.world.KineticCoreCheck;
 import zone.rong.prompt.selfcheck.world.KineticMachinesCheck;
@@ -57,7 +58,8 @@ final class WorldChecks {
         new DecorationCheck(),
         new ClientBaseCheck(),
         new RelayRenderingCheck(),
-        new SurvivalCheck());
+        new SurvivalCheck(),
+        new ItemLossCheck());
 
     private WorldChecks() {}
 

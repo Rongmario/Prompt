@@ -19,8 +19,6 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagIntArray;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -631,15 +629,6 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         }
         tag.setFloat("DistributionProgress", this.distributionProgress);
         tag.setInteger("PreviousIndex", this.previousOutputIndex);
-        for (boolean filtered : new boolean[] {true, false}) {
-            NBTTagList list = new NBTTagList();
-            for (Target target : this.distributionTargets.get(filtered ? 0 : 1)) {
-                BlockPos pos = target.tunnel.getPos();
-                list.appendTag(new NBTTagIntArray(
-                    new int[] {pos.getX(), pos.getY(), pos.getZ(), target.side.getIndex()}));
-            }
-            tag.setTag(filtered ? "FilteredTargets" : "Targets", list);
-        }
         return super.write(tag, clientPacket);
     }
 
@@ -656,7 +645,7 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity {
         this.distributionProgress = tag.getFloat("DistributionProgress");
         this.previousOutputIndex = tag.getInteger("PreviousIndex");
 
-        // Targets are re-gathered on the next distribution pass, so only their count is restored.
+        // Targets are not saved, the next distribution pass gathers them again.
         this.distributionTargets.forEach(List::clear);
     }
 

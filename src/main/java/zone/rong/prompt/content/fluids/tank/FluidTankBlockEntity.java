@@ -8,135 +8,222 @@ package zone.rong.prompt.content.fluids.tank;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTUtil;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.foundation.blockEntity.ConnectivityHandler;
+import zone.rong.prompt.foundation.blockEntity.IMultiBlockEntityContainer;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.fluid.SmartFluidTank;
 import zone.rong.prompt.infrastructure.config.FluidsConfig;
 
 /**
- * A fluid tank. A column of them shares the storage of the lowest one, so stacking tanks makes a
- * bigger tank.
- *
- * <p>Create's tank is a proper multiblock, up to three by three wide and thirty-two tall, with its
- * own connectivity handler, a boiler attached to it and a gauge on the side. Prompt shares a
- * vertical column only. See {@code docs/divergences.md}.
+ * A fluid tank. Tanks merge into a box up to three by three across and thirty-two tall, and the
+ * controller, the corner with the lowest coordinates, holds the fluid for every part.
  */
-public class FluidTankBlockEntity extends SmartBlockEntity {
+public class FluidTankBlockEntity extends SmartBlockEntity
+    implements IMultiBlockEntityContainer.Fluid {
 
-    private final SmartFluidTank tank =
-        new SmartFluidTank(FluidsConfig.FLUID_TANK_CAPACITY, fluid -> this.onFluidChanged());
+    private static final int MAX_WIDTH = 3;
 
-    private int columnHeight = 1;
+    private final SmartFluidTank tank = this.createTank();
+
+    private BlockPos controller;
+
+    private BlockPos lastKnownPos;
+
+    private boolean updateConnectivity;
+
+    private boolean updateComparators;
+
+    private int width = 1;
+
+    private int height = 1;
+
+    protected SmartFluidTank createTank() {
+        return new SmartFluidTank(FluidsConfig.FLUID_TANK_CAPACITY, fluid -> this.onFluidChanged());
+    }
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 
     @Override
-    public void initialize() {
-        super.initialize();
-        if (!this.world.isRemote) {
-            this.updateColumn();
+    public void tick() {
+        super.tick();
+        if (this.lastKnownPos == null) {
+            this.lastKnownPos = this.pos;
+        } else if (!this.lastKnownPos.equals(this.pos)) {
+            this.removeController(true);
+            this.lastKnownPos = this.pos;
+            return;
+        }
+        if (this.world.isRemote) {
+            return;
+        }
+        if (this.updateConnectivity) {
+            this.updateConnectivity = false;
+            if (this.isController()) {
+                ConnectivityHandler.formMulti(this);
+            }
+        }
+        if (this.updateComparators) {
+            this.updateComparators = false;
+            this.forEachPart(part -> this.world.updateComparatorOutputLevel(part,
+                this.world.getBlockState(part).getBlock()));
         }
     }
 
-    @Override
-    public void lazyTick() {
-        super.lazyTick();
-        if (!this.world.isRemote) {
-            this.updateColumn();
+    private void forEachPart(java.util.function.Consumer<BlockPos> action) {
+        for (BlockPos part : BlockPos.getAllInBox(this.pos,
+            this.pos.add(this.width - 1, this.height - 1, this.width - 1))) {
+            action.accept(part);
         }
     }
 
     private void onFluidChanged() {
+        this.updateComparators = true;
         this.markDirty();
         this.sendData();
     }
 
-    /** The lowest tank of this column, which is the one that holds the fluid. */
-    public FluidTankBlockEntity getController() {
-        BlockPos search = this.pos;
-        for (int steps = 0; steps < FluidsConfig.FLUID_TANK_MAX_HEIGHT; steps++) {
-            TileEntity below = this.world.getTileEntity(search.down());
-            if (!(below instanceof FluidTankBlockEntity)) {
-                break;
-            }
-            search = search.down();
-        }
-        TileEntity blockEntity = this.world.getTileEntity(search);
-        return blockEntity instanceof FluidTankBlockEntity tank ? tank : this;
-    }
-
+    @Override
     public boolean isController() {
-        return this.getController() == this;
+        return this.controller == null || this.controller.equals(this.pos);
     }
 
-    /**
-     * Sizes the tank to the column, then takes in what the blocks above still hold from when they
-     * were not part of it. Those holding another fluid keep it until they stand apart again.
-     */
-    private void updateColumn() {
-        if (!this.isController()) {
+    @Override
+    public BlockPos getController() {
+        return this.isController() ? this.pos : this.controller;
+    }
+
+    @Override
+    @Nullable
+    @SuppressWarnings("unchecked")
+    public FluidTankBlockEntity getControllerBlockEntity() {
+        if (this.isController()) {
+            return this;
+        }
+        TileEntity blockEntity = this.world.getTileEntity(this.controller);
+        return blockEntity instanceof FluidTankBlockEntity part ? part : null;
+    }
+
+    @Override
+    public BlockPos getLastKnownPos() {
+        return this.lastKnownPos;
+    }
+
+    @Override
+    public void setController(BlockPos controller) {
+        if (this.world.isRemote || controller.equals(this.controller)) {
             return;
         }
-        int height = 1;
-        while (height < FluidsConfig.FLUID_TANK_MAX_HEIGHT
-            && this.world.getTileEntity(this.pos.up(height)) instanceof FluidTankBlockEntity) {
-            height++;
-        }
-        int capacity = height * FluidsConfig.FLUID_TANK_CAPACITY;
-        if (this.columnHeight != height || this.tank.getCapacity() != capacity) {
-            this.columnHeight = height;
-            this.tank.setCapacity(capacity);
-            FluidStack held = this.tank.getFluid();
-            if (held != null && held.amount > capacity) {
-                held.amount = capacity;
-            }
-            this.markDirty();
-            this.sendData();
-        }
-        for (int y = 1; y < height; y++) {
-            if (this.world.getTileEntity(this.pos.up(y)) instanceof FluidTankBlockEntity part
-                && part.getClass() == this.getClass() && !part.tank.isEmpty()) {
-                part.tank.drain(this.tank.fill(part.tank.getFluid(), true), true);
-            }
-        }
+        this.controller = controller;
+        this.markDirty();
+        this.sendData();
     }
 
-    /** This block is going, so what no longer fits below it moves to the tanks above. */
-    void splitColumn() {
-        FluidTankBlockEntity controller = this.getController();
-        int kept = (this.pos.getY() - controller.pos.getY()) * FluidsConfig.FLUID_TANK_CAPACITY;
-        int excess = controller.tank.getFluidAmount() - kept;
-        if (excess <= 0
-            || !(this.world.getTileEntity(this.pos.up()) instanceof FluidTankBlockEntity above)
-            || above.getClass() != controller.getClass()) {
+    @Override
+    public void removeController(boolean keepContents) {
+        if (this.world.isRemote) {
             return;
         }
-        int height = 1;
-        while (height < FluidsConfig.FLUID_TANK_MAX_HEIGHT
-            && this.world.getTileEntity(this.pos.up(height + 1)) instanceof FluidTankBlockEntity) {
-            height++;
-        }
-        above.tank.setCapacity(height * FluidsConfig.FLUID_TANK_CAPACITY);
-        above.tank.fill(controller.tank.drain(excess, true), true);
+        this.updateConnectivity = true;
+        this.controller = null;
+        this.width = 1;
+        this.height = 1;
+        // Kept contents stay whole until the tank forms again, even past one block's worth.
+        this.tank.setCapacity(Math.max(FluidsConfig.FLUID_TANK_CAPACITY,
+            keepContents ? this.tank.getFluidAmount() : 0));
+        this.onFluidChanged();
     }
 
+    @Override
+    public void preventConnectivityUpdate() {
+        this.updateConnectivity = false;
+    }
+
+    @Override
+    public void notifyMultiUpdated() {
+        FluidTankBlockEntity source = this.getControllerBlockEntity();
+        if (source != null && source != this) {
+            FluidTankBlock.setWindow(this.world, this.pos,
+                FluidTankBlock.hasWindow(this.world.getBlockState(source.pos)));
+        }
+        this.updateComparators = true;
+        this.markDirty();
+        this.sendData();
+    }
+
+    /** Switches the window of every block of the multiblock this one belongs to. */
+    void toggleWindows() {
+        FluidTankBlockEntity source = this.getControllerBlockEntity();
+        if (source == null) {
+            return;
+        }
+        boolean window = !FluidTankBlock.hasWindow(this.world.getBlockState(source.pos));
+        source.forEachPart(part -> FluidTankBlock.setWindow(this.world, part, window));
+    }
+
+    @Override
+    public EnumFacing.Axis getMainConnectionAxis() {
+        return EnumFacing.Axis.Y;
+    }
+
+    @Override
+    public int getMaxLength(EnumFacing.Axis longAxis, int width) {
+        return longAxis == EnumFacing.Axis.Y ? FluidsConfig.FLUID_TANK_MAX_HEIGHT : MAX_WIDTH;
+    }
+
+    @Override
+    public int getMaxWidth() {
+        return MAX_WIDTH;
+    }
+
+    @Override
+    public int getHeight() {
+        return this.height;
+    }
+
+    @Override
+    public void setHeight(int height) {
+        this.height = height;
+    }
+
+    @Override
+    public int getWidth() {
+        return this.width;
+    }
+
+    @Override
+    public void setWidth(int width) {
+        this.width = width;
+    }
+
+    @Override
     public SmartFluidTank getTank() {
         return this.tank;
     }
 
-    public int getColumnHeight() {
-        return this.columnHeight;
+    @Override
+    public void setTankSize(int blocks) {
+        this.tank.setCapacity(blocks * FluidsConfig.FLUID_TANK_CAPACITY);
+        int overflow = this.tank.getFluidAmount() - this.tank.getCapacity();
+        if (overflow > 0) {
+            this.tank.drain(overflow, true);
+        }
     }
 
     /**
-     * How full the column is, for the window. A joining client can read a tank before it has the
+     * How full the tank is, for the window. A joining client can read a tank before it has the
      * server's capacity, so this stops at full.
      */
     public float getFillLevel() {
@@ -151,6 +238,12 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        return new AxisAlignedBB(this.pos, this.pos.add(this.width, this.height, this.width));
+    }
+
+    @Override
     public boolean hasCapability(Capability<?> capability, @Nullable EnumFacing side) {
         return capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY
             || super.hasCapability(capability, side);
@@ -159,24 +252,59 @@ public class FluidTankBlockEntity extends SmartBlockEntity {
     @Override
     public <T> T getCapability(Capability<T> capability, @Nullable EnumFacing side) {
         if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) {
+            FluidTankBlockEntity source = this.getControllerBlockEntity();
             return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY
-                .cast(this.getController().tank);
+                .cast(source == null ? new FluidTank(0) : source.tank);
         }
         return super.getCapability(capability, side);
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        if (this.updateConnectivity) {
+            tag.setBoolean("Uninitialized", true);
+        }
+        if (this.lastKnownPos != null) {
+            tag.setTag("LastKnownPos", NBTUtil.createPosTag(this.lastKnownPos));
+        }
+        if (this.isController()) {
+            tag.setInteger("Size", this.width);
+            tag.setInteger("Height", this.height);
+        } else {
+            tag.setTag("Controller", NBTUtil.createPosTag(this.controller));
+        }
         tag.setTag("Tank", this.tank.writeToNBT(new NBTTagCompound()));
-        tag.setInteger("Height", this.columnHeight);
         return super.write(tag, clientPacket);
     }
 
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
-        this.columnHeight = Math.max(1, tag.getInteger("Height"));
-        this.tank.setCapacity(this.columnHeight * FluidsConfig.FLUID_TANK_CAPACITY);
+        BlockPos controllerBefore = this.controller;
+        int widthBefore = this.width;
+        int heightBefore = this.height;
+
+        this.updateConnectivity = tag.hasKey("Uninitialized");
+        this.lastKnownPos = tag.hasKey("LastKnownPos")
+            ? NBTUtil.getPosFromTag(tag.getCompoundTag("LastKnownPos")) : null;
+        this.controller = tag.hasKey("Controller")
+            ? NBTUtil.getPosFromTag(tag.getCompoundTag("Controller")) : null;
+        this.width = Math.max(1, tag.getInteger("Size"));
+        this.height = Math.max(1, tag.getInteger("Height"));
+        this.tank.setCapacity(this.width * this.width * this.height
+            * FluidsConfig.FLUID_TANK_CAPACITY);
+        // A column saved before tanks had a width forms again from what its lowest block holds.
+        if (!tag.hasKey("Size") && this.controller == null && this.height > 1) {
+            this.height = 1;
+            this.updateConnectivity = true;
+        }
         this.tank.readFromNBT(tag.getCompoundTag("Tank"));
+
+        if (clientPacket && this.world != null && (widthBefore != this.width
+            || heightBefore != this.height
+            || !java.util.Objects.equals(controllerBefore, this.controller))) {
+            this.world.markBlockRangeForRenderUpdate(this.pos,
+                this.pos.add(this.width - 1, this.height - 1, this.width - 1));
+        }
     }
 }

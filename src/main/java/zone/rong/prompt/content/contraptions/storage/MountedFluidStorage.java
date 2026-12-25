@@ -17,16 +17,17 @@ import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.fluids.tank.CreativeFluidTankBlockEntity;
 import zone.rong.prompt.content.fluids.tank.FluidTankBlockEntity;
 import zone.rong.prompt.foundation.fluid.CombinedTankWrapper;
-import zone.rong.prompt.infrastructure.config.FluidsConfig;
 
 /**
  * The fluid half of {@link MountedStorage}. Only Create's fluid tank rides along as storage, and a
- * column of them is mounted once, through the lowest block that holds the fluid.
+ * multiblock of them is mounted once, through its controller.
  */
 public class MountedFluidStorage {
 
     private static final String CAPACITY_KEY = "Capacity";
     private static final String HEIGHT_KEY = "Height";
+    private static final String WIDTH_KEY = "Width";
+    private static final String CREATIVE_KEY = "Creative";
 
     /** What a block of tank held before the capacity became a setting. */
     private static final int OLD_CAPACITY = 8_000;
@@ -34,35 +35,46 @@ public class MountedFluidStorage {
     private final FluidTank[] tanks;
     private final CombinedTankWrapper handler;
 
-    /** How many blocks of tank were captured, whatever a block of tank holds by now. */
-    private final int columnHeight;
+    /** The box of tanks that was captured, whatever a block of tank holds by now. */
+    private final int height;
+    private final int width;
 
     public MountedFluidStorage(FluidTankBlockEntity blockEntity) {
         FluidTank source = blockEntity.getTank();
-        FluidStack contents = source.getFluid();
         this.tanks = new FluidTank[] {
-            new FluidTank(contents == null ? null : contents.copy(), source.getCapacity()) };
+            create(blockEntity instanceof CreativeFluidTankBlockEntity, source.getCapacity()) };
+        FluidStack contents = source.getFluid();
+        this.tanks[0].setFluid(contents == null ? null : contents.copy());
         this.handler = new CombinedTankWrapper(this.tanks);
-        this.columnHeight = blockEntity.getColumnHeight();
+        this.height = blockEntity.getHeight();
+        this.width = blockEntity.getWidth();
     }
 
-    private MountedFluidStorage(FluidTank[] tanks, int columnHeight) {
+    private MountedFluidStorage(FluidTank[] tanks, int height, int width) {
         this.tanks = tanks;
-        this.columnHeight = columnHeight;
+        this.height = height;
+        this.width = width;
         this.handler = new CombinedTankWrapper(tanks);
+    }
+
+    private static FluidTank create(boolean creative, int capacity) {
+        return creative ? new CreativeFluidTankBlockEntity.Endless(capacity, fluid -> {})
+            : new FluidTank(capacity);
     }
 
     public static MountedFluidStorage read(NBTTagList list) {
         FluidTank[] tanks = new FluidTank[list.tagCount()];
         int height = 0;
+        int width = 1;
         for (int index = 0; index < tanks.length; index++) {
             NBTTagCompound entry = list.getCompoundTagAt(index);
-            tanks[index] = new FluidTank(entry.getInteger(CAPACITY_KEY));
+            tanks[index] = create(entry.getBoolean(CREATIVE_KEY), entry.getInteger(CAPACITY_KEY));
             tanks[index].readFromNBT(entry);
             height = entry.hasKey(HEIGHT_KEY) ? entry.getInteger(HEIGHT_KEY)
                 : tanks[index].getCapacity() / OLD_CAPACITY;
+            width = Math.max(1, entry.getInteger(WIDTH_KEY));
         }
-        return new MountedFluidStorage(tanks, height);
+        return new MountedFluidStorage(tanks, height, width);
     }
 
     public IFluidHandler getHandler() {
@@ -70,23 +82,15 @@ public class MountedFluidStorage {
     }
 
     /**
-     * Pours what the tank holds now back into its column, once every block of it has landed. A turn
-     * can stand the column on its head or lay it flat, so each block fills whichever tank it is
-     * part of now. A creative tank keeps the fluid it was captured with.
+     * Pours what was carried back into the tanks, once every block has landed. A creative tank
+     * keeps its fluid in its own save data, so nothing is poured for it.
      *
      * @return what found no room, or null when there is none
      */
     @Nullable
     public FluidStack unmount(World world, BlockPos localPos, StructureTransform transform) {
-        if (world.getTileEntity(transform.apply(localPos)) instanceof CreativeFluidTankBlockEntity tank) {
-            if (tank.getController() instanceof CreativeFluidTankBlockEntity controller) {
-                FluidStack contents = tank.getTank().getFluid();
-                tank.getTank().setFluid(null);
-                controller.getTank().setFluid(contents);
-            }
-            return null;
-        }
-        if (this.tanks.length != 1 || this.tanks[0].getFluid() == null) {
+        if (this.tanks.length != 1 || this.tanks[0] instanceof CreativeFluidTankBlockEntity.Endless
+            || this.tanks[0].getFluid() == null) {
             return null;
         }
         FluidStack contents = this.tanks[0].getFluid().copy();
@@ -94,27 +98,20 @@ public class MountedFluidStorage {
         return contents.amount > 0 ? contents : null;
     }
 
-    /** Fills the tanks this column's blocks are part of now, taking what fits off the stack. */
+    /** Fills the tanks these blocks are part of now, taking what fits off the stack. */
     void pour(World world, BlockPos localPos, StructureTransform transform, FluidStack contents) {
-        for (int y = 0; y < this.columnHeight && contents.amount > 0; y++) {
-            if (world.getTileEntity(transform.apply(localPos.up(y))) instanceof FluidTankBlockEntity tank) {
-                FluidTankBlockEntity controller = tank.getController();
-                controller.lazyTick();
-                contents.amount -= controller.getTank().fill(contents, true);
-            }
-        }
-    }
-
-    /**
-     * Leaves the fluid in the blocks it came with. A block on top of a tank of something else serves
-     * that tank, and has its own fluid back once the two are apart.
-     */
-    void keep(World world, BlockPos localPos, StructureTransform transform, FluidStack contents) {
-        for (int y = 0; y < this.columnHeight && contents.amount > 0; y++) {
-            if (world.getTileEntity(transform.apply(localPos.up(y))) instanceof FluidTankBlockEntity tank
-                && !tank.isController()) {
-                tank.getTank().setCapacity(FluidsConfig.FLUID_TANK_CAPACITY);
-                contents.amount -= tank.getTank().fill(contents, true);
+        for (int y = 0; y < this.height; y++) {
+            for (int x = 0; x < this.width; x++) {
+                for (int z = 0; z < this.width; z++) {
+                    BlockPos pos = transform.apply(localPos.add(x, y, z));
+                    if (contents.amount > 0
+                        && world.getTileEntity(pos) instanceof FluidTankBlockEntity tank
+                        && !(tank instanceof CreativeFluidTankBlockEntity)
+                        && tank.getControllerBlockEntity() != null) {
+                        contents.amount -=
+                            tank.getControllerBlockEntity().getTank().fill(contents, true);
+                    }
+                }
             }
         }
     }
@@ -124,7 +121,9 @@ public class MountedFluidStorage {
         for (FluidTank tank : this.tanks) {
             NBTTagCompound entry = tank.writeToNBT(new NBTTagCompound());
             entry.setInteger(CAPACITY_KEY, tank.getCapacity());
-            entry.setInteger(HEIGHT_KEY, this.columnHeight);
+            entry.setInteger(HEIGHT_KEY, this.height);
+            entry.setInteger(WIDTH_KEY, this.width);
+            entry.setBoolean(CREATIVE_KEY, tank instanceof CreativeFluidTankBlockEntity.Endless);
             list.appendTag(entry);
         }
         return list;
