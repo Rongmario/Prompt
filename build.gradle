@@ -88,7 +88,7 @@ sourceSets.main {
 }
 
 dependencies {
-    // CrankShaft is the 1.12.2 Flywheel backport, see docs/research/04-crankshaft.md.
+    // CrankShaft is the 1.12.2 Flywheel backport.
     // Pinned exactly: it is one maintainer's unofficial port and the API moves.
     implementation 'dev.engine_room:crankshaft:1.2.0+mc1.12.2'
     runtimeOnly 'dev.engine_room:vanillate:1.2.0+mc1.12.2'

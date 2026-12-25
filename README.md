@@ -7,8 +7,7 @@ Prompt is an unofficial slopped 1:1 recreation of [Create](https://github.com/Cr
 Build with shafts, cogs, belts and contraptions to turn rotational power into working, moving factories.
 
 > **Status: in development.** Most of Create's blocks and systems are in, but many
-> are trimmed. Expect missing screens, animations and behaviour. [docs/parity.md](docs/parity.md)
-> tracks every gap.
+> are trimmed. Expect missing screens, animations and behaviour.
 
 ## What is in so far
 
@@ -60,7 +59,7 @@ The backlog is ranked by how much each item matters to gameplay.
 | 9 | Ponder and advancements | The Ponder UI, Create's scenes and advancements |
 | 10 | Visuals, sounds and debug | Animations, particles, connected textures, instancing for belts and contraptions |
 
-See [docs/parity.md](docs/parity.md) for the full list and [PLAN.md](PLAN.md) for the architecture.
+See [PLAN.md](PLAN.md) for the architecture.
 
 ## Requirements
 
@@ -75,8 +74,7 @@ See [docs/parity.md](docs/parity.md) for the full list and [PLAN.md](PLAN.md) fo
 
 Create's **assets** are All Rights Reserved and are not covered by its MIT code grant. Prompt
 redistributes none of them. On first launch it fetches them from Create's own published jar with
-AssetMover. **First launch needs network access.** See
-[docs/research/09-assets.md](docs/research/09-assets.md).
+AssetMover. **First launch needs network access.**
 
 ## Attribution and non-affiliation
 
@@ -92,7 +90,7 @@ Full notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 ./gradlew runClient
 ```
 
-Reference checkouts the docs cite:
+Reference checkouts of the upstream projects:
 
 ```bash
 ./tools/fetch-research.sh
@@ -104,9 +102,4 @@ Reference checkouts the docs cite:
 | `module/backport/` | Modern-API shims for 1.12.2 |
 | `module/collision/` | Oriented box collision |
 | `module/level/` | Virtual and delegating worlds |
-| `docs/research/` | Study of every upstream project, and the API gap analysis |
 | `tools/` | Research checkout, asset manifest and CrankShaft drift scripts |
-
-- [docs/parity.md](docs/parity.md), the backlog
-- [docs/divergences.md](docs/divergences.md), every deliberate difference from upstream
-- [docs/research/README.md](docs/research/README.md), the research index

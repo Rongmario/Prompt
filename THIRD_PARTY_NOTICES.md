@@ -10,7 +10,7 @@ https://github.com/Creators-of-Create/Create, code licensed MIT.
 Ported: the mod's content, foundation and api packages.
 
 Note: Create's assets under `src/main/resources/assets/` are All Rights Reserved and are **not**
-covered by the MIT grant. See `docs/research/08-licensing.md`.
+covered by the MIT grant.
 
 ```
 MIT License
