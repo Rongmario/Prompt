@@ -46,6 +46,10 @@ public final class SoulFlameParticle extends ParticleFlame {
             new SoulFlameParticle(world, x, y, z, motionX, motionY, motionZ));
     }
 
+    /** The parent's constructor picks a cell of the particle sheet, which layer 3 does not use. */
+    @Override
+    public void setParticleTextureIndex(int index) {}
+
     @Override
     public int getFXLayer() {
         return 3;
