@@ -2,11 +2,11 @@
 
 <img src="src/main/resources/assets/prompt/icon.png" alt="Prompt icon" width="128">
 
-Prompt is an unofficial 1:1 recreation of [Create](https://github.com/Creators-of-Create/Create) for
-Minecraft 1.12.2, built on the [Cleanroom](https://github.com/CleanroomMC/Cleanroom) loader. Build
-with shafts, cogs, belts and contraptions to turn rotational power into working, moving factories.
+Prompt is an unofficial slopped 1:1 recreation of [Create](https://github.com/Creators-of-Create/Create) for Minecraft 1.12.2, built on [Cleanroom](https://github.com/CleanroomMC/Cleanroom). Not affiliated with or endorsed by the Create team.
 
-> **Status: in development, no release yet.** Most of Create's blocks and systems are in, but many
+Build with shafts, cogs, belts and contraptions to turn rotational power into working, moving factories.
+
+> **Status: in development.** Most of Create's blocks and systems are in, but many
 > are trimmed. Expect missing screens, animations and behaviour. [docs/parity.md](docs/parity.md)
 > tracks every gap.
 
@@ -40,8 +40,8 @@ Every processing and recipe package on the backlog is done.
 - Ponder scenes and advancements are not in.
 - Schematics have only the table block.
 - Many machines do not animate or draw as they do in Create.
-- Nothing draws through [CrankShaft](https://github.com/Warfactory-Official/CrankShaft) yet, so
-  there is no instanced rendering.
+- Block entity models are instanced through CrankShaft. Belts, scrolling textures and contraptions
+  are still drawn the ordinary way.
 
 ## What comes next
 
@@ -58,7 +58,7 @@ The backlog is ranked by how much each item matters to gameplay.
 | 7 | Redstone, displays and tools | Settings screens, more display sources, full potato cannon, toolbox menu |
 | 8 | Building, schematics and compatibility | Placement helpers, sliding doors, schematicannon, Baubles, ComputerCraft |
 | 9 | Ponder and advancements | The Ponder UI, Create's scenes and advancements |
-| 10 | Visuals, sounds and debug | Animations, particles, connected textures, CrankShaft instancing |
+| 10 | Visuals, sounds and debug | Animations, particles, connected textures, instancing for belts and contraptions |
 
 See [docs/parity.md](docs/parity.md) for the full list and [PLAN.md](PLAN.md) for the architecture.
 
@@ -68,6 +68,7 @@ See [docs/parity.md](docs/parity.md) for the full list and [PLAN.md](PLAN.md) fo
 - JDK 25 or newer.
 - [AssetMover](https://github.com/CleanroomMC/AssetMover), required. It fetches Create's assets on
   first launch.
+- [CrankShaft](https://github.com/Warfactory-Official/CrankShaft), required.
 - HadEnoughItems, optional, for recipe pages.
 
 ## Assets
