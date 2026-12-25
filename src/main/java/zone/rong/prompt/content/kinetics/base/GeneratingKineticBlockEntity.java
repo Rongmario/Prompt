@@ -1,6 +1,6 @@
 /*
- * Copyright (c) 2026 Rongmario
- * SPDX-License-Identifier: LGPL-3.0-only
+ * Copyright (c) 2026 Claude Fable 5.2 / Opus 5.5/5.6, Rongmario
+ * SPDX-License-Identifier: MIT
  */
 
 package zone.rong.prompt.content.kinetics.base;
