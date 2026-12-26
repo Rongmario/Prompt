@@ -5,7 +5,9 @@
 
 package zone.rong.prompt.client;
 
-import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumFacing;
+import zone.rong.prompt.content.redstone.displayLink.LinkBulb;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -14,32 +16,30 @@ import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
-import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
-import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 
 /**
  * The link's bulb, lit for a moment on every transfer.
  */
 @SideOnly(Side.CLIENT)
-public final class LinkBulbRenderer extends BlockEntityRenderer<DisplayLinkBlockEntity> {
+public final class LinkBulbRenderer<T extends SmartBlockEntity & LinkBulb>
+    extends BlockEntityRenderer<T> {
 
     private static final int FULL_BRIGHT = 0xF000F0;
 
     @Override
-    public void render(DisplayLinkBlockEntity blockEntity, float partialTick, PoseStack pose,
+    public void render(T blockEntity, float partialTick, PoseStack pose,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
         float glow = blockEntity.getGlow(partialTick);
         if (glow < 0.125F) {
             return;
         }
-        IBlockState state = blockEntity.getBlockState();
-        if (!(state.getBlock() instanceof DisplayLinkBlock)) {
+        EnumFacing face = blockEntity.bulbFacing();
+        if (face == null) {
             return;
         }
         glow = MathHelper.clamp((float) (1 - 2 * Math.pow(glow - 0.75F, 2)), -1.0F, 1.0F);
 
-        net.minecraft.util.EnumFacing face = state.getValue(DisplayLinkBlock.FACING);
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
         pose.mulPose(new Quaternionf()

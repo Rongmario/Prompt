@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.stockTicker;
 
+import zone.rong.prompt.content.logistics.packagerLink.WiFiEffectPacket;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockItem;
@@ -99,5 +100,6 @@ public class PackageOrderRequestPacket
         }
         AllSoundEvents.STOCK_TICKER_REQUEST.playOnServer(ticker.getWorld(), ticker.getPos());
         ticker.broadcastPackageRequest(RequestType.PLAYER, accepted, this.address);
+        WiFiEffectPacket.send(ticker.getWorld(), ticker.getPos());
     }
 }

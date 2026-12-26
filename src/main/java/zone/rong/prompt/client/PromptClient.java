@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlockEntity;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
@@ -329,7 +330,8 @@ public final class PromptClient {
             new BearingRenderer<ClockworkBearingBlockEntity>());
 
         BlockEntityRenderers.register(NixieTubeBlockEntity.class, new NixieTubeRenderer());
-        BlockEntityRenderers.register(DisplayLinkBlockEntity.class, new LinkBulbRenderer());
+        BlockEntityRenderers.register(DisplayLinkBlockEntity.class, new LinkBulbRenderer<>());
+        BlockEntityRenderers.register(PackagerLinkBlockEntity.class, new LinkBulbRenderer<>());
         BlockEntityRenderers.register(FactoryPanelBlockEntity.class, new FactoryPanelRenderer());
 
         BlockEntityRenderers.register(StandardBogeyBlockEntity.class,
@@ -358,6 +360,9 @@ public final class PromptClient {
         AllSpriteShifts.invalidateAll();
         for (ResourceLocation texture : AllPartialModels.textures()) {
             event.getMap().registerSprite(texture);
+        }
+        for (int frame = 0; frame < WiFiParticle.frames(); frame++) {
+            event.getMap().registerSprite(WiFiParticle.texture(frame));
         }
         for (String slot : OBJ_TEXTURE_SLOTS) {
             event.getMap().setTextureEntry(new UnfilledSlotSprite(slot));

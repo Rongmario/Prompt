@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.logistics.packagerLink.WiFiEffectPacket;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortConfigurationPacket;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorConnectionPacket;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainPackageInteractionPacket;
@@ -154,7 +155,8 @@ public final class PromptNetwork {
         toServer(ChainPackageInteractionPacket.class, id++);
         toServer(PackagePortPlacementPacket.class, id++);
         toClient(PackagePortPlacementRequestPacket.class, id++);
-        toServer(PackagePortConfigurationPacket.class, id);
+        toServer(PackagePortConfigurationPacket.class, id++);
+        toClient(WiFiEffectPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

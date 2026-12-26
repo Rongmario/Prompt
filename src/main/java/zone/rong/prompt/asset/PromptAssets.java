@@ -132,6 +132,7 @@ public final class PromptAssets {
         languages();
         guiTextures();
         specialTextures();
+        particleTextures();
         sounds();
     }
 
@@ -1120,6 +1121,12 @@ private static void pistons() {
     }
 
     /** The face textures the outliner tiles across boxes. */
+    private static void particleTextures() {
+        for (int frame = 0; frame < 16; frame++) {
+            VERBATIM.add("assets/create/textures/particle/wifi_" + frame + ".png");
+        }
+    }
+
     private static void specialTextures() {
         for (String name : new String[] { "checkerboard", "thin_checkerboard",
             "cutout_checkerboard", "highlighted_checkerboard", "selection", "glue" }) {

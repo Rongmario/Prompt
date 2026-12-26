@@ -146,6 +146,8 @@ public class LogisticallyLinkedBehaviour extends BlockEntityBehaviour {
         this.freqId = freqId;
         this.initialize();
         this.blockEntity.markDirty();
+        // Clients outline the members of the network a held item is tuned to.
+        this.blockEntity.sendData();
     }
 
     public void redstonePowerChanged(int power) {

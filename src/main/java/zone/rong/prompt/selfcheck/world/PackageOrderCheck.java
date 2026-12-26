@@ -6,6 +6,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import java.util.Objects;
+import zone.rong.prompt.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.logistics.filter.FilterItem;
 import zone.rong.prompt.content.logistics.filter.FilterItemStack;
@@ -82,6 +84,22 @@ public final class PackageOrderCheck implements WorldCheck {
         readHandling(world, plot.add(2, 1, 8), failures);
         readPromises(failures);
         readPackageFilter(failures);
+        this.readLock(world, failures);
+    }
+
+    private void readLock(WorldServer world, List<String> failures) {
+        LogisticsNetwork saved = GlobalLogisticsManager.get(this.network);
+        FakePlayer stranger = FakePlayerFactory.get(world, PROFILE);
+        ItemStack held = new ItemStack(AllBlocks.STOCK_LINK.get());
+        saved.owner = UUID.randomUUID();
+        saved.locked = true;
+        LogisticallyLinkedBlockItem.tune(held, this.network, stranger);
+        expect(failures, "a stranger tuning to a locked network",
+            LogisticallyLinkedBlockItem.getFrequency(held), null);
+        saved.locked = false;
+        LogisticallyLinkedBlockItem.tune(held, this.network, stranger);
+        expect(failures, "a stranger tuning to an open network",
+            LogisticallyLinkedBlockItem.getFrequency(held), this.network);
     }
 
     private void readOrder(WorldServer world, BlockPos plot, List<String> failures) {
@@ -191,7 +209,7 @@ public final class PackageOrderCheck implements WorldCheck {
     }
 
     private static void expect(List<String> failures, String what, Object found, Object wanted) {
-        if (!found.equals(wanted)) {
+        if (!Objects.equals(found, wanted)) {
             failures.add(what + ": " + found + " instead of " + wanted);
         }
     }

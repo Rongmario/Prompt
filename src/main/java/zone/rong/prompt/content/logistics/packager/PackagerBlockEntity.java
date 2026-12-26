@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.packager;
 
+import zone.rong.prompt.content.logistics.packagerLink.WiFiEffectPacket;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.logistics.factoryBoard.PanelSlot;
 import zone.rong.prompt.api.packager.unpacking.UnpackingHandler;
@@ -379,6 +380,9 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         }
 
         PackagerLinkBlockEntity link = this.getLink();
+        if (link != null && requestQueue) {
+            WiFiEffectPacket.send(this.world, link.getPos());
+        }
         if (link != null && extractedPackage.isEmpty()) {
             LogisticsManager.deductFromSummary(link.behaviour.freqId,
                 PackageItem.getContentsAsList(createdBox));

@@ -691,7 +691,9 @@ public class FactoryPanelBehaviour extends FilteringBehaviour {
             return;
         }
         if (held.getItem() instanceof LogisticallyLinkedBlockItem) {
-            LogisticallyLinkedBlockItem.setFrequency(held, this.network);
+            if (!this.getWorld().isRemote) {
+                LogisticallyLinkedBlockItem.tune(held, this.network, player);
+            }
         }
     }
 

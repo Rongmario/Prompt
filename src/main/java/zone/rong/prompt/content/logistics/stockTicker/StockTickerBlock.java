@@ -113,8 +113,8 @@ public class StockTickerBlock extends BaseBlock implements IWrenchable {
         }
         if (player.getHeldItem(hand).getItem() instanceof LogisticallyLinkedBlockItem) {
             if (!world.isRemote) {
-                LogisticallyLinkedBlockItem.setFrequency(player.getHeldItem(hand),
-                    ticker.behaviour.freqId);
+                LogisticallyLinkedBlockItem.tune(player.getHeldItem(hand),
+                    ticker.behaviour.freqId, player);
             }
             return true;
         }

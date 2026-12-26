@@ -31,7 +31,7 @@ import zone.rong.prompt.infrastructure.config.LogisticsConfig;
  * while holding the link. Here the source is the block behind the link, the target is the first
  * one it finds in front, and clicking cycles through the sources that fit.
  */
-public class DisplayLinkBlockEntity extends SmartBlockEntity {
+public class DisplayLinkBlockEntity extends SmartBlockEntity implements LinkBulb {
 
     private final LerpedFloat glow = LerpedFloat.linear().startWithValue(0);
 
@@ -74,8 +74,16 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
         }
     }
 
+    @Override
     public float getGlow(float partialTicks) {
         return this.glow.getValue(partialTicks);
+    }
+
+    @Override
+    public EnumFacing bulbFacing() {
+        IBlockState state = this.getBlockState();
+        return state.getBlock() instanceof DisplayLinkBlock
+            ? state.getValue(DisplayLinkBlock.FACING) : null;
     }
 
     @Override

@@ -122,7 +122,7 @@ public class RedstoneRequesterBlock extends BaseBlock {
         ItemStack held = player.getHeldItem(hand);
         if (held.getItem() instanceof LogisticallyLinkedBlockItem) {
             if (!world.isRemote) {
-                LogisticallyLinkedBlockItem.setFrequency(held, requester.behaviour.freqId);
+                LogisticallyLinkedBlockItem.tune(held, requester.behaviour.freqId, player);
             }
             return true;
         }

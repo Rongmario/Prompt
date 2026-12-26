@@ -21,7 +21,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The stock link. It sticks to a packager and carries the frequency that packager answers on.
@@ -113,8 +112,7 @@ public class PackagerLinkBlock extends BaseBlock {
             return false;
         }
         if (!world.isRemote) {
-            LogisticallyLinkedBlockItem.setFrequency(held, link.behaviour.freqId);
-            PromptLang.translate("logistically_linked.tuned").sendStatus(player);
+            LogisticallyLinkedBlockItem.tune(held, link.behaviour.freqId, player);
         }
         return true;
     }
