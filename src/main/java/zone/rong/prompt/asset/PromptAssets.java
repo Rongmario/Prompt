@@ -1555,6 +1555,13 @@ private static void pistons() {
 
     private static void blazeBurner() {
         obj("blaze_burner/blaze_cage");
+        // Entity models load from under block/, while the hat's parent is looked up as written.
+        VERBATIM.add("assets/create/models/entity/train_hat.json");
+        VERBATIM.add("assets/create/models/entity/logistics_hat.json");
+        RENAMED.put("assets/create/models/entity/logistics_hat.json",
+            "assets/create/models/block/entity/logistics_hat.json");
+        VERBATIM.add("assets/create/textures/entity/train_hat.png");
+        VERBATIM.add("assets/create/textures/entity/logistics_hat.png");
         blockModel("blaze_burner/block");
         itemModel("empty_blaze_burner");
         blockTexture("blaze_heater_brazier");

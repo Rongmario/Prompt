@@ -229,6 +229,15 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
         this.travellingPackages.clear();
     }
 
+    /** A structure takes a wheel away without breaking it, so the far end looks again. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (!this.world.isRemote) {
+            this.removeInvalidConnections();
+        }
+    }
+
     @Override
     public void tick() {
         super.tick();

@@ -95,7 +95,7 @@ public class BlazeBurnerMovementBehaviour implements MovementBehaviour {
         }
         BlazeBurnerRenderer.draw(heat.isAtLeast(HeatLevel.FADING) ? heat : HeatLevel.FADING, 0,
             headAngle(context).getValue(partialTick),
-            context.blockEntityData != null && context.blockEntityData.getBoolean("Goggles"), false,
+            context.blockEntityData != null && context.blockEntityData.getBoolean("Goggles"), false, false,
             context.localPos.hashCode(), partialTick, pose, buffer);
     }
 }

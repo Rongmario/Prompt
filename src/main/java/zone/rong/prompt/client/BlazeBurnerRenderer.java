@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.util.EnumFacing;
+import net.minecraft.world.World;
+import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.math.MathHelper;
@@ -37,8 +40,22 @@ public final class BlazeBurnerRenderer extends BlockEntityRenderer<BlazeBurnerBl
             return;
         }
         draw(heat, blockEntity.getHeadAnimation().getValue(partialTick) * 0.175F,
-            blockEntity.getHeadAngle().getValue(partialTick), blockEntity.hasGoggles(), true,
+            blockEntity.getHeadAngle().getValue(partialTick), blockEntity.hasGoggles(),
+            keepsStock(blockEntity), true,
             blockEntity.getPos().hashCode(), partialTick, pose, buffer);
+    }
+
+    private static boolean keepsStock(BlazeBurnerBlockEntity burner) {
+        World world = burner.getWorld();
+        for (EnumFacing side : EnumFacing.HORIZONTALS) {
+            for (int up = 0; up <= 1; up++) {
+                if (world.getBlockState(burner.getPos().offset(side).up(up)).getBlock()
+                    instanceof StockTickerBlock) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -46,7 +63,8 @@ public final class BlazeBurnerRenderer extends BlockEntityRenderer<BlazeBurnerBl
      * @param angle where the head looks, in degrees
      * @param seed keeps neighbouring burners from bobbing together
      */
-    public static void draw(HeatLevel heat, float animation, float angle, boolean goggles, boolean flame,
+    public static void draw(HeatLevel heat, float animation, float angle, boolean goggles, boolean hat,
+                     boolean flame,
                      int seed, float partialTick, PoseStack pose, MultiBufferSource buffer) {
         boolean covered = animation > 0.125F;
         boolean lively = heat.isAtLeast(HeatLevel.FADING);
@@ -72,6 +90,19 @@ public final class BlazeBurnerRenderer extends BlockEntityRenderer<BlazeBurnerBl
         if (goggles) {
             emit(head == AllPartialModels.BLAZE_INERT ? AllPartialModels.BLAZE_GOGGLES_SMALL
                 : AllPartialModels.BLAZE_GOGGLES, yRot, headY + 0.5F, pose, buffer);
+        }
+
+        if (hat) {
+            boolean small = head == AllPartialModels.BLAZE_INERT;
+            pose.pushPose();
+            pose.translate(0.5F, headY + (small ? 0.625F : 0.75F), 0.5F);
+            pose.mulPose(new Quaternionf().rotateY(yRot + (float) Math.PI));
+            if (small) {
+                pose.scale(0.75F, 0.75F, 0.75F);
+            }
+            ModelBuffer.emit(AllPartialModels.LOGISTICS_HAT.get(), pose,
+                buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), FULL_BRIGHT, 0);
+            pose.popPose();
         }
 
         if (lively) {

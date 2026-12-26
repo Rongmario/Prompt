@@ -86,6 +86,8 @@ public final class AllPartialModels {
     public static final PartialModel BLAZE_ACTIVE = block("blaze_burner/blaze/active");
     public static final PartialModel BLAZE_SUPER = block("blaze_burner/blaze/super");
     public static final PartialModel BLAZE_SUPER_ACTIVE = block("blaze_burner/blaze/super_active");
+    public static final PartialModel LOGISTICS_HAT =
+        PartialModel.of(Prompt.ID, "entity/logistics_hat");
     public static final PartialModel BLAZE_GOGGLES = block("blaze_burner/goggles");
     public static final PartialModel BLAZE_GOGGLES_SMALL = block("blaze_burner/goggles_small");
     public static final PartialModel BLAZE_FLAME = burnerPart("blaze_flame", "blaze_burner_flame");
@@ -351,10 +353,12 @@ public final class AllPartialModels {
     }
 
     public static ResourceLocation[] textures() {
-        ResourceLocation[] all = new ResourceLocation[TEXTURES.length + VALVE_HANDLES.size()];
+        ResourceLocation[] all = new ResourceLocation[TEXTURES.length + VALVE_HANDLES.size() + 2];
         System.arraycopy(TEXTURES, 0, all, 0, TEXTURES.length);
         int index = TEXTURES.length;
         all[index++] = texture("valve_handle/valve_handle_copper");
+        all[index++] = new ResourceLocation(Prompt.ID, "entity/train_hat");
+        all[index++] = new ResourceLocation(Prompt.ID, "entity/logistics_hat");
         for (EnumDyeColor color : EnumDyeColor.values()) {
             all[index++] = texture("valve_handle/valve_handle_" + DyeNames.of(color));
         }

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.config;
 
+import java.util.Arrays;
+import net.minecraftforge.common.config.Property;
 import net.minecraftforge.common.config.Configuration;
 
 /** What each player sets for themselves, with Create's names, defaults and ranges. */
@@ -12,6 +14,18 @@ public final class ClientConfig {
 
     private static final String CLIENT = "client";
     private static final String OVERLAY = "client.goggleOverlay";
+
+    /** Which way typing carries between the stock keeper's search box and the recipe viewer's. */
+    public enum SearchSync {
+        SYNC_BOTH,
+        SYNC_FROM_JEI,
+        SYNC_FROM_STOCK_KEEPER,
+        NONE
+    }
+
+    private static Configuration file;
+
+    public static SearchSync SYNC_RECIPE_VIEWER_SEARCH;
 
     public static float FAN_PARTICLE_DENSITY;
 
@@ -34,7 +48,26 @@ public final class ClientConfig {
 
     private ClientConfig() {}
 
+    public static void cycleSearchSync() {
+        SearchSync[] modes = SearchSync.values();
+        SYNC_RECIPE_VIEWER_SEARCH = modes[(SYNC_RECIPE_VIEWER_SEARCH.ordinal() + 1) % modes.length];
+        searchSync(file).set(SYNC_RECIPE_VIEWER_SEARCH.name());
+        file.save();
+    }
+
+    private static Property searchSync(Configuration config) {
+        return config.get(CLIENT, "syncRecipeViewerSearch", SearchSync.SYNC_BOTH.name(),
+            "SYNC_BOTH, SYNC_FROM_JEI, SYNC_FROM_STOCK_KEEPER or NONE.",
+            Arrays.stream(SearchSync.values()).map(Enum::name).toArray(String[]::new));
+    }
+
     static void load(Configuration config) {
+        file = config;
+        String sync = searchSync(config).getString();
+        SYNC_RECIPE_VIEWER_SEARCH = Arrays.stream(SearchSync.values())
+            .filter(mode -> mode.name().equalsIgnoreCase(sync))
+            .findFirst().orElse(SearchSync.SYNC_BOTH);
+
         FAN_PARTICLE_DENSITY = config.getFloat("fanParticleDensity", CLIENT, 0.5F, 0, 1,
             "Higher density means more spawned particles.");
 

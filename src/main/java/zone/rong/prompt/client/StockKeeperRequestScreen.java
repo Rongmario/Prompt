@@ -5,6 +5,18 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.block.state.IBlockState;
+import org.joml.Quaternionf;
+import zone.rong.prompt.backport.render.BufferSource;
+import zone.rong.prompt.backport.render.ModelBuffer;
+import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
+import net.minecraftforge.fml.common.Loader;
+import zone.rong.prompt.compat.jei.PromptJei;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockItem;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
+import zone.rong.prompt.infrastructure.config.ClientConfig;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import zone.rong.prompt.content.logistics.stockTicker.CraftableBigItemStack;
@@ -95,11 +107,20 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
 
     private @Nullable List<BigItemStack> source;
 
+    /** What a held clipboard's list asks for. Holding one orders that list and nothing else. */
+    private final InventorySummary listed = new InventorySummary();
+
+    private String viewerText = "";
+
     private GuiTextField search;
 
     private AddressEditBox address;
 
     private @Nullable EntityLivingBase keeper;
+
+    private @Nullable BlazeBurnerBlockEntity burner;
+
+    private static final BufferSource BUFFERS = new BufferSource();
 
     private int itemsX;
 
@@ -127,6 +148,16 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             this.ticker.getHiddenCategories(Minecraft.getMinecraft().player.getUniqueID()));
         this.ticker.forgetClientStock();
         this.ticker.setTicksSinceLastUpdate(15);
+        ItemStack held = Minecraft.getMinecraft().player.getHeldItemMainhand();
+        if (held.getItem() instanceof ClipboardBlockItem) {
+            for (List<ClipboardEntry> page : ClipboardEntry.readPages(held)) {
+                for (ClipboardEntry entry : page) {
+                    if (!entry.icon.isEmpty()) {
+                        this.listed.add(entry.icon, entry.itemAmount);
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -158,6 +189,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         this.address.setText(sendTo);
 
         this.findKeeper();
+        this.syncFromViewer();
         this.refresh(true);
     }
 
@@ -172,6 +204,10 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
                         this.keeper = rider;
                         return;
                     }
+                }
+                if (below == 0
+                    && this.mc.world.getTileEntity(seat) instanceof BlazeBurnerBlockEntity found) {
+                    this.burner = found;
                 }
             }
         }
@@ -198,6 +234,9 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         // Categories can change under an open screen, and arrive with the ticker's data.
         List<ItemStack> categories = this.ticker.getCategories();
         boolean regrouped = !this.shownCategories.equals(categories);
+        if (this.syncFromViewer()) {
+            this.refresh(true);
+        }
         if (regrouped) {
             this.shownCategories = new ArrayList<>(categories);
             this.refresh(false);
@@ -206,6 +245,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             this.source = latest;
             this.settleExpected();
             this.refresh(false);
+            this.fillFromList();
             this.revalidateOrder();
         }
 
@@ -229,10 +269,53 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             this.scroll = 0;
             this.lastScroll = 0;
         }
-        if (this.source != null) {
+        if (this.source != null && this.listed.isEmpty()) {
             this.layOut();
         }
         this.scrollTarget = Math.min(this.scrollTarget, this.maxScroll());
+    }
+
+    /** As much of the clipboard's list as the network holds. */
+    private void fillFromList() {
+        if (this.listed.isEmpty()) {
+            return;
+        }
+        this.order.clear();
+        for (BigItemStack wanted : this.listed.getStacks()) {
+            int count = Math.min(wanted.count, this.countInStock(wanted.stack));
+            if (count > 0) {
+                this.order.add(new BigItemStack(wanted.stack, count));
+            }
+        }
+    }
+
+    private static boolean hasViewer() {
+        return Loader.isModLoaded("jei") && PromptJei.runtime != null;
+    }
+
+    private boolean syncFromViewer() {
+        ClientConfig.SearchSync mode = ClientConfig.SYNC_RECIPE_VIEWER_SEARCH;
+        if (!hasViewer() || mode != ClientConfig.SearchSync.SYNC_BOTH
+            && mode != ClientConfig.SearchSync.SYNC_FROM_JEI) {
+            return false;
+        }
+        String typed = PromptJei.runtime.getIngredientFilter().getFilterText();
+        if (typed.equals(this.viewerText)) {
+            return false;
+        }
+        this.viewerText = typed;
+        this.search.setText(typed);
+        return true;
+    }
+
+    private void searched() {
+        ClientConfig.SearchSync mode = ClientConfig.SYNC_RECIPE_VIEWER_SEARCH;
+        if (hasViewer() && (mode == ClientConfig.SearchSync.SYNC_BOTH
+            || mode == ClientConfig.SearchSync.SYNC_FROM_STOCK_KEEPER)) {
+            this.viewerText = this.search.getText();
+            PromptJei.runtime.getIngredientFilter().setFilterText(this.viewerText);
+        }
+        this.refresh(true);
     }
 
     /** Sorts what matches the search into rows, under the first category whose filter takes it. */
@@ -369,13 +452,21 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
                 this.expected.add(entry.stack, Math.max(0, stock - entry.count) + 1);
             }
         }
-        PromptNetwork.sendToServer(new PackageOrderRequestPacket(this.ticker.getPos(),
-            CraftableBigItemStack.toOrder(this.recipes, this.order), this.address.getText(),
-            this.isEncoding()));
+        // A clipboard list can run past one order bar, so it goes as several orders.
+        int size = PackageOrderRequestPacket.ORDER_SIZE;
+        for (int from = 0; from < this.order.size(); from += size) {
+            PromptNetwork.sendToServer(new PackageOrderRequestPacket(this.ticker.getPos(),
+                CraftableBigItemStack.toOrder(this.recipes,
+                    this.order.subList(from, Math.min(from + size, this.order.size()))),
+                this.address.getText(), this.isEncoding()));
+        }
         this.order.clear();
         this.recipes.clear();
         this.ticker.setTicksSinceLastUpdate(10);
         this.sentTicks = 1;
+        if (!this.listed.isEmpty()) {
+            this.mc.player.closeScreen();
+        }
     }
 
     /** With a requester or table cloth in hand the order is written onto it instead of sent. */
@@ -392,7 +483,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     public @Nullable IRecipeTransferError takeRecipe(CraftableBigItemStack recipe,
                                                      IRecipeTransferHandlerHelper helper,
                                                      boolean maxTransfer, boolean doTransfer) {
-        if (this.source == null) {
+        if (this.source == null || !this.listed.isEmpty()) {
             return helper.createInternalError();
         }
         if (this.recipes.stream()
@@ -451,6 +542,9 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     }
 
     private @Nullable Hovered hovered(int mouseX, int mouseY) {
+        if (!this.listed.isEmpty()) {
+            return null;
+        }
         int recipe = Math.floorDiv(mouseX + 1 - this.recipesX(), CELL);
         if (mouseY >= this.orderY - 31 && mouseY < this.orderY - 31 + CELL
             && recipe >= 0 && recipe < this.recipes.size()) {
@@ -474,6 +568,12 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
 
     private boolean isLockHovered(int mouseX, int mouseY) {
         int x = this.guiLeft + 186;
+        int y = this.guiTop + 18;
+        return mouseX >= x && mouseX < x + 15 && mouseY >= y && mouseY < y + 16;
+    }
+
+    private boolean isSyncHovered(int mouseX, int mouseY) {
+        int x = this.guiLeft + 25;
         int y = this.guiTop + 18;
         return mouseX >= x && mouseX < x + 15 && mouseY >= y && mouseY < y + 16;
     }
@@ -520,7 +620,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
                 y + this.ySize - 35, 0x252525);
         }
 
-        for (int index = 0; index < this.order.size(); index++) {
+        for (int index = 0; index < Math.min(COLUMNS, this.order.size()); index++) {
             this.drawEntry(this.order.get(index), this.itemsX + index * CELL, this.orderY,
                 this.order.get(index).count,
                 hovered != null && hovered.list == this.order && hovered.index == index);
@@ -541,6 +641,16 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         this.drawStock(currentScroll, mouseX, mouseY, hovered);
         this.drawScrollBar(currentScroll);
         this.drawRecipes(hovered);
+        if (hasViewer()) {
+            GlStateManager.color(1, 1, 1, 1);
+            (switch (ClientConfig.SYNC_RECIPE_VIEWER_SEARCH) {
+                case SYNC_BOTH -> AllGuiTextures.STOCK_KEEPER_SEARCH_SYNC_BOTH;
+                case SYNC_FROM_JEI -> AllGuiTextures.STOCK_KEEPER_SEARCH_SYNC_FROM_JEI;
+                case SYNC_FROM_STOCK_KEEPER ->
+                    AllGuiTextures.STOCK_KEEPER_SEARCH_SYNC_FROM_STOCK_KEEPER;
+                case NONE -> AllGuiTextures.STOCK_KEEPER_SEARCH_SYNC_DISABLED;
+            }).render(x + 25, y + 18);
+        }
         if (this.menu.lockable) {
             GlStateManager.color(1, 1, 1, 1);
             (this.menu.locked ? AllGuiTextures.STOCK_KEEPER_REQUEST_LOCKED
@@ -655,6 +765,10 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     }
 
     private String trouble() {
+        if (!this.listed.isEmpty() && this.source != null) {
+            return text(this.order.isEmpty() ? "gui.stock_keeper.schematic_list.no_results"
+                : "gui.stock_keeper.schematic_list.requesting");
+        }
         if (this.source == null) {
             return text("gui.stock_keeper.checking_stocks");
         }
@@ -697,14 +811,37 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             GuiInventory.drawEntityOnScreen(x, y, 30, x - mouseX, y - 40 - mouseY, this.keeper);
             return;
         }
+        if (this.burner != null && !this.burner.isInvalid()) {
+            this.drawBurner(this.burner, x, y);
+        }
+    }
+
+    private void drawBurner(BlazeBurnerBlockEntity keeping, int x, int y) {
+        IBlockState state = keeping.getBlockState();
+        float partialTicks = this.mc.getRenderPartialTicks();
+        PoseStack pose = new PoseStack();
+
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x - 24, y - 40, 0);
-        GlStateManager.scale(3, 3, 3);
-        RenderHelper.enableGUIStandardItemLighting();
-        this.itemRender.renderItemAndEffectIntoGUI(
-            new ItemStack(AllBlocks.BLAZE_BURNER.asItem()), 0, 0);
-        RenderHelper.disableStandardItemLighting();
+        GlStateManager.translate(x, y, 100);
+        GlStateManager.rotate(-22.5F, 1, 0, 0);
+        GlStateManager.rotate(-45, 0, 1, 0);
+        GlStateManager.scale(48, -48, 48);
+        GlStateManager.enableDepth();
+
+        pose.pushPose();
+        pose.translate(0.5F, 0.5F, 0.5F);
+        pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(90)));
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        ModelBuffer.emit(this.mc.getBlockRendererDispatcher().getModelForState(state), pose,
+            BUFFERS.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), 0xF000F0, 0);
+        pose.popPose();
+        BlazeBurnerRenderer.draw(state.getValue(BlazeBurnerBlock.HEAT_LEVEL),
+            keeping.getHeadAnimation().getValue(partialTicks) * 0.175F, 270, keeping.hasGoggles(),
+            true, true, keeping.getPos().hashCode(), partialTicks, pose, BUFFERS);
+        BUFFERS.endBatch();
+
         GlStateManager.popMatrix();
+        GlStateManager.color(1, 1, 1, 1);
     }
 
     private void drawEntry(BigItemStack entry, int x, int y, int count, boolean hovered) {
@@ -790,6 +927,11 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         Hovered hovered = this.hovered(mouseX, mouseY);
         if (hovered != null) {
             this.renderToolTip(hovered.entry().stack, mouseX, mouseY);
+        } else if (hasViewer() && this.isSyncHovered(mouseX, mouseY)) {
+            String key = "gui.stock_keeper.jei_sync."
+                + ClientConfig.SYNC_RECIPE_VIEWER_SEARCH.name().toLowerCase(Locale.ROOT);
+            this.drawHoveringText(Arrays.asList(text(key),
+                TextFormatting.GRAY + text(key + ".description")), mouseX, mouseY);
         } else if (this.menu.lockable && this.isLockHovered(mouseX, mouseY)) {
             this.drawHoveringText(Arrays.asList(
                 text(this.menu.locked ? "gui.stock_keeper.network_locked"
@@ -815,7 +957,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             if (enter) {
                 this.search.setFocused(false);
             } else if (this.search.textboxKeyTyped(character, key)) {
-                this.refresh(true);
+                this.searched();
             }
             return;
         }
@@ -841,7 +983,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         if (onSearch) {
             if (button == 1) {
                 this.search.setText("");
-                this.refresh(true);
+                this.searched();
             }
             return;
         }
@@ -861,6 +1003,12 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             this.menu.locked = !this.menu.locked;
             PromptNetwork.sendToServer(
                 new StockKeeperLockPacket(this.ticker.getPos(), this.menu.locked));
+            this.play(SoundEvents.UI_BUTTON_CLICK, 1);
+            return;
+        }
+        if (button == 0 && hasViewer() && this.isSyncHovered(mouseX, mouseY)) {
+            ClientConfig.cycleSearchSync();
+            this.viewerText = "";
             this.play(SoundEvents.UI_BUTTON_CLICK, 1);
             return;
         }
