@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.trains.schedule;
 
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import zone.rong.prompt.content.trains.graph.EdgePointType;
+import zone.rong.prompt.content.trains.GlobalRailwayManager;
+import net.minecraft.entity.player.EntityPlayerMP;
+import java.util.stream.Collectors;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -93,12 +98,14 @@ public class ScheduleItem extends Item {
         }
 
         Schedule schedule = getSchedule(held);
-        if (schedule == null || schedule.entries.isEmpty()) {
-            PromptLang.translate("schedule.empty").sendChat(player);
-            return new ActionResult<>(EnumActionResult.SUCCESS, held);
-        }
-
-        describe(schedule).forEach(player::sendMessage);
+        List<String> stations = GlobalRailwayManager.get().getTrackNetworks().stream()
+            .flatMap(graph -> graph.getPoints(EdgePointType.STATION).stream())
+            .map(station -> station.name)
+            .distinct()
+            .sorted()
+            .collect(Collectors.toList());
+        PromptNetwork.sendToClient((EntityPlayerMP) player, new ScheduleScreenPacket(hand,
+            schedule == null ? new Schedule() : schedule, stations));
         return new ActionResult<>(EnumActionResult.SUCCESS, held);
     }
 

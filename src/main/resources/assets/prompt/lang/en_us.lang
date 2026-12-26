@@ -114,3 +114,4 @@ prompt.track.leave_slope_descending=Cannot leave this slope while descending
 prompt.track.turn_90=Can only turn up to 90 Degrees
 prompt.track.junction_start=Cannot start connection from a Junction
 prompt.track.not_enough_tracks=Not holding enough tracks
+prompt.schedule.start_at=Start at stop

@@ -114,3 +114,4 @@ prompt.track.leave_slope_descending=無法在下降時離開這個斜坡
 prompt.track.turn_90=單個彎最多只能轉 90 度
 prompt.track.junction_start=無法從道岔開始連接
 prompt.track.not_enough_tracks=火車軌道不足
+prompt.schedule.start_at=起始站點
