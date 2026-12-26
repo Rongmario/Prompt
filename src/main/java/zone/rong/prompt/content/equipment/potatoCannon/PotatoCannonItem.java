@@ -5,6 +5,16 @@
 
 package zone.rong.prompt.content.equipment.potatoCannon;
 
+import java.util.Map;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.init.Enchantments;
+import net.minecraft.item.ItemEnchantedBook;
+import net.minecraftforge.event.AnvilUpdateEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import zone.rong.prompt.AllEnchantments;
+import zone.rong.prompt.Prompt;
 import zone.rong.prompt.client.AirToolBar;
 import zone.rong.prompt.content.equipment.armor.BacktankUtil;
 import zone.rong.prompt.infrastructure.config.EquipmentConfig;
@@ -24,6 +34,7 @@ import zone.rong.prompt.AllSoundEvents;
  * Fires whatever ammunition the player is carrying. The ammunition decides the damage, the speed
  * and how long the cannon takes to reload.
  */
+@Mod.EventBusSubscriber(modid = Prompt.ID)
 public class PotatoCannonItem extends Item {
 
     public PotatoCannonItem() {
@@ -58,16 +69,31 @@ public class PotatoCannonItem extends Item {
         }
 
         Vec3d look = player.getLookVec();
+        Vec3d motion = look.scale(2.0F * type.getVelocity());
+        // A spread leaves in a ring about the line of sight.
+        Vec3d right = look.crossProduct(Math.abs(look.y) > 0.99
+            ? new Vec3d(1, 0, 0) : new Vec3d(0, 1, 0)).normalize();
+        Vec3d up = right.crossProduct(look);
+        double turn = world.rand.nextDouble() * Math.PI * 2;
         ItemStack shot = ammo.copy();
         shot.setCount(1);
         for (int pellet = 0; pellet < type.getSplit(); pellet++) {
             PotatoProjectileEntity projectile = new PotatoProjectileEntity(world, player);
             projectile.setAmmo(shot);
+            projectile.setEnchantments(cannon);
             if (pellet != 0) {
                 projectile.recoveryChance = 0.0F;
             }
-            projectile.shoot(look.x, look.y, look.z, 2.0F * type.getVelocity(),
-                type.getSplit() > 1 ? 8.0F : 1.0F);
+            Vec3d velocity = motion;
+            if (type.getSplit() > 1) {
+                double angle = turn + Math.PI * 2 * pellet / type.getSplit()
+                    + (world.rand.nextDouble() - 0.5) * Math.toRadians(40);
+                velocity = motion.add(right.scale(0.1 * Math.cos(angle)))
+                    .add(up.scale(0.1 * Math.sin(angle)));
+            }
+            projectile.motionX = velocity.x;
+            projectile.motionY = velocity.y;
+            projectile.motionZ = velocity.z;
             world.spawnEntity(projectile);
         }
 
@@ -81,8 +107,62 @@ public class PotatoCannonItem extends Item {
         if (!(player instanceof FakePlayer)) {
             player.getCooldownTracker().setCooldown(this, type.getReloadTicks());
         }
-        AllSoundEvents.FWOOMP.playOnServer(world, player.getPosition(), 1.0F, type.getSoundPitch());
+        AllSoundEvents.FWOOMP.playOnServer(world, player.getPosition(), 1.0F,
+            type.getSoundPitch() + (world.rand.nextFloat() - 0.5F) / 4);
         return new ActionResult<>(EnumActionResult.SUCCESS, cannon);
+    }
+
+    @Override
+    public int getItemEnchantability() {
+        return 1;
+    }
+
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return true;
+    }
+
+    @Override
+    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
+        return takes(enchantment);
+    }
+
+    private static boolean takes(Enchantment enchantment) {
+        return enchantment == Enchantments.POWER || enchantment == Enchantments.PUNCH
+            || enchantment == Enchantments.FLAME || enchantment == Enchantments.LOOTING
+            || enchantment == AllEnchantments.POTATO_RECOVERY;
+    }
+
+    /** An anvil asks the enchantment, and the bow ones only know bows. */
+    @SubscribeEvent
+    public static void enchantOnAnvil(AnvilUpdateEvent event) {
+        ItemStack cannon = event.getLeft();
+        if (!(cannon.getItem() instanceof PotatoCannonItem)
+            || !(event.getRight().getItem() instanceof ItemEnchantedBook)) {
+            return;
+        }
+        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(cannon);
+        int cost = 0;
+        for (var entry : EnchantmentHelper.getEnchantments(event.getRight()).entrySet()) {
+            Enchantment enchantment = entry.getKey();
+            if (!takes(enchantment)) {
+                continue;
+            }
+            int held = enchantments.getOrDefault(enchantment, 0);
+            int level = Math.min(enchantment.getMaxLevel(), held == entry.getValue()
+                ? held + 1 : Math.max(held, entry.getValue()));
+            if (level > held) {
+                enchantments.put(enchantment, level);
+                cost += level;
+            }
+        }
+        if (cost == 0) {
+            return;
+        }
+        ItemStack output = cannon.copy();
+        EnchantmentHelper.setEnchantments(enchantments, output);
+        event.setOutput(output);
+        event.setCost(cost);
     }
 
     @Override

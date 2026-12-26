@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.equipment.potatoCannon.PotatoCannonItem;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnumEnchantmentType;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -25,11 +26,20 @@ public final class AllEnchantments {
         .setName(Prompt.ID + ".capacity")
         .setRegistryName(Prompt.ID, "capacity");
 
+    private static final EnumEnchantmentType CANNONS = EnumHelper.addEnchantmentType(
+        "PROMPT_POTATO_CANNON", item -> item instanceof PotatoCannonItem);
+
+    /** A shot sometimes comes back. */
+    public static final Enchantment POTATO_RECOVERY =
+        new Levelled(CANNONS, EntityEquipmentSlot.MAINHAND, 3)
+            .setName(Prompt.ID + ".potato_recovery")
+            .setRegistryName(Prompt.ID, "potato_recovery");
+
     private AllEnchantments() {}
 
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Enchantment> event) {
-        event.getRegistry().register(CAPACITY);
+        event.getRegistry().registerAll(CAPACITY, POTATO_RECOVERY);
     }
 
     /** Offered at the same enchanting levels as Create's. */

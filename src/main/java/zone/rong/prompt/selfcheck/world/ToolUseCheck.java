@@ -17,7 +17,9 @@ import net.minecraft.entity.passive.EntityCow;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Enchantments;
 import net.minecraft.init.Items;
+import net.minecraft.init.MobEffects;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -39,6 +41,7 @@ import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.equipment.armor.BacktankUtil;
 import zone.rong.prompt.content.equipment.bell.SoulPulseEffect;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripInteractionPacket;
+import zone.rong.prompt.content.equipment.potatoCannon.PotatoProjectileEntity;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 /** The wrench on vanilla parts, fertilizer, bells and the cardboard set. */
@@ -198,7 +201,70 @@ public class ToolUseCheck implements WorldCheck {
         player.inventory.clear();
         near.setDead();
         far.setDead();
+
+        BlockPos soil = plot.add(6, 0, 16);
+        world.setBlockState(soil, Blocks.FARMLAND.getDefaultState(), 2);
+        shoot(world, new ItemStack(Items.POTATO), soil.getX() + 0.5, soil.getY() + 1.5,
+            soil.getZ() + 0.5, 0, -1, null);
+        if (world.getBlockState(soil.up()).getBlock() != Blocks.POTATOES) {
+            failures.add("a potato shot at farmland left " + world.getBlockState(soil.up()));
+        }
+
+        EntityCow fed = cowAt(world, plot.add(10, 1, 6));
+        shoot(world, new ItemStack(Items.FISH, 1, 3), fed.posX - 1.5, fed.posY + 0.7, fed.posZ,
+            1, 0, null);
+        if (!fed.isPotionActive(MobEffects.POISON)) {
+            failures.add("a pufferfish shot did not poison");
+        }
+        EntityCow powered = cowAt(world, plot.add(14, 1, 6));
+        ItemStack strong = new ItemStack(AllItems.POTATO_CANNON.get());
+        strong.addEnchantment(Enchantments.POWER, 3);
+        shoot(world, new ItemStack(Items.POTATO), powered.posX - 1.5, powered.posY + 0.7,
+            powered.posZ, 1, 0, strong);
+        if (Math.abs(powered.getMaxHealth() - powered.getHealth() - 8.0F) > 0.01F) {
+            failures.add("a Power III potato took " + (powered.getMaxHealth() - powered.getHealth()));
+        }
+        EntityCow caked = cowAt(world, plot.add(18, 1, 6));
+        PotatoProjectileEntity cake = shoot(world, new ItemStack(Items.CAKE), caked.posX - 1.5,
+            caked.posY + 0.7, caked.posZ, 1, 0, null);
+        caked.setPosition(caked.posX, caked.posY, caked.posZ + 1);
+        cake.onUpdate();
+        if (cake.isDead || Math.abs(cake.posZ - caked.posZ) > 0.5) {
+            failures.add("a cake did not stick to a cow and move with it");
+        }
+        for (int tick = 0; tick < 40 && !cake.isDead; tick++) {
+            cake.onUpdate();
+        }
+        if (!cake.isDead) {
+            failures.add("a stuck cake never slid off");
+        }
+        fed.setDead();
+        powered.setDead();
+        caked.setDead();
         cow.setDead();
+    }
+
+    private static EntityCow cowAt(WorldServer world, BlockPos pos) {
+        EntityCow cow = new EntityCow(world);
+        cow.setPosition(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        world.spawnEntity(cow);
+        return cow;
+    }
+
+    /** One tick of a shot set just short of what it is aimed at. */
+    private static PotatoProjectileEntity shoot(WorldServer world, ItemStack ammo, double x,
+                                                double y, double z, double motionX,
+                                                double motionY, ItemStack cannon) {
+        PotatoProjectileEntity shot = new PotatoProjectileEntity(world);
+        shot.setAmmo(ammo);
+        if (cannon != null) {
+            shot.setEnchantments(cannon);
+        }
+        shot.setPosition(x, y, z);
+        shot.motionX = motionX * 2;
+        shot.motionY = motionY * 2;
+        shot.onUpdate();
+        return shot;
     }
 
     private static boolean holds(EntityPlayer player, Item item) {
