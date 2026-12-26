@@ -22,6 +22,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.content.trains.graph.TrackGraphLocation;
+import zone.rong.prompt.content.trains.track.BezierTrackPointLocation;
+import zone.rong.prompt.content.trains.track.TrackTargetingBehaviour;
+import zone.rong.prompt.content.trains.track.TrackTargetingBlockItem;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.content.trains.GlobalRailwayManager;
 import zone.rong.prompt.content.trains.graph.TrackEdge;
 import zone.rong.prompt.content.trains.graph.TrackGraph;
@@ -63,6 +68,9 @@ public final class CurvedTrackCheck implements WorldCheck {
         track.validateConnections();
 
         place(world, plot.add(2, 1, 20), TrackShape.XO);
+        for (int x = 2; x <= 6; x++) {
+            place(world, plot.add(x, 1, 32), TrackShape.XO);
+        }
     }
 
     @Override
@@ -89,6 +97,7 @@ public final class CurvedTrackCheck implements WorldCheck {
             failures.add("a quarter turn is taken at full speed");
         }
         placement(world, plot, failures);
+        targeting(world, plot, failures);
 
         world.setBlockToAir(second);
         IBlockState left = world.getBlockState(first);
@@ -149,6 +158,76 @@ public final class CurvedTrackCheck implements WorldCheck {
         }
         if (curveFrom(world, new Vec3d(start).add(2, 0, 0.5D)) != null) {
             failures.add("a broken curve stayed in the graph");
+        }
+    }
+
+    /** A spot picked with a signal in hand, on straight track and then on the curve. */
+    private static void targeting(WorldServer world, BlockPos plot, List<String> failures) {
+        FakePlayer player = FakePlayerFactory.get(world, PROFILE);
+        player.inventory.clear();
+        player.rotationYaw = -90;
+        player.rotationPitch = 30;
+        ItemStack stack = new ItemStack(AllBlocks.TRACK_SIGNAL.get(), 8);
+        player.setHeldItem(EnumHand.MAIN_HAND, stack);
+        TrackTargetingBlockItem item = (TrackTargetingBlockItem) stack.getItem();
+        BlockPos target = plot.add(3, 1, 32);
+        TrackPropagator.onRailAdded(world, target, world.getBlockState(target));
+
+        stack.onItemUse(player, world, target, EnumHand.MAIN_HAND, EnumFacing.UP, 0.5F, 0.5F,
+            0.5F);
+        if (!item.hasEffect(stack)) {
+            failures.add("a signal could not pick straight track");
+            return;
+        }
+        stack.onItemUse(player, world, plot.add(12, 0, 14), EnumHand.MAIN_HAND, EnumFacing.UP,
+            0.5F, 1.0F, 0.5F);
+        if (!world.isAirBlock(plot.add(12, 1, 14))) {
+            failures.add("a signal was placed eighteen blocks from its track");
+        }
+        stack.onItemUse(player, world, plot.add(12, 0, 32), EnumHand.MAIN_HAND, EnumFacing.UP,
+            0.5F, 1.0F, 0.5F);
+        TrackTargetingBehaviour<?> behaviour = BlockEntityBehaviour.get(world,
+            plot.add(12, 1, 32), TrackTargetingBehaviour.TYPE);
+        if (behaviour == null || !target.equals(behaviour.getGlobalPosition())) {
+            failures.add("the placed signal is not bound to the picked track");
+            return;
+        }
+        TrackGraphLocation location = behaviour.determineGraphLocation();
+        // Picked looking east, so the edge runs west from its first node.
+        if (location == null
+            || location.node1.getLocation().x <= location.node2.getLocation().x
+            || Math.abs(location.node1.getLocation().x - location.position
+                - (target.getX() + 0.5D)) > 0.01D) {
+            failures.add("the signal's point is not on the picked track");
+        }
+        behaviour.tick();
+        if (behaviour.getEdgePoint() == null) {
+            failures.add("the signal put no point on the track");
+        }
+        // Another signal would share the point, but a station finds no room.
+        ItemStack station = new ItemStack(AllBlocks.TRACK_STATION.get());
+        if (((TrackTargetingBlockItem) station.getItem()).select(world, player, station, target,
+            true, null)) {
+            failures.add("a station could pick the signal's spot");
+        }
+
+        BlockPos first = plot.add(2, 1, 2);
+        BezierTrackPointLocation spot = new BezierTrackPointLocation(plot.add(10, 1, 10), 10);
+        if (!item.select(world, player, stack, first, true, spot)) {
+            failures.add("a signal could not pick a curve");
+            return;
+        }
+        stack.onItemUse(player, world, plot.add(12, 0, 6), EnumHand.MAIN_HAND, EnumFacing.UP,
+            0.5F, 1.0F, 0.5F);
+        behaviour = BlockEntityBehaviour.get(world, plot.add(12, 1, 6),
+            TrackTargetingBehaviour.TYPE);
+        if (behaviour == null || !spot.equals(behaviour.getTargetCurve())) {
+            failures.add("the placed signal forgot its curve");
+            return;
+        }
+        behaviour.tick();
+        if (behaviour.getEdgePoint() == null) {
+            failures.add("the signal put no point on the curve");
         }
     }
 

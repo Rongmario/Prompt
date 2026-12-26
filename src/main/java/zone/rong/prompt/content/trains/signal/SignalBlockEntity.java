@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.signal;
 
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import java.util.List;
 import java.util.Locale;
 
@@ -150,5 +153,12 @@ public class SignalBlockEntity extends SmartBlockEntity {
         tag.setInteger("Overlay", this.overlay.ordinal());
         tag.setBoolean("Power", this.lastReportedPower);
         return super.write(tag, clientPacket);
+    }
+
+    /** The marker sits on the track, which may be some way off. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        return INFINITE_EXTENT_AABB;
     }
 }

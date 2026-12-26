@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.station;
 
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -630,5 +633,12 @@ public class StationBlockEntity extends SmartBlockEntity {
                 location.graph.removePoint(EdgePointType.STATION, station.getId());
             }
         }
+    }
+
+    /** The marker sits on the track, which may be some way off. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        return INFINITE_EXTENT_AABB;
     }
 }

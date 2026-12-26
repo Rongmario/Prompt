@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.graph;
 
+import zone.rong.prompt.content.trains.track.BezierConnection;
+import zone.rong.prompt.content.trains.track.BezierTrackPointLocation;
+import zone.rong.prompt.content.trains.track.TrackBlockEntity;
 import java.util.Collection;
 import java.util.Map;
 
@@ -37,6 +40,43 @@ public final class TrackGraphHelper {
      * The edge the given block lies on, looking along {@code targetAxis} in {@code direction}, with
      * how far along that edge the block's centre is. Null when the track is not on a graph yet.
      */
+    public static @Nullable TrackGraphLocation getCurveGraphLocationAt(
+        World world, BlockPos pos, AxisDirection direction, BezierTrackPointLocation point) {
+        if (!(world.getTileEntity(pos) instanceof TrackBlockEntity track)) {
+            return null;
+        }
+        BezierConnection curve = track.getConnections().get(point.curveTarget());
+        if (curve == null || !curve.primary) {
+            return null;
+        }
+        TrackNodeLocation start = new TrackNodeLocation(curve.starts.first()).in(world);
+        TrackNodeLocation end = new TrackNodeLocation(curve.starts.second()).in(world);
+        TrackGraph graph = GlobalRailwayManager.get().getGraph(start);
+        if (graph == null) {
+            return null;
+        }
+        TrackNode from = graph.locateNode(start);
+        TrackNode to = graph.locateNode(end);
+        if (from == null || to == null) {
+            return null;
+        }
+        TrackEdge edge = graph.getConnection(from, to);
+        if (edge == null || edge.getTurn() == null) {
+            return null;
+        }
+
+        int segment = Math.max(1, Math.min(point.segment(), curve.getSegmentCount() - 1));
+        double along = curve.getSegmentT(segment) * edge.getLength();
+        boolean positive = direction == AxisDirection.POSITIVE;
+
+        TrackGraphLocation location = new TrackGraphLocation();
+        location.graph = graph;
+        location.node1 = positive ? end : start;
+        location.node2 = positive ? start : end;
+        location.position = positive ? edge.getLength() - along : along;
+        return location;
+    }
+
     public static @Nullable TrackGraphLocation getGraphLocationAt(World world, BlockPos pos,
                                                                   AxisDirection direction,
                                                                   Vec3d targetAxis) {

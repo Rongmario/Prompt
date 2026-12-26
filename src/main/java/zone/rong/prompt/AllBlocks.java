@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.trains.graph.EdgePointType;
+import zone.rong.prompt.content.trains.track.TrackTargetingBlockItem;
 import zone.rong.prompt.content.trains.track.TrackTurnBlock;
 import zone.rong.prompt.content.logistics.chute.ChuteItem;
 import zone.rong.prompt.content.logistics.vault.ItemVaultItem;
@@ -849,7 +851,8 @@ public final class AllBlocks {
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new TrackTargetingBlockItem(block, EdgePointType.STATION))
+        .build()
         .register();
 
     public static final BlockEntry<SignalBlock> TRACK_SIGNAL = Prompt.REGISTRATE
@@ -858,7 +861,8 @@ public final class AllBlocks {
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new TrackTargetingBlockItem(block, EdgePointType.SIGNAL))
+        .build()
         .register();
 
     public static final BlockEntry<TrackObserverBlock> TRACK_OBSERVER = Prompt.REGISTRATE
@@ -867,7 +871,8 @@ public final class AllBlocks {
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new TrackTargetingBlockItem(block, EdgePointType.OBSERVER))
+        .build()
         .register();
 
     public static final BlockEntry<AnalogLeverBlock> ANALOG_LEVER = Prompt.REGISTRATE

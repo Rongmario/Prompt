@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.entity.player.EntityPlayer;
+import zone.rong.prompt.content.trains.track.CurvedTrackSelectionPacket;
+import zone.rong.prompt.content.trains.track.TrackTargetingBlockItem;
 import javax.annotation.Nullable;
 
 import net.minecraft.client.Minecraft;
@@ -31,7 +34,8 @@ import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
  * Finds the piece of curve under the crosshair, which no block stands on. Attacking it, or using a
- * wrench on it while sneaking, breaks the whole curve.
+ * wrench on it while sneaking, breaks the whole curve. Using a station or signal on it picks the
+ * spot.
  */
 @Mod.EventBusSubscriber(modid = Prompt.ID, value = Side.CLIENT)
 public final class CurvedTrackInteraction {
@@ -40,7 +44,19 @@ public final class CurvedTrackInteraction {
 
     private CurvedTrackInteraction() {}
 
-    private record Selection(BlockPos pos, BlockPos target, int segment) {}
+    record Selection(BlockPos pos, BlockPos target, int segment) {}
+
+    static @Nullable Selection selected() {
+        return selected;
+    }
+
+    /** Whether the player looks along the curve from its start towards its end. */
+    static boolean looksAlong(EntityPlayer player, BezierConnection curve, int segment) {
+        double t = curve.getSegmentT(segment);
+        return curve.getPosition(Math.min(1, t + 0.01D))
+            .subtract(curve.getPosition(Math.max(0, t - 0.01D)))
+            .dotProduct(player.getLookVec()) > 0;
+    }
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -99,6 +115,18 @@ public final class CurvedTrackInteraction {
         boolean wrench = isBound(client.gameSettings.keyBindUseItem, key)
             && client.player.isSneaking()
             && client.player.getHeldItem(EnumHand.MAIN_HAND).getItem() == AllItems.WRENCH.get();
+        if (isBound(client.gameSettings.keyBindUseItem, key) && !client.player.isSneaking()
+            && client.player.getHeldItem(EnumHand.MAIN_HAND).getItem()
+                instanceof TrackTargetingBlockItem
+            && client.world.getTileEntity(selected.pos) instanceof TrackBlockEntity track
+            && track.getConnections().get(selected.target) != null) {
+            PromptNetwork.sendToServer(new CurvedTrackSelectionPacket(selected.pos,
+                selected.target, selected.segment, looksAlong(client.player,
+                    track.getConnections().get(selected.target), selected.segment)));
+            client.player.swingArm(EnumHand.MAIN_HAND);
+            event.setCanceled(true);
+            return;
+        }
         if (!attack && !wrench) {
             return;
         }

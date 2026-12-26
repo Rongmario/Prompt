@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.observer;
 
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -54,5 +57,12 @@ public class TrackObserverBlockEntity extends SmartBlockEntity {
         IBlockState state = this.getBlockState();
         return state.getBlock() instanceof TrackObserverBlock
             && state.getValue(TrackObserverBlock.POWERED);
+    }
+
+    /** The marker sits on the track, which may be some way off. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        return INFINITE_EXTENT_AABB;
     }
 }

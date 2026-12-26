@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.trains.station.StationBlockEntity;
+import zone.rong.prompt.content.trains.signal.SignalBlockEntity;
+import zone.rong.prompt.content.trains.observer.TrackObserverBlockEntity;
 import zone.rong.prompt.content.trains.track.TrackBlockEntity;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
 import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlockEntity;
@@ -249,6 +252,12 @@ public final class PromptClient {
         BlockEntityRenderers.register(RepackagerBlockEntity.class, new PackagerRenderer());
         BlockEntityRenderers.register(PostboxBlockEntity.class, new PostboxRenderer());
         BlockEntityRenderers.register(TrackBlockEntity.class, new TrackRenderer());
+        BlockEntityRenderers.register(StationBlockEntity.class,
+            new TrackTargetRenderer<>(AllPartialModels.TRACK_STATION_OVERLAY));
+        BlockEntityRenderers.register(SignalBlockEntity.class,
+            new TrackTargetRenderer<>(AllPartialModels.TRACK_SIGNAL_OVERLAY));
+        BlockEntityRenderers.register(TrackObserverBlockEntity.class,
+            new TrackTargetRenderer<>(AllPartialModels.TRACK_OBSERVER_OVERLAY));
         BlockEntityRenderers.register(CuckooClockBlockEntity.class, new CuckooClockRenderer());
         BlockEntityRenderers.register(SpeedGaugeBlockEntity.class,
             new GaugeRenderer(AllPartialModels.GAUGE_HEAD_SPEED));

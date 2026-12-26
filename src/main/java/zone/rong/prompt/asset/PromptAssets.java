@@ -2002,6 +2002,13 @@ private static void pistons() {
             VERBATIM.add("assets/create/models/block/track/" + shape + ".obj");
         }
         obj("track/ascending");
+        for (String marker : new String[] { "station", "signal", "observer" }) {
+            blockModel("track_overlay/" + marker);
+        }
+        blockTexture("track_station_indicator");
+        blockTexture("track_signal_indicator");
+        blockTexture("observer_indicator");
+        blockTexture("depot_top");
         ingredient("track");
     }
 

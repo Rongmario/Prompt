@@ -226,6 +226,9 @@ public final class AllPartialModels {
     public static final PartialModel LARGE_BOGEY_WHEELS = bogeyPart("bogey_drive_wheel");
     public static final PartialModel BOGEY_PIN = bogeyPart("bogey_drive_wheel_pin");
 
+    public static final PartialModel TRACK_STATION_OVERLAY = block("track_overlay/station");
+    public static final PartialModel TRACK_SIGNAL_OVERLAY = block("track_overlay/signal");
+    public static final PartialModel TRACK_OBSERVER_OVERLAY = block("track_overlay/observer");
     public static final PartialModel TRACK_TIE = trackPart("tie");
     public static final PartialModel TRACK_SEGMENT_LEFT = trackPart("segment_left");
     public static final PartialModel TRACK_SEGMENT_RIGHT = trackPart("segment_right");
@@ -301,6 +304,10 @@ public final class AllPartialModels {
         texture("roller_wheel"),
         texture("standard_track_mip"),
         texture("standard_track_crossing"),
+        texture("track_station_indicator"),
+        texture("track_signal_indicator"),
+        texture("observer_indicator"),
+        texture("depot_top"),
         texture("roller_casing"),
         texture("andesite_casing_very_short"),
         texture("sticker"),

@@ -50,6 +50,8 @@ public class TrackTargetingBehaviour<T extends TrackEdgePoint> extends BlockEnti
 
     private BlockPos targetTrack = BlockPos.ORIGIN;
     private AxisDirection targetDirection = AxisDirection.POSITIVE;
+    /** Set when the target is a point on a curve. The curve's far end is relative too. */
+    private @Nullable BezierTrackPointLocation targetCurve;
     private UUID id = UUID.randomUUID();
 
     private @Nullable NBTTagCompound migrationData;
@@ -86,6 +88,21 @@ public class TrackTargetingBehaviour<T extends TrackEdgePoint> extends BlockEnti
         if (this.edgePoint == null) {
             this.edgePoint = this.createEdgePoint();
         }
+    }
+
+    /** Takes the target picked with the item. {@code curve} is given in world positions. */
+    public void setTarget(BlockPos track, boolean front,
+                          @Nullable BezierTrackPointLocation curve) {
+        this.targetTrack = track.subtract(this.getPos());
+        this.targetDirection = front ? AxisDirection.POSITIVE : AxisDirection.NEGATIVE;
+        this.targetCurve = curve == null ? null : new BezierTrackPointLocation(
+            curve.curveTarget().subtract(this.getPos()), curve.segment());
+        this.blockEntity.notifyUpdate();
+    }
+
+    public @Nullable BezierTrackPointLocation getTargetCurve() {
+        return this.targetCurve == null ? null : new BezierTrackPointLocation(
+            this.targetCurve.curveTarget().add(this.getPos()), this.targetCurve.segment());
     }
 
     /** The nearest track the block is touching becomes its target. */
@@ -137,6 +154,11 @@ public class TrackTargetingBehaviour<T extends TrackEdgePoint> extends BlockEnti
         BlockPos pos = this.getGlobalPosition();
         if (!this.hasValidTrack()) {
             return null;
+        }
+        BezierTrackPointLocation curve = this.getTargetCurve();
+        if (curve != null) {
+            return TrackGraphHelper.getCurveGraphLocationAt(world, pos, this.targetDirection,
+                curve);
         }
         List<Vec3d> axes = this.getTrack().getTrackAxes(world, pos, this.getTrackBlockState());
         return TrackGraphHelper.getGraphLocationAt(world, pos, this.targetDirection, axes.get(0));
@@ -238,6 +260,10 @@ public class TrackTargetingBehaviour<T extends TrackEdgePoint> extends BlockEnti
         tag.setUniqueId("Id", this.id);
         tag.setTag("TargetTrack", NBTUtil.createPosTag(this.targetTrack));
         tag.setBoolean("TargetDirection", this.targetDirection == AxisDirection.POSITIVE);
+        if (this.targetCurve != null) {
+            tag.setTag("TargetCurve", NBTUtil.createPosTag(this.targetCurve.curveTarget()));
+            tag.setInteger("TargetSegment", this.targetCurve.segment());
+        }
         if (this.migrationData != null && !clientPacket) {
             tag.setTag("Migrate", this.migrationData);
         }
@@ -252,6 +278,11 @@ public class TrackTargetingBehaviour<T extends TrackEdgePoint> extends BlockEnti
         this.targetTrack = NBTUtil.getPosFromTag(tag.getCompoundTag("TargetTrack"));
         this.targetDirection = tag.getBoolean("TargetDirection")
             ? AxisDirection.POSITIVE : AxisDirection.NEGATIVE;
+        this.targetCurve = tag.hasKey("TargetCurve")
+            ? new BezierTrackPointLocation(
+                NBTUtil.getPosFromTag(tag.getCompoundTag("TargetCurve")),
+                tag.getInteger("TargetSegment"))
+            : null;
         if (tag.hasKey("Migrate")) {
             this.migrationData = tag.getCompoundTag("Migrate");
         }
