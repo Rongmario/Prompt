@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.Prompt;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraftforge.common.ForgeHooks;
@@ -86,6 +88,10 @@ public class Train {
     public double targetSpeed;
     /** Ticks of powered running left from the last piece of fuel. */
     public int fuelTicks;
+    /** Empty until someone names the train. */
+    public String name = "";
+    public ResourceLocation iconType = new ResourceLocation(Prompt.ID, "traditional");
+    public int mapColorIndex;
     private int fuelSearchCooldown;
     public double throttle = 1;
 
@@ -996,6 +1002,9 @@ public class Train {
         tag.setDouble("TargetSpeed", this.targetSpeed);
         tag.setDouble("Throttle", this.throttle);
         tag.setInteger("Fuel", this.fuelTicks);
+        tag.setString("Name", this.name);
+        tag.setString("IconType", this.iconType.toString());
+        tag.setInteger("MapColorIndex", this.mapColorIndex);
         if (this.speedBeforeStall != null) {
             tag.setDouble("SpeedBeforeStall", this.speedBeforeStall);
         }
@@ -1073,6 +1082,11 @@ public class Train {
         train.targetSpeed = tag.getDouble("TargetSpeed");
         train.throttle = tag.getDouble("Throttle");
         train.fuelTicks = tag.getInteger("Fuel");
+        train.name = tag.getString("Name");
+        if (tag.hasKey("IconType")) {
+            train.iconType = new ResourceLocation(tag.getString("IconType"));
+        }
+        train.mapColorIndex = tag.getInteger("MapColorIndex");
         if (tag.hasKey("SpeedBeforeStall")) {
             train.speedBeforeStall = tag.getDouble("SpeedBeforeStall");
         }

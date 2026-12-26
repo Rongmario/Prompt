@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.station;
 
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -75,6 +76,7 @@ public class StationBlockEntity extends SmartBlockEntity {
         new AbstractBogeyBlock[TrainsConfig.MAX_BOGEY_COUNT];
     private int bogeyCount;
 
+    private @Nullable NBTTagCompound disassembledIdentity;
     /** Mirrored onto the block state, because that is what the comparator reads. */
     private boolean trainPresent;
 
@@ -213,6 +215,11 @@ public class StationBlockEntity extends SmartBlockEntity {
         if (!train.disassemble(direction, this.edgePoint.getGlobalPosition().up())) {
             return false;
         }
+        this.disassembledIdentity = new NBTTagCompound();
+        this.disassembledIdentity.setString("Name", train.name);
+        this.disassembledIdentity.setString("IconType", train.iconType.toString());
+        this.disassembledIdentity.setInteger("MapColorIndex", train.mapColorIndex);
+        this.markDirty();
         this.dropSchedule(sender, train);
         return true;
     }
@@ -464,6 +471,14 @@ public class StationBlockEntity extends SmartBlockEntity {
 
         // Assembly does not look for controls, so a train may always be driven from either end.
         Train train = new Train(UUID.randomUUID(), playerId, graph, carriages, spacing, true);
+        // A train rebuilt here takes the name of the last one taken apart here.
+        if (this.disassembledIdentity != null) {
+            train.name = this.disassembledIdentity.getString("Name");
+            train.iconType =
+                new ResourceLocation(this.disassembledIdentity.getString("IconType"));
+            train.mapColorIndex = this.disassembledIdentity.getInteger("MapColorIndex");
+            this.disassembledIdentity = null;
+        }
 
         for (int i = 0; i < contraptions.size(); i++) {
             carriages.get(i).setContraption(this.world, contraptions.get(i));
@@ -609,6 +624,8 @@ public class StationBlockEntity extends SmartBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.trainPresent = tag.getBoolean("TrainPresent");
+        this.disassembledIdentity =
+            tag.hasKey("PreviousTrain") ? tag.getCompoundTag("PreviousTrain") : null;
         this.lastException = tag.hasKey("Exception")
             ? ITextComponent.Serializer.jsonToComponent(tag.getString("Exception")) : null;
     }
@@ -616,6 +633,9 @@ public class StationBlockEntity extends SmartBlockEntity {
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setBoolean("TrainPresent", this.trainPresent);
+        if (this.disassembledIdentity != null) {
+            tag.setTag("PreviousTrain", this.disassembledIdentity);
+        }
         if (this.lastException != null) {
             tag.setString("Exception", ITextComponent.Serializer.componentToJson(this.lastException));
         }
