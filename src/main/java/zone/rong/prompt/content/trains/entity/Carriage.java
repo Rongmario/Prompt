@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.Entity;
 import java.util.function.Consumer;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import zone.rong.prompt.content.contraptions.Contraption;
@@ -305,12 +309,36 @@ public class Carriage {
         this.alignEntity(created);
         if (world.spawnEntity(created)) {
             this.entity = created;
+            this.restorePassengers(world, created);
+        }
+    }
+
+    /** Vanilla saves riders inside the entity's own tag but only a chunk ever reads them back. */
+    private void restorePassengers(World world, CarriageContraptionEntity carriageEntity) {
+        for (NBTBase tag : this.serialisedEntity.getTagList("Passengers", 10)) {
+            Entity passenger = EntityList.createEntityFromNBT((NBTTagCompound) tag, world);
+            if (passenger == null || carriageEntity.getContraption() == null) {
+                continue;
+            }
+            Integer seat =
+                carriageEntity.getContraption().getSeatMapping().get(passenger.getUniqueID());
+            passenger.setPosition(carriageEntity.posX, carriageEntity.posY, carriageEntity.posZ);
+            if (world.spawnEntity(passenger) && seat != null) {
+                carriageEntity.addSittingPassenger(passenger, seat);
+            }
         }
     }
 
     private void removeAndSaveEntity(CarriageContraptionEntity present) {
         this.serialisedEntity = new NBTTagCompound();
         present.writeToNBT(this.serialisedEntity);
+        // Seated mobs travel in the tag, so no copy stays behind. Players are simply let off.
+        for (Entity passenger : present.getPassengers()) {
+            if (!(passenger instanceof EntityPlayer)) {
+                // Gone at once, or the world still holds the UUID when the carriage returns.
+                present.world.removeEntityDangerously(passenger);
+            }
+        }
         present.setDead();
         this.entity = null;
     }

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.entity.passive.EntityVillager;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
@@ -255,6 +257,10 @@ public final class TrainsCheck implements WorldCheck {
                                           List<String> failures) {
         Line line = Line.build(world, track);
         CarriageContraptionEntity before = line.entity();
+        EntityVillager rider = new EntityVillager(world);
+        rider.setPosition(before.posX, before.posY + 2, before.posZ);
+        world.spawnEntity(rider);
+        before.addSittingPassenger(rider, 0);
 
         NBTTagCompound saved = new NBTTagCompound();
         boolean chunkKeepsIt = before.writeToNBTOptional(saved);
@@ -270,6 +276,12 @@ public final class TrainsCheck implements WorldCheck {
         expect(carriages.size() == 1 && carriages.get(0) == line.entity(),
             what + ", came back as " + carriages.size() + " carriages, not the train's own one",
             failures);
+        List<EntityVillager> riders = world.getEntities(EntityVillager.class,
+            villager -> !villager.isDead && villager.getUniqueID().equals(rider.getUniqueID()));
+        expect(riders.size() == 1 && riders.get(0).getRidingEntity() == line.entity(),
+            what + ", came back with " + riders.size() + " of its passenger, not in its seat",
+            failures);
+        riders.forEach(Entity::setDead);
 
         // Older worlds have copies in their chunks already.
         NBTTagCompound stale = new NBTTagCompound();
@@ -1110,6 +1122,8 @@ public final class TrainsCheck implements WorldCheck {
             world.setBlockState(track.add(0, 1, 2), Blocks.SLIME_BLOCK.getDefaultState());
             world.setBlockState(track.add(0, 1, 3), Blocks.SLIME_BLOCK.getDefaultState());
             world.setBlockState(track.add(0, 1, 4), bogey);
+            world.setBlockState(track.add(-1, 1, 2),
+                AllBlocks.seat(EnumDyeColor.WHITE).getDefaultState());
             // Controls on top facing each way, with a blaze burner behind each to drive.
             IBlockState controls = AllBlocks.CONTROLS.getDefaultState();
             IBlockState burner = AllBlocks.BLAZE_BURNER.getDefaultState()
