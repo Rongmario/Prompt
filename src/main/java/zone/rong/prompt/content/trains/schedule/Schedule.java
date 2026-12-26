@@ -5,6 +5,17 @@
 
 package zone.rong.prompt.content.trains.schedule;
 
+import zone.rong.prompt.content.trains.schedule.condition.StationUnloadedCondition;
+import zone.rong.prompt.content.trains.schedule.condition.IdleCargoCondition;
+import zone.rong.prompt.content.trains.schedule.condition.PlayerPassengerCondition;
+import zone.rong.prompt.content.trains.schedule.condition.RedstoneLinkCondition;
+import zone.rong.prompt.content.trains.schedule.condition.ItemThresholdCondition;
+import zone.rong.prompt.content.trains.schedule.condition.FluidThresholdCondition;
+import zone.rong.prompt.content.trains.schedule.condition.TimeOfDayCondition;
+import zone.rong.prompt.content.trains.schedule.destination.ChangeThrottleInstruction;
+import zone.rong.prompt.content.trains.schedule.destination.ChangeTitleInstruction;
+import zone.rong.prompt.content.trains.schedule.destination.FetchPackagesInstruction;
+import zone.rong.prompt.content.trains.schedule.destination.DeliverPackagesInstruction;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +47,18 @@ public class Schedule {
 
     static {
         registerInstruction("destination", DestinationInstruction::new);
+        registerInstruction("package_delivery", DeliverPackagesInstruction::new);
+        registerInstruction("package_retrieval", FetchPackagesInstruction::new);
+        registerInstruction("rename", ChangeTitleInstruction::new);
+        registerInstruction("throttle", ChangeThrottleInstruction::new);
         registerCondition("delay", ScheduledDelay::new);
+        registerCondition("time_of_day", TimeOfDayCondition::new);
+        registerCondition("fluid_threshold", FluidThresholdCondition::new);
+        registerCondition("item_threshold", ItemThresholdCondition::new);
+        registerCondition("redstone_link", RedstoneLinkCondition::new);
+        registerCondition("player_count", PlayerPassengerCondition::new);
+        registerCondition("idle", IdleCargoCondition::new);
+        registerCondition("unloaded", StationUnloadedCondition::new);
         registerCondition("powered", StationPoweredCondition::new);
     }
 

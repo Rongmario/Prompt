@@ -71,6 +71,18 @@ public final class RedstoneLinkNetworkHandler {
         return networkOf(world, actor.getNetworkKey());
     }
 
+    /** Whether anything loaded, in any dimension, is sending on this frequency. */
+    public static boolean hasAnyLoadedPower(FrequencyPair key) {
+        for (Map<FrequencyPair, Set<IRedstoneLinkable>> networks : NETWORKS.values()) {
+            for (IRedstoneLinkable link : networks.getOrDefault(key, Set.of())) {
+                if (link.isAlive() && link.getTransmittedStrength() > 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean withinRange(BlockPos from, BlockPos to) {
         return from.distanceSq(to) < (double) LogisticsConfig.LINK_RANGE * LogisticsConfig.LINK_RANGE;
     }

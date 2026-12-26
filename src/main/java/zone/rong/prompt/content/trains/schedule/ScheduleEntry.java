@@ -14,19 +14,30 @@ import zone.rong.prompt.content.trains.schedule.condition.ScheduleWaitCondition;
 import zone.rong.prompt.content.trains.schedule.destination.ScheduleInstruction;
 
 /**
- * One stop: where to go, and what to wait for once there.
- *
- * <p>Create lets a stop hold several columns of conditions, any one of which releases the train.
- * A schedule here is built by clicking, which can only ever produce one column, so the conditions
- * are a single list and the train waits for each in turn.
+ * One stop: where to go, and what to wait for once there. The conditions stand in columns. A column
+ * is met once each of its conditions has been met in turn, and any one column releases the train.
  */
 public class ScheduleEntry {
 
     public ScheduleInstruction instruction;
-    public final List<ScheduleWaitCondition> conditions = new ArrayList<>();
+    public final List<List<ScheduleWaitCondition>> columns = new ArrayList<>();
 
     public ScheduleEntry(ScheduleInstruction instruction) {
         this.instruction = instruction;
+    }
+
+    /** Adds to the first column. */
+    public void add(ScheduleWaitCondition condition) {
+        if (this.columns.isEmpty()) {
+            this.columns.add(new ArrayList<>());
+        }
+        this.columns.get(0).add(condition);
+    }
+
+    public int conditionCount() {
+        return this.columns.stream()
+            .mapToInt(List::size)
+            .sum();
     }
 
     public NBTTagCompound write() {
@@ -36,8 +47,12 @@ public class ScheduleEntry {
             return tag;
         }
         NBTTagList list = new NBTTagList();
-        for (ScheduleWaitCondition condition : this.conditions) {
-            list.appendTag(condition.write());
+        for (List<ScheduleWaitCondition> column : this.columns) {
+            NBTTagList conditions = new NBTTagList();
+            for (ScheduleWaitCondition condition : column) {
+                conditions.appendTag(condition.write());
+            }
+            list.appendTag(conditions);
         }
         tag.setTag("Conditions", list);
         return tag;
@@ -46,12 +61,24 @@ public class ScheduleEntry {
     public static ScheduleEntry fromTag(NBTTagCompound tag) {
         ScheduleEntry entry =
             new ScheduleEntry(ScheduleInstruction.fromTag(tag.getCompoundTag("Instruction")));
-        if (!entry.instruction.supportsConditions()) {
+        if (!entry.instruction.supportsConditions()
+            || !(tag.getTag("Conditions") instanceof NBTTagList list)) {
             return entry;
         }
-        NBTTagList list = tag.getTagList("Conditions", 10);
+        // Older schedules hold their one column's conditions directly.
+        if (list.getTagType() == 10) {
+            for (int i = 0; i < list.tagCount(); i++) {
+                entry.add(ScheduleWaitCondition.fromTag(list.getCompoundTagAt(i)));
+            }
+            return entry;
+        }
         for (int i = 0; i < list.tagCount(); i++) {
-            entry.conditions.add(ScheduleWaitCondition.fromTag(list.getCompoundTagAt(i)));
+            NBTTagList conditions = (NBTTagList) list.get(i);
+            List<ScheduleWaitCondition> column = new ArrayList<>();
+            for (int j = 0; j < conditions.tagCount(); j++) {
+                column.add(ScheduleWaitCondition.fromTag(conditions.getCompoundTagAt(j)));
+            }
+            entry.columns.add(column);
         }
         return entry;
     }

@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.trains.schedule.condition.ScheduledDelay;
+import zone.rong.prompt.content.trains.schedule.condition.ItemThresholdCondition;
+import zone.rong.prompt.content.trains.schedule.condition.CargoThresholdCondition;
+import zone.rong.prompt.content.trains.schedule.destination.ChangeTitleInstruction;
+import zone.rong.prompt.content.trains.schedule.destination.ChangeThrottleInstruction;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.entity.passive.EntityVillager;
@@ -177,6 +182,8 @@ public final class TrainsCheck implements WorldCheck {
             what -> checkTrip(world, origin, what, failures));
         attempt(world, track, "a wait at a signal", failures,
             what -> checkWait(world, origin, what, failures));
+        attempt(world, track, "condition columns", failures,
+            what -> checkColumns(world, origin.add(1200, 0, 0), what, failures));
         attempt(world, track, "a driverless train", failures,
             what -> checkDriver(world, origin.add(800, 0, 0), what, failures));
         attempt(world, track, "a crossing", failures,
@@ -587,6 +594,46 @@ public final class TrainsCheck implements WorldCheck {
             railway(world);
         }
         expect(train.getCurrentStation() == far, what + ", did not leave once driven", failures);
+    }
+
+    /** Instant steps, either of two condition columns, and a condition on empty cargo. */
+    private static void checkColumns(WorldServer world, Vec3d origin, String what,
+                                     List<String> failures) {
+        Straight straight = Straight.of(origin, 200);
+        GlobalStation near = straight.station(NEAR, 50);
+        GlobalStation far = straight.station(FAR, 150);
+        Train train = straight.train(UUID.randomUUID(), 50);
+        train.setCurrentStation(near);
+        near.reserveFor(train);
+
+        ScheduleEntry first = new ScheduleEntry(new DestinationInstruction(NEAR));
+        first.columns.add(List.of(new StationPoweredCondition()));
+        ItemThresholdCondition empty = new ItemThresholdCondition();
+        empty.getData().setInteger("Operator", CargoThresholdCondition.LESS);
+        empty.getData().setInteger("Threshold", 1);
+        first.columns.add(List.of(new ScheduledDelay(20), empty));
+
+        ChangeThrottleInstruction slow = new ChangeThrottleInstruction();
+        slow.getData().setInteger("Value", 50);
+        ChangeTitleInstruction title = new ChangeTitleInstruction();
+        title.getData().setString("Text", "Express");
+
+        Schedule schedule = new Schedule();
+        schedule.cyclic = false;
+        schedule.entries.add(first);
+        schedule.entries.add(new ScheduleEntry(slow));
+        schedule.entries.add(new ScheduleEntry(title));
+        schedule.entries.add(new ScheduleEntry(new DestinationInstruction(FAR)));
+        train.runtime.setSchedule(Schedule.fromTag(schedule.write()));
+
+        for (int i = 0; i < 1500 && train.getCurrentStation() != far; i++) {
+            railway(world);
+        }
+        expect(train.getCurrentStation() == far,
+            what + ", held at entry " + train.runtime.currentEntry, failures);
+        expect(train.throttle == 0.5D && train.runtime.currentTitle.equals("Express"),
+            what + ", left the throttle at " + train.throttle + " and the title at '"
+                + train.runtime.currentTitle + "'", failures);
     }
 
     private static void checkWait(WorldServer world, Vec3d origin, String what,

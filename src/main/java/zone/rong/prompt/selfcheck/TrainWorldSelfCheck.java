@@ -490,7 +490,7 @@ public final class TrainWorldSelfCheck {
 
     private static ScheduleEntry stop(String station) {
         ScheduleEntry entry = new ScheduleEntry(new DestinationInstruction(station));
-        entry.conditions.add(new ScheduledDelay(20));
+        entry.add(new ScheduledDelay(20));
         return entry;
     }
 

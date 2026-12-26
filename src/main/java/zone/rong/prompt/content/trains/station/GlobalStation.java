@@ -118,6 +118,11 @@ public class GlobalStation extends SingleBlockEntityEdgePoint {
         return nearest;
     }
 
+    /** The package ports linked to this station. */
+    public Map<BlockPos, GlobalPackagePort> getPorts() {
+        return this.ports;
+    }
+
     public void attachPort(PackagePortBlockEntity blockEntity) {
         GlobalPackagePort port = this.ports.get(blockEntity.getPos());
         if (port == null) {

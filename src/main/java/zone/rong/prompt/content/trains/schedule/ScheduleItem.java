@@ -73,7 +73,7 @@ public class ScheduleItem extends Item {
             schedule = new Schedule();
         }
         ScheduleEntry entry = new ScheduleEntry(new DestinationInstruction(stationName));
-        entry.conditions.add(new ScheduledDelay(DEFAULT_WAIT_TICKS));
+        entry.add(new ScheduledDelay(DEFAULT_WAIT_TICKS));
         schedule.entries.add(entry);
         setSchedule(stack, schedule);
     }
@@ -109,7 +109,7 @@ public class ScheduleItem extends Item {
             Object target = entry.instruction instanceof DestinationInstruction destination
                 ? destination.getFilter()
                 : PromptLang.translate("schedule.instruction." + entry.instruction.getId().getPath());
-            lines.add(PromptLang.translateDirect("schedule.entry", i + 1, target, entry.conditions.size()));
+            lines.add(PromptLang.translateDirect("schedule.entry", i + 1, target, entry.conditionCount()));
         }
         return lines;
     }

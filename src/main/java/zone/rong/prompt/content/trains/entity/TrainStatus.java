@@ -83,6 +83,13 @@ public class TrainStatus {
         }
     }
 
+    public void failedPackageNoTarget(String address) {
+        if (!this.navigation) {
+            this.complain("no_package_target", address);
+            this.navigation = true;
+        }
+    }
+
     public void successfulNavigation() {
         if (this.navigation) {
             this.queue(List.of(line(TextFormatting.GREEN, "navigation_success")));

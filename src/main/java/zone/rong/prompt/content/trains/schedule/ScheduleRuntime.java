@@ -40,6 +40,10 @@ public class ScheduleRuntime {
     public int currentEntry;
     public State state = State.PRE_TRANSIT;
 
+    /** What station boards call the train's current run. */
+    public String currentTitle = "";
+
+    /** How far along each column of the current stop is. */
     public final List<Integer> conditionProgress = new ArrayList<>();
     public final List<NBTTagCompound> conditionContext = new ArrayList<>();
 
@@ -106,8 +110,6 @@ public class ScheduleRuntime {
         if (this.schedule == null || this.currentEntry >= this.schedule.entries.size()) {
             return;
         }
-        this.conditionProgress.add(0);
-        this.conditionContext.add(new NBTTagCompound());
     }
 
     public void transitInterrupted() {
@@ -120,26 +122,35 @@ public class ScheduleRuntime {
 
     private void tickConditions(World world) {
         ScheduleEntry entry = this.schedule.entries.get(this.currentEntry);
-        if (!entry.instruction.supportsConditions() || entry.conditions.isEmpty()) {
+        if (!entry.instruction.supportsConditions() || entry.columns.isEmpty()) {
             this.nextEntry();
             return;
         }
-        if (this.conditionProgress.isEmpty() || this.conditionContext.isEmpty()) {
+        while (this.conditionProgress.size() < entry.columns.size()
+            || this.conditionContext.size() < entry.columns.size()) {
             this.conditionProgress.add(0);
             this.conditionContext.add(new NBTTagCompound());
         }
 
-        int progress = this.conditionProgress.get(0);
-        if (progress >= entry.conditions.size()) {
-            this.nextEntry();
-            return;
+        for (int i = 0; i < entry.columns.size(); i++) {
+            List<ScheduleWaitCondition> column = entry.columns.get(i);
+            int progress = this.conditionProgress.get(i);
+            if (progress >= column.size()) {
+                this.nextEntry();
+                return;
+            }
+            if (column.get(progress)
+                .tickCompletion(world, this.train, this.conditionContext.get(i))) {
+                this.conditionContext.set(i, new NBTTagCompound());
+                this.conditionProgress.set(i, progress + 1);
+            }
         }
+    }
 
-        ScheduleWaitCondition condition = entry.conditions.get(progress);
-        if (condition.tickCompletion(world, this.train, this.conditionContext.get(0))) {
-            this.conditionContext.set(0, new NBTTagCompound());
-            this.conditionProgress.set(0, progress + 1);
-        }
+    /** Moves past a step that is done the moment it starts. */
+    public void skipEntry() {
+        this.state = State.PRE_TRANSIT;
+        this.currentEntry++;
     }
 
     private void nextEntry() {
@@ -200,6 +211,7 @@ public class ScheduleRuntime {
         this.conditionProgress.clear();
         this.conditionContext.clear();
         this.cooldown = 0;
+        this.currentTitle = "";
     }
 
     public NBTTagCompound write() {
@@ -207,6 +219,7 @@ public class ScheduleRuntime {
         tag.setInteger("CurrentEntry", this.currentEntry);
         tag.setBoolean("Paused", this.paused);
         tag.setBoolean("Completed", this.completed);
+        tag.setString("Title", this.currentTitle);
         if (this.schedule != null) {
             tag.setTag("Schedule", this.schedule.write());
         }
@@ -230,6 +243,7 @@ public class ScheduleRuntime {
         this.reset();
         this.paused = tag.getBoolean("Paused");
         this.completed = tag.getBoolean("Completed");
+        this.currentTitle = tag.getString("Title");
         this.currentEntry = Math.max(0, tag.getInteger("CurrentEntry"));
         if (tag.hasKey("Schedule")) {
             this.schedule = Schedule.fromTag(tag.getCompoundTag("Schedule"));

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import net.minecraft.entity.Entity;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
 import net.minecraftforge.fluids.FluidStack;
 import zone.rong.prompt.content.logistics.filter.FilterItemStack;
@@ -782,6 +783,23 @@ public class Train {
             return null;
         }
         return start.add(direction.scale(intersect[0]));
+    }
+
+    /** How many players are aboard, seated or at the controls. */
+    public int countPlayerPassengers() {
+        int count = 0;
+        for (Carriage carriage : this.carriages) {
+            CarriageContraptionEntity entity = carriage.getEntity();
+            if (entity == null) {
+                continue;
+            }
+            for (Entity passenger : entity.getPassengers()) {
+                if (passenger instanceof EntityPlayer) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     public boolean hasForwardConductor() {

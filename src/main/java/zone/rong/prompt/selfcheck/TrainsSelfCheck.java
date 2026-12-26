@@ -397,7 +397,7 @@ public final class TrainsSelfCheck {
     private static void schedules() {
         Schedule schedule = new Schedule();
         ScheduleEntry entry = new ScheduleEntry(new DestinationInstruction("Coal *"));
-        entry.conditions.add(new ScheduledDelay(60));
+        entry.add(new ScheduledDelay(60));
         schedule.entries.add(entry);
         schedule.cyclic = false;
         schedule.savedProgress = 1;
@@ -411,9 +411,9 @@ public final class TrainsSelfCheck {
         assert readEntry.instruction instanceof DestinationInstruction;
         assert "Coal *".equals(((DestinationInstruction) readEntry.instruction).getFilter());
         assert readEntry.instruction.supportsConditions();
-        assert readEntry.conditions.size() == 1;
+        assert readEntry.conditionCount() == 1;
 
-        ScheduleWaitCondition condition = readEntry.conditions.get(0);
+        ScheduleWaitCondition condition = readEntry.columns.get(0).get(0);
         assert condition instanceof ScheduledDelay;
         assert ((ScheduledDelay) condition).totalWaitTicks() == 60;
     }
