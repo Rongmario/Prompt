@@ -139,8 +139,16 @@ public final class CurvedTrackCheck implements WorldCheck {
             failures.add("a three block turn: " + tight.message);
         }
 
+        ItemStack paving = new ItemStack(Blocks.STONE, 64);
+        player.setHeldItem(EnumHand.OFF_HAND, paving);
+        world.setBlockToAir(start.east().down());
         stack.onItemUse(player, world, end.down(), EnumHand.MAIN_HAND, EnumFacing.UP, 0.5F, 1.0F,
             0.5F);
+        if (world.getBlockState(start.east().down()).getBlock() != Blocks.STONE
+            || paving.getCount() >= 64) {
+            failures.add("nothing was paved under the new track");
+        }
+        player.setHeldItem(EnumHand.OFF_HAND, ItemStack.EMPTY);
         if (item.hasEffect(stack) || stack.getCount() >= 64) {
             failures.add("the second click laid nothing, " + stack.getCount() + " tracks left");
         }

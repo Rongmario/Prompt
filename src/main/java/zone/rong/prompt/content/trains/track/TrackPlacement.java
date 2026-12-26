@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import java.util.Set;
+import java.util.LinkedHashSet;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -301,11 +303,62 @@ public final class TrackPlacement {
         if (!player.capabilities.isCreativeMode && countTracks(player) < info.requiredTracks) {
             return info.fail("not_enough_tracks");
         }
+        IBlockState paving = TrackPaver.paving(player);
+        Set<BlockPos> pavement =
+            paving == null ? Set.of() : TrackPaver.free(world, under(info));
+        ItemStack offhand = player.getHeldItemOffhand();
+        if (!player.capabilities.isCreativeMode && paving != null
+            && countOf(player, offhand) < pavement.size()) {
+            return info.fail("not_enough_pavement");
+        }
         info.valid = true;
         if (apply) {
             placeTracks(world, info, state1, state2, true);
+            if (paving != null) {
+                pave(world, player, paving, pavement);
+            }
         }
         return info;
+    }
+
+    private static Set<BlockPos> under(Info info) {
+        Set<BlockPos> under = new LinkedHashSet<>();
+        boolean curved = info.curve != null;
+        TrackPaver.straight(under, info.pos1, info.axis1, curved ? info.extent1 + 1 : info.extent1);
+        TrackPaver.straight(under, info.pos2, info.axis2, curved ? info.extent2 + 1 : info.extent2);
+        if (curved) {
+            TrackPaver.curve(under, info.curve);
+        }
+        return under;
+    }
+
+    private static int countOf(EntityPlayer player, ItemStack like) {
+        int count = like.getCount();
+        for (ItemStack stack : player.inventory.mainInventory) {
+            if (ItemStack.areItemsEqual(stack, like)) {
+                count += stack.getCount();
+            }
+        }
+        return count;
+    }
+
+    /** Places the pavement, spending the rest of the inventory before the hand that chose it. */
+    private static void pave(World world, EntityPlayer player, IBlockState paving,
+                             Set<BlockPos> pavement) {
+        ItemStack chosen = player.getHeldItemOffhand().copy();
+        int owed = pavement.size();
+        pavement.forEach(pos -> world.setBlockState(pos, paving, 3));
+        if (player.capabilities.isCreativeMode) {
+            return;
+        }
+        for (ItemStack stack : player.inventory.mainInventory) {
+            if (owed > 0 && ItemStack.areItemsEqual(stack, chosen)) {
+                int taken = Math.min(owed, stack.getCount());
+                stack.shrink(taken);
+                owed -= taken;
+            }
+        }
+        player.getHeldItemOffhand().shrink(owed);
     }
 
     /** Whichever way along the track on a block points closest to the player's back. */
