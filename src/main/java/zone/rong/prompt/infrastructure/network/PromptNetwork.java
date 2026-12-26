@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.trains.entity.ControlsThrottlePacket;
 import zone.rong.prompt.content.contraptions.sync.TrainCollisionPacket;
 import zone.rong.prompt.content.trains.track.CurvedTrackSelectionPacket;
 import zone.rong.prompt.content.trains.track.CurvedTrackDestroyPacket;
@@ -172,7 +173,8 @@ public final class PromptNetwork {
         toServer(ChainConveyorRidingPacket.class, id++);
         toServer(StockKeeperCategoryPacket.class, id++);
         toServer(StockKeeperHidingPacket.class, id++);
-        toServer(StockKeeperLockPacket.class, id);
+        toServer(StockKeeperLockPacket.class, id++);
+        toServer(ControlsThrottlePacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

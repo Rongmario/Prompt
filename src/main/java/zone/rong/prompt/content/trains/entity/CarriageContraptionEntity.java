@@ -5,6 +5,16 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.backport.util.Fields;
+import zone.rong.prompt.infrastructure.config.TrainsConfig;
+import zone.rong.prompt.content.trains.station.GlobalStation;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
+import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.contraptions.Contraption;
+import net.minecraft.util.text.TextComponentKeybind;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.entity.EntityLivingBase;
+import java.lang.reflect.Field;
 import net.minecraft.entity.Entity;
 import java.util.UUID;
 
@@ -55,6 +65,12 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
 
     private @Nullable Carriage carriage;
 
+    private static final Field JUMPING =
+        Fields.find(EntityLivingBase.class, "isJumping", "field_70703_bu");
+
+    private boolean driven;
+    private @Nullable UUID stationPrompt;
+
     public CarriageContraptionEntity(World world) {
         super(world);
     }
@@ -101,6 +117,7 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         this.tickActors();
 
         if (!this.world.isRemote) {
+            this.tickDriving();
             this.carriage.stalled = this.isStalled();
             this.dataManager.set(CARRIAGE_YAW, this.yaw);
             this.dataManager.set(CARRIAGE_PITCH, this.pitch);
@@ -162,5 +179,139 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             }
         }
         return sides;
+    }
+
+    /** Takes the train off its schedule for a player at the controls. */
+    public boolean startDriving() {
+        if (this.carriage == null || this.carriage.train.derailed) {
+            return false;
+        }
+        Train train = this.carriage.train;
+        if (train.runtime.getSchedule() != null && !train.runtime.paused) {
+            train.status.manualControls();
+        }
+        train.navigation.cancelNavigation();
+        train.navigation.waitingForSignal = null;
+        train.runtime.paused = true;
+        return true;
+    }
+
+    /** The player riding at the controls, who is the only rider without a seat. */
+    public @Nullable EntityPlayer getDriver() {
+        Contraption contraption = this.getContraption();
+        if (contraption == null || this.getControlsSeat() == null) {
+            return null;
+        }
+        for (Entity passenger : this.getPassengers()) {
+            if (passenger instanceof EntityPlayer player
+                && contraption.getSeatOf(player.getUniqueID()) == null) {
+                return player;
+            }
+        }
+        return null;
+    }
+
+    private void tickDriving() {
+        EntityPlayer driver = this.getDriver();
+        Train train = this.carriage.train;
+        if (driver == null || train.derailed || driver.isSpectator()) {
+            if (this.driven) {
+                train.navigation.cancelNavigation();
+                train.manualSteer = TravellingPoint.SteerDirection.NONE;
+                this.driven = false;
+            }
+            return;
+        }
+        this.driven = true;
+        // A rider's movement keys reach the server as these, so no packet of our own is needed.
+        this.drive(driver, (int) Math.signum(driver.moveForward),
+            (int) Math.signum(driver.moveStrafing), Fields.getBoolean(driver, JUMPING));
+    }
+
+    /**
+     * One tick of manual driving. {@code forward} and {@code left} are relative to the driver, and
+     * {@code approach} is held to be brought into the next station.
+     */
+    public void drive(EntityPlayer driver, int forward, int left, boolean approach) {
+        Train train = this.carriage.train;
+        CarriageContraption contraption = (CarriageContraption) this.getContraption();
+        BlockPos controls = this.getControlsSeat();
+        StructureBlockInfo info = controls == null ? null : contraption.getBlocks().get(controls);
+        boolean inverted = info != null && info.state().getBlock() instanceof ControlsBlock
+            && info.state().getValue(ControlsBlock.FACING) != contraption.getAssemblyDirection();
+        int targetSpeed = inverted ? -forward : forward;
+        int targetSteer = inverted ? -left : left;
+
+        if (targetSpeed != 0) {
+            train.burnFuel();
+        }
+
+        GlobalStation station = train.getCurrentStation();
+        if (station != null && approach) {
+            driver.sendStatusMessage(new TextComponentTranslation("prompt.train.arrived_at",
+                station.name), true);
+            return;
+        }
+        if (train.speedBeforeStall != null && targetSpeed != 0
+            && Math.signum(train.speedBeforeStall) != targetSpeed) {
+            train.speedBeforeStall = null;
+        }
+        if (station != null && targetSpeed != 0) {
+            driver.sendStatusMessage(new TextComponentTranslation("prompt.train.departing_from",
+                station.name), true);
+        }
+
+        if (station == null) {
+            Navigation navigation = train.navigation;
+            if (navigation.destination != null) {
+                if (approach) {
+                    train.manualTick = true;
+                    return;
+                }
+                navigation.cancelNavigation();
+            }
+            double direction = targetSpeed != 0 ? targetSpeed : train.speed;
+            GlobalStation ahead = navigation.findNearestApproachable(
+                !train.doubleEnded || (direction != 0 ? direction > 0 : !inverted));
+            if (ahead != null) {
+                if (approach) {
+                    train.manualTick = true;
+                    navigation.startNavigation(navigation.findPathTo(ahead, -1));
+                    train.manualTick = false;
+                    return;
+                }
+                if (!ahead.getId().equals(this.stationPrompt)) {
+                    driver.sendStatusMessage(new TextComponentTranslation(
+                        "prompt.contraption.controls.approach_station",
+                        new TextComponentKeybind("key.jump"), ahead.name), true);
+                }
+            }
+            this.stationPrompt = ahead == null ? null : ahead.getId();
+        }
+
+        train.manualSteer = targetSteer < 0 ? TravellingPoint.SteerDirection.RIGHT
+            : targetSteer > 0 ? TravellingPoint.SteerDirection.LEFT
+            : TravellingPoint.SteerDirection.NONE;
+
+        double topSpeed = train.maxSpeed() * TrainsConfig.MANUAL_SPEED_MODIFIER;
+        double cappedSpeed = topSpeed * train.throttle;
+        if (onCurve(this.carriage.getLeadingPoint())
+            || onCurve(this.carriage.getTrailingPoint())) {
+            topSpeed = train.maxTurnSpeed();
+        }
+        boolean reversing = inverted ^ targetSpeed < 0;
+        if (reversing) {
+            topSpeed /= 4;
+        }
+        train.targetSpeed = Math.min(topSpeed, cappedSpeed) * targetSpeed;
+        train.manualTick = true;
+        // Braking against the way it rolls is twice as strong.
+        train.approachTargetSpeed(
+            Math.abs(Math.signum(targetSpeed) - Math.signum(train.speed)) > 1.5D ? 2 : 1);
+    }
+
+    private static boolean onCurve(TravellingPoint point) {
+        return point.edge != null && point.edge.getTurn() != null
+            && point.edge.getTurn().slowsTrains();
     }
 }

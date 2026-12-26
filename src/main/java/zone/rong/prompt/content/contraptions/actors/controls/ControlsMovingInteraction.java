@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.actors.controls;
 
+import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -35,6 +36,10 @@ public class ControlsMovingInteraction extends MovingInteractionBehaviour {
             return false;
         }
 
+        if (contraptionEntity instanceof CarriageContraptionEntity carriage
+            && !carriage.startDriving()) {
+            return false;
+        }
         contraptionEntity.setControlsSeat(localPos);
         if (!player.startRiding(contraptionEntity, true)) {
             contraptionEntity.setControlsSeat(null);

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.entity.passive.EntityVillager;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
@@ -140,6 +141,8 @@ public final class TrainsCheck implements WorldCheck {
             what -> checkLonePiece(world, track, what, failures));
         attempt(world, track, "a carriage in a saved chunk", failures,
             what -> checkCarriageSave(world, track, what, failures));
+        attempt(world, track, "driving from the controls", failures,
+            what -> checkDriving(world, track, what, failures));
         attempt(world, track, "a drill on a train", failures,
             what -> checkStall(world, track, what, failures));
         attempt(world, track, "a reloaded train", failures,
@@ -667,6 +670,42 @@ public final class TrainsCheck implements WorldCheck {
 
         railway(world);
         expect(!train.manualTick, what + ", counts as driven with nobody driving", failures);
+    }
+
+    /** The controls at the back face the open track, so forward there runs the train backwards. */
+    private static void checkDriving(WorldServer world, BlockPos track, String what,
+                                     List<String> failures) {
+        Line line = Line.build(world, track);
+        CarriageContraptionEntity entity = line.entity();
+        BlockPos controls = null;
+        for (Map.Entry<BlockPos, StructureBlockInfo> block :
+             entity.getContraption().getBlocks().entrySet()) {
+            IBlockState state = block.getValue().state();
+            if (state.getBlock() instanceof ControlsBlock
+                && state.getValue(ControlsBlock.FACING) == EnumFacing.NORTH) {
+                controls = block.getKey();
+            }
+        }
+        entity.setControlsSeat(controls);
+        EntityPlayer driver = FakePlayerFactory.getMinecraft(world);
+        expect(controls != null && entity.startDriving(), what + ", could not be taken over",
+            failures);
+
+        for (int i = 0; i < 40; i++) {
+            entity.drive(driver, 1, 0, false);
+            line.tick(1);
+        }
+        double speed = line.train.speed;
+        expect(speed < 0, what + ", holding forward left it at " + speed, failures);
+        expect(line.train.getCurrentStation() == null, what + ", never left", failures);
+
+        entity.drive(driver, -1, 0, false);
+        line.tick(1);
+        expect(line.train.speed > speed, what + ", does not brake", failures);
+        for (int i = 0; i < 100; i++) {
+            line.tick(1);
+        }
+        expect(line.train.speed == 0, what + ", rolls on with nobody driving", failures);
     }
 
     private static void checkWreck(WorldServer world, Vec3d origin, String what,

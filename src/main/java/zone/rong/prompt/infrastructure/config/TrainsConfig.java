@@ -20,6 +20,7 @@ public final class TrainsConfig {
     public static float TOP_SPEED;
     public static float ACCELERATION;
     public static boolean TRAINS_CAUSE_DAMAGE;
+    public static float MANUAL_SPEED_MODIFIER;
     public static float TURNING_TOP_SPEED;
     public static float POWERED_TOP_SPEED;
     public static float POWERED_TURNING_TOP_SPEED;
@@ -39,6 +40,9 @@ public final class TrainsConfig {
             "Maximum amount of bogeys assembled as a single Train.");
         MAX_TRACK_PLACEMENT_LENGTH = config.getInt("maxTrackPlacementLength", TRAINS, 32, 16, 128,
             "Maximum length of track that can be placed as one batch or turn.");
+        MANUAL_SPEED_MODIFIER = config.getFloat("manualTrainSpeedModifier", TRAINS, 0.75F, 0,
+            Float.MAX_VALUE,
+            "Relative speed of a manually controlled Train compared to a Scheduled one.");
 
         TOP_SPEED = config.getFloat("trainTopSpeed", TRAIN_STATS, 28.0F, 0, Float.MAX_VALUE,
             "[in Blocks/Second] The top speed of any assembled Train.");

@@ -12,7 +12,6 @@ import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -72,16 +71,6 @@ public class ControlsBlock extends BaseBlock implements IWrenchable {
         EnumFacing look = placer.getHorizontalFacing();
         return this.getDefaultState()
             .withProperty(FACING, placer.isSneaking() ? look : look.getOpposite());
-    }
-
-    @Override
-    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
-                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
-                                    float hitX, float hitY, float hitZ) {
-        if (!world.isRemote) {
-            world.setBlockState(pos, state.withProperty(OPEN, !state.getValue(OPEN)), 3);
-        }
-        return true;
     }
 
     @Override

@@ -63,6 +63,10 @@ public class TrainStatus {
         }
     }
 
+    public void manualControls() {
+        this.queue(List.of(line(TextFormatting.GREEN, "paused_for_manual")));
+    }
+
     public void failedNavigation() {
         // A missing driver has its own message, and no route is looked for without one.
         if (!this.navigation && !this.conductor) {
