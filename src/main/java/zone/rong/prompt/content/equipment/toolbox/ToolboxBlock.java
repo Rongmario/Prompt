@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.equipment.toolbox;
 
+import zone.rong.prompt.AllBlocks;
+import net.minecraftforge.oredict.DyeUtils;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.AllItems;
 import javax.annotation.Nullable;
@@ -116,6 +118,17 @@ public class ToolboxBlock extends BaseBlock implements IWrenchable {
             || player.getHeldItem(hand).getItem() == AllItems.WRENCH.get()) {
             return false;
         }
+        ItemStack held = player.getHeldItem(hand);
+        if (DyeUtils.isDye(held)) {
+            EnumDyeColor dye = DyeUtils.colorFromStack(held).orElseThrow();
+            if (dye != this.color) {
+                if (!world.isRemote) {
+                    world.setBlockState(pos, AllBlocks.toolbox(dye).getDefaultState()
+                        .withProperty(FACING, state.getValue(FACING)), 3);
+                }
+                return true;
+            }
+        }
         if (!world.isRemote) {
             player.openGui(Prompt.INSTANCE, PromptGuiHandler.TOOLBOX, world, pos.getX(), pos.getY(),
                 pos.getZ());
@@ -150,6 +163,10 @@ public class ToolboxBlock extends BaseBlock implements IWrenchable {
 
     @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        // Dyeing swaps one toolbox for another around the same contents.
+        if (world.getBlockState(pos).getBlock() instanceof ToolboxBlock) {
+            return;
+        }
         if (!world.isRemote && world.getTileEntity(pos) instanceof ToolboxBlockEntity toolbox) {
             toolbox.unequipTracked();
             Block.spawnAsEntity(world, pos, this.toStack(toolbox));

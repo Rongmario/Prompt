@@ -518,7 +518,7 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onKeyInput(InputEvent.KeyInputEvent event) {
         if (TOOLBOX_MENU.isPressed()) {
-            ToolboxMenuScreen.open();
+            RadialToolboxMenu.open();
         }
     }
 
@@ -528,6 +528,7 @@ public final class PromptClient {
         TableClothOverlayRenderer.render(event);
         if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) {
             ValueSettingsClient.renderOverlay(event.getResolution());
+            ToolboxHotbarOverlay.render(event.getResolution());
         }
     }
 

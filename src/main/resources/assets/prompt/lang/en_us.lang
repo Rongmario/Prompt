@@ -78,7 +78,6 @@ prompt.stock_ticker.total=%s items across %s links
 
 prompt.threshold_switch.thresholds=On above %s, off below %s
 
-prompt.toolbox.give_back=Give back
 
 prompt.train.status.collision.where=In %1$s near [%2$s]
 

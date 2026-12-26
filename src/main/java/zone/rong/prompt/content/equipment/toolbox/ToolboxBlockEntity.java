@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.equipment.toolbox;
 
+import net.minecraft.world.World;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.block.state.IBlockState;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -114,6 +120,9 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
         if (!this.world.isRemote) {
             this.tickPlayers();
         }
+        if (this.world.isRemote) {
+            this.tickAudio();
+        }
         this.lid.chase(this.openCount > 0 ? 1 : 0, 0.2D, LerpedFloat.Chaser.LINEAR);
         this.lid.tickChaser();
     }
@@ -122,6 +131,35 @@ public class ToolboxBlockEntity extends SmartBlockEntity {
      * Tops up every borrowed hotbar slot to half a stack and takes back what the player gathered
      * beyond it, as long as they stay in range.
      */
+    /** The drawers slide out as the lid opens and knock shut behind it. */
+    private void tickAudio() {
+        boolean open = this.openCount > 0;
+        if (this.lid.settled()) {
+            if (open && this.lid.getChaseTarget() == 0) {
+                this.sound(SoundEvents.BLOCK_IRON_DOOR_OPEN, 0.25F, 1.2F);
+                this.sound(SoundEvents.BLOCK_CHEST_OPEN, 0.1F, 1.1F);
+            } else if (!open && this.lid.getChaseTarget() == 1) {
+                this.sound(SoundEvents.BLOCK_CHEST_CLOSE, 0.1F, 1.1F);
+            }
+        } else if (!open && this.lid.getChaseTarget() == 0 && this.lid.getValue(0) > 1 / 16.0F
+            && this.lid.getValue(1) < 1 / 16.0F) {
+            this.sound(SoundEvents.BLOCK_IRON_DOOR_CLOSE, 0.25F, 1.2F);
+        }
+    }
+
+    private void sound(SoundEvent sound, float volume, float pitch) {
+        this.world.playSound(this.pos.getX() + 0.5, this.pos.getY() + 0.5, this.pos.getZ() + 0.5,
+            sound, SoundCategory.BLOCKS, volume,
+            this.world.rand.nextFloat() * 0.1F + pitch, true);
+    }
+
+    @Override
+    public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState,
+                                 IBlockState newState) {
+        return !(oldState.getBlock() instanceof ToolboxBlock
+            && newState.getBlock() instanceof ToolboxBlock);
+    }
+
     private void tickPlayers() {
         for (Iterator<Map.Entry<Integer, WeakHashMap<EntityPlayer, Integer>>> compartments =
              this.connectedPlayers.entrySet().iterator(); compartments.hasNext();) {

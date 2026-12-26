@@ -128,6 +128,12 @@ public class ToolboxContainer extends Container {
         }
     }
 
+    /** A dragged stack would skip the compartments' filters and settling. */
+    @Override
+    public boolean canDragIntoSlot(Slot slot) {
+        return slot.slotNumber >= this.toolbox.inventory.getSlots();
+    }
+
     @Override
     public void onContainerClosed(EntityPlayer player) {
         super.onContainerClosed(player);

@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.equipment.toolbox;
 
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -82,6 +85,9 @@ public final class ToolboxHandler {
         return nearby.size() > limit ? nearby.subList(0, limit) : nearby;
     }
 
+    /** What each player's client was last told. */
+    private static final Map<EntityPlayer, NBTTagCompound> SENT = new WeakHashMap<>();
+
     public static NBTTagCompound data(EntityPlayer player) {
         NBTTagCompound persisted = player.getEntityData()
             .getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG);
@@ -147,6 +153,11 @@ public final class ToolboxHandler {
         EntityPlayer player = event.player;
         if (event.phase != TickEvent.Phase.END || player.world.isRemote) {
             return;
+        }
+        if (player instanceof EntityPlayerMP client && !(player instanceof FakePlayer)
+            && !data(player).equals(SENT.get(player))) {
+            SENT.put(player, data(player).copy());
+            PromptNetwork.sendToClient(client, new ToolboxSyncPacket(data(player).copy()));
         }
         if (player.ticksExisted % VALIDATION_TIMER != 0) {
             return;

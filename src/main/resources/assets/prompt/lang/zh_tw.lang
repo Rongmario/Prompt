@@ -78,7 +78,6 @@ prompt.stock_ticker.total=%s 個物品，分布於 %s 條鏈路
 
 prompt.threshold_switch.thresholds=高於 %s 時開啟，低於 %s 時關閉
 
-prompt.toolbox.give_back=歸還
 
 prompt.train.status.collision.where=在 %1$s 靠近 [%2$s] 處
 

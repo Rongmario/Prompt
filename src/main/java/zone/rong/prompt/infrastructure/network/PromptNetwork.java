@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.equipment.toolbox.ToolboxSyncPacket;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxDisposeAllPacket;
 import zone.rong.prompt.content.redstone.link.controller.LecternControllerStopPacket;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerBindPacket;
 import zone.rong.prompt.content.redstone.lectern.LecternPacket;
@@ -133,6 +135,8 @@ public final class PromptNetwork {
         toServer(ClientMotionPacket.class, id++);
         toServer(CouplingCreationPacket.class, id++);
         toServer(ToolboxEquipPacket.class, id++);
+        toServer(ToolboxDisposeAllPacket.class, id++);
+        toClient(ToolboxSyncPacket.class, id++);
         toServer(ClipboardEditPacket.class, id++);
         toServer(ConfigureSymmetryWandPacket.class, id++);
         toServer(ConfigureWorldshaperPacket.class, id++);

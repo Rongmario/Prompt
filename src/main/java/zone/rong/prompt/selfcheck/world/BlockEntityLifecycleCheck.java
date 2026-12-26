@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.equipment.toolbox.ToolboxDisposeAllPacket;
+import zone.rong.prompt.content.equipment.toolbox.ToolboxContainer;
+import net.minecraft.util.EnumHand;
+import net.minecraft.entity.player.EntityPlayer;
 import com.mojang.authlib.GameProfile;
 import java.util.Arrays;
 import java.util.List;
@@ -287,6 +291,38 @@ public final class BlockEntityLifecycleCheck implements WorldCheck {
         expect(failures, "signal from a reloaded link switched off", 0, receiver.getReceivedSignal());
     }
 
+    /** Emptying the player into it, dragging across it and dyeing it where it stands. */
+    private void checkToolboxSwaps(WorldServer world, BlockPos pos, ToolboxBlockEntity toolbox,
+                                   EntityPlayer player, List<String> failures) {
+        toolbox.inventory.distributeToCompartment(new ItemStack(Items.APPLE), 2, false);
+        player.inventory.clear();
+        player.inventory.setInventorySlotContents(20, new ItemStack(Items.APPLE, 10));
+        player.inventory.setInventorySlotContents(21, new ItemStack(Items.ARROW, 10));
+        new ToolboxDisposeAllPacket(pos).handle(player);
+        expect(failures, "apples left after emptying into a toolbox", 0,
+            player.inventory.getStackInSlot(20).getCount());
+        expect(failures, "arrows it had no compartment for", 10,
+            player.inventory.getStackInSlot(21).getCount());
+
+        ToolboxContainer menu = new ToolboxContainer(player.inventory, toolbox);
+        if (menu.canDragIntoSlot(menu.inventorySlots.get(0))
+            || !menu.canDragIntoSlot(menu.inventorySlots.get(toolbox.inventory.getSlots()))) {
+            failures.add("a toolbox window lets the wrong slots be dragged over");
+        }
+        menu.onContainerClosed(player);
+
+        player.setHeldItem(EnumHand.MAIN_HAND,
+            new ItemStack(Items.DYE, 1, EnumDyeColor.RED.getDyeDamage()));
+        IBlockState state = world.getBlockState(pos);
+        state.getBlock().onBlockActivated(world, pos, state, player, EnumHand.MAIN_HAND,
+            EnumFacing.UP, 0.5F, 1, 0.5F);
+        if (world.getTileEntity(pos) != toolbox || toolbox.getColor() != EnumDyeColor.RED
+            || toolbox.inventory.filters.get(2).getItem() != Items.APPLE) {
+            failures.add("dyeing a toolbox in the world lost its contents or did not colour it");
+        }
+        player.inventory.clear();
+    }
+
     private void checkToolbox(WorldServer world, BlockPos pos, List<String> failures) {
         world.setBlockState(pos, AllBlocks.toolbox(EnumDyeColor.BLUE).getDefaultState());
         ToolboxBlockEntity toolbox = (ToolboxBlockEntity) world.getTileEntity(pos);
@@ -325,6 +361,8 @@ public final class BlockEntityLifecycleCheck implements WorldCheck {
         if (world.isBlockLoaded(far)) {
             failures.add("a toolbox packet loaded a far away chunk");
         }
+
+        this.checkToolboxSwaps(world, pos, toolbox, player, failures);
 
         toolbox.onOpened();
         ToolboxBlockEntity reloaded =
