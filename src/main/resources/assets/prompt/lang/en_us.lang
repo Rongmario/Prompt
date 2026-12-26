@@ -57,8 +57,6 @@ prompt.mechanical_arm.output_removed=Output removed
 prompt.mechanical_arm.select_points=Click a block for an input, sneak-click for an output
 prompt.mechanical_arm.too_far=Too far away
 
-prompt.package_port.address_set=Address set to %s
-prompt.package_port.empty_address=Empty, addressed to %s
 
 
 prompt.schedule.cleared=Schedule cleared

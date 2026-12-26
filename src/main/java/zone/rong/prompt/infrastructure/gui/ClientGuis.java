@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.client.PackagePortScreen;
+import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
+import zone.rong.prompt.content.logistics.packagePort.PackagePortContainer;
 import zone.rong.prompt.client.FactoryPanelSetItemScreen;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelSetItemContainer;
@@ -52,6 +55,10 @@ final class ClientGuis {
 
     static Object requester(EntityPlayer player, RedstoneRequesterBlockEntity requester) {
         return new RedstoneRequesterScreen(new RedstoneRequesterContainer(player, requester));
+    }
+
+    static Object packagePort(EntityPlayer player, PackagePortBlockEntity port) {
+        return new PackagePortScreen(new PackagePortContainer(player, port));
     }
 
     static Object toolbox(EntityPlayer player, ToolboxBlockEntity blockEntity) {

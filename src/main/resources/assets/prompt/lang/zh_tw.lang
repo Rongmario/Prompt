@@ -57,8 +57,6 @@ prompt.mechanical_arm.output_removed=已移除輸出
 prompt.mechanical_arm.select_points=點擊方塊設為輸入，潛行點擊設為輸出
 prompt.mechanical_arm.too_far=太遠了
 
-prompt.package_port.address_set=地址已設為 %s
-prompt.package_port.empty_address=空，地址為 %s
 
 
 prompt.schedule.cleared=已清除時刻表

@@ -71,7 +71,9 @@ public final class FrogportRenderer extends BlockEntityRenderer<FrogportBlockEnt
             headModifier = anticipation > 0
                 ? (float) Math.max(0, 1 - Math.pow(anticipation * 1.25D * 2 - 1, 4)) : 0;
         }
-        headPitch *= headModifier;
+        float open = port.openProgress.getValue(partialTick);
+        headPitch = Math.max(headPitch * headModifier, open * 60);
+        tongueLength = Math.max(tongueLength, open * 0.25F);
 
         float yaw = (float) Math.toRadians(port.getYaw());
 

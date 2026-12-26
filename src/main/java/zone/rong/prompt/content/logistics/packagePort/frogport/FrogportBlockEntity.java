@@ -48,6 +48,9 @@ public class FrogportBlockEntity extends PackagePortBlockEntity {
 
     public boolean currentlyDepositing;
 
+    /** Client only. The mouth opens while a player looks inside. */
+    public final LerpedFloat openProgress = LerpedFloat.linear().chase(0, 0.35, LerpedFloat.Chaser.LINEAR);
+
     public boolean goggles;
 
     private boolean sendAnticipate;
@@ -100,6 +103,17 @@ public class FrogportBlockEntity extends PackagePortBlockEntity {
             this.anticipationProgress.startWithValue(0);
         }
         this.anticipationProgress.tickChaser();
+        if (this.world.isRemote) {
+            boolean wasOpen = this.openProgress.getValue() > 0;
+            this.openProgress.updateChaseTarget(this.isOpen() ? 1 : 0);
+            this.openProgress.tickChaser();
+            if (wasOpen && this.openProgress.getValue() == 0) {
+                AllSoundEvents.FROGPORT_CLOSE.playAt(this.world, this.pos, 1.0F,
+                    1.25F + this.world.rand.nextFloat() * 0.25F, true);
+            } else if (!wasOpen && this.openProgress.getValue() > 0) {
+                AllSoundEvents.FROGPORT_OPEN.playAt(this.world, this.pos, 0.5F, 1.0F, false);
+            }
+        }
 
         if (!this.isAnimationInProgress()) {
             return;

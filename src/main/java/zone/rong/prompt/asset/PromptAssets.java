@@ -1752,6 +1752,7 @@ private static void pistons() {
         blockTexture("port2");
         blockTexture("vault/vault_top_small");
 
+        blockModel("package_postbox/flag");
         blockModel("package_postbox/block_closed");
         blockModel("package_postbox/block_open");
         blockModel("package_postbox/item");

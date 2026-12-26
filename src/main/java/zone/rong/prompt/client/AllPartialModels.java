@@ -114,6 +114,8 @@ public final class AllPartialModels {
     public static final PartialModel CHAIN_CONVEYOR_WHEEL = conveyor("conveyor_wheel");
     public static final PartialModel CHAIN_CONVEYOR_GUARD = conveyor("conveyor_ports");
 
+    public static final PartialModel POSTBOX_FLAG = block("package_postbox/flag");
+
     public static final PartialModel FROGPORT_BODY = block("package_frogport/body");
     public static final PartialModel FROGPORT_HEAD = block("package_frogport/head");
     public static final PartialModel FROGPORT_HEAD_GOGGLES =

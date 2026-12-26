@@ -66,5 +66,6 @@ public class PackagePortPlacementPacket
             target.flipped = wheel.getSpeed() < 0;
         }
         port.setTarget(target);
+        port.use(player);
     }
 }

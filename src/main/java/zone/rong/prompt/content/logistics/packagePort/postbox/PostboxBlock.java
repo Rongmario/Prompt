@@ -12,9 +12,7 @@ import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
-import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
@@ -26,7 +24,6 @@ import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * A postbox, one per dye colour. Packages delivered to its address pile up inside until a player
@@ -113,19 +110,18 @@ public class PostboxBlock extends BaseBlock implements IWrenchable {
         if (!(blockEntity instanceof PostboxBlockEntity postbox)) {
             return false;
         }
-        ItemStack held = player.getHeldItem(hand);
-        if (held.getItem() == Items.NAME_TAG && held.hasDisplayName()) {
-            if (!world.isRemote) {
-                postbox.setAddressFilter(held.getDisplayName());
-                PromptLang.translate("package_port.address_set", held.getDisplayName()).sendStatus(player);
-            }
-            return true;
-        }
-        if (!world.isRemote && !postbox.takePackage(player)) {
-            PromptLang.translate(postbox.addressFilter.isEmpty() ? "generic.empty"
-                : "package_port.empty_address", postbox.addressFilter).sendStatus(player);
-        }
+        return postbox.use(player);
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
         return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof PostboxBlockEntity postbox
+            ? postbox.getComparatorOutput() : 0;
     }
 
     @Override

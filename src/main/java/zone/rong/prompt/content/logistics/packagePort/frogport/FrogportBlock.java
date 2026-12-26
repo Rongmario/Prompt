@@ -8,7 +8,6 @@ package zone.rong.prompt.content.logistics.packagePort.frogport;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -22,7 +21,6 @@ import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
  * The frogport. It has no blockstate of its own, since its facing is a free angle kept in the
@@ -97,16 +95,17 @@ public class FrogportBlock extends BaseBlock implements IWrenchable {
             }
             return true;
         }
-        if (held.getItem() == Items.NAME_TAG && held.hasDisplayName()) {
-            if (!world.isRemote) {
-                port.setAddressFilter(held.getDisplayName());
-                PromptLang.translate("package_port.address_set", held.getDisplayName()).sendStatus(player);
-            }
-            return true;
-        }
-        if (!world.isRemote) {
-            port.takePackage(player);
-        }
+        return port.use(player);
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
         return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof FrogportBlockEntity port
+            ? port.getComparatorOutput() : 0;
     }
 }
