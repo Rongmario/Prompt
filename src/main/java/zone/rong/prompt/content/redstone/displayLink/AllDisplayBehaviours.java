@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.displayLink;
 
+import zone.rong.prompt.content.redstone.displayLink.source.PackageAddressDisplaySource;
 import zone.rong.prompt.content.redstone.displayLink.source.GaugeStatusDisplaySource;
 import zone.rong.prompt.content.redstone.displayLink.source.CurrentFloorDisplaySource;
 import java.util.ArrayList;
@@ -33,6 +34,7 @@ public final class AllDisplayBehaviours {
     /** The specific sources come before the catch-all ones, so cycling finds them first. */
     public static final List<DisplaySource> SOURCES = Arrays.asList(
         new ItemCountDisplaySource(),
+        new PackageAddressDisplaySource(),
         new FillLevelDisplaySource(),
         new NixieTubeDisplaySource(),
         new CurrentFloorDisplaySource(),

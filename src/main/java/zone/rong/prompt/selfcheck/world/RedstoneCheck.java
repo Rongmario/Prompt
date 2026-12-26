@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.logistics.box.PackageItem;
 import com.cleanroommc.lwjgly.LWJGLY;
 import com.cleanroommc.lwjgly.rt.Scancodes;
 import com.cleanroommc.lwjgly.spi.WindowBridge;
@@ -346,12 +347,30 @@ public final class RedstoneCheck implements WorldCheck {
         BlockPos sign = this.linkToSign(chest.east(), EnumFacing.EAST);
         this.after(40, () -> this.expect("sign linked to an observer filtered for iron",
             this.readSign(sign), "5"));
+        this.checkPackageAddress();
 
         BlockPos spawner = this.pos(4, 1, 13);
         this.put(spawner, Blocks.MOB_SPAWNER.getDefaultState());
         this.observe(spawner.east(), Item.getItemFromBlock(Blocks.MOB_SPAWNER));
         this.after(40, () -> this.expect("observer of a mob spawner powered", this.world
             .getBlockState(spawner.east()).getValue(SmartObserverBlock.POWERED), true));
+    }
+
+    private void checkPackageAddress() {
+        BlockPos chest = this.pos(9, 1, 11);
+        this.put(chest, Blocks.CHEST.getDefaultState());
+        ItemStack box = PackageItem.containing(Collections.singletonList(
+            new ItemStack(Items.APPLE)));
+        PackageItem.addAddress(box, "Base");
+        this.fill(chest, 0, box);
+        this.put(chest.east(), AllBlocks.CONTENT_OBSERVER.get().getDefaultState()
+            .withProperty(SmartObserverBlock.FACING, EnumFacing.WEST));
+        BlockPos sign = this.linkToSign(chest.east(), EnumFacing.EAST);
+        // The item count comes first, so a second click moves on to the address.
+        this.after(24, () -> ((DisplayLinkBlockEntity) this.world.getTileEntity(
+            chest.east(2))).cycleSource(this.player));
+        this.after(40, () -> this.expect("sign linked to an observer reading a package",
+            this.readSign(sign), "Base"));
     }
 
     private void observe(BlockPos pos, Item filter) {
