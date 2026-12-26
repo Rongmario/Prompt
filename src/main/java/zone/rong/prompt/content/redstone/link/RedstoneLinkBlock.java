@@ -169,7 +169,10 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
         }
         TileEntity blockEntity = world.getTileEntity(pos);
         if (blockEntity instanceof RedstoneLinkBlockEntity link) {
-            link.transmit(getPower(world, state, pos));
+            Boolean panels = link.panelSupport.anyPanelSatisfied();
+            if (panels != null) {
+                link.transmit(panels ? 15 : getPower(world, state, pos));
+            }
         }
     }
 

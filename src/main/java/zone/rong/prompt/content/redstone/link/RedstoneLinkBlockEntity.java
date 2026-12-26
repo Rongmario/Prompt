@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.link;
 
+import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelSupportBehaviour;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -36,8 +37,18 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
 
     private boolean registered;
 
+    public FactoryPanelSupportBehaviour panelSupport;
+
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.panelSupport = new FactoryPanelSupportBehaviour(this, this::isListening,
+            () -> this.receivedSignal > 0, () -> {
+                if (this.getBlockState().getBlock() instanceof RedstoneLinkBlock link) {
+                    link.updateTransmittedSignal(this.getBlockState(), this.world, this.pos);
+                }
+            });
+        behaviours.add(this.panelSupport);
+    }
 
     @Override
     public void initialize() {
@@ -98,6 +109,7 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
             return;
         }
         this.receivedSignal = power;
+        this.panelSupport.notifyPanels();
         this.markDirty();
         this.sendData();
         IBlockState state = this.getBlockState();
@@ -150,6 +162,7 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
     }
 
     public void onFrequencyModeChanged() {
+        this.panelSupport.notifyPanels();
         if (!this.registered) {
             return;
         }

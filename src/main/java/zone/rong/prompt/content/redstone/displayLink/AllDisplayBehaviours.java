@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.displayLink;
 
+import zone.rong.prompt.content.redstone.displayLink.source.GaugeStatusDisplaySource;
 import zone.rong.prompt.content.redstone.displayLink.source.CurrentFloorDisplaySource;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,7 +37,8 @@ public final class AllDisplayBehaviours {
         new NixieTubeDisplaySource(),
         new CurrentFloorDisplaySource(),
         new RedstonePowerDisplaySource(),
-        new TimeOfDayDisplaySource());
+        new TimeOfDayDisplaySource(),
+        new GaugeStatusDisplaySource());
 
     public static final List<DisplayTarget> TARGETS = Arrays.asList(
         new NixieTubeDisplayTarget(),

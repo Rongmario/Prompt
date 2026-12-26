@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.displayLink;
 
+import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelSupportBehaviour;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -50,8 +51,20 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
         this.glow.chase(0, 0.5F, Chaser.EXP);
     }
 
+    public FactoryPanelSupportBehaviour panelSupport;
+
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.panelSupport = new FactoryPanelSupportBehaviour(this, () -> false, () -> false,
+            () -> {
+                if (this.activeSource == null) {
+                    this.activeSource =
+                        AllDisplayBehaviours.sourceByName("gauge_status");
+                }
+                this.updateGatheredData();
+            });
+        behaviours.add(this.panelSupport);
+    }
 
     @Override
     public void initialize() {
@@ -103,6 +116,9 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
     }
 
     public BlockPos getSourcePosition() {
+        if (!this.panelSupport.getLinkedPanels().isEmpty()) {
+            return this.panelSupport.getLinkedPanels().get(0).pos();
+        }
         return this.pos.offset(this.getDirection().getOpposite());
     }
 
@@ -112,7 +128,7 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity {
 
     private DisplayLinkContext context() {
         return new DisplayLinkContext(this.world, this.getSourcePosition(),
-            this.getTargetPosition());
+            this.getTargetPosition(), this.panelSupport.getLinkedPanels());
     }
 
     /** Looks along the link's facing for the first block a target accepts. */

@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
+import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelSetItemContainer;
+import zone.rong.prompt.content.logistics.factoryBoard.PanelSlot;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockEntity;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterContainer;
 import zone.rong.prompt.content.logistics.stockTicker.StockKeeperContainer;
@@ -34,6 +37,9 @@ public class PromptGuiHandler implements IGuiHandler {
 
     public static final int REQUESTER = 3;
 
+    /** Four ids, one for each panel slot. */
+    public static final int FACTORY_PANEL_ITEM = 4;
+
     @Nullable
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
@@ -48,6 +54,11 @@ public class PromptGuiHandler implements IGuiHandler {
         if (id == REQUESTER) {
             return blockEntity instanceof RedstoneRequesterBlockEntity requester
                 ? new RedstoneRequesterContainer(player, requester) : null;
+        }
+        if (id >= FACTORY_PANEL_ITEM && id < FACTORY_PANEL_ITEM + 4) {
+            return blockEntity instanceof FactoryPanelBlockEntity gauge
+                ? new FactoryPanelSetItemContainer(player,
+                    gauge.getPanel(PanelSlot.byIndex(id - FACTORY_PANEL_ITEM))) : null;
         }
         return id == TOOLBOX && blockEntity instanceof ToolboxBlockEntity toolbox
             ? new ToolboxContainer(player.inventory, toolbox) : null;
@@ -67,6 +78,11 @@ public class PromptGuiHandler implements IGuiHandler {
         if (id == REQUESTER) {
             return blockEntity instanceof RedstoneRequesterBlockEntity requester
                 ? ClientGuis.requester(player, requester) : null;
+        }
+        if (id >= FACTORY_PANEL_ITEM && id < FACTORY_PANEL_ITEM + 4) {
+            return blockEntity instanceof FactoryPanelBlockEntity gauge
+                ? ClientGuis.factoryPanelItem(player,
+                    gauge.getPanel(PanelSlot.byIndex(id - FACTORY_PANEL_ITEM))) : null;
         }
         return id == TOOLBOX && blockEntity instanceof ToolboxBlockEntity toolbox
             ? ClientGuis.toolbox(player, toolbox) : null;

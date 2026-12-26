@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.util.EnumFacing;
 import java.util.stream.IntStream;
 import java.util.HashMap;
 import java.util.Map;
@@ -232,6 +233,11 @@ public final class AllPartialModels {
     private static final ResourceLocation[] TEXTURES = {
         texture("gauge"),
         texture("cuckoo_clock"),
+        texture("factory_panel"),
+        texture("factory_panel_packager_mode"),
+        texture("factory_panel_connections"),
+        texture("factory_panel_connections_animated"),
+        texture("factory_panel_dotted_connections"),
         texture("belt"),
         texture("belt_offset"),
         texture("belt_diagonal"),
@@ -394,6 +400,33 @@ public final class AllPartialModels {
 
     public static final PartialModel FACTORY_PANEL_RESTOCKER_WITH_BULB =
         block("factory_gauge/panel_restocker_with_bulb");
+
+    public static final Map<EnumFacing, PartialModel> FACTORY_PANEL_ARROWS =
+        connections("arrow_", null);
+
+    public static final Map<EnumFacing, PartialModel> FACTORY_PANEL_LINES =
+        connections("line_", null);
+
+    public static final Map<EnumFacing, PartialModel> FACTORY_PANEL_DOTTED =
+        connections("dotted_", null);
+
+    /** The moving sheet an arrow takes while its panel is waiting on the items. */
+    public static final Map<EnumFacing, PartialModel> FACTORY_PANEL_ARROWS_FLOWING =
+        connections("arrow_", "factory_panel_connections_animated");
+
+    public static final Map<EnumFacing, PartialModel> FACTORY_PANEL_LINES_FLOWING =
+        connections("line_", "factory_panel_connections_animated");
+
+    private static Map<EnumFacing, PartialModel> connections(String kind, String sheet) {
+        Map<EnumFacing, PartialModel> models = new EnumMap<>(EnumFacing.class);
+        for (EnumFacing side : EnumFacing.HORIZONTALS) {
+            String path = "block/factory_gauge/connections/" + kind + side.getName();
+            models.put(side, sheet == null ? PartialModel.of(Prompt.ID, path)
+                : PartialModel.of(Prompt.ID, path, model -> model.retexture(
+                    ImmutableMap.of("0", "prompt:block/" + sheet))));
+        }
+        return models;
+    }
 
     private static PartialModel block(String path) {
         return PartialModel.of(Prompt.ID, "block/" + path);

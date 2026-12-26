@@ -69,7 +69,9 @@ public final class ValueSettingsClient {
             return;
         }
         if (!client.gameSettings.keyBindUseItem.isKeyDown()) {
-            PromptNetwork.sendToServer(ValueSettingsPacket.click(pos, netId, hand, side));
+            if (!behaviour.clientShortInteract(client.player, hand)) {
+                PromptNetwork.sendToServer(ValueSettingsPacket.click(pos, netId, hand, side));
+            }
             pos = null;
             return;
         }

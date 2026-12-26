@@ -33,6 +33,11 @@ public interface ValueSettingsBehaviour {
 
     default void onShortInteract(EntityPlayer player, EnumHand hand, EnumFacing side) {}
 
+    /** Called on the client only. Returns true to keep the click from reaching the server. */
+    default boolean clientShortInteract(EntityPlayer player, EnumHand hand) {
+        return false;
+    }
+
     default boolean onlyVisibleWithWrench() {
         return false;
     }

@@ -126,7 +126,8 @@ public class FactoryPanelBlockEntity extends SmartBlockEntity {
 
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
-        return new AxisAlignedBB(this.pos);
+        // Arrows run up to a connection's length away
+        return new AxisAlignedBB(this.pos).grow(16);
     }
 
     @Override

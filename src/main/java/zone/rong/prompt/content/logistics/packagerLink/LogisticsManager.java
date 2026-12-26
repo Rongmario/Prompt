@@ -124,14 +124,22 @@ public final class LogisticsManager {
                                                   @Nullable PackagerBlockEntity ignored) {
         Map<PackagerBlockEntity, List<PackagingRequest>> requests =
             findPackagersForRequest(freqId, order, address, ignored);
-        if (requests.isEmpty()) {
+        if (requests.isEmpty() || isTooBusy(requests, type)) {
             return false;
         }
-        for (PackagerBlockEntity packager : requests.keySet()) {
-            if (packager.getQueuedExitingPackages().size() >= type.queueLimit) {
-                return false;
-            }
-        }
+        performPackageRequests(requests);
+        return true;
+    }
+
+    public static boolean isTooBusy(Map<PackagerBlockEntity, List<PackagingRequest>> requests,
+                                    RequestType type) {
+        return requests.keySet().stream()
+            .anyMatch(packager -> packager.getQueuedExitingPackages().size() >= type.queueLimit);
+    }
+
+    public static void performPackageRequests(
+        Map<PackagerBlockEntity, List<PackagingRequest>> requests) {
+
         requests.forEach((packager, list) -> {
             // One call packs one box. The limit guards against an inventory that gives nothing up.
             for (int box = 0; box < 100 && !list.isEmpty(); box++) {
@@ -140,10 +148,9 @@ public final class LogisticsManager {
             packager.markDirty();
             packager.sendData();
         });
-        return true;
     }
 
-    private static Map<PackagerBlockEntity, List<PackagingRequest>> findPackagersForRequest(
+    public static Map<PackagerBlockEntity, List<PackagingRequest>> findPackagersForRequest(
         UUID freqId, PackageOrderWithCrafts order, String address,
         @Nullable PackagerBlockEntity ignored) {
 

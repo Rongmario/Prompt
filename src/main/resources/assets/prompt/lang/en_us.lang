@@ -31,9 +31,6 @@ prompt.backtank.air=Air: %s / %s
 
 prompt.display_link.line=Line %s
 
-prompt.factory_panel.level=%s/%s %s
-prompt.factory_panel.level_short=%s/%s %s, network is short
-prompt.factory_panel.no_item_set=No item set
 
 prompt.flap_display.line_cleared=Line %s cleared
 

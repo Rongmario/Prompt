@@ -162,6 +162,9 @@ public class FactoryPanelBlock extends BaseBlock implements IWrenchable {
         ItemStack held = player.getHeldItem(hand);
         FactoryPanelBehaviour panel = gauge.getPanel(slot);
         if (world.isRemote) {
+            if (panel.active) {
+                panel.clientShortInteract(player, hand);
+            }
             return true;
         }
         if (held.getItem() instanceof FactoryPanelBlockItem && !panel.active) {
@@ -169,8 +172,6 @@ public class FactoryPanelBlock extends BaseBlock implements IWrenchable {
             if (!player.isCreative()) {
                 held.shrink(1);
             }
-        } else if (panel.active && held.isEmpty() && player.isSneaking()) {
-            panel.setFilter(ItemStack.EMPTY);
         } else if (panel.active) {
             panel.onShortInteract(player, hand, facing);
         }

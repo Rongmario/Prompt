@@ -26,6 +26,10 @@ public enum PanelSlot {
         this.yOffset = yOffset;
     }
 
+    public static PanelSlot byIndex(int index) {
+        return values()[Math.floorMod(index, values().length)];
+    }
+
     public String id() {
         return this.name().toLowerCase(java.util.Locale.ROOT);
     }

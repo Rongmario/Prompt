@@ -1714,6 +1714,16 @@ private static void pistons() {
         itemModel("factory_gauge");
         blockTexture("factory_panel");
         blockTexture("factory_panel_packager_mode");
+        for (String side : new String[] { "north", "south", "east", "west" }) {
+            for (String kind : new String[] { "arrow_", "line_", "dotted_" }) {
+                blockModel("factory_gauge/connections/" + kind + side);
+            }
+        }
+        blockTexture("factory_panel_connections");
+        blockTexture("factory_panel_dotted_connections");
+        blockTexture("factory_panel_connections_animated");
+        VERBATIM.add(
+            "assets/create/textures/block/factory_panel_connections_animated.png.mcmeta");
     }
 
     private static void redstoneRequester() {
