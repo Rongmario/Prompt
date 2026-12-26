@@ -63,8 +63,8 @@ public class InventoryCheck implements WorldCheck {
 
         TileEntity threshold = world.getTileEntity(plot.add(7, 1, 2));
         NBTTagCompound tag = threshold.writeToNBT(new NBTTagCompound());
-        tag.setInteger("OnAboveAmount", 4);
-        tag.setInteger("OffBelowAmount", 2);
+        tag.setInteger("OnAboveAmount", 4000);
+        tag.setInteger("OffBelowAmount", 2000);
         threshold.readFromNBT(tag);
         ThresholdSwitchBlockEntity detector = (ThresholdSwitchBlockEntity) threshold;
         TileEntity tank = world.getTileEntity(plot.add(6, 1, 2));
@@ -76,6 +76,9 @@ public class InventoryCheck implements WorldCheck {
         tank.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null)
             .fill(new FluidStack(FluidRegistry.WATER, 1000), true);
         tick(detector, 80);
+        // The output follows two ticks behind, on the block's own update.
+        BlockPos at = plot.add(7, 1, 2);
+        world.getBlockState(at).getBlock().updateTick(world, at, world.getBlockState(at), world.rand);
         if (early || !detector.isPowered()) {
             failures.add("a threshold switch set to 4 buckets read " + detector.getStockLevel()
                 + " of " + detector.getMaxLevel() + ", powered early " + early);
@@ -83,7 +86,8 @@ public class InventoryCheck implements WorldCheck {
 
         BlockPos observer = plot.add(5, 1, 2);
         tick(world.getTileEntity(observer), 5);
-        if (!world.getBlockState(observer).getValue(SmartObserverBlock.POWERED)) {
+        if (!world.getBlockState(observer)
+            .getActualState(world, observer).getValue(SmartObserverBlock.POWERED)) {
             failures.add("a smart observer did not see the water in a tank");
         }
     }

@@ -20,7 +20,7 @@ public class PulseExtenderBlockEntity extends BrassDiodeBlockEntity {
                 this.world.setBlockState(this.pos,
                     this.getBlockState().withProperty(BrassDiodeBlock.POWERING, true), 3);
             }
-            this.state = this.maxState;
+            this.state = this.getMaxState();
             return;
         }
         if (this.state == 1) {

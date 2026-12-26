@@ -18,8 +18,7 @@ import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.BeltFunnelBlock;
 import zone.rong.prompt.content.logistics.funnel.FunnelBlock;
 import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlock;
-import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlock;
-import zone.rong.prompt.content.redstone.thresholdSwitch.ThresholdSwitchBlock;
+import zone.rong.prompt.content.redstone.DirectedDirectionalBlock;
 import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 import zone.rong.prompt.foundation.utility.VecHelper;
@@ -209,17 +208,9 @@ public final class FilterSlots {
     /** The smart observer and the threshold switch. */
     public static ValueBoxTransform detector(boolean slotAtBottom) {
         return new ValueBoxTransform.Sided(8, 8, 15.5) {
-            private EnumFacing facing(IBlockState state) {
-                return state.getBlock() instanceof SmartObserverBlock
-                    ? state.getValue(SmartObserverBlock.FACING)
-                    : state.getValue(ThresholdSwitchBlock.FACING);
-            }
-
             @Override
             public boolean isSideActive(IBlockState state, EnumFacing side) {
-                EnumFacing target = state.getBlock() instanceof SmartObserverBlock
-                    ? SmartObserverBlock.getTargetDirection(state)
-                    : ThresholdSwitchBlock.getTargetDirection(state);
+                EnumFacing target = DirectedDirectionalBlock.getTargetDirection(state);
                 if (side == target) {
                     return false;
                 }
@@ -229,7 +220,7 @@ public final class FilterSlots {
                 if (target.getAxis().isHorizontal()) {
                     return side == EnumFacing.UP || side == EnumFacing.DOWN && slotAtBottom;
                 }
-                EnumFacing facing = this.facing(state);
+                EnumFacing facing = state.getValue(DirectedDirectionalBlock.FACING);
                 if (facing.getAxis().isVertical()) {
                     return false;
                 }
@@ -241,7 +232,7 @@ public final class FilterSlots {
             @Override
             public void rotate(IBlockState state, EnumFacing side, Matrix4f matrix) {
                 super.rotate(state, side, matrix);
-                EnumFacing facing = this.facing(state);
+                EnumFacing facing = state.getValue(DirectedDirectionalBlock.FACING);
                 if (facing.getAxis().isHorizontal() && side == EnumFacing.UP) {
                     matrix.rotateZ((float) Math.toRadians(
                         180 - AngleHelper.horizontalAngle(facing)));

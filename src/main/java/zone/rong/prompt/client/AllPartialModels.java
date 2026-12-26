@@ -257,6 +257,8 @@ public final class AllPartialModels {
 
     public static final PartialModel DISPLAY_LINK_GLOW = block("display_link/glow");
 
+    public static final PartialModel DIODE_INDICATOR = block("diodes/indicator");
+
     /**
      * One OBJ per colour, differing only in the single texture its material names.
      */

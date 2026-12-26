@@ -46,6 +46,7 @@ import zone.rong.prompt.content.contraptions.glue.GlueEffectPacket;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueRemovalPacket;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueSelectionPacket;
 import zone.rong.prompt.content.kinetics.transmission.sequencer.ConfigureSequencedGearshiftPacket;
+import zone.rong.prompt.content.redstone.thresholdSwitch.ConfigureThresholdSwitchPacket;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmPlacementPacket;
 import zone.rong.prompt.content.kinetics.mechanicalArm.ArmPlacementRequestPacket;
 import zone.rong.prompt.content.logistics.depot.EjectorPlacementPacket;
@@ -150,6 +151,7 @@ public final class PromptNetwork {
         toServer(ArmPlacementPacket.class, id++);
         toClient(ArmPlacementRequestPacket.class, id++);
         toServer(ConfigureSequencedGearshiftPacket.class, id++);
+        toServer(ConfigureThresholdSwitchPacket.class, id++);
         toServer(SuperGlueSelectionPacket.class, id++);
         toServer(SuperGlueRemovalPacket.class, id++);
         toClient(GlueEffectPacket.class, id++);

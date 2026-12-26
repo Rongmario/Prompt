@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.redstone.smartObserver;
 
+import net.minecraft.util.EnumFacing;
+import zone.rong.prompt.content.fluids.FluidTransportBehaviour;
+import zone.rong.prompt.content.fluids.PipeConnection;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
+import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorPackage;
 import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.TankManipulationBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
@@ -42,6 +48,8 @@ public class SmartObserverBlockEntity extends SmartBlockEntity {
     private boolean found;
 
     private int turnOffTicks;
+
+    private boolean powered;
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
@@ -85,6 +93,42 @@ public class SmartObserverBlockEntity extends SmartBlockEntity {
             }
         }
 
+        TransportedItemStackHandlerBehaviour transported =
+            BlockEntityBehaviour.get(this.world, targetPos, TransportedItemStackHandlerBehaviour.TYPE);
+        if (transported != null) {
+            transported.handleProcessingOnAllItems(item -> {
+                if (this.filtering.test(item.stack) && this.turnOffTicks != DEFAULT_DELAY) {
+                    this.activate(DEFAULT_DELAY);
+                }
+                return null;
+            });
+            return;
+        }
+
+        FluidTransportBehaviour pipe =
+            BlockEntityBehaviour.get(this.world, targetPos, FluidTransportBehaviour.TYPE);
+        if (pipe != null) {
+            for (EnumFacing side : EnumFacing.VALUES) {
+                PipeConnection connection = pipe.getConnection(side);
+                PipeConnection.Flow flow = connection == null ? null : connection.getFlow();
+                if (flow != null && flow.inbound && flow.complete && this.filtering.test(flow.fluid)) {
+                    this.activate(DEFAULT_DELAY);
+                    return;
+                }
+            }
+            return;
+        }
+
+        if (this.world.getTileEntity(targetPos) instanceof ChainConveyorBlockEntity conveyor) {
+            for (ChainConveyorPackage box : conveyor.getLoopingPackages()) {
+                if (this.filtering.test(box.item)) {
+                    this.activate(DEFAULT_DELAY);
+                    return;
+                }
+            }
+            return;
+        }
+
         if (this.observedInventory.hasInventory()) {
             IItemHandler inventory = this.observedInventory.getInventory();
             if (!this.versions.stillWaiting(inventory)) {
@@ -114,16 +158,26 @@ public class SmartObserverBlockEntity extends SmartBlockEntity {
         IBlockState state = this.getBlockState();
         this.turnOffTicks = ticks;
         DisplayLinkBlock.notifyGatherers(this.world, this.pos);
-        if (!state.getValue(SmartObserverBlock.POWERED)) {
-            this.world.setBlockState(this.pos,
-                state.withProperty(SmartObserverBlock.POWERED, true), 2);
-            this.world.notifyNeighborsOfStateChange(this.pos, state.getBlock(), false);
+        this.setPowered(true);
+    }
+
+    public boolean isPowered() {
+        return this.powered;
+    }
+
+    void setPowered(boolean powered) {
+        if (this.powered == powered) {
+            return;
         }
+        this.powered = powered;
+        this.notifyUpdate();
+        this.world.notifyNeighborsOfStateChange(this.pos, this.getBlockState().getBlock(), false);
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setInteger("TurnOffTicks", this.turnOffTicks);
+        tag.setBoolean("Powered", this.powered);
         return super.write(tag, clientPacket);
     }
 
@@ -131,5 +185,10 @@ public class SmartObserverBlockEntity extends SmartBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.turnOffTicks = tag.getInteger("TurnOffTicks");
+        boolean wasPowered = this.powered;
+        this.powered = tag.getBoolean("Powered");
+        if (clientPacket && wasPowered != this.powered) {
+            this.world.markBlockRangeForRenderUpdate(this.pos, this.pos);
+        }
     }
 }

@@ -6,11 +6,13 @@
 package zone.rong.prompt.content.redstone.thresholdSwitch;
 
 import java.util.Random;
-import net.minecraft.block.properties.PropertyDirection;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.items.CapabilityItemHandler;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.redstone.DirectedDirectionalBlock;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -18,46 +20,34 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
- * The threshold switch. It watches how full the inventory it faces is and powers while that is
- * above its upper threshold, until it falls back under the lower one.
- *
- * <p>Create draws a bar in six steps and splits the direction into a facing and an attachment
- * face, which is 72 metadata values. One six-way facing and a bar that is either empty or full
- * fits in twelve.
+ * The threshold switch. It watches how full what it faces is and powers while that is above its
+ * upper threshold, until it falls back under the lower one.
  */
-public class ThresholdSwitchBlock extends BaseBlock implements IWrenchable {
+public class ThresholdSwitchBlock extends DirectedDirectionalBlock {
 
-    public static final PropertyDirection FACING = PropertyDirection.create("facing");
-
-    public static final PropertyInteger LEVEL = PropertyInteger.create("level", 0, 1);
+    public static final PropertyInteger LEVEL = PropertyInteger.create("level", 0, 5);
 
     public ThresholdSwitchBlock(BlockProperties properties) {
         super(properties);
         this.setDefaultState(this.blockState.getBaseState()
-            .withProperty(FACING, EnumFacing.DOWN)
+            .withProperty(FACING, EnumFacing.NORTH)
+            .withProperty(TARGET, Target.WALL)
             .withProperty(LEVEL, 0));
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, LEVEL);
+        return new BlockStateContainer(this, FACING, TARGET, LEVEL);
     }
 
     @Override
-    public IBlockState getStateFromMeta(int meta) {
-        return this.getDefaultState()
-            .withProperty(FACING, EnumFacing.byIndex(meta & 7))
-            .withProperty(LEVEL, (meta & 8) != 0 ? 1 : 0);
-    }
-
-    @Override
-    public int getMetaFromState(IBlockState state) {
-        return state.getValue(FACING).getIndex() | (state.getValue(LEVEL) != 0 ? 8 : 0);
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return state.withProperty(LEVEL,
+            world.getTileEntity(pos) instanceof ThresholdSwitchBlockEntity switchEntity
+                ? switchEntity.getDisplayLevel() : 0);
     }
 
     @Override
@@ -70,22 +60,18 @@ public class ThresholdSwitchBlock extends BaseBlock implements IWrenchable {
         return new ThresholdSwitchBlockEntity();
     }
 
-    public static EnumFacing getTargetDirection(IBlockState state) {
-        return state.getValue(FACING);
-    }
-
     @Override
-    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-                                            float hitX, float hitY, float hitZ, int meta,
-                                            EntityLivingBase placer, EnumHand hand) {
-        EnumFacing target = placer != null && placer.isSneaking() ? facing : facing.getOpposite();
-        return this.getDefaultState().withProperty(FACING, target);
+    protected boolean canDetect(World world, BlockPos pos) {
+        TileEntity blockEntity = world.getTileEntity(pos);
+        return blockEntity != null
+            && (blockEntity instanceof ThresholdSwitchObservable
+            || blockEntity.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)
+            || blockEntity.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null));
     }
 
     @Override
     public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (blockEntity instanceof ThresholdSwitchBlockEntity switchEntity) {
+        if (world.getTileEntity(pos) instanceof ThresholdSwitchBlockEntity switchEntity) {
             switchEntity.updateCurrentLevel();
         }
     }
@@ -100,8 +86,7 @@ public class ThresholdSwitchBlock extends BaseBlock implements IWrenchable {
         if (side == getTargetDirection(state).getOpposite()) {
             return 0;
         }
-        TileEntity blockEntity = world.getTileEntity(pos);
-        return blockEntity instanceof ThresholdSwitchBlockEntity switchEntity
+        return world.getTileEntity(pos) instanceof ThresholdSwitchBlockEntity switchEntity
             && switchEntity.isPowered() ? 15 : 0;
     }
 
@@ -113,24 +98,22 @@ public class ThresholdSwitchBlock extends BaseBlock implements IWrenchable {
 
     @Override
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
-        world.notifyNeighborsOfStateChange(pos, this, false);
+        if (world.getTileEntity(pos) instanceof ThresholdSwitchBlockEntity switchEntity) {
+            switchEntity.updatePowerAfterDelay();
+        }
     }
 
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (!(blockEntity instanceof ThresholdSwitchBlockEntity switchEntity)) {
+        if (player.isSneaking()
+            || player.getHeldItem(hand).getItem() == AllItems.WRENCH.get()) {
             return false;
         }
-        // Sneaking steps through the threshold presets, since there is no screen to type one in.
-        if (player.isSneaking() && player.getHeldItem(hand).isEmpty()) {
-            if (!world.isRemote) {
-                switchEntity.cycleThresholds(player);
-            }
-            return true;
+        if (world.isRemote) {
+            ThresholdSwitchScreens.open(player, pos);
         }
-        return false;
+        return true;
     }
 }

@@ -6,32 +6,28 @@
 package zone.rong.prompt.content.redstone.smartObserver;
 
 import java.util.Random;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.items.CapabilityItemHandler;
+import zone.rong.prompt.content.fluids.FluidTransportBehaviour;
+import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.logistics.funnel.FunnelBlockEntity;
+import zone.rong.prompt.content.redstone.DirectedDirectionalBlock;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.block.properties.PropertyBool;
-import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
- * The content observer. It watches the inventory it faces and pulses while that holds what its
- * filter asks for.
- *
- * <p>Create splits the direction into a horizontal facing and an attachment face, which with
- * POWERED needs 24 metadata values. One six-way facing is used instead, so the block does not
- * rotate about the face it is stuck to.
+ * The content observer. It watches what it faces and pulses while that holds what its filter
+ * asks for.
  */
-public class SmartObserverBlock extends BaseBlock implements IWrenchable {
-
-    public static final PropertyDirection FACING = PropertyDirection.create("facing");
+public class SmartObserverBlock extends DirectedDirectionalBlock {
 
     public static final PropertyBool POWERED = PropertyBool.create("powered");
 
@@ -39,24 +35,24 @@ public class SmartObserverBlock extends BaseBlock implements IWrenchable {
         super(properties);
         this.setDefaultState(this.blockState.getBaseState()
             .withProperty(FACING, EnumFacing.NORTH)
+            .withProperty(TARGET, Target.WALL)
             .withProperty(POWERED, false));
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, POWERED);
+        return new BlockStateContainer(this, FACING, TARGET, POWERED);
     }
 
+    /** Twelve orientations leave no bit for POWERED, so the block entity keeps it. */
     @Override
-    public IBlockState getStateFromMeta(int meta) {
-        return this.getDefaultState()
-            .withProperty(FACING, EnumFacing.byIndex(meta & 7))
-            .withProperty(POWERED, (meta & 8) != 0);
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return state.withProperty(POWERED, isPowered(world, pos));
     }
 
-    @Override
-    public int getMetaFromState(IBlockState state) {
-        return state.getValue(FACING).getIndex() | (state.getValue(POWERED) ? 8 : 0);
+    private static boolean isPowered(IBlockAccess world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof SmartObserverBlockEntity observer
+            && observer.isPowered();
     }
 
     @Override
@@ -69,31 +65,27 @@ public class SmartObserverBlock extends BaseBlock implements IWrenchable {
         return new SmartObserverBlockEntity();
     }
 
-    public static EnumFacing getTargetDirection(IBlockState state) {
-        return state.getValue(FACING);
-    }
-
     @Override
-    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-                                            float hitX, float hitY, float hitZ, int meta,
-                                            EntityLivingBase placer, EnumHand hand) {
-        // Placing against a block points the observer into it; sneaking points it the other way.
-        EnumFacing target = facing.getOpposite();
-        if (placer != null && placer.isSneaking()) {
-            target = facing;
+    protected boolean canDetect(World world, BlockPos pos) {
+        TileEntity blockEntity = world.getTileEntity(pos);
+        if (blockEntity == null) {
+            return false;
         }
-        return this.getDefaultState().withProperty(FACING, target);
+        return BlockEntityBehaviour.get(blockEntity, TransportedItemStackHandlerBehaviour.TYPE) != null
+            || BlockEntityBehaviour.get(blockEntity, FluidTransportBehaviour.TYPE) != null
+            || blockEntity instanceof FunnelBlockEntity
+            || blockEntity.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)
+            || blockEntity.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
     }
 
     @Override
     public boolean canProvidePower(IBlockState state) {
-        return state.getValue(POWERED);
+        return true;
     }
 
     @Override
     public int getWeakPower(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
-        return state.getValue(POWERED)
-            && side != getTargetDirection(state).getOpposite() ? 15 : 0;
+        return side != getTargetDirection(state).getOpposite() && isPowered(world, pos) ? 15 : 0;
     }
 
     @Override
@@ -104,7 +96,8 @@ public class SmartObserverBlock extends BaseBlock implements IWrenchable {
 
     @Override
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
-        world.setBlockState(pos, state.withProperty(POWERED, false), 2);
-        world.notifyNeighborsOfStateChange(pos, this, false);
+        if (world.getTileEntity(pos) instanceof SmartObserverBlockEntity observer) {
+            observer.setPowered(false);
+        }
     }
 }

@@ -51,6 +51,7 @@ import zone.rong.prompt.selfcheck.world.ProductionCheck;
 import zone.rong.prompt.selfcheck.world.RollerCheck;
 import zone.rong.prompt.selfcheck.world.SailAndErrorCheck;
 import zone.rong.prompt.selfcheck.world.RedstoneCheck;
+import zone.rong.prompt.selfcheck.world.RedstoneUseCheck;
 import zone.rong.prompt.selfcheck.world.RelayRenderingCheck;
 import zone.rong.prompt.selfcheck.world.SurvivalCheck;
 import zone.rong.prompt.selfcheck.world.TrainsCheck;
@@ -111,7 +112,8 @@ final class WorldChecks {
         new VaultChuteCheck(),
         new CurvedTrackCheck(),
         new StockKeeperCheck(),
-        new FactoryGaugeCheck());
+        new FactoryGaugeCheck(),
+        new RedstoneUseCheck());
 
     private WorldChecks() {}
 

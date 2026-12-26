@@ -15,7 +15,8 @@ public class PulseRepeaterBlockEntity extends BrassDiodeBlockEntity {
         if (atMin && !powered) {
             return;
         }
-        if (this.state > this.maxState + 1) {
+        int interval = this.getMaxState();
+        if (this.state > interval + 1) {
             if (!powered && !powering) {
                 this.state = 0;
             }
@@ -25,8 +26,8 @@ public class PulseRepeaterBlockEntity extends BrassDiodeBlockEntity {
         if (this.world.isRemote) {
             return;
         }
-        if (this.state == this.maxState - 1 && !powering
-            || this.state == this.maxState + 1 && powering) {
+        if (this.state == interval - 1 && !powering
+            || this.state == interval + 1 && powering) {
             this.world.setBlockState(this.pos,
                 this.getBlockState().cycleProperty(BrassDiodeBlock.POWERING), 3);
         }

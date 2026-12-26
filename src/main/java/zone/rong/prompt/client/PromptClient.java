@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.redstone.diodes.PulseExtenderBlockEntity;
+import zone.rong.prompt.content.redstone.diodes.PulseRepeaterBlockEntity;
+import zone.rong.prompt.content.redstone.diodes.PulseTimerBlockEntity;
 import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import zone.rong.prompt.content.trains.signal.SignalBlockEntity;
 import zone.rong.prompt.content.trains.observer.TrackObserverBlockEntity;
@@ -347,6 +350,9 @@ public final class PromptClient {
 
         BlockEntityRenderers.register(NixieTubeBlockEntity.class, new NixieTubeRenderer());
         BlockEntityRenderers.register(DisplayLinkBlockEntity.class, new LinkBulbRenderer<>());
+        BlockEntityRenderers.register(PulseRepeaterBlockEntity.class, new BrassDiodeRenderer());
+        BlockEntityRenderers.register(PulseExtenderBlockEntity.class, new BrassDiodeRenderer());
+        BlockEntityRenderers.register(PulseTimerBlockEntity.class, new BrassDiodeRenderer());
         BlockEntityRenderers.register(PackagerLinkBlockEntity.class, new LinkBulbRenderer<>());
         BlockEntityRenderers.register(FactoryPanelBlockEntity.class, new FactoryPanelRenderer());
 

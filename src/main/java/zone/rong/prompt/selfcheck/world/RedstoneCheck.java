@@ -103,6 +103,7 @@ import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlock;
 import zone.rong.prompt.content.redstone.diodes.AbstractDiodeBlock;
 import zone.rong.prompt.content.redstone.diodes.BrassDiodeBlock;
+import zone.rong.prompt.content.redstone.DirectedDirectionalBlock;
 import zone.rong.prompt.content.redstone.diodes.PoweredLatchBlock;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
@@ -313,7 +314,12 @@ public final class RedstoneCheck implements WorldCheck {
         BlockPos chest = stock.offset(facing, -1);
         this.put(chest, Blocks.CHEST.getDefaultState());
         this.put(stock, AllBlocks.THRESHOLD_SWITCH.get().getDefaultState()
-            .withProperty(ThresholdSwitchBlock.FACING, facing.getOpposite()));
+            .withProperty(ThresholdSwitchBlock.FACING,
+                facing.getAxis().isHorizontal() ? facing.getOpposite() : EnumFacing.NORTH)
+            .withProperty(ThresholdSwitchBlock.TARGET, facing == EnumFacing.UP
+                ? DirectedDirectionalBlock.Target.FLOOR
+                : facing == EnumFacing.DOWN ? DirectedDirectionalBlock.Target.CEILING
+                    : DirectedDirectionalBlock.Target.WALL));
         BlockPos sign = this.linkToSign(stock, facing);
         this.after(30, () -> {
             for (int slot = 0; slot < 14; slot++) {
@@ -353,7 +359,8 @@ public final class RedstoneCheck implements WorldCheck {
         this.put(spawner, Blocks.MOB_SPAWNER.getDefaultState());
         this.observe(spawner.east(), Item.getItemFromBlock(Blocks.MOB_SPAWNER));
         this.after(40, () -> this.expect("observer of a mob spawner powered", this.world
-            .getBlockState(spawner.east()).getValue(SmartObserverBlock.POWERED), true));
+            .getBlockState(spawner.east()).getActualState(this.world, spawner.east())
+            .getValue(SmartObserverBlock.POWERED), true));
     }
 
     private void checkPackageAddress() {

@@ -389,7 +389,8 @@ public final class FiltersCheck implements WorldCheck {
     }
 
     private static boolean powered(WorldServer world, BlockPos pos) {
-        return world.getBlockState(pos).getValue(SmartObserverBlock.POWERED);
+        return world.getBlockState(pos)
+            .getActualState(world, pos).getValue(SmartObserverBlock.POWERED);
     }
 
     private static FilteringBehaviour filter(WorldServer world, BlockPos pos) {

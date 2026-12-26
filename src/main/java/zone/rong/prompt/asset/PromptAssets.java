@@ -900,16 +900,18 @@ private static void pistons() {
         blockTexture("desk_bell");
 
         for (String place : new String[] {"wall", "floor", "ceiling"}) {
+            for (int level = 0; level <= 5; level++) {
+                blockModel("threshold_switch/block_" + place + "_" + level);
+            }
             blockModel("threshold_switch/block_" + place);
-            blockModel("threshold_switch/block_" + place + "_0");
-            blockModel("threshold_switch/block_" + place + "_5");
         }
         itemModel("stockpile_switch");
         blockTexture("threshold_switch_front");
         blockTexture("threshold_switch_back");
         blockTexture("tunnel/brass_tunnel_top_connected");
-        blockTexture("threshold_switch/level_0");
-        blockTexture("threshold_switch/level_5");
+        for (int level = 0; level <= 5; level++) {
+            blockTexture("threshold_switch/level_" + level);
+        }
 
         for (String model : new String[] {"receiver", "transmitter", "receiver_vertical",
             "transmitter_vertical"}) {
@@ -959,6 +961,8 @@ private static void pistons() {
         for (String diode : new String[] {"pulse_repeater", "pulse_extender", "pulse_timer"}) {
             blockModel("diodes/" + diode);
             blockModel(diode + "_powering");
+            blockModel(diode + "_powered");
+            blockModel(diode + "_powered_powering");
             itemModel(diode);
             for (String texture : new String[] {"idle", "item", "powering", "powered",
                 "powered_powering"}) {

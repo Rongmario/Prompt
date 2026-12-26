@@ -31,6 +31,9 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.logistics.filter.FilterItem;
+import zone.rong.prompt.content.redstone.link.RedstoneLinkBlock;
+import zone.rong.prompt.content.redstone.link.RedstoneLinkBlockEntity;
+import zone.rong.prompt.content.redstone.link.RedstoneLinkFrequencySlot;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.INamedIconOptions;
@@ -79,10 +82,29 @@ public final class ValueBoxRenderer {
                     > ITEM_RANGE * ITEM_RANGE) {
                 continue;
             }
+            if (blockEntity instanceof RedstoneLinkBlockEntity link) {
+                renderFrequencies(client, camera, link);
+            }
             for (BlockEntityBehaviour behaviour : blockEntity.getAllBehaviours()) {
                 if (behaviour instanceof FilteringBehaviour filtering) {
                     renderFilterItem(client, camera, blockEntity, filtering);
                 }
+            }
+        }
+    }
+
+    private static void renderFrequencies(Minecraft client, Vec3d camera,
+                                          RedstoneLinkBlockEntity link) {
+        IBlockState state = link.getBlockState();
+        if (!(state.getBlock() instanceof RedstoneLinkBlock)) {
+            return;
+        }
+        for (boolean second : new boolean[] {false, true}) {
+            ItemStack stack = second ? link.getSecondFrequency() : link.getFirstFrequency();
+            if (!stack.isEmpty()) {
+                renderItem(client, camera, link.getPos(), state,
+                    RedstoneLinkFrequencySlot.transform(second), state.getValue(RedstoneLinkBlock.FACING),
+                    stack);
             }
         }
     }

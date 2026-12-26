@@ -15,13 +15,10 @@ public class PulseTimerBlockEntity extends BrassDiodeBlockEntity {
         return 20;
     }
 
-    public PulseTimerBlockEntity() {
-        this.maxState = 20;
-    }
-
     @Override
     protected void updateState(boolean powered, boolean powering, boolean atMax, boolean atMin) {
-        if (powered || this.state >= this.maxState - 1) {
+        int interval = this.getMaxState();
+        if (powered || this.state >= interval - 1) {
             this.state = 0;
         } else {
             this.state++;
@@ -29,7 +26,7 @@ public class PulseTimerBlockEntity extends BrassDiodeBlockEntity {
         if (this.world.isRemote) {
             return;
         }
-        boolean shouldPower = !powered && (this.maxState == 2 ? this.state == 0 : this.state <= 1);
+        boolean shouldPower = !powered && (interval == 2 ? this.state == 0 : this.state <= 1);
         if (this.getBlockState().getValue(BrassDiodeBlock.POWERING) != shouldPower) {
             this.world.setBlockState(this.pos,
                 this.getBlockState().withProperty(BrassDiodeBlock.POWERING, shouldPower), 3);

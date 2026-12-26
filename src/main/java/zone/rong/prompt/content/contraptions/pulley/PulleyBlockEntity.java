@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.contraptions.pulley;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.backport.text.MutableComponent;
+import zone.rong.prompt.content.redstone.thresholdSwitch.ThresholdSwitchObservable;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.NBTBase;
@@ -41,7 +44,8 @@ import zone.rong.prompt.infrastructure.config.KineticsConfig;
  * <p>Create shares one contraption between pulleys standing side by side, so a wide platform hangs
  * from several ropes. That is not ported; each pulley carries its own structure.
  */
-public class PulleyBlockEntity extends LinearActuatorBlockEntity {
+public class PulleyBlockEntity extends LinearActuatorBlockEntity
+    implements ThresholdSwitchObservable {
 
     /** Only the rope's own column is swapped out, and nothing else is told about it. */
     private static final int ROPE_FLAGS = 2;
@@ -340,5 +344,26 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
     @Override
     protected ValueBoxTransform getMovementModeSlot() {
         return new MoverValueBox((state, side) -> side == EnumFacing.UP);
+    }
+
+    /** The threshold switch reads the height the rope's end has reached. */
+    @Override
+    public int getCurrentValue() {
+        return this.pos.getY() - (int) this.getInterpolatedOffset(0.5F);
+    }
+
+    @Override
+    public int getMinValue() {
+        return 0;
+    }
+
+    @Override
+    public int getMaxValue() {
+        return this.pos.getY();
+    }
+
+    @Override
+    public MutableComponent format(int value) {
+        return PromptLang.translateDirect("gui.threshold_switch.pulley_y_level", value);
     }
 }

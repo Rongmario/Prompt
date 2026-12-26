@@ -21,9 +21,6 @@ import zone.rong.prompt.foundation.utility.PromptLang;
 /**
  * A link's own end of the wireless connection. A transmitter reads the redstone beside it and
  * hands that strength to the network; a receiver takes the strongest strength on the network.
- *
- * <p>Create sets the two frequency slots through value boxes. Clicking the link with an item sets
- * the first slot and sneak-clicking sets the second, which is what a click can express.
  */
 public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedstoneLinkable {
 

@@ -34,6 +34,8 @@ public class BrassDiodeBlock extends AbstractDiodeBlock {
 
     public static final PropertyBool INVERTED = PropertyBool.create("inverted");
 
+    public static final PropertyBool POWERED = PropertyBool.create("powered");
+
     private final Supplier<BrassDiodeBlockEntity> factory;
 
     public BrassDiodeBlock(BlockProperties properties, Supplier<BrassDiodeBlockEntity> factory) {
@@ -42,12 +44,13 @@ public class BrassDiodeBlock extends AbstractDiodeBlock {
         this.setDefaultState(this.blockState.getBaseState()
             .withProperty(FACING, EnumFacing.NORTH)
             .withProperty(POWERING, false)
-            .withProperty(INVERTED, false));
+            .withProperty(INVERTED, false)
+            .withProperty(POWERED, false));
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, POWERING, INVERTED);
+        return new BlockStateContainer(this, FACING, POWERING, INVERTED, POWERED);
     }
 
     @Override
@@ -63,6 +66,13 @@ public class BrassDiodeBlock extends AbstractDiodeBlock {
         return state.getValue(FACING).getHorizontalIndex()
             | (state.getValue(POWERING) ? 4 : 0)
             | (state.getValue(INVERTED) ? 8 : 0);
+    }
+
+    /** The input is kept by the block entity, since metadata has no bit left for it. */
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return state.withProperty(POWERED,
+            world.getTileEntity(pos) instanceof BrassDiodeBlockEntity diode && diode.isPowered());
     }
 
     @Override
@@ -132,21 +142,19 @@ public class BrassDiodeBlock extends AbstractDiodeBlock {
         if (player.getHeldItem(hand).getItem() == zone.rong.prompt.AllItems.WRENCH.get()) {
             return false;
         }
-        // Sneaking cycles the interval, since there is no value box to scroll.
         if (player.isSneaking()) {
-            if (!world.isRemote) {
-                TileEntity blockEntity = world.getTileEntity(pos);
-                if (blockEntity instanceof BrassDiodeBlockEntity diode) {
-                    diode.cycleInterval(player);
-                }
-            }
-            return true;
+            return false;
         }
         if (!world.isRemote) {
-            world.setBlockState(pos, state.cycleProperty(INVERTED), 3);
-            world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.3F,
-                state.getValue(INVERTED) ? 0.6F : 0.5F);
+            this.invert(world, pos);
         }
         return true;
+    }
+
+    void invert(World world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        world.setBlockState(pos, state.cycleProperty(INVERTED), 3);
+        world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.3F,
+            state.getValue(INVERTED) ? 0.6F : 0.5F);
     }
 }

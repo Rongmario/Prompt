@@ -190,7 +190,8 @@ public final class LogisticsCheck implements WorldCheck {
         expect(failures, "items thrown down into an upward funnel that reached the chest", 1,
             count(world, plot.add(1, 0, 10)));
         expect(failures, "a smart observer beside a funnel pulses on a transfer", true,
-            world.getBlockState(plot.add(2, 1, 10)).getValue(SmartObserverBlock.POWERED));
+            world.getBlockState(plot.add(2, 1, 10))
+            .getActualState(world, plot.add(2, 1, 10)).getValue(SmartObserverBlock.POWERED));
 
         BlockPos funnel = plot.add(4, 1, 10);
         PackageEntity box = PackageEntity.fromItemStack(world,

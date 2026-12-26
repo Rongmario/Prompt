@@ -8,18 +8,40 @@ package zone.rong.prompt.content.redstone.link;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
  * Where a link's two frequency slots sit on its face.
  */
-final class RedstoneLinkFrequencySlot {
+public final class RedstoneLinkFrequencySlot {
 
     /** Create draws the slot at this scale and takes a click within 1/3.5 of it. */
     private static final double HIT_RADIUS = 0.4975D / 3.5D;
 
     private RedstoneLinkFrequencySlot() {}
+
+    /** The slot as the item lying in it is drawn. */
+    public static ValueBoxTransform transform(boolean second) {
+        return new ValueBoxTransform() {
+            @Override
+            public Vec3d getLocalOffset(IBlockState state, EnumFacing side) {
+                return RedstoneLinkFrequencySlot.getLocalOffset(state, second);
+            }
+
+            @Override
+            public void rotate(IBlockState state, EnumFacing side, Matrix4f matrix) {
+                EnumFacing facing = state.getValue(RedstoneLinkBlock.FACING);
+                if (facing.getAxis().isVertical()) {
+                    rotateX(matrix, facing == EnumFacing.UP ? 90 : 270);
+                } else {
+                    rotateY(matrix, AngleHelper.horizontalAngle(facing) + 180);
+                }
+            }
+        };
+    }
 
     static boolean isHit(IBlockState state, boolean second, Vec3d hit) {
         return hit.distanceTo(getLocalOffset(state, second)) < HIT_RADIUS;
