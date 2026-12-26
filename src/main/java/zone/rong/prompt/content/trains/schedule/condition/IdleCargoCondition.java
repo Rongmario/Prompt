@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule.condition;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
@@ -65,5 +66,11 @@ public class IdleCargoCondition extends ScheduleWaitCondition {
             });
         }
         return digest[0];
+    }
+
+    @Override
+    public String waitingStatus(World world, Train train, NBTTagCompound context) {
+        return PromptLang.translateDirect("display_text.condition.idle",
+            duration(this.data.getInteger("Ticks") - context.getInteger("Time"))).getString();
     }
 }

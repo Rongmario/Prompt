@@ -12,6 +12,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
+import zone.rong.prompt.content.redstone.displayLink.source.AccumulatedItemCountDisplaySource;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
@@ -56,6 +58,7 @@ public final class BeltTunnelInteractionHandler {
         World world = inventory.belt.getWorld();
         boolean onServer = !world.isRemote;
         boolean removed = false;
+        int arriving = current.stack.getCount();
         BeltTunnelBlockEntity nextTunnel = getTunnelOnSegment(inventory, upcomingSegment);
 
         if (nextTunnel instanceof BrassTunnelBlockEntity brassTunnel) {
@@ -88,6 +91,12 @@ public final class BeltTunnelInteractionHandler {
         if (onServer) {
             flapTunnel(inventory, currentSegment, movementFacing, false);
             flapTunnel(inventory, upcomingSegment, movementFacing.getOpposite(), true);
+            if (nextTunnel != null) {
+                int amount = removed ? arriving : current.stack.getCount();
+                DisplayLinkBlock.sendToGatherers(world, nextTunnel.getPos(),
+                    AccumulatedItemCountDisplaySource.class,
+                    (source, context) -> source.itemReceived(context, amount));
+            }
         }
         return removed;
     }

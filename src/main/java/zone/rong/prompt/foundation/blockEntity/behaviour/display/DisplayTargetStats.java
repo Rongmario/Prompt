@@ -5,7 +5,10 @@
 
 package zone.rong.prompt.foundation.blockEntity.behaviour.display;
 
-/**
- * How much room a target has for text.
- */
-public record DisplayTargetStats(int maxRows, int maxColumns) {}
+/** For a book, a row is a page and may hold line breaks. */
+public record DisplayTargetStats(int maxRows, int maxColumns, boolean book) {
+
+    public DisplayTargetStats(int maxRows, int maxColumns) {
+        this(maxRows, maxColumns, false);
+    }
+}

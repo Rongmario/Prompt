@@ -5,22 +5,17 @@
 
 package zone.rong.prompt.content.redstone.displayLink.source;
 
-import java.util.Collections;
-import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
-import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplaySource;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.SingleLineDisplaySource;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
 
-/**
- * How many items matching a content observer's filter sit in the inventory it watches.
- */
-public class ItemCountDisplaySource extends DisplaySource {
+public class ItemCountDisplaySource extends SingleLineDisplaySource {
 
     public ItemCountDisplaySource() {
         super("count_items");
@@ -32,19 +27,18 @@ public class ItemCountDisplaySource extends DisplaySource {
     }
 
     @Override
-    public List<String> provideText(DisplayLinkContext context, DisplayTargetStats stats) {
-        TileEntity source = context.getSourceBlockEntity();
-        if (!(source instanceof SmartObserverBlockEntity observer)) {
-            return Collections.singletonList("0");
+    protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
+        if (!(context.getSourceBlockEntity() instanceof SmartObserverBlockEntity observer)) {
+            return "0";
         }
         InvManipulationBehaviour inventories =
             observer.getBehaviour(InvManipulationBehaviour.EXTRACT);
         FilteringBehaviour filtering = observer.getBehaviour(FilteringBehaviour.TYPE);
         if (inventories == null || !inventories.hasInventory()) {
-            return Collections.singletonList("0");
+            return "0";
         }
         IItemHandler handler = inventories.getInventory();
-        int collected = 0;
+        long collected = 0;
         for (int slot = 0; slot < handler.getSlots(); slot++) {
             ItemStack stack = handler.getStackInSlot(slot);
             if (stack.isEmpty() || (filtering != null && !filtering.test(stack))) {
@@ -52,6 +46,6 @@ public class ItemCountDisplaySource extends DisplaySource {
             }
             collected += stack.getCount();
         }
-        return Collections.singletonList(String.valueOf(collected));
+        return String.valueOf(collected);
     }
 }

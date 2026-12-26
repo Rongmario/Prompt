@@ -31,7 +31,6 @@ tile.prompt.water_wheel_structural.name=Large Water Wheel
 
 prompt.backtank.air=Air: %s / %s
 
-prompt.display_link.line=Line %s
 
 
 prompt.flap_display.line_cleared=Line %s cleared
@@ -117,3 +116,38 @@ prompt.track.not_enough_tracks=Not holding enough tracks
 prompt.schedule.start_at=Start at stop
 prompt.station.flip=Turn Round
 prompt.station.leave_schedule=Leave a Schedule for Arriving Trains
+prompt.display_text.time.am=am
+prompt.display_text.time.pm=pm
+prompt.display_text.departure.now=now
+prompt.display_text.departure.minutes=%s min
+prompt.display_text.departure.seconds=%ss
+prompt.display_text.duration.minute=Minute
+prompt.display_text.duration.minutes=Minutes
+prompt.display_text.duration.second=Second
+prompt.display_text.duration.seconds=Seconds
+prompt.display_text.number.thousand=k
+prompt.display_text.number.million=m
+prompt.display_text.condition.delay=Departs in %s
+prompt.display_text.condition.idle=Cargo Idle for %s
+prompt.display_text.condition.player_count=Passengers: %s/%s
+prompt.display_text.condition.powered=Waiting for redstone
+prompt.display_text.condition.redstone_link=Waiting for redstone link
+prompt.display_text.condition.threshold=Cargo: %s/%s %s
+prompt.display_text.condition.items=Items
+prompt.display_text.condition.stacks=Stacks
+prompt.display_text.condition.time_of_day=Departs at %s
+prompt.display_text.condition.unloaded=Waiting for chunk unload
+prompt.display_text.scoreboard.deaths=Player Deaths
+prompt.display_text.scoreboard.not_found='%s' not found
+tile.prompt.lectern.name=Lectern
+prompt.lectern.take=Take Book
+prompt.display_text.boiler.status=Boiler: %s
+prompt.display_text.boiler.passive=Passive
+prompt.display_text.boiler.idle=Idle
+prompt.display_text.boiler.level=Lvl %s
+prompt.display_text.boiler.max=Max Lvl
+prompt.display_text.boiler.size=Size
+prompt.display_text.boiler.water=Water
+prompt.display_text.boiler.heat=Heat
+prompt.display_text.boiler.no_space=Not enough space
+prompt.display_text.boiler.no_space_2=for Boiler Status

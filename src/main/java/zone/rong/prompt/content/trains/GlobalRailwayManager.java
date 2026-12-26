@@ -277,4 +277,8 @@ public class GlobalRailwayManager {
         }
         return found == null ? Collections.emptyList() : found;
     }
+
+    public Map<UUID, Train> trains() {
+        return Collections.unmodifiableMap(this.trains);
+    }
 }

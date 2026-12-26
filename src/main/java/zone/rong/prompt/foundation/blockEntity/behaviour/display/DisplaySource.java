@@ -6,11 +6,8 @@
 package zone.rong.prompt.foundation.blockEntity.behaviour.display;
 
 import java.util.List;
+import zone.rong.prompt.foundation.utility.PromptLang;
 
-/**
- * Something a display link can read. Create lets each source carry its own configuration from a
- * screen; here a source is a plain reader with a name and a refresh rate.
- */
 public abstract class DisplaySource {
 
     private final String name;
@@ -28,7 +25,22 @@ public abstract class DisplaySource {
 
     public abstract List<String> provideText(DisplayLinkContext context, DisplayTargetStats stats);
 
+    public List<DisplayOption> options(DisplayLinkContext context) {
+        return List.of();
+    }
+
     public int getPassiveRefreshTicks() {
         return 100;
+    }
+
+    /** The link's redstone signal has just gone away. */
+    public void onSignalReset(DisplayLinkContext context) {}
+
+    /**
+     * Words written into a target. They are translated on the server, so they live in the
+     * {@code .lang} files, which a dedicated server loads.
+     */
+    protected static String text(String key, Object... args) {
+        return PromptLang.translateDirect("display_text." + key, args).getString();
     }
 }

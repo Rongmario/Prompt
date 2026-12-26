@@ -936,6 +936,14 @@ private static void pistons() {
         blockModel("display_link/glow");
         blockModel("display_link/tube");
         itemModel("display_link");
+        // The lectern is vanilla's own, from a release that has one.
+        VANILLA.computeIfAbsent("1.21.1", ignored -> new ArrayList<>())
+            .add("assets/minecraft/models/block/lectern.json");
+        for (String texture : new String[] { "lectern_base", "lectern_front", "lectern_sides",
+            "lectern_top" }) {
+            vanillaTexture("1.21.1", "block/" + texture);
+        }
+        vanillaTexture("1.21.1", "block/oak_planks");
         blockTexture("link_base_powered");
         blockTexture("link_base_unpowered");
         blockTexture("link_details");

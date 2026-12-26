@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule.condition;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -32,5 +33,10 @@ public class StationUnloadedCondition extends ScheduleWaitCondition {
         BlockPos pos = station.getBlockEntityPos();
         World stationWorld = DimensionManager.getWorld(station.getBlockEntityDimension());
         return pos != null && (stationWorld == null || !stationWorld.isBlockLoaded(pos));
+    }
+
+    @Override
+    public String waitingStatus(World world, Train train, NBTTagCompound context) {
+        return PromptLang.translateDirect("display_text.condition.unloaded").getString();
     }
 }

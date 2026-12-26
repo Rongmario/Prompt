@@ -6,26 +6,40 @@
 package zone.rong.prompt.foundation.blockEntity.behaviour.display;
 
 import java.util.List;
-import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelPosition;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelPosition;
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
 
-/**
- * What a source reads from and what a target writes to, for one gather.
- */
-public record DisplayLinkContext(World world, BlockPos sourcePos, BlockPos targetPos,
-                                 List<FactoryPanelPosition> panels) {
+public record DisplayLinkContext(DisplayLinkBlockEntity link) {
 
-    public DisplayLinkContext(World world, BlockPos sourcePos, BlockPos targetPos) {
-        this(world, sourcePos, targetPos, List.of());
+    public World world() {
+        return this.link.getWorld();
+    }
+
+    public BlockPos sourcePos() {
+        return this.link.getSourcePosition();
+    }
+
+    public BlockPos targetPos() {
+        return this.link.getTargetPosition();
+    }
+
+    public List<FactoryPanelPosition> panels() {
+        return this.link.panelSupport.getLinkedPanels();
+    }
+
+    public NBTTagCompound config() {
+        return this.link.getSourceConfig();
     }
 
     public TileEntity getSourceBlockEntity() {
-        return this.world.getTileEntity(this.sourcePos);
+        return this.world().getTileEntity(this.sourcePos());
     }
 
     public TileEntity getTargetBlockEntity() {
-        return this.world.getTileEntity(this.targetPos);
+        return this.world().getTileEntity(this.targetPos());
     }
 }

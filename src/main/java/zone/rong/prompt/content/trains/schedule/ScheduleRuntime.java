@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.content.trains.schedule;
 
+import zone.rong.prompt.content.trains.station.GlobalStation;
+import zone.rong.prompt.content.trains.schedule.destination.DestinationInstruction;
+import zone.rong.prompt.content.trains.schedule.destination.ScheduleInstruction;
+import zone.rong.prompt.content.trains.schedule.destination.ChangeTitleInstruction;
+import zone.rong.prompt.content.trains.schedule.condition.ScheduledDelay;
+import zone.rong.prompt.content.trains.entity.Navigation;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,6 +58,11 @@ public class ScheduleRuntime {
 
     private int cooldown;
 
+    private int ticksInTransit;
+
+    /** How long the ride to each stop takes, as last driven. -1 where no run has been made. */
+    private final Map<Integer, Integer> transitTimes = new HashMap<>();
+
     public ScheduleRuntime(Train train) {
         this.train = train;
     }
@@ -63,6 +76,9 @@ public class ScheduleRuntime {
     }
 
     public void tick(World world) {
+        if (this.state == State.IN_TRANSIT) {
+            this.ticksInTransit++;
+        }
         if (this.schedule == null || this.paused || this.train.derailed) {
             return;
         }
@@ -97,6 +113,7 @@ public class ScheduleRuntime {
         }
         if (this.train.navigation.startNavigation(next) != -1) {
             this.state = State.IN_TRANSIT;
+            this.ticksInTransit = 0;
         }
     }
 
@@ -105,6 +122,11 @@ public class ScheduleRuntime {
             return;
         }
         this.state = State.POST_TRANSIT;
+        if (this.ticksInTransit > 0) {
+            this.transitTimes.merge(this.currentEntry, this.ticksInTransit,
+                (known, driven) -> (known + driven) / 2);
+            this.ticksInTransit = 0;
+        }
         this.conditionProgress.clear();
         this.conditionContext.clear();
 
@@ -211,6 +233,8 @@ public class ScheduleRuntime {
     }
 
     private void reset() {
+        this.transitTimes.clear();
+        this.ticksInTransit = 0;
         this.paused = true;
         this.completed = false;
         this.isAutoSchedule = false;
@@ -246,6 +270,12 @@ public class ScheduleRuntime {
             contexts.appendTag(context.copy());
         }
         tag.setTag("ConditionContext", contexts);
+
+        NBTTagCompound transits = new NBTTagCompound();
+        this.transitTimes.forEach((entry, ticks) ->
+            transits.setInteger(Integer.toString(entry), ticks));
+        tag.setTag("TransitTimes", transits);
+        tag.setInteger("TicksInTransit", this.ticksInTransit);
         return tag;
     }
 
@@ -267,5 +297,113 @@ public class ScheduleRuntime {
         for (int i = 0; i < contexts.tagCount(); i++) {
             this.conditionContext.add(contexts.getCompoundTagAt(i));
         }
+        NBTTagCompound transits = tag.getCompoundTag("TransitTimes");
+        for (String entry : transits.getKeySet()) {
+            this.transitTimes.put(Integer.parseInt(entry), transits.getInteger(entry));
+        }
+        this.ticksInTransit = tag.getInteger("TicksInTransit");
+    }
+
+    /** What the current wait condition says about itself, empty while there is nothing to say. */
+    public String waitingStatus(World world) {
+        if (this.schedule == null || this.paused || this.state != State.POST_TRANSIT
+            || this.currentEntry >= this.schedule.entries.size()
+            || this.conditionProgress.isEmpty() || this.conditionContext.isEmpty()) {
+            return "";
+        }
+        ScheduleEntry entry = this.schedule.entries.get(this.currentEntry);
+        if (entry.columns.isEmpty()
+            || this.conditionProgress.get(0) >= entry.columns.get(0).size()) {
+            return "";
+        }
+        return entry.columns.get(0).get(this.conditionProgress.get(0))
+            .waitingStatus(world, this.train, this.conditionContext.get(0));
+    }
+
+    /**
+     * When the train is due where, for station boards. A time of -1 means a stop on the way there
+     * cannot be foreseen.
+     */
+    public record Departure(String train, String title, String destination, int ticks) {}
+
+    public List<Departure> departures() {
+        List<Departure> departures = new ArrayList<>();
+        if (this.schedule == null || this.paused || this.train.derailed
+            || this.schedule.entries.isEmpty()) {
+            return departures;
+        }
+        int size = this.schedule.entries.size();
+        int current = this.currentEntry % size;
+        String title = this.currentTitle;
+        int time = 0;
+        if (this.state == State.POST_TRANSIT) {
+            GlobalStation station = this.train.getCurrentStation();
+            if (station != null) {
+                departures.add(this.departure(current, title, station.name, 0));
+            }
+            time = this.stayTicks(current);
+        } else if (this.train.navigation.destination != null) {
+            Navigation navigation = this.train.navigation;
+            double speed = Math.min(this.train.throttle * this.train.maxSpeed(),
+                (this.train.maxSpeed() + this.train.maxTurnSpeed()) / 2);
+            int remaining = (int) (navigation.distanceToDestination / speed) * 2;
+            int known = this.transitTimes.getOrDefault(current, -1);
+            if (known > 0 && navigation.distanceStartedAt != 0) {
+                double left = Math.max(0, Math.min(1,
+                    navigation.distanceToDestination / navigation.distanceStartedAt));
+                remaining = (remaining + (int) (known * left)) / 2;
+            }
+            departures.add(this.departure(current, title, navigation.destination.name, remaining));
+            int stay = this.stayTicks(current);
+            time = stay < 0 ? -1 : remaining + stay;
+        }
+
+        for (int step = 1; step < size; step++) {
+            int index = (current + step) % size;
+            if (index == 0 && !this.schedule.cyclic) {
+                break;
+            }
+            ScheduleInstruction instruction = this.schedule.entries.get(index).instruction;
+            if (instruction instanceof ChangeTitleInstruction change) {
+                title = change.getData().getString("Text");
+            }
+            if (!(instruction instanceof DestinationInstruction destination)) {
+                continue;
+            }
+            int transit = this.transitTimes.getOrDefault(index, -1);
+            time = time < 0 || transit < 0 ? -1 : time + transit;
+            departures.add(this.departure(index, title, destination.getFilter(), time));
+            int stay = this.stayTicks(index);
+            time = time < 0 || stay < 0 ? -1 : time + stay;
+        }
+        return departures;
+    }
+
+    /** The wait at a stop, or -1 unless one of its columns is made of delays alone. */
+    private int stayTicks(int index) {
+        columns:
+        for (List<ScheduleWaitCondition> column : this.schedule.entries.get(index).columns) {
+            int total = 0;
+            for (ScheduleWaitCondition condition : column) {
+                if (!(condition instanceof ScheduledDelay delay)) {
+                    continue columns;
+                }
+                total += delay.totalWaitTicks();
+            }
+            return total;
+        }
+        return -1;
+    }
+
+    /** A run with no title of its own is named after where it goes next. */
+    private Departure departure(int index, String title, String destination, int ticks) {
+        int size = this.schedule.entries.size();
+        for (int step = 1; title.trim().isEmpty() && step < size; step++) {
+            if (this.schedule.entries.get((index + step) % size).instruction
+                instanceof DestinationInstruction next) {
+                title = next.getFilter().replace("*", "").trim();
+            }
+        }
+        return new Departure(this.train.name, title, destination, ticks);
     }
 }

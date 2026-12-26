@@ -6,19 +6,23 @@
 package zone.rong.prompt.content.redstone.displayLink.target;
 
 import java.util.List;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import zone.rong.prompt.content.trains.display.FlapDisplayBlock;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTarget;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.SingleLineDisplaySource;
 
-/**
- * A display board, written a line at a time. It only takes text while it is turning.
- */
 public class DisplayBoardTarget extends DisplayTarget {
 
     @Override
-    public boolean isValidFor(DisplayLinkContext context) {
-        return context.getTargetBlockEntity() instanceof FlapDisplayBlockEntity;
+    public boolean isValidFor(TileEntity blockEntity) {
+        return blockEntity instanceof FlapDisplayBlockEntity;
     }
 
     @Override
@@ -30,8 +34,16 @@ public class DisplayBoardTarget extends DisplayTarget {
         if (!controller.isRunning()) {
             return;
         }
-        for (int index = 0; index < text.size(); index++) {
-            controller.setLine(line + index, text.get(index));
+        // A list clears the rows it no longer reaches, a single line leaves them be.
+        int rows = context.link().getActiveSource() instanceof SingleLineDisplaySource
+            ? text.size() : controller.getLineCount() - line;
+        for (int index = 0; index < rows && line + index < controller.getLineCount(); index++) {
+            if (index == 0) {
+                reserve(line, controller, context);
+            } else if (isReserved(line + index, controller, context)) {
+                break;
+            }
+            controller.setLine(line + index, index < text.size() ? text.get(index) : "");
         }
     }
 
@@ -42,5 +54,19 @@ public class DisplayBoardTarget extends DisplayTarget {
         }
         FlapDisplayBlockEntity controller = board.getController();
         return new DisplayTargetStats(controller.getLineCount(), controller.getMaxCharCount());
+    }
+
+    @Override
+    public AxisAlignedBB bounds(World world, BlockPos pos) {
+        if (!(world.getTileEntity(pos) instanceof FlapDisplayBlockEntity board)) {
+            return super.bounds(world, pos);
+        }
+        FlapDisplayBlockEntity controller = board.getController();
+        EnumFacing right = controller.getBlockType() instanceof FlapDisplayBlock
+            ? world.getBlockState(controller.getPos())
+                .getValue(FlapDisplayBlock.HORIZONTAL_FACING).rotateY()
+            : EnumFacing.EAST;
+        return super.bounds(world, controller.getPos()).union(super.bounds(world,
+            controller.getPos().offset(right, controller.xSize - 1).down(controller.ySize - 1)));
     }
 }

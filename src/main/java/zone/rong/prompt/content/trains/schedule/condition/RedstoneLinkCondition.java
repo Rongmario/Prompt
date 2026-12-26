@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule.condition;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
@@ -33,5 +34,10 @@ public class RedstoneLinkCondition extends ScheduleWaitCondition {
     private RedstoneLinkNetworkHandler.Frequency frequency(String key) {
         return RedstoneLinkNetworkHandler.Frequency.of(
             new ItemStack(this.data.getCompoundTag(key)));
+    }
+
+    @Override
+    public String waitingStatus(World world, Train train, NBTTagCompound context) {
+        return PromptLang.translateDirect("display_text.condition.redstone_link").getString();
     }
 }

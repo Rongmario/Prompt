@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.redstone.lectern.LecternBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactItem;
 import zone.rong.prompt.content.trains.graph.EdgePointType;
 import zone.rong.prompt.content.trains.track.TrackTargetingBlockItem;
@@ -121,6 +122,7 @@ import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactBlock;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlock;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockItem;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlock;
 import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlock;
 import zone.rong.prompt.content.redstone.diodes.BrassDiodeBlock;
@@ -1560,6 +1562,17 @@ public final class AllBlocks {
             .harvestTool("pickaxe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .addLayer(() -> BlockRenderLayer.TRANSLUCENT)
+        .item((block, properties) -> new DisplayLinkBlockItem(block))
+        .build()
+        .register();
+
+    public static final BlockEntry<LecternBlock> LECTERN = Prompt.REGISTRATE
+        .block("lectern", LecternBlock::new)
+        .initialProperties(Material.WOOD)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(2.5F)
+            .harvestTool("axe", 0).noOcclusion())
+        .onRegister(block -> block.setCreativeTab(Prompt.TAB))
+        .addLayer(() -> BlockRenderLayer.CUTOUT)
         .simpleItem()
         .register();
 

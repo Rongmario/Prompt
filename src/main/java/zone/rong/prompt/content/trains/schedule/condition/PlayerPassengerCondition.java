@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule.condition;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
@@ -25,5 +26,11 @@ public class PlayerPassengerCondition extends ScheduleWaitCondition {
         int present = train.countPlayerPassengers();
         int target = this.data.getInteger("Count");
         return this.data.getInteger("Exact") != 0 ? present >= target : present == target;
+    }
+
+    @Override
+    public String waitingStatus(World world, Train train, NBTTagCompound context) {
+        return PromptLang.translateDirect("display_text.condition.player_count",
+            train.countPlayerPassengers(), this.data.getInteger("Count")).getString();
     }
 }

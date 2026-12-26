@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.redstone.lectern.LecternBlockEntity;
 import zone.rong.prompt.content.trains.track.TrackBlockEntity;
 import zone.rong.prompt.content.trains.track.TrackPortalBlockEntity;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockEntity;
@@ -657,6 +658,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<DisplayLinkBlockEntity> DISPLAY_LINK = Prompt.REGISTRATE
         .blockEntity("display_link", DisplayLinkBlockEntity.class, DisplayLinkBlockEntity::new)
         .validBlocks(AllBlocks.DISPLAY_LINK)
+        .register();
+
+    public static final BlockEntityEntry<LecternBlockEntity> LECTERN = Prompt.REGISTRATE
+        .blockEntity("lectern", LecternBlockEntity.class, LecternBlockEntity::new)
+        .validBlocks(AllBlocks.LECTERN)
         .register();
 
     public static final BlockEntityEntry<NixieTubeBlockEntity> NIXIE_TUBE = Prompt.REGISTRATE

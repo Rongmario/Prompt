@@ -348,6 +348,13 @@ public class FluidTankBlockEntity extends SmartBlockEntity
         }
     }
 
+    /** Empty while nothing is drawing on the boiler. */
+    public List<String> boilerDisplayLines() {
+        FluidTankBlockEntity controller = this.getControllerBlockEntity();
+        return controller == null || !controller.boiler.isActive() ? List.of()
+            : controller.boiler.displayLines(controller.width * controller.width * controller.height);
+    }
+
     @Override
     public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
         FluidTankBlockEntity controller = this.getControllerBlockEntity();

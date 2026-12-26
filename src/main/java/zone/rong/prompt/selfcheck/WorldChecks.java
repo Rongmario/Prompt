@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.selfcheck.world.DisplayLinkCheck;
 import zone.rong.prompt.selfcheck.world.CurvedTrackCheck;
 import zone.rong.prompt.selfcheck.world.VaultChuteCheck;
 import zone.rong.prompt.selfcheck.world.TableClothShopCheck;
@@ -115,7 +116,8 @@ final class WorldChecks {
         new StockKeeperCheck(),
         new FactoryGaugeCheck(),
         new RedstoneUseCheck(),
-        new ToolUseCheck());
+        new ToolUseCheck(),
+        new DisplayLinkCheck());
 
     private WorldChecks() {}
 

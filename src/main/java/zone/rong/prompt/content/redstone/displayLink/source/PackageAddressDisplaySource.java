@@ -5,25 +5,21 @@
 
 package zone.rong.prompt.content.redstone.displayLink.source;
 
-import java.util.Collections;
-import java.util.List;
-
-import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplaySource;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.items.IItemHandler;
-import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorPackage;
-import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
-import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlock;
 import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.SingleLineDisplaySource;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
 
-/** The address on the package a content observer is looking at. */
-public class PackageAddressDisplaySource extends DisplaySource {
+public class PackageAddressDisplaySource extends SingleLineDisplaySource {
 
     public PackageAddressDisplaySource() {
         super("read_package_address");
@@ -35,13 +31,10 @@ public class PackageAddressDisplaySource extends DisplaySource {
     }
 
     @Override
-    public List<String> provideText(DisplayLinkContext context, DisplayTargetStats stats) {
-        return Collections.singletonList(
-            context.getSourceBlockEntity() instanceof SmartObserverBlockEntity observer
-                ? address(observer) : "");
-    }
-
-    private static String address(SmartObserverBlockEntity observer) {
+    protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
+        if (!(context.getSourceBlockEntity() instanceof SmartObserverBlockEntity observer)) {
+            return "";
+        }
         InvManipulationBehaviour inventories =
             observer.getBehaviour(InvManipulationBehaviour.EXTRACT);
         FilteringBehaviour filtering = observer.getBehaviour(FilteringBehaviour.TYPE);

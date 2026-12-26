@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.redstone.displayLink.target;
 
 import java.util.List;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.text.TextComponentString;
@@ -13,31 +14,32 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkCont
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTarget;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
 
-/**
- * A vanilla sign, one line of text per row.
- */
 public class SignDisplayTarget extends DisplayTarget {
 
     @Override
-    public boolean isValidFor(DisplayLinkContext context) {
-        return context.getTargetBlockEntity() instanceof TileEntitySign;
+    public boolean isValidFor(TileEntity blockEntity) {
+        return blockEntity instanceof TileEntitySign;
     }
 
     @Override
     public void acceptText(int line, List<String> text, DisplayLinkContext context) {
-        TileEntity blockEntity = context.getTargetBlockEntity();
-        if (!(blockEntity instanceof TileEntitySign sign)) {
+        if (!(context.getTargetBlockEntity() instanceof TileEntitySign sign)) {
             return;
         }
         boolean changed = false;
-        for (int index = 0; index < text.size() && index + line < 4; index++) {
-            sign.signText[index + line] = new TextComponentString(text.get(index));
+        for (int index = 0; index < text.size() && line + index < 4; index++) {
+            if (index == 0) {
+                reserve(line, sign, context);
+            } else if (isReserved(line + index, sign, context)) {
+                break;
+            }
+            sign.signText[line + index] = new TextComponentString(text.get(index));
             changed = true;
         }
         if (changed) {
             sign.markDirty();
-            context.world().notifyBlockUpdate(context.targetPos(), sign.getBlockType()
-                .getDefaultState(), sign.getBlockType().getDefaultState(), 2);
+            IBlockState state = context.world().getBlockState(context.targetPos());
+            context.world().notifyBlockUpdate(context.targetPos(), state, state, 2);
         }
     }
 

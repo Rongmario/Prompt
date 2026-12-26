@@ -5,17 +5,12 @@
 
 package zone.rong.prompt.content.redstone.displayLink.source;
 
-import java.util.Collections;
-import java.util.List;
-
-import net.minecraft.tileentity.TileEntity;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
-import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplaySource;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.SingleLineDisplaySource;
 
-/** The floor an elevator was last at, read off any of its contacts. */
-public class CurrentFloorDisplaySource extends DisplaySource {
+public class CurrentFloorDisplaySource extends SingleLineDisplaySource {
 
     public CurrentFloorDisplaySource() {
         super("current_floor");
@@ -27,9 +22,13 @@ public class CurrentFloorDisplaySource extends DisplaySource {
     }
 
     @Override
-    public List<String> provideText(DisplayLinkContext context, DisplayTargetStats stats) {
-        TileEntity source = context.getSourceBlockEntity();
-        return Collections.singletonList(
-            source instanceof ElevatorContactBlockEntity contact ? contact.getCurrentFloor() : "");
+    protected boolean allowsLabeling(DisplayLinkContext context) {
+        return false;
+    }
+
+    @Override
+    protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
+        return context.getSourceBlockEntity() instanceof ElevatorContactBlockEntity contact
+            ? contact.getCurrentFloor() : "";
     }
 }

@@ -303,7 +303,7 @@ public final class RedstoneCheck implements WorldCheck {
 
         BlockPos tube = this.pos(16, 0, 7);
         this.put(tube, AllBlocks.ORANGE_NIXIE_TUBE.get().getDefaultState());
-        BlockPos sign = this.linkToSign(tube, EnumFacing.UP);
+        BlockPos sign = this.linkToSign(tube, EnumFacing.UP, "nixie_tube");
         this.after(30, () -> {
             ((NixieTubeBlockEntity) this.world.getTileEntity(tube)).displayCustomText("Hi", 0);
             this.expect("sign linked to a tube given text", this.readSign(sign), "Hi");
@@ -320,7 +320,7 @@ public final class RedstoneCheck implements WorldCheck {
                 ? DirectedDirectionalBlock.Target.FLOOR
                 : facing == EnumFacing.DOWN ? DirectedDirectionalBlock.Target.CEILING
                     : DirectedDirectionalBlock.Target.WALL));
-        BlockPos sign = this.linkToSign(stock, facing);
+        BlockPos sign = this.linkToSign(stock, facing, "fill_level");
         this.after(30, () -> {
             for (int slot = 0; slot < 14; slot++) {
                 this.fill(chest, slot, new ItemStack(Blocks.COBBLESTONE, 64));
@@ -331,16 +331,20 @@ public final class RedstoneCheck implements WorldCheck {
             this.readSign(sign), "51%"));
     }
 
-    /** Puts a link on the source and a sign in front of it, and starts it reading. */
-    private BlockPos linkToSign(BlockPos source, EnumFacing facing) {
+    /** Puts a link on the source, points it at a sign past it, and starts it reading. */
+    private BlockPos linkToSign(BlockPos source, EnumFacing facing, String reading) {
         BlockPos link = source.offset(facing);
         BlockPos sign = link.offset(facing, facing == EnumFacing.UP ? 2 : 1);
         this.put(link, AllBlocks.DISPLAY_LINK.get().getDefaultState()
             .withProperty(DisplayLinkBlock.FACING, facing));
         this.put(sign.down(), STONE);
         this.put(sign, Blocks.STANDING_SIGN.getDefaultState());
-        this.after(20, () -> ((DisplayLinkBlockEntity) this.world.getTileEntity(link))
-            .cycleSource(this.player));
+        this.after(20, () -> {
+            DisplayLinkBlockEntity gatherer =
+                (DisplayLinkBlockEntity) this.world.getTileEntity(link);
+            gatherer.setTarget(sign);
+            gatherer.configure(reading, new NBTTagCompound(), 0);
+        });
         return sign;
     }
 
@@ -350,7 +354,7 @@ public final class RedstoneCheck implements WorldCheck {
         this.fill(chest, 0, new ItemStack(Items.IRON_INGOT, 5));
         this.fill(chest, 1, new ItemStack(Blocks.COBBLESTONE, 7));
         this.observe(chest.east(), Items.IRON_INGOT);
-        BlockPos sign = this.linkToSign(chest.east(), EnumFacing.EAST);
+        BlockPos sign = this.linkToSign(chest.east(), EnumFacing.EAST, "count_items");
         this.after(40, () -> this.expect("sign linked to an observer filtered for iron",
             this.readSign(sign), "5"));
         this.checkPackageAddress();
@@ -372,10 +376,8 @@ public final class RedstoneCheck implements WorldCheck {
         this.fill(chest, 0, box);
         this.put(chest.east(), AllBlocks.CONTENT_OBSERVER.get().getDefaultState()
             .withProperty(SmartObserverBlock.FACING, EnumFacing.WEST));
-        BlockPos sign = this.linkToSign(chest.east(), EnumFacing.EAST);
-        // The item count comes first, so a second click moves on to the address.
-        this.after(24, () -> ((DisplayLinkBlockEntity) this.world.getTileEntity(
-            chest.east(2))).cycleSource(this.player));
+        BlockPos sign =
+            this.linkToSign(chest.east(), EnumFacing.EAST, "read_package_address");
         this.after(40, () -> this.expect("sign linked to an observer reading a package",
             this.readSign(sign), "Base"));
     }

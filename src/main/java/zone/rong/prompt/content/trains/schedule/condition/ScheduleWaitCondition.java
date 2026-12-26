@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule.condition;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
@@ -43,5 +44,18 @@ public abstract class ScheduleWaitCondition {
             Schedule.createCondition(new ResourceLocation(tag.getString("Id")));
         condition.setData(tag.getCompoundTag("Data"));
         return condition;
+    }
+
+    /** What a display says while the train waits on this. */
+    public String waitingStatus(World world, Train train, NBTTagCompound context) {
+        return "";
+    }
+
+    /** Whole minutes, or seconds in steps of five, as departure texts count down. */
+    protected static String duration(int ticks) {
+        boolean minutes = ticks >= 20 * 60;
+        int amount = minutes ? ticks / (20 * 60) : (ticks + 99) / 100 * 5;
+        return amount + " " + PromptLang.translateDirect("display_text.duration."
+            + (minutes ? "minute" : "second") + (amount == 1 ? "" : "s")).getString();
     }
 }

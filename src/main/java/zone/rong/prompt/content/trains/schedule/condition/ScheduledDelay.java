@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule.condition;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
@@ -41,5 +42,11 @@ public class ScheduledDelay extends ScheduleWaitCondition {
         }
         context.setInteger("Time", time + 1);
         return false;
+    }
+
+    @Override
+    public String waitingStatus(World world, Train train, NBTTagCompound context) {
+        return PromptLang.translateDirect("display_text.condition.delay",
+            duration(this.totalWaitTicks() - context.getInteger("Time"))).getString();
     }
 }

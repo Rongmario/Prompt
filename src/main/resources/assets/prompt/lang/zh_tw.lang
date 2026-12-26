@@ -31,7 +31,6 @@ tile.prompt.water_wheel_structural.name=大型水車
 
 prompt.backtank.air=空氣：%s / %s
 
-prompt.display_link.line=第 %s 行
 
 
 prompt.flap_display.line_cleared=已清除第 %s 行
@@ -117,3 +116,38 @@ prompt.track.not_enough_tracks=火車軌道不足
 prompt.schedule.start_at=起始站點
 prompt.station.flip=調頭
 prompt.station.leave_schedule=為進站列車留下時刻表
+prompt.display_text.time.am=上午
+prompt.display_text.time.pm=下午
+prompt.display_text.departure.now=即将
+prompt.display_text.departure.minutes=%s分
+prompt.display_text.departure.seconds=%s秒
+prompt.display_text.duration.minute=分鐘
+prompt.display_text.duration.minutes=分鐘
+prompt.display_text.duration.second=秒
+prompt.display_text.duration.seconds=秒
+prompt.display_text.number.thousand=k
+prompt.display_text.number.million=m
+prompt.display_text.condition.delay=%s後發車
+prompt.display_text.condition.idle=貨物閒置%s
+prompt.display_text.condition.player_count=乘客：%s/%s
+prompt.display_text.condition.powered=等待紅石信號
+prompt.display_text.condition.redstone_link=等待紅石連接信號
+prompt.display_text.condition.threshold=貨物：%s/%s %s
+prompt.display_text.condition.items=個
+prompt.display_text.condition.stacks=組
+prompt.display_text.condition.time_of_day=%s發車
+prompt.display_text.condition.unloaded=等待區塊卸載
+prompt.display_text.scoreboard.deaths=玩家死亡次數
+prompt.display_text.scoreboard.not_found=找不到'%s'
+tile.prompt.lectern.name=講台
+prompt.lectern.take=取書
+prompt.display_text.boiler.status=鍋爐：%s
+prompt.display_text.boiler.passive=被動
+prompt.display_text.boiler.idle=閒置
+prompt.display_text.boiler.level=等級 %s
+prompt.display_text.boiler.max=最高等級
+prompt.display_text.boiler.size=大小
+prompt.display_text.boiler.water=水量
+prompt.display_text.boiler.heat=熱量
+prompt.display_text.boiler.no_space=空間不足
+prompt.display_text.boiler.no_space_2=無法顯示鍋爐狀態

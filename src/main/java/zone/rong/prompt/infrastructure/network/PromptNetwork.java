@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.redstone.lectern.LecternPacket;
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkConfigurationPacket;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripInteractionPacket;
 import zone.rong.prompt.content.equipment.bell.SoulPulseEffectPacket;
 import zone.rong.prompt.content.trains.RailwaySyncPacket;
@@ -154,6 +156,8 @@ public final class PromptNetwork {
         toClient(ArmPlacementRequestPacket.class, id++);
         toServer(ConfigureSequencedGearshiftPacket.class, id++);
         toServer(ConfigureThresholdSwitchPacket.class, id++);
+        toServer(DisplayLinkConfigurationPacket.class, id++);
+        toServer(LecternPacket.class, id++);
         toServer(SuperGlueSelectionPacket.class, id++);
         toServer(SuperGlueRemovalPacket.class, id++);
         toClient(GlueEffectPacket.class, id++);

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule.condition;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
@@ -42,5 +43,11 @@ public class ItemThresholdCondition extends CargoThresholdCondition {
             });
         }
         return found[0];
+    }
+
+    @Override
+    protected String unitName() {
+        return PromptLang.translateDirect("display_text.condition."
+            + (this.data.getInteger("Measure") == 1 ? "stacks" : "items")).getString();
     }
 }

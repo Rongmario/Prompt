@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.redstone.displayLink;
 
+import net.minecraft.util.EnumActionResult;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplaySource;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
+import java.util.function.BiConsumer;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
@@ -14,7 +20,6 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -125,51 +130,55 @@ public class DisplayLinkBlock extends BaseBlock implements IWrenchable {
 
     /** Tells any link reading this block that what it shows has changed. */
     public static void notifyGatherers(World world, BlockPos pos) {
+        for (DisplayLinkBlockEntity link : gatherers(world, pos)) {
+            link.tickSource();
+        }
+    }
+
+    /** Hands something that happened at a block to the links counting it. */
+    public static <T extends DisplaySource> void sendToGatherers(World world, BlockPos pos,
+                                                                 Class<T> type,
+                                                                 BiConsumer<T, DisplayLinkContext> event) {
+        for (DisplayLinkBlockEntity link : gatherers(world, pos)) {
+            if (type.isInstance(link.getActiveSource())) {
+                event.accept(type.cast(link.getActiveSource()), new DisplayLinkContext(link));
+            }
+        }
+    }
+
+    private static List<DisplayLinkBlockEntity> gatherers(World world, BlockPos pos) {
+        List<DisplayLinkBlockEntity> links = new ArrayList<>();
         for (EnumFacing side : EnumFacing.VALUES) {
             BlockPos offsetPos = pos.offset(side);
             IBlockState state = world.getBlockState(offsetPos);
-            if (!(state.getBlock() instanceof DisplayLinkBlock)
-                || state.getValue(FACING) != side) {
-                continue;
-            }
-            TileEntity blockEntity = world.getTileEntity(offsetPos);
-            if (blockEntity instanceof DisplayLinkBlockEntity link) {
-                link.tickSource();
+            if (state.getBlock() instanceof DisplayLinkBlock && state.getValue(FACING) == side
+                && world.getTileEntity(offsetPos) instanceof DisplayLinkBlockEntity link) {
+                links.add(link);
             }
         }
+        return links;
     }
 
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (!(blockEntity instanceof DisplayLinkBlockEntity link)) {
+        if (player.isSneaking()) {
             return false;
         }
-        if (!world.isRemote) {
-            if (player.isSneaking()) {
-                link.cycleTargetLine(player);
-            } else {
-                link.cycleSource(player);
-            }
+        if (world.isRemote) {
+            DisplayLinkScreens.open(player, pos);
         }
         return true;
     }
 
-    /** The wrench turns the link, which also sends it looking for a new target. */
+    /** Turns the link to read from another side. It keeps writing where it was pointed. */
     @Override
     public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
                                        EnumFacing side, EntityPlayer player) {
-        if (world.isRemote) {
-            return EnumActionResult.SUCCESS;
-        }
-        EnumFacing facing = state.getValue(FACING);
-        world.setBlockState(pos, state.withProperty(FACING,
-            EnumFacing.byIndex((facing.getIndex() + 1) % 6)));
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (blockEntity instanceof DisplayLinkBlockEntity link) {
-            link.scanForTarget();
+        if (!world.isRemote) {
+            world.setBlockState(pos, state.withProperty(FACING,
+                EnumFacing.byIndex((state.getValue(FACING).getIndex() + 1) % 6)));
         }
         return EnumActionResult.SUCCESS;
     }

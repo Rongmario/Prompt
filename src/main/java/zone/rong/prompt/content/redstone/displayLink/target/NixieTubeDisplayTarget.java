@@ -19,8 +19,13 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetSt
 public class NixieTubeDisplayTarget extends DisplayTarget {
 
     @Override
-    public boolean isValidFor(DisplayLinkContext context) {
-        return context.getTargetBlockEntity() instanceof NixieTubeBlockEntity;
+    public boolean isValidFor(TileEntity blockEntity) {
+        return blockEntity instanceof NixieTubeBlockEntity;
+    }
+
+    @Override
+    public String lineKey() {
+        return "display_target.single_line";
     }
 
     @Override

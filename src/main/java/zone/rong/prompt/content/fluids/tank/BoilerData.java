@@ -211,6 +211,23 @@ public class BoilerData {
         return true;
     }
 
+    /** What a display shows of the boiler, a heading and then a bar each. */
+    public List<String> displayLines(int blocks) {
+        int size = this.levelForSize(blocks);
+        int water = this.levelForWater();
+        int heat = this.passiveHeat ? 1 : this.activeHeat;
+        int level = this.level(blocks);
+        String status = this.isPassive(blocks) ? word("passive")
+            : level == 0 ? word("idle")
+            : level == MAX_LEVEL ? word("max") : word("level", level);
+        return List.of(word("status", status), word("size") + " " + "|".repeat(size),
+            word("water") + " " + "|".repeat(water), word("heat") + " " + "|".repeat(heat));
+    }
+
+    private static String word(String key, Object... args) {
+        return PromptLang.translateDirect("display_text.boiler." + key, args).getString();
+    }
+
     /** Green up to the boiler's level, red from there to the most any one of the three allows. */
     private static LangBuilder bar(String label, int value, int low, int high) {
         return PromptLang.translate("boiler." + label).style(TextFormatting.GRAY)

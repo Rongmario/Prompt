@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "minecraft:lectern"
+    },
+    "facing=east": {
+      "model": "minecraft:lectern",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "minecraft:lectern",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "minecraft:lectern",
+      "y": 270
+    }
+  }
+}

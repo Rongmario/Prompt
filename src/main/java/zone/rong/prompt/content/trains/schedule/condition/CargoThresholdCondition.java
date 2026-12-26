@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule.condition;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
@@ -41,10 +42,31 @@ public abstract class CargoThresholdCondition extends ScheduleWaitCondition {
             return false;
         }
         long found = this.measure(train);
+        context.setLong("Found", found);
         return switch (this.data.getInteger("Operator")) {
             case LESS -> found < this.target();
             case EXACTLY -> found == this.target();
             default -> found > this.target();
         };
     }
+
+    @Override
+    public String waitingStatus(World world, Train train, NBTTagCompound context) {
+        if (!context.hasKey("Found")) {
+            return "";
+        }
+        int operator = this.data.getInteger("Operator");
+        int shown = this.data.getInteger("Threshold")
+            + (operator == LESS ? -1 : operator == MORE ? 1 : 0);
+        return PromptLang.translateDirect("display_text.condition.threshold",
+            context.getLong("Found") / this.unit(), Math.max(0, shown), this.unitName())
+            .getString();
+    }
+
+    /** How much of what is measured makes one of what the threshold counts. */
+    protected int unit() {
+        return 1;
+    }
+
+    protected abstract String unitName();
 }

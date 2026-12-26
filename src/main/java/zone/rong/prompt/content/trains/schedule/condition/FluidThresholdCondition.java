@@ -45,4 +45,14 @@ public class FluidThresholdCondition extends CargoThresholdCondition {
         }
         return found[0];
     }
+
+    @Override
+    protected int unit() {
+        return 1000;
+    }
+
+    @Override
+    protected String unitName() {
+        return "B";
+    }
 }

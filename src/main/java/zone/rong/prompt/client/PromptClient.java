@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.redstone.lectern.LecternBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseExtenderBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseRepeaterBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseTimerBlockEntity;
@@ -243,6 +244,7 @@ public final class PromptClient {
         OBJLoader.INSTANCE.addDomain(Prompt.ID);
 
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(LecternBlockEntity.class, new LecternRenderer());
         BlockEntityRenderers.register(TableClothBlockEntity.class, new TableClothRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(PumpBlockEntity.class, new PumpRenderer());

@@ -5,19 +5,15 @@
 
 package zone.rong.prompt.content.redstone.displayLink.source;
 
-import java.util.Collections;
 import java.util.List;
+import net.minecraft.world.World;
+import zone.rong.prompt.content.kinetics.clock.CuckooClockBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
-import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplaySource;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayOption;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.SingleLineDisplaySource;
 
-/**
- * The world's time of day, rounded down to five minutes.
- *
- * <p>Create reads this off a cuckoo clock. Prompt's clock offers no source, so the link reads the
- * world itself.
- */
-public class TimeOfDayDisplaySource extends DisplaySource {
+public class TimeOfDayDisplaySource extends SingleLineDisplaySource {
 
     public TimeOfDayDisplaySource() {
         super("time_of_day");
@@ -25,7 +21,7 @@ public class TimeOfDayDisplaySource extends DisplaySource {
 
     @Override
     public boolean isValidFor(DisplayLinkContext context) {
-        return true;
+        return context.getSourceBlockEntity() instanceof CuckooClockBlockEntity;
     }
 
     @Override
@@ -34,11 +30,31 @@ public class TimeOfDayDisplaySource extends DisplaySource {
     }
 
     @Override
-    public List<String> provideText(DisplayLinkContext context, DisplayTargetStats stats) {
-        int dayTime = (int) (context.world().getWorldTime() % 24000);
+    protected List<DisplayOption> extraOptions() {
+        return List.of(new DisplayOption("Cycle", "display_source.time.format",
+            "display_source.time.12_hour", "display_source.time.24_hour"));
+    }
+
+    @Override
+    protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
+        if (!(context.getSourceBlockEntity() instanceof CuckooClockBlockEntity clock)
+            || clock.getSpeed() == 0) {
+            return "--:--";
+        }
+        World world = context.world();
+        boolean halfDay = context.config().getInteger("Cycle") == 0;
+        int dayTime = (int) (world.getWorldTime() % 24000);
         int hours = (dayTime / 1000 + 6) % 24;
         int minutes = (dayTime % 1000) * 60 / 1000 / 5 * 5;
-        return Collections.singletonList(
-            (hours < 10 ? "0" : "") + hours + ":" + (minutes < 10 ? "0" : "") + minutes);
+        String suffix = halfDay ? " " + text(hours > 11 ? "time.pm" : "time.am") : "";
+        if (halfDay) {
+            hours = hours % 12 == 0 ? 12 : hours % 12;
+        }
+        // Where the sky has no sun the clock spins nonsense.
+        if (!world.provider.isSurfaceWorld()) {
+            hours = world.rand.nextInt(70) + 24;
+            minutes = world.rand.nextInt(40) + 60;
+        }
+        return String.format("%2d:%02d", hours, minutes) + suffix;
     }
 }

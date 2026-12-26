@@ -5,18 +5,13 @@
 
 package zone.rong.prompt.content.redstone.displayLink.source;
 
-import java.util.Collections;
 import java.util.List;
-import net.minecraft.tileentity.TileEntity;
 import zone.rong.prompt.content.redstone.thresholdSwitch.ThresholdSwitchBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayLinkContext;
-import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplaySource;
-import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayTargetStats;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.DisplayOption;
+import zone.rong.prompt.foundation.blockEntity.behaviour.display.PercentOrProgressBarDisplaySource;
 
-/**
- * How full the inventory a threshold switch watches is, as a percentage.
- */
-public class FillLevelDisplaySource extends DisplaySource {
+public class FillLevelDisplaySource extends PercentOrProgressBarDisplaySource {
 
     public FillLevelDisplaySource() {
         super("fill_level");
@@ -28,16 +23,24 @@ public class FillLevelDisplaySource extends DisplaySource {
     }
 
     @Override
-    public List<String> provideText(DisplayLinkContext context, DisplayTargetStats stats) {
-        TileEntity source = context.getSourceBlockEntity();
-        if (!(source instanceof ThresholdSwitchBlockEntity switchEntity)) {
-            return Collections.singletonList("0%");
+    protected List<DisplayOption> extraOptions() {
+        return List.of(new DisplayOption("Mode", "display_source.fill_level.display",
+            "display_source.fill_level.percent", "display_source.fill_level.progress_bar"));
+    }
+
+    @Override
+    protected Float getProgress(DisplayLinkContext context) {
+        if (!(context.getSourceBlockEntity() instanceof ThresholdSwitchBlockEntity switchEntity)) {
+            return null;
         }
-        int max = switchEntity.getMaxLevel();
-        int level = switchEntity.getStockLevel();
-        if (max <= 0 || level < 0) {
-            return Collections.singletonList("0%");
-        }
-        return Collections.singletonList(level * 100 / max + "%");
+        int range = switchEntity.getMaxLevel() - switchEntity.getMinLevel();
+        return range <= 0 ? 0
+            : Math.max(0, switchEntity.getStockLevel() - switchEntity.getMinLevel())
+                / (float) range;
+    }
+
+    @Override
+    protected boolean progressBarActive(DisplayLinkContext context) {
+        return context.config().getInteger("Mode") != 0;
     }
 }

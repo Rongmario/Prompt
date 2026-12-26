@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule.condition;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
@@ -40,5 +41,16 @@ public class TimeOfDayCondition extends ScheduleWaitCondition {
             + Math.ceil(this.data.getInteger("Minute") / 60.0D * 1000)) % rotation);
         long past = world.getWorldTime() % rotation - target;
         return past >= 0 && past <= WINDOW;
+    }
+
+    @Override
+    public String waitingStatus(World world, Train train, NBTTagCompound context) {
+        int rotation = ROTATIONS[Math.floorMod(this.data.getInteger("Rotation"), ROTATIONS.length)];
+        int target = (int) (((this.data.getInteger("Hour") + 18) % 24 * 1000
+            + Math.ceil(this.data.getInteger("Minute") / 60.0D * 1000)) % rotation);
+        long wait = Math.floorMod(target - world.getWorldTime(), rotation);
+        int departure = (int) ((world.getWorldTime() + wait) % 24000);
+        return PromptLang.translateDirect("display_text.condition.time_of_day", String.format(
+            "%02d:%02d", (departure / 1000 + 6) % 24, departure % 1000 * 60 / 1000)).getString();
     }
 }
