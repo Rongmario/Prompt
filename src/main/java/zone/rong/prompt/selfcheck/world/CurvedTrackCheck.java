@@ -133,6 +133,19 @@ public final class CurvedTrackCheck implements WorldCheck {
         // One straight piece leads out of each end before the curve starts.
         if (curveFrom(world, new Vec3d(start).add(2, 0, 0.5D)) == null) {
             failures.add("no curve from a placed connection");
+            return;
+        }
+
+        BlockPos curved = start.east();
+        TrackBlockEntity track = (TrackBlockEntity) world.getTileEntity(curved);
+        BlockPos far = track.getConnections().keySet().iterator().next();
+        track.breakCurve(far, false);
+        if (world.getBlockState(curved).getBlock() != AllBlocks.TRACK.get()
+            || world.getBlockState(far).getBlock() != AllBlocks.TRACK.get()) {
+            failures.add("a broken curve did not leave plain track at both ends");
+        }
+        if (curveFrom(world, new Vec3d(start).add(2, 0, 0.5D)) != null) {
+            failures.add("a broken curve stayed in the graph");
         }
     }
 

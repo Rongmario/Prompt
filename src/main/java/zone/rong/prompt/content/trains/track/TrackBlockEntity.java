@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import net.minecraft.block.Block;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.world.WorldServer;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -81,6 +84,29 @@ public class TrackBlockEntity extends SmartBlockEntity {
             this.world.setBlockState(this.pos, AllBlocks.TRACK.getDefaultState()
                 .withProperty(TrackBlock.SHAPE, state.getValue(TrackBlock.SHAPE)), 3);
         }
+    }
+
+    /** Takes one curve out from both ends, leaving the track on either block. */
+    public void breakCurve(BlockPos target, boolean drop) {
+        BezierConnection connection = this.connections.get(target);
+        if (connection == null) {
+            return;
+        }
+        if (drop) {
+            this.spawnItems(connection);
+        }
+        IBlockState state = this.world.getBlockState(this.pos);
+        Vec3d origin = new Vec3d(connection.positions.first());
+        for (BezierConnection.Segment segment : connection) {
+            Vec3d at = segment.position().add(origin);
+            ((WorldServer) this.world).spawnParticle(EnumParticleTypes.BLOCK_CRACK, at.x, at.y,
+                at.z, 4, 0.5D, 0.1D, 0.5D, 0, Block.getStateId(state));
+        }
+        if (this.world.getTileEntity(target) instanceof TrackBlockEntity other) {
+            other.removeConnection(this.pos);
+        }
+        this.removeConnection(target);
+        TrackPropagator.onCurveRemoved(this.world, connection);
     }
 
     /** Tells the far end of every curve that this end is gone, dropping the track it took. */

@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.trains.track;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -42,11 +43,23 @@ public final class TrackPropagator {
             return;
         }
 
-        GlobalRailwayManager manager = GlobalRailwayManager.get();
-        int dimension = world.provider.getDimension();
         Collection<DiscoveredLocation> ends =
-            track.getConnected(world, pos, state, dimension);
+            track.getConnected(world, pos, state, world.provider.getDimension());
 
+        rebuild(world, ends, pos);
+    }
+
+    /** A curve is gone while both of its blocks stay. */
+    public static void onCurveRemoved(World world, BezierConnection curve) {
+        int dimension = world.provider.getDimension();
+        rebuild(world, Arrays.asList(
+            new DiscoveredLocation(dimension, curve.starts.first()),
+            new DiscoveredLocation(dimension, curve.starts.second())), null);
+    }
+
+    private static void rebuild(World world, Collection<DiscoveredLocation> ends,
+                                @Nullable BlockPos removedPos) {
+        GlobalRailwayManager manager = GlobalRailwayManager.get();
         for (DiscoveredLocation removed : ends) {
             for (TrackGraph graph : manager.getGraphs(removed)) {
                 graph.removeNode(removed);
@@ -63,7 +76,7 @@ public final class TrackPropagator {
 
         Set<TrackGraph> affected = new HashSet<>();
         for (BlockPos neighbour : toVisit) {
-            if (neighbour.equals(pos)) {
+            if (neighbour.equals(removedPos)) {
                 continue;
             }
             TrackGraph graph = onRailAdded(world, neighbour, world.getBlockState(neighbour));
