@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockItem;
+import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockItem;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlock;
 import zone.rong.prompt.content.contraptions.mounted.ControllerCartAssemblerBlock;
 import zone.rong.prompt.content.contraptions.actors.roller.RollerBlockItem;
@@ -920,7 +922,7 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
             .harvestTool("axe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
+        .item((block, properties) -> new RedstoneRequesterBlockItem(block))
         .build()
         .register();
 
@@ -931,7 +933,7 @@ public final class AllBlocks {
             .harvestTool("axe", 0).noOcclusion())
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .item((block, properties) -> new LogisticallyLinkedBlockItem(block))
+        .item((block, properties) -> new FactoryPanelBlockItem(block))
         .build()
         .register();
 

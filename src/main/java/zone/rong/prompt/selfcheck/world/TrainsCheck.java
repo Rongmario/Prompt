@@ -50,6 +50,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import zone.rong.prompt.content.logistics.BigItemStack;
+import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
 import zone.rong.imaginebreaker.Index;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
@@ -683,12 +685,27 @@ public final class TrainsCheck implements WorldCheck {
             for (Field field : fields) {
                 Object before = Index.get().get(sent, field);
                 Object after = Index.get().get(received, field);
-                boolean same = before instanceof ItemStack stack
-                    ? ItemStack.areItemStacksEqual(stack, (ItemStack) after) : before.equals(after);
-                expect(same, name + ", sent " + field.getName() + " as " + before
+                expect(comparable(before).equals(comparable(after)), name + ", sent " + field.getName() + " as " + before
                     + " and got " + after, failures);
             }
         }
+    }
+
+    /** What a sent value is compared as, since stacks have no equality of their own. */
+    private static Object comparable(Object value) {
+        if (value instanceof ItemStack stack) {
+            return stack.writeToNBT(new NBTTagCompound());
+        }
+        if (value instanceof BigItemStack big) {
+            return big.write();
+        }
+        if (value instanceof PackageOrderWithCrafts order) {
+            return order.write();
+        }
+        if (value instanceof List<?> list) {
+            return list.stream().map(TrainsCheck::comparable).toList();
+        }
+        return value;
     }
 
     private static Object sample(Type type, int seed) {
@@ -734,6 +751,9 @@ public final class TrainsCheck implements WorldCheck {
         }
         if (type == ItemStack.class) {
             return new ItemStack(Items.GOLD_INGOT, seed % 64 + 1);
+        }
+        if (type == BigItemStack.class) {
+            return new BigItemStack(new ItemStack(Items.GOLD_INGOT), seed);
         }
         if (type instanceof Class<?> constants && constants.isEnum()) {
             return constants.getEnumConstants()[1];

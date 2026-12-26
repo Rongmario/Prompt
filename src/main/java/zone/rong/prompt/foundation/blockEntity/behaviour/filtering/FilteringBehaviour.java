@@ -48,9 +48,9 @@ public class FilteringBehaviour extends BlockEntityBehaviour implements ValueSet
 
     private FilterItemStack filter = FilterItemStack.EMPTY;
 
-    private int count = 64;
+    protected int count = 64;
 
-    private boolean upTo = true;
+    protected boolean upTo = true;
 
     private Predicate<ItemStack> predicate = stack -> true;
 

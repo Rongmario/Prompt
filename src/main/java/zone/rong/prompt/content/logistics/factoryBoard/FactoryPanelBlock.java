@@ -5,7 +5,10 @@
 
 package zone.rong.prompt.content.logistics.factoryBoard;
 
-import java.util.UUID;
+import net.minecraft.util.EnumBlockRenderType;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
@@ -25,10 +28,9 @@ import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
-import zone.rong.prompt.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 
 /**
- * The factory gauge. It sits flat against the inventory it keeps stocked.
+ * The factory gauge. It sits flat on a surface, and restocks when that surface is a packager.
  */
 public class FactoryPanelBlock extends BaseBlock implements IWrenchable {
 
@@ -72,9 +74,40 @@ public class FactoryPanelBlock extends BaseBlock implements IWrenchable {
         return state.getValue(FACING).getIndex() | (state.getValue(POWERED) ? 8 : 0);
     }
 
+    /** One box around whichever panels the gauge has. */
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return SHAPES[state.getValue(FACING).getIndex()];
+        EnumFacing back = state.getValue(FACING);
+        AxisAlignedBB bounds = null;
+        if (world.getTileEntity(pos) instanceof FactoryPanelBlockEntity gauge) {
+            for (PanelSlot slot : PanelSlot.values()) {
+                if (!gauge.getPanel(slot).active) {
+                    continue;
+                }
+                Vec3d centre = slot.centre(back.getOpposite(), 1 / 16.0);
+                double wide = 3 / 16.0;
+                double thin = 1 / 16.0;
+                double x = back.getAxis() == EnumFacing.Axis.X ? thin : wide;
+                double y = back.getAxis() == EnumFacing.Axis.Y ? thin : wide;
+                double z = back.getAxis() == EnumFacing.Axis.Z ? thin : wide;
+                AxisAlignedBB panel = new AxisAlignedBB(centre.x - x, centre.y - y, centre.z - z,
+                    centre.x + x, centre.y + y, centre.z + z);
+                bounds = bounds == null ? panel : bounds.union(panel);
+            }
+        }
+        return bounds == null ? SHAPES[back.getIndex()] : bounds;
+    }
+
+    @Override
+    public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world,
+                                                 BlockPos pos) {
+        return NULL_AABB;
+    }
+
+    /** The panels are drawn by the block entity renderer. */
+    @Override
+    public EnumBlockRenderType getRenderType(IBlockState state) {
+        return EnumBlockRenderType.INVISIBLE;
     }
 
     @Override
@@ -104,18 +137,6 @@ public class FactoryPanelBlock extends BaseBlock implements IWrenchable {
         return this.getDefaultState().withProperty(FACING, facing.getOpposite());
     }
 
-    @Override
-    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
-                                EntityLivingBase placer, ItemStack stack) {
-        super.onBlockPlacedBy(world, pos, state, placer, stack);
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (world.isRemote || !(blockEntity instanceof FactoryPanelBlockEntity panel)) {
-            return;
-        }
-        UUID frequency = LogisticallyLinkedBlockItem.getFrequency(stack);
-        panel.behaviour.setFrequency(frequency == null ? UUID.randomUUID() : frequency);
-    }
-
     /** A powered panel stops ordering, the way Create's does. */
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
@@ -133,24 +154,68 @@ public class FactoryPanelBlock extends BaseBlock implements IWrenchable {
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (!(blockEntity instanceof FactoryPanelBlockEntity panel)) {
+        if (!(world.getTileEntity(pos) instanceof FactoryPanelBlockEntity gauge)) {
             return false;
         }
+        PanelSlot slot = PanelSlot.at(state.getValue(FACING).getOpposite(),
+            new Vec3d(hitX, hitY, hitZ));
         ItemStack held = player.getHeldItem(hand);
-        if (held.getItem() instanceof LogisticallyLinkedBlockItem) {
-            if (!world.isRemote) {
-                LogisticallyLinkedBlockItem.setFrequency(held, panel.behaviour.freqId);
-            }
+        FactoryPanelBehaviour panel = gauge.getPanel(slot);
+        if (world.isRemote) {
             return true;
         }
-        if (held.isEmpty() && !player.isSneaking()) {
-            if (!world.isRemote) {
-                panel.reportState(player);
+        if (held.getItem() instanceof FactoryPanelBlockItem && !panel.active) {
+            gauge.addPanel(slot, LogisticallyLinkedBlockItem.getFrequency(held));
+            if (!player.isCreative()) {
+                held.shrink(1);
             }
-            return true;
+        } else if (panel.active && held.isEmpty() && player.isSneaking()) {
+            panel.setFilter(ItemStack.EMPTY);
+        } else if (panel.active) {
+            panel.onShortInteract(player, hand, facing);
         }
-        return panel.getFiltering().handleInteraction(player, hand);
+        return true;
+    }
+
+    /** A gauge with more than one panel loses the one aimed at, and stays. */
+    @Override
+    public boolean removedByPlayer(IBlockState state, World world, BlockPos pos,
+                                   EntityPlayer player, boolean willHarvest) {
+        if (this.removeAimedPanel(state, world, pos, player)) {
+            return false;
+        }
+        return super.removedByPlayer(state, world, pos, player, willHarvest);
+    }
+
+    private boolean removeAimedPanel(IBlockState state, World world, BlockPos pos,
+                                     EntityPlayer player) {
+        if (!(world.getTileEntity(pos) instanceof FactoryPanelBlockEntity gauge)
+            || gauge.activePanels() < 2) {
+            return false;
+        }
+        Vec3d eyes = player.getPositionEyes(1);
+        double reach =
+            player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue() + 1;
+        Vec3d look = player.getLook(1);
+        RayTraceResult hit = state.collisionRayTrace(world, pos, eyes,
+            eyes.add(look.x * reach, look.y * reach, look.z * reach));
+        if (hit == null || !gauge.removePanel(PanelSlot.at(state.getValue(FACING).getOpposite(),
+            hit.hitVec.subtract(pos.getX(), pos.getY(), pos.getZ())))) {
+            return false;
+        }
+        if (!world.isRemote && !player.isCreative()) {
+            spawnAsEntity(world, pos, new ItemStack(this));
+        }
+        return true;
+    }
+
+    @Override
+    public EnumActionResult onSneakWrenched(IBlockState state, World world, BlockPos pos,
+                                            EntityPlayer player) {
+        if (this.removeAimedPanel(state, world, pos, player)) {
+            return EnumActionResult.SUCCESS;
+        }
+        return IWrenchable.super.onSneakWrenched(state, world, pos, player);
     }
 
     @Override

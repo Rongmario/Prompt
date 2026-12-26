@@ -48,12 +48,25 @@ public class AddressEditBox extends GuiTextField {
 
     private int scroll;
 
+    private boolean upward;
+
     public AddressEditBox(int x, int y, int width, int height, @Nullable String localAddress) {
         super(0, Minecraft.getMinecraft().fontRenderer, x, y, width, height);
         this.options = collect(localAddress);
         this.setEnableBackgroundDrawing(false);
         this.setMaxStringLength(25);
         this.setTextColor(0xFFFFFF);
+    }
+
+    /** Lists suggestions above the field, for one at the bottom of a window. */
+    public AddressEditBox openUpward() {
+        this.upward = true;
+        return this;
+    }
+
+    private int suggestionsTop(int size) {
+        return this.upward ? this.y - 2 - Math.min(ROWS, size - this.scroll) * ROW
+            : this.y + this.height + 2;
     }
 
     private static List<String> collect(@Nullable String localAddress) {
@@ -167,7 +180,7 @@ public class AddressEditBox extends GuiTextField {
     }
 
     private int rowAt(int mouseX, int mouseY, int size) {
-        int top = this.y + this.height + 2;
+        int top = this.suggestionsTop(size);
         if (mouseX < this.x || mouseX >= this.x + this.width || mouseY < top) {
             return -1;
         }
@@ -183,7 +196,7 @@ public class AddressEditBox extends GuiTextField {
         if (!matches.isEmpty()) {
             GlStateManager.pushMatrix();
             GlStateManager.translate(0, 0, 500);
-            int top = this.y + this.height + 2;
+            int top = this.suggestionsTop(matches.size());
             for (int row = 0; row < Math.min(ROWS, matches.size() - this.scroll); row++) {
                 int index = row + this.scroll;
                 Gui.drawRect(this.x, top + row * ROW, this.x + this.width, top + (row + 1) * ROW,

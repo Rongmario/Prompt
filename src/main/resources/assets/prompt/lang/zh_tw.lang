@@ -64,9 +64,6 @@ prompt.package_port.empty_address=空，地址為 %s
 prompt.package_port.serving=服務方向：%s
 prompt.package_port.serving_address=服務方向：%s，地址為 %s
 
-prompt.redstone_requester.order_cleared=已清除訂單
-prompt.redstone_requester.order_full=訂單已滿
-prompt.redstone_requester.ordering=訂購 %s 個 %s
 
 prompt.schedule.cleared=已清除時刻表
 prompt.schedule.empty=時刻表是空的，點擊車站以新增停靠站

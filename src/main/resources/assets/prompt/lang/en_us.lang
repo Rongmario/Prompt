@@ -64,9 +64,6 @@ prompt.package_port.empty_address=Empty, addressed to %s
 prompt.package_port.serving=Serving %s
 prompt.package_port.serving_address=Serving %s, addressed to %s
 
-prompt.redstone_requester.order_cleared=Order cleared
-prompt.redstone_requester.order_full=Order is full
-prompt.redstone_requester.ordering=Ordering %sx %s
 
 prompt.schedule.cleared=Schedule cleared
 prompt.schedule.empty=Empty schedule, click a station to add a stop

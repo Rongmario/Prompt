@@ -380,6 +380,21 @@ public final class AllPartialModels {
         return lids;
     }
 
+    public static final PartialModel FACTORY_PANEL = block("factory_gauge/panel");
+
+    public static final PartialModel FACTORY_PANEL_RESTOCKER =
+        block("factory_gauge/panel_restocker");
+
+    public static final PartialModel FACTORY_PANEL_LIGHT = block("factory_gauge/bulb_light");
+
+    public static final PartialModel FACTORY_PANEL_RED = block("factory_gauge/bulb_red");
+
+    public static final PartialModel FACTORY_PANEL_WITH_BULB =
+        block("factory_gauge/panel_with_bulb");
+
+    public static final PartialModel FACTORY_PANEL_RESTOCKER_WITH_BULB =
+        block("factory_gauge/panel_restocker_with_bulb");
+
     private static PartialModel block(String path) {
         return PartialModel.of(Prompt.ID, "block/" + path);
     }

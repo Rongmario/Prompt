@@ -79,22 +79,30 @@ public final class ValueBoxRenderer {
                     > ITEM_RANGE * ITEM_RANGE) {
                 continue;
             }
-            FilteringBehaviour filtering = blockEntity.getBehaviour(FilteringBehaviour.TYPE);
-            if (filtering == null || filtering.getSlotPositioning() == null
-                || !filtering.isActive()) {
-                continue;
-            }
-            IBlockState state = blockEntity.getBlockState();
-            ValueBoxTransform slot = filtering.getSlotPositioning();
-            // A sided slot shows its item on every face it sits on.
-            boolean sided = slot instanceof ValueBoxTransform.Sided;
-            for (EnumFacing side : EnumFacing.values()) {
-                ItemStack filter = filtering.getFilter(side);
-                if (!filter.isEmpty() && slot.shouldRender(state, side)) {
-                    renderItem(client, camera, tile.getPos(), state, slot, side, filter);
+            for (BlockEntityBehaviour behaviour : blockEntity.getAllBehaviours()) {
+                if (behaviour instanceof FilteringBehaviour filtering) {
+                    renderFilterItem(client, camera, blockEntity, filtering);
                 }
+            }
+        }
+    }
+
+    private static void renderFilterItem(Minecraft client, Vec3d camera,
+                                         SmartBlockEntity blockEntity,
+                                         FilteringBehaviour filtering) {
+        if (filtering.getSlotPositioning() == null || !filtering.isActive()) {
+            return;
+        }
+        IBlockState state = blockEntity.getBlockState();
+        ValueBoxTransform slot = filtering.getSlotPositioning();
+        // A sided slot shows its item on every face it sits on. Others pick their own face.
+        boolean sided = slot instanceof ValueBoxTransform.Sided;
+        for (EnumFacing side : EnumFacing.values()) {
+            ItemStack filter = filtering.getFilter(side);
+            if (!filter.isEmpty() && slot.shouldRender(state, side)) {
+                renderItem(client, camera, blockEntity.getPos(), state, slot, side, filter);
                 if (!sided) {
-                    break;
+                    return;
                 }
             }
         }

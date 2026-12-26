@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockEntity;
+import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterContainer;
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperContainer;
+import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlockEntity;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
@@ -26,17 +30,26 @@ public class PromptGuiHandler implements IGuiHandler {
 
     public static final int FILTER = 1;
 
+    public static final int STOCK_KEEPER = 2;
+
+    public static final int REQUESTER = 3;
+
     @Nullable
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
         if (id == FILTER) {
             return AbstractFilterContainer.of(player.inventory, hand(x));
         }
-        if (id != TOOLBOX) {
-            return null;
-        }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
-        return blockEntity instanceof ToolboxBlockEntity toolbox
+        if (id == STOCK_KEEPER) {
+            return blockEntity instanceof StockTickerBlockEntity ticker
+                ? new StockKeeperContainer(ticker) : null;
+        }
+        if (id == REQUESTER) {
+            return blockEntity instanceof RedstoneRequesterBlockEntity requester
+                ? new RedstoneRequesterContainer(player, requester) : null;
+        }
+        return id == TOOLBOX && blockEntity instanceof ToolboxBlockEntity toolbox
             ? new ToolboxContainer(player.inventory, toolbox) : null;
     }
 
@@ -46,11 +59,16 @@ public class PromptGuiHandler implements IGuiHandler {
         if (id == FILTER) {
             return ClientGuis.filter(player, hand(x));
         }
-        if (id != TOOLBOX) {
-            return null;
-        }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
-        return blockEntity instanceof ToolboxBlockEntity toolbox
+        if (id == STOCK_KEEPER) {
+            return blockEntity instanceof StockTickerBlockEntity ticker
+                ? ClientGuis.stockKeeper(ticker) : null;
+        }
+        if (id == REQUESTER) {
+            return blockEntity instanceof RedstoneRequesterBlockEntity requester
+                ? ClientGuis.requester(player, requester) : null;
+        }
+        return id == TOOLBOX && blockEntity instanceof ToolboxBlockEntity toolbox
             ? ClientGuis.toolbox(player, toolbox) : null;
     }
 

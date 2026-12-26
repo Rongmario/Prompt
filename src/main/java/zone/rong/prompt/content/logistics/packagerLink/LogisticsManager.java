@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.packagerLink;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -78,8 +79,13 @@ public final class LogisticsManager {
     }
 
     public static int getStockOf(UUID freqId, ItemStack stack) {
+        return getStockOf(freqId, stack, null);
+    }
+
+    public static int getStockOf(UUID freqId, ItemStack stack,
+                                 @Nullable PackagerBlockEntity ignored) {
         int sum = 0;
-        Set<IItemHandler> counted = new HashSet<>();
+        Set<IItemHandler> counted = ignoring(ignored);
         for (LogisticallyLinkedBehaviour link
             : LogisticallyLinkedBehaviour.getAllPresent(freqId, false)) {
             InventorySummary linkSummary = link.getSummary();
@@ -109,8 +115,15 @@ public final class LogisticsManager {
      */
     public static boolean broadcastPackageRequest(UUID freqId, RequestType type,
                                                   PackageOrderWithCrafts order, String address) {
+        return broadcastPackageRequest(freqId, type, order, address, null);
+    }
+
+    /** @param ignored a packager whose own inventory must not supply the order */
+    public static boolean broadcastPackageRequest(UUID freqId, RequestType type,
+                                                  PackageOrderWithCrafts order, String address,
+                                                  @Nullable PackagerBlockEntity ignored) {
         Map<PackagerBlockEntity, List<PackagingRequest>> requests =
-            findPackagersForRequest(freqId, order, address);
+            findPackagersForRequest(freqId, order, address, ignored);
         if (requests.isEmpty()) {
             return false;
         }
@@ -131,14 +144,15 @@ public final class LogisticsManager {
     }
 
     private static Map<PackagerBlockEntity, List<PackagingRequest>> findPackagersForRequest(
-        UUID freqId, PackageOrderWithCrafts order, String address) {
+        UUID freqId, PackageOrderWithCrafts order, String address,
+        @Nullable PackagerBlockEntity ignored) {
 
         List<BigItemStack> wanted = order.stacks().stream()
             .filter(entry -> !entry.stack.isEmpty() && entry.count > 0)
             .toList();
 
         List<LogisticallyLinkedBehaviour> links = new ArrayList<>();
-        Set<IItemHandler> counted = new HashSet<>();
+        Set<IItemHandler> counted = ignoring(ignored);
         for (LogisticallyLinkedBehaviour link
             : LogisticallyLinkedBehaviour.getAllPresent(freqId, true)) {
             if (link.blockEntity instanceof PackagerLinkBlockEntity linkEntity
@@ -192,6 +206,16 @@ public final class LogisticsManager {
         }
         finalLink.setTrue();
         return requests;
+    }
+
+    /** The inventories to start out as already counted. */
+    private static Set<IItemHandler> ignoring(@Nullable PackagerBlockEntity ignored) {
+        Set<IItemHandler> counted = new HashSet<>();
+        IItemHandler inventory = ignored == null ? null : ignored.getTargetHandler();
+        if (inventory != null) {
+            counted.add(inventory);
+        }
+        return counted;
     }
 
     /** Two links on one inventory see the same items, so only the first of them counts. */

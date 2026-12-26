@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.packager;
 
+import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
+import zone.rong.prompt.content.logistics.factoryBoard.PanelSlot;
 import zone.rong.prompt.api.packager.unpacking.UnpackingHandler;
 import zone.rong.prompt.content.logistics.crate.BottomlessItemHandler;
 import zone.rong.prompt.content.logistics.packager.unpacking.AllUnpackingHandlers;
@@ -170,6 +172,15 @@ public class PackagerBlockEntity extends SmartBlockEntity {
     }
 
     protected void collectPromiseQueues(Set<RequestPromiseQueue> queues) {
+        for (EnumFacing side : EnumFacing.VALUES) {
+            if (this.world.getTileEntity(this.pos.offset(side))
+                instanceof FactoryPanelBlockEntity gauge
+                && gauge.getRestockedPackager() == this) {
+                for (PanelSlot slot : PanelSlot.values()) {
+                    queues.add(gauge.getPanel(slot).restockerPromises);
+                }
+            }
+        }
         PackagerLinkBlockEntity link = this.getLink();
         if (link == null) {
             return;

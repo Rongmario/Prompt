@@ -1707,8 +1707,13 @@ private static void pistons() {
 
     private static void factoryGauge() {
         blockModel("factory_gauge/item");
+        for (String part : new String[] { "panel", "panel_with_bulb", "panel_restocker",
+            "panel_restocker_with_bulb", "bulb_light", "bulb_red" }) {
+            blockModel("factory_gauge/" + part);
+        }
         itemModel("factory_gauge");
         blockTexture("factory_panel");
+        blockTexture("factory_panel_packager_mode");
     }
 
     private static void redstoneRequester() {

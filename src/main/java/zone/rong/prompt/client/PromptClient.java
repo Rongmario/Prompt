@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableFluidInterfaceBlockEntity;
@@ -325,6 +326,7 @@ public final class PromptClient {
 
         BlockEntityRenderers.register(NixieTubeBlockEntity.class, new NixieTubeRenderer());
         BlockEntityRenderers.register(DisplayLinkBlockEntity.class, new LinkBulbRenderer());
+        BlockEntityRenderers.register(FactoryPanelBlockEntity.class, new FactoryPanelRenderer());
 
         BlockEntityRenderers.register(StandardBogeyBlockEntity.class,
             new BogeyBlockEntityRenderer());

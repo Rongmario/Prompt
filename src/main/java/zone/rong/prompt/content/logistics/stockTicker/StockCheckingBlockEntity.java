@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.stockTicker;
 
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import zone.rong.prompt.content.logistics.packagerLink.LogisticsManager.RequestType;
 import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
 import java.util.List;
@@ -46,8 +48,12 @@ public abstract class StockCheckingBlockEntity extends SmartBlockEntity {
 
     /** The address written on any sign touching this block, which is where packages are sent. */
     protected String readSignAddress() {
+        return readSignAddress(this.world, this.pos);
+    }
+
+    public static String readSignAddress(World world, BlockPos pos) {
         for (EnumFacing side : EnumFacing.VALUES) {
-            TileEntity blockEntity = this.world.getTileEntity(this.pos.offset(side));
+            TileEntity blockEntity = world.getTileEntity(pos.offset(side));
             if (!(blockEntity instanceof TileEntitySign sign)) {
                 continue;
             }

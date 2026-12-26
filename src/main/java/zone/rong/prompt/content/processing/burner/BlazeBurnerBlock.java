@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.processing.burner;
 
+import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlock;
+import zone.rong.prompt.content.logistics.stockTicker.StockTickerInteractionHandler;
 import java.util.Random;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
@@ -146,6 +148,20 @@ public class BlazeBurnerBlock extends BaseBlock {
     }
 
     /** Flint and steel lights an empty burner, anything that burns feeds one with a blaze in it. */
+    /** A burner beside a stock ticker is its keeper, and opens the ordering screen. */
+    private boolean talkToKeeper(World world, BlockPos pos, EntityPlayer player) {
+        for (EnumFacing side : EnumFacing.HORIZONTALS) {
+            BlockPos ticker = pos.offset(side);
+            if (world.getBlockState(ticker).getBlock() instanceof StockTickerBlock) {
+                if (!world.isRemote) {
+                    StockTickerInteractionHandler.open(player, world, ticker);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
@@ -176,7 +192,7 @@ public class BlazeBurnerBlock extends BaseBlock {
             return true;
         }
         if (!burner.tryFeed(held, !(player instanceof FakePlayer))) {
-            return false;
+            return this.talkToKeeper(world, pos, player);
         }
         if (world.isRemote || player.capabilities.isCreativeMode
             || held.getItem() == AllItems.CREATIVE_BLAZE_CAKE.get()) {

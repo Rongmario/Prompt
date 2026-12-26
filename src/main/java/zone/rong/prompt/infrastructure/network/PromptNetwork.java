@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterConfigurationPacket;
+import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterEffectPacket;
+import zone.rong.prompt.content.logistics.stockTicker.LogisticalStockRequestPacket;
+import zone.rong.prompt.content.logistics.stockTicker.LogisticalStockResponsePacket;
+import zone.rong.prompt.content.logistics.stockTicker.PackageOrderRequestPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionColliderLockRequestPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionColliderLockPacket;
 import zone.rong.prompt.content.contraptions.sync.LimbSwingUpdatePacket;
@@ -128,7 +133,12 @@ public final class PromptNetwork {
         toServer(ContraptionColliderLockRequestPacket.class, id++);
         toClient(ContraptionColliderLockPacket.class, id++);
         toClient(LimbSwingUpdatePacket.class, id++);
-        toClient(MountedStorageSyncPacket.class, id);
+        toClient(MountedStorageSyncPacket.class, id++);
+        toServer(LogisticalStockRequestPacket.class, id++);
+        toClient(LogisticalStockResponsePacket.class, id++);
+        toServer(PackageOrderRequestPacket.class, id++);
+        toServer(RedstoneRequesterConfigurationPacket.class, id++);
+        toClient(RedstoneRequesterEffectPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

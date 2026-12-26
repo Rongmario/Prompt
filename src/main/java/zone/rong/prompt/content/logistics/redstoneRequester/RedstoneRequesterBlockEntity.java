@@ -5,75 +5,98 @@
 
 package zone.rong.prompt.content.logistics.redstoneRequester;
 
+import net.minecraft.util.math.MathHelper;
+import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts.CraftingEntry;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 import zone.rong.prompt.content.logistics.packagerLink.LogisticsManager.RequestType;
 import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.packager.InventorySummary;
 import zone.rong.prompt.content.logistics.stockTicker.StockCheckingBlockEntity;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
-/**
- * The redstone requester. It keeps an order and sends it to its network on a pulse.
- *
- * <p>Create encodes the order through a screen and can copy it onto an item for a clipboard or a
- * factory panel. Prompt builds the order by clicking items onto the block, which records the item
- * and the amount held.
- */
+/** The redstone requester. It keeps an order, set in its screen, and sends it on a pulse. */
 public class RedstoneRequesterBlockEntity extends StockCheckingBlockEntity {
 
     public static final int ORDER_SIZE = 9;
+
+    public static final int MAX_AMOUNT = 256;
 
     public boolean allowPartialRequests;
 
     public boolean lastRequestSucceeded;
 
-    private final List<BigItemStack> order = new ArrayList<>();
+    /** One entry per ghost slot of the screen, empty where nothing is ordered. */
+    private final BigItemStack[] slots = new BigItemStack[ORDER_SIZE];
+
+    private List<CraftingEntry> crafts = List.of();
 
     private String address = "";
 
-    public List<BigItemStack> getOrder() {
-        return this.order;
+    public RedstoneRequesterBlockEntity() {
+        for (int slot = 0; slot < ORDER_SIZE; slot++) {
+            this.slots[slot] = new BigItemStack(ItemStack.EMPTY, 1);
+        }
     }
 
-    /** Adds what the player is holding to the order, or raises the amount if already there. */
-    public void addToOrder(EntityPlayer player, ItemStack held) {
-        for (BigItemStack entry : this.order) {
-            if (ItemHandlerHelper.canItemStacksStack(entry.stack, held)) {
-                entry.count += held.getCount();
-                this.report(player, entry);
-                return;
+    public ItemStack getStack(int slot) {
+        return this.slots[slot].stack;
+    }
+
+    public int getAmount(int slot) {
+        return this.slots[slot].count;
+    }
+
+    public String getAddress() {
+        return this.address;
+    }
+
+    public PackageOrderWithCrafts getOrder() {
+        List<BigItemStack> stacks = new ArrayList<>();
+        for (BigItemStack entry : this.slots) {
+            if (!entry.stack.isEmpty()) {
+                stacks.add(new BigItemStack(entry.stack, entry.count));
             }
         }
-        if (this.order.size() >= ORDER_SIZE) {
-            PromptLang.translate("redstone_requester.order_full").sendStatus(player);
+        return new PackageOrderWithCrafts(stacks, this.crafts);
+    }
+
+    public void setOrder(PackageOrderWithCrafts order, String address) {
+        for (int slot = 0; slot < ORDER_SIZE; slot++) {
+            this.slots[slot] = slot < order.stacks().size()
+                ? new BigItemStack(order.stacks().get(slot).stack.copy(),
+                    order.stacks().get(slot).count)
+                : new BigItemStack(ItemStack.EMPTY, 1);
+        }
+        this.crafts = order.crafts();
+        this.address = address;
+        this.notifyUpdate();
+    }
+
+    /** A slot keeps its amount while it keeps its item. A changed order is no longer a recipe. */
+    public void setStack(int slot, ItemStack stack) {
+        if (ItemStack.areItemStacksEqual(this.slots[slot].stack, stack)) {
             return;
         }
-        ItemStack single = held.copy();
-        single.setCount(1);
-        BigItemStack entry = new BigItemStack(single, held.getCount());
-        this.order.add(entry);
-        this.report(player, entry);
+        this.slots[slot] = new BigItemStack(stack.copy(), 1);
+        this.crafts = List.of();
+        this.notifyUpdate();
     }
 
-    public void clearOrder(EntityPlayer player) {
-        this.order.clear();
-        this.markDirty();
-        this.sendData();
-        PromptLang.translate("redstone_requester.order_cleared").sendStatus(player);
-    }
-
-    private void report(EntityPlayer player, BigItemStack entry) {
-        this.markDirty();
-        this.sendData();
-        PromptLang.translate("redstone_requester.ordering", entry.count,
-            PromptLang.itemName(entry.stack)).sendStatus(player);
+    public void configure(String address, boolean allowPartial, List<Integer> amounts) {
+        this.address = address;
+        this.allowPartialRequests = allowPartial;
+        for (int slot = 0; slot < Math.min(ORDER_SIZE, amounts.size()); slot++) {
+            int amount = MathHelper.clamp(amounts.get(slot), 1, MAX_AMOUNT);
+            if (!this.slots[slot].stack.isEmpty() && this.slots[slot].count != amount) {
+                this.slots[slot].count = amount;
+                this.crafts = List.of();
+            }
+        }
     }
 
     /**
@@ -81,40 +104,43 @@ public class RedstoneRequesterBlockEntity extends StockCheckingBlockEntity {
      * is sent.
      */
     public void triggerRequest() {
-        if (this.order.isEmpty()) {
+        PackageOrderWithCrafts order = this.getOrder();
+        this.lastRequestSucceeded = false;
+        if (order.isEmpty()) {
             return;
         }
-        InventorySummary summary = this.getSummary();
-        if (!this.allowPartialRequests) {
-            for (BigItemStack entry : this.order) {
-                if (summary.getCountOf(entry.stack) < entry.count) {
-                    this.lastRequestSucceeded = false;
-                    this.sendData();
-                    return;
-                }
-            }
+        InventorySummary wanted = new InventorySummary();
+        order.stacks().forEach(wanted::add);
+        InventorySummary held = this.getSummary();
+        boolean any = false;
+        boolean all = true;
+        for (BigItemStack entry : wanted.getStacks()) {
+            boolean enough = held.getCountOf(entry.stack) >= entry.count;
+            any |= enough;
+            all &= enough;
         }
-        this.address = this.readSignAddress();
-        this.lastRequestSucceeded = this.broadcastPackageRequest(RequestType.REDSTONE,
-            PackageOrderWithCrafts.simple(this.order), this.address);
-        this.sendData();
-    }
-
-    public void togglePartialRequests(EntityPlayer player) {
-        this.allowPartialRequests = !this.allowPartialRequests;
+        if (all || this.allowPartialRequests) {
+            this.lastRequestSucceeded =
+                this.broadcastPackageRequest(RequestType.REDSTONE, order, this.address);
+        }
+        PromptNetwork.sendToClientsTracking(this.world, this.pos,
+            new RedstoneRequesterEffectPacket(this.pos, this.lastRequestSucceeded && any));
         this.markDirty();
-        this.sendData();
-        PromptLang.translate(this.allowPartialRequests ? "gui.redstone_requester.allow_partial"
-            : "gui.redstone_requester.dont_allow_partial").sendStatus(player);
+        this.world.updateComparatorOutputLevel(this.pos, this.getBlockType());
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         NBTTagList list = new NBTTagList();
-        for (BigItemStack entry : this.order) {
-            list.appendTag(entry.write());
+        for (int slot = 0; slot < ORDER_SIZE; slot++) {
+            if (!this.slots[slot].stack.isEmpty()) {
+                NBTTagCompound entry = this.slots[slot].write();
+                entry.setInteger("Slot", slot);
+                list.appendTag(entry);
+            }
         }
         tag.setTag("Order", list);
+        tag.setTag("Crafts", new PackageOrderWithCrafts(List.of(), this.crafts).write());
         tag.setString("Address", this.address);
         tag.setBoolean("AllowPartial", this.allowPartialRequests);
         tag.setBoolean("LastSucceeded", this.lastRequestSucceeded);
@@ -124,11 +150,18 @@ public class RedstoneRequesterBlockEntity extends StockCheckingBlockEntity {
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
-        this.order.clear();
+        for (int slot = 0; slot < ORDER_SIZE; slot++) {
+            this.slots[slot] = new BigItemStack(ItemStack.EMPTY, 1);
+        }
         NBTTagList list = tag.getTagList("Order", 10);
         for (int index = 0; index < list.tagCount(); index++) {
-            this.order.add(BigItemStack.read(list.getCompoundTagAt(index)));
+            NBTTagCompound entry = list.getCompoundTagAt(index);
+            int slot = entry.hasKey("Slot") ? entry.getInteger("Slot") : index;
+            if (slot >= 0 && slot < ORDER_SIZE) {
+                this.slots[slot] = BigItemStack.read(entry);
+            }
         }
+        this.crafts = PackageOrderWithCrafts.read(tag.getCompoundTag("Crafts")).crafts();
         this.address = tag.getString("Address");
         this.allowPartialRequests = tag.getBoolean("AllowPartial");
         this.lastRequestSucceeded = tag.getBoolean("LastSucceeded");

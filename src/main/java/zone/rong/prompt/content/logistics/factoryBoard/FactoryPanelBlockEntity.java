@@ -5,54 +5,75 @@
 
 package zone.rong.prompt.content.logistics.factoryBoard;
 
-import zone.rong.prompt.content.logistics.packagerLink.LogisticsManager.RequestType;
-import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
-import java.util.Collections;
-import java.util.List;
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
-import zone.rong.prompt.content.logistics.BigItemStack;
-import zone.rong.prompt.content.logistics.stockTicker.StockCheckingBlockEntity;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
+import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
-import zone.rong.prompt.foundation.utility.PromptLang;
-import zone.rong.prompt.infrastructure.config.LogisticsConfig;
 
-/**
- * A factory gauge. It watches the inventory it is stuck to and asks its logistics network to top
- * the filtered item back up to one stack.
- *
- * <p>Create's board holds four panels per block, wires them to each other to drive whole crafting
- * chains, and reserves stock with promises while packages are in flight. Prompt keeps one panel
- * per block in Create's restocker role, with a cooldown in place of the promises.
- */
-public class FactoryPanelBlockEntity extends StockCheckingBlockEntity {
+/** A factory gauge, which holds up to four independent panels. */
+public class FactoryPanelBlockEntity extends SmartBlockEntity {
 
-    public boolean satisfied;
+    private Map<PanelSlot, FactoryPanelBehaviour> panels;
 
-    public boolean waitingForNetwork;
-
-    private FilteringBehaviour filtering;
-
-    private int cooldown;
-
-    private String address = "";
+    /** Whether the gauge sits on a packager, which makes its panels restock that packager. */
+    public boolean restocker;
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        super.addBehaviours(behaviours);
-        behaviours.add(this.filtering = new FilteringBehaviour(this));
+        this.panels = new EnumMap<>(PanelSlot.class);
+        for (PanelSlot slot : PanelSlot.values()) {
+            FactoryPanelBehaviour panel = new FactoryPanelBehaviour(this, slot);
+            this.panels.put(slot, panel);
+            behaviours.add(panel);
+        }
     }
 
-    public FilteringBehaviour getFiltering() {
-        return this.filtering;
+    public FactoryPanelBehaviour getPanel(PanelSlot slot) {
+        return this.panels.get(slot);
+    }
+
+    public int activePanels() {
+        int count = 0;
+        for (FactoryPanelBehaviour panel : this.panels.values()) {
+            count += panel.active ? 1 : 0;
+        }
+        return count;
+    }
+
+    public boolean addPanel(PanelSlot slot, UUID network) {
+        FactoryPanelBehaviour panel = this.panels.get(slot);
+        if (panel.active) {
+            return false;
+        }
+        panel.active = true;
+        panel.network = network == null ? UUID.randomUUID() : network;
+        this.notifyUpdate();
+        return true;
+    }
+
+    public boolean removePanel(PanelSlot slot) {
+        FactoryPanelBehaviour panel = this.panels.get(slot);
+        if (!panel.active) {
+            return false;
+        }
+        panel.disable();
+        this.notifyUpdate();
+        return true;
     }
 
     @Override
@@ -61,105 +82,70 @@ public class FactoryPanelBlockEntity extends StockCheckingBlockEntity {
         if (this.world.isRemote) {
             return;
         }
-        if (this.cooldown > 0) {
-            this.cooldown -= 10;
-            return;
-        }
         IBlockState state = this.getBlockState();
-        if (!(state.getBlock() instanceof FactoryPanelBlock)
-            || state.getValue(FactoryPanelBlock.POWERED)) {
+        if (!(state.getBlock() instanceof FactoryPanelBlock)) {
             return;
         }
-        ItemStack filter = this.filtering.getFilter();
-        if (filter.isEmpty()) {
+        if (this.activePanels() == 0) {
+            this.world.setBlockState(this.pos, Blocks.AIR.getDefaultState());
             return;
         }
-        int target = Math.max(1, this.filtering.getAmount());
-        int missing = target - this.getLevelInStorage(filter);
-        boolean wasSatisfied = this.satisfied;
-        boolean wasWaiting = this.waitingForNetwork;
-        this.satisfied = missing <= 0;
-        if (this.satisfied) {
-            this.waitingForNetwork = false;
-            if (!wasSatisfied || wasWaiting) {
-                this.sendData();
-            }
-            return;
-        }
-
-        ItemStack single = filter.copy();
-        single.setCount(1);
-        this.address = this.readSignAddress();
-        boolean sent = this.getSummary().getCountOf(filter) >= missing
-            && this.broadcastPackageRequest(RequestType.RESTOCK, PackageOrderWithCrafts.simple(
-            Collections.singletonList(new BigItemStack(single, missing))), this.address);
-        this.waitingForNetwork = !sent;
-        if (sent) {
-            this.cooldown = LogisticsConfig.FACTORY_GAUGE_TIMER;
-        }
-        if (wasSatisfied || wasWaiting != this.waitingForNetwork) {
-            this.sendData();
+        boolean onPackager = this.packagerBehind() != null;
+        if (this.restocker != onPackager) {
+            this.restocker = onPackager;
+            this.notifyUpdate();
         }
     }
 
-    /** How much of the filtered item the inventory this panel is stuck to already holds. */
-    public int getLevelInStorage(ItemStack filter) {
-        IItemHandler storage = this.getStorage();
-        if (storage == null) {
-            return 0;
-        }
-        int count = 0;
-        for (int slot = 0; slot < storage.getSlots(); slot++) {
-            ItemStack stack = storage.getStackInSlot(slot);
-            if (ItemHandlerHelper.canItemStacksStack(stack, filter)) {
-                count += stack.getCount();
-            }
-        }
-        return count;
-    }
-
-    private IItemHandler getStorage() {
+    private PackagerBlockEntity packagerBehind() {
         IBlockState state = this.getBlockState();
         if (!(state.getBlock() instanceof FactoryPanelBlock)) {
             return null;
         }
-        EnumFacing attached = state.getValue(FactoryPanelBlock.FACING);
-        TileEntity blockEntity = this.world.getTileEntity(this.pos.offset(attached));
-        if (blockEntity == null) {
-            return null;
-        }
-        EnumFacing from = attached.getOpposite();
-        return blockEntity.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, from)
-            ? blockEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, from)
-            : null;
+        BlockPos behind = this.pos.offset(state.getValue(FactoryPanelBlock.FACING));
+        TileEntity blockEntity =
+            this.world.isBlockLoaded(behind) ? this.world.getTileEntity(behind) : null;
+        return blockEntity instanceof PackagerBlockEntity packager
+            && !(packager instanceof RepackagerBlockEntity) ? packager : null;
     }
 
-    public void reportState(EntityPlayer player) {
-        ItemStack filter = this.filtering.getFilter();
-        if (filter.isEmpty()) {
-            PromptLang.translate("factory_panel.no_item_set").sendStatus(player);
-            return;
+    public PackagerBlockEntity getRestockedPackager() {
+        return this.restocker ? this.packagerBehind() : null;
+    }
+
+    /** Breaking the block drops one gauge, so the panels past the first are dropped here. */
+    @Override
+    public void destroy() {
+        int extra = this.activePanels() - 1;
+        super.destroy();
+        if (extra > 0) {
+            Block.spawnAsEntity(this.world, this.pos,
+                new ItemStack(AllBlocks.FACTORY_GAUGE.asItem(), extra));
         }
-        PromptLang.translate(this.waitingForNetwork ? "factory_panel.level_short" : "factory_panel.level",
-            this.getLevelInStorage(filter), Math.max(1, this.filtering.getAmount()),
-            PromptLang.itemName(filter)).sendStatus(player);
+    }
+
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        return new AxisAlignedBB(this.pos);
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
-        tag.setBoolean("Satisfied", this.satisfied);
-        tag.setBoolean("Waiting", this.waitingForNetwork);
-        tag.setInteger("Cooldown", this.cooldown);
-        tag.setString("Address", this.address);
+        tag.setBoolean("Restocker", this.restocker);
         return super.write(tag, clientPacket);
     }
 
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
-        this.satisfied = tag.getBoolean("Satisfied");
-        this.waitingForNetwork = tag.getBoolean("Waiting");
-        this.cooldown = tag.getInteger("Cooldown");
-        this.address = tag.getString("Address");
+        this.restocker = tag.getBoolean("Restocker");
+        // A gauge from before the four panels kept its one item at the root
+        if (!clientPacket && tag.hasKey("Filter")) {
+            FactoryPanelBehaviour panel = this.panels.get(PanelSlot.BOTTOM_LEFT);
+            panel.active = true;
+            panel.network = tag.getUniqueId("Freq");
+            panel.setFilterSilently(new ItemStack(tag.getCompoundTag("Filter")),
+                Math.max(1, tag.getInteger("FilterAmount")));
+        }
     }
 }

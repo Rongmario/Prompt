@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.client.RedstoneRequesterScreen;
+import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockEntity;
+import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterContainer;
+import zone.rong.prompt.client.StockKeeperRequestScreen;
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperContainer;
+import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlockEntity;
 import zone.rong.prompt.client.PackageFilterScreen;
 import zone.rong.prompt.content.logistics.filter.PackageFilterContainer;
 import net.minecraft.entity.player.EntityPlayer;
@@ -35,6 +41,14 @@ final class ClientGuis {
         }
         return menu instanceof AttributeFilterContainer attribute
             ? new AttributeFilterScreen(attribute) : new FilterScreen((FilterContainer) menu);
+    }
+
+    static Object stockKeeper(StockTickerBlockEntity ticker) {
+        return new StockKeeperRequestScreen(new StockKeeperContainer(ticker));
+    }
+
+    static Object requester(EntityPlayer player, RedstoneRequesterBlockEntity requester) {
+        return new RedstoneRequesterScreen(new RedstoneRequesterContainer(player, requester));
     }
 
     static Object toolbox(EntityPlayer player, ToolboxBlockEntity blockEntity) {

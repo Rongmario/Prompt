@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.logistics.redstoneRequester;
 
+import net.minecraftforge.common.util.FakePlayer;
+import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.logistics.packagerLink.GlobalLogisticsManager;
+import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
 import java.util.UUID;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
@@ -87,6 +92,7 @@ public class RedstoneRequesterBlock extends BaseBlock {
         }
         UUID frequency = LogisticallyLinkedBlockItem.getFrequency(stack);
         requester.behaviour.setFrequency(frequency == null ? UUID.randomUUID() : frequency);
+        RedstoneRequesterBlockItem.load(stack, requester);
     }
 
     @Override
@@ -106,33 +112,43 @@ public class RedstoneRequesterBlock extends BaseBlock {
         }
     }
 
-    /**
-     * An item in hand goes onto the order, an empty hand clears it, and sneaking switches between
-     * complete and partial orders.
-     */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (!(blockEntity instanceof RedstoneRequesterBlockEntity requester)) {
+        if (!(world.getTileEntity(pos) instanceof RedstoneRequesterBlockEntity requester)) {
+            return false;
+        }
+        ItemStack held = player.getHeldItem(hand);
+        if (held.getItem() instanceof LogisticallyLinkedBlockItem) {
+            if (!world.isRemote) {
+                LogisticallyLinkedBlockItem.setFrequency(held, requester.behaviour.freqId);
+            }
+            return true;
+        }
+        if (player.isSneaking() || player instanceof FakePlayer) {
             return false;
         }
         if (world.isRemote) {
             return true;
         }
-        ItemStack held = player.getHeldItem(hand);
-        if (held.getItem() instanceof LogisticallyLinkedBlockItem) {
-            LogisticallyLinkedBlockItem.setFrequency(held, requester.behaviour.freqId);
+        if (!GlobalLogisticsManager.mayInteract(requester.behaviour.freqId, player)) {
+            PromptLang.translate("stock_keeper.locked").sendStatus(player);
             return true;
         }
-        if (player.isSneaking()) {
-            requester.togglePartialRequests(player);
-        } else if (held.isEmpty()) {
-            requester.clearOrder(player);
-        } else {
-            requester.addToOrder(player, held);
-        }
+        player.openGui(Prompt.INSTANCE, PromptGuiHandler.REQUESTER, world,
+            pos.getX(), pos.getY(), pos.getZ());
         return true;
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof RedstoneRequesterBlockEntity requester
+            && requester.lastRequestSucceeded ? 15 : 0;
     }
 }

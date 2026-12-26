@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.selfcheck.world.FactoryGaugeCheck;
+import zone.rong.prompt.selfcheck.world.StockKeeperCheck;
 import zone.rong.prompt.selfcheck.world.PackageOrderCheck;
 import java.util.List;
 import net.minecraft.util.math.BlockPos;
@@ -99,7 +101,9 @@ final class WorldChecks {
         new WrenchCheck(),
         new DispenserCheck(),
         new ContraptionControlsCheck(),
-        new PackageOrderCheck());
+        new PackageOrderCheck(),
+        new StockKeeperCheck(),
+        new FactoryGaugeCheck());
 
     private WorldChecks() {}
 
