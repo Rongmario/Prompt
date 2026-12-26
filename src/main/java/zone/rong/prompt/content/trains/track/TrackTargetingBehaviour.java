@@ -123,6 +123,19 @@ public class TrackTargetingBehaviour<T extends TrackEdgePoint> extends BlockEnti
 
     /** Turns the block around, which is the side of the track it watches. */
     public void flipDirection() {
+        T point = this.edgePoint;
+        if (point != null && !this.getWorld().isRemote) {
+            NBTTagCompound kept = new NBTTagCompound();
+            point.write(kept);
+            point.blockEntityRemoved(this.getPos(),
+                this.targetDirection == AxisDirection.POSITIVE);
+            // A shared point stays for the other blocks on it, so this one asks for its own.
+            if (point.canMerge()) {
+                this.id = UUID.randomUUID();
+            } else {
+                this.migrationData = kept;
+            }
+        }
         this.targetDirection = this.targetDirection == AxisDirection.POSITIVE
             ? AxisDirection.NEGATIVE : AxisDirection.POSITIVE;
         this.edgePoint = null;

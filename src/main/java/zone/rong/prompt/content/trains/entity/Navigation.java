@@ -7,6 +7,7 @@ package zone.rong.prompt.content.trains.entity;
 
 import zone.rong.prompt.content.trains.signal.SignalType;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -740,8 +741,12 @@ public class Navigation {
                 continue;
             }
             Vec3d to = location.getLocation();
-            best = Math.min(best, Math.abs(from.x - to.x) + Math.abs(from.y - to.y)
-                + Math.abs(from.z - to.z) + destination.position);
+            double[] apart = {
+                Math.abs(from.x - to.x), Math.abs(from.y - to.y), Math.abs(from.z - to.z) };
+            Arrays.sort(apart);
+            // Octile distance, because track also runs diagonally.
+            best = Math.min(best, (Math.sqrt(3) - Math.sqrt(2)) * apart[0]
+                + (Math.sqrt(2) - 1) * apart[1] + apart[2] + destination.position);
         }
         return best == Double.MAX_VALUE ? 0 : best;
     }
@@ -812,6 +817,12 @@ public class Navigation {
             pathList.appendTag(pair);
         }
         tag.setTag("Path", pathList);
+        if (this.waitingForSignal != null) {
+            tag.setUniqueId("WaitingSignal", this.waitingForSignal.id);
+            tag.setBoolean("WaitingSide", this.waitingForSignal.primary);
+            tag.setDouble("DistanceToSignal", this.distanceToSignal);
+            tag.setInteger("TicksWaiting", this.ticksWaitingForSignal);
+        }
         return tag;
     }
 
@@ -821,6 +832,13 @@ public class Navigation {
         this.destinationBehindTrain = tag.getBoolean("BehindTrain");
         this.currentPath.clear();
         this.destination = null;
+        this.waitingForSignal = null;
+        if (tag.hasUniqueId("WaitingSignal")) {
+            this.waitingForSignal = new SignalWait(tag.getUniqueId("WaitingSignal"),
+                tag.getBoolean("WaitingSide"));
+            this.distanceToSignal = tag.getDouble("DistanceToSignal");
+            this.ticksWaitingForSignal = tag.getInteger("TicksWaiting");
+        }
         if (graph == null) {
             return;
         }

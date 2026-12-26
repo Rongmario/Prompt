@@ -206,6 +206,13 @@ public final class CurvedTrackCheck implements WorldCheck {
         if (behaviour.getEdgePoint() == null) {
             failures.add("the signal put no point on the track");
         }
+        UUID before = behaviour.getEdgePoint().getId();
+        behaviour.flipDirection();
+        behaviour.tick();
+        if (behaviour.getEdgePoint() == null || behaviour.getEdgePoint().getId().equals(before)) {
+            failures.add("turning a signal round left its old point");
+        }
+
         // Another signal would share the point, but a station finds no room.
         ItemStack station = new ItemStack(AllBlocks.TRACK_STATION.get());
         if (((TrackTargetingBlockItem) station.getItem()).select(world, player, station, target,
