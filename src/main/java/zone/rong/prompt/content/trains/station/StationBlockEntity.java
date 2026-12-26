@@ -345,6 +345,54 @@ public class StationBlockEntity extends SmartBlockEntity {
         this.bogeyCount = bogeyIndex;
     }
 
+    /** Whether {@code track} is part of the run this station is assembling on. */
+    public boolean coversAssemblyTrack(BlockPos track) {
+        return this.assemblyOffset(track) >= 0;
+    }
+
+    private int assemblyOffset(BlockPos track) {
+        EnumFacing direction = this.getAssemblyDirection();
+        if (!this.isAssembling() || direction == null || !this.edgePoint.hasValidTrack()) {
+            return -1;
+        }
+        BlockPos start = this.edgePoint.getGlobalPosition();
+        for (int i = 0; i <= this.assemblyLength; i++) {
+            if (track.equals(start.offset(direction, i + 1))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The first bogey goes on the marked block nearest the station, and the rest clear of each
+     * other. A click where none may go changes the size of the bogey beside it.
+     */
+    public boolean allowsBogey(BlockPos track, EntityPlayer player) {
+        this.refreshAssemblyInfo();
+        int offset = this.assemblyOffset(track);
+        boolean free = offset == 0 || offset >= 3 && this.bogeyCount > 0;
+        for (int i = 0; i < this.bogeyCount; i++) {
+            free &= Math.abs(offset - this.bogeyLocations[i]) > 2;
+        }
+        if (free) {
+            return true;
+        }
+
+        BlockPos up = new BlockPos(this.edgePoint.getTrack()
+            .getUpNormal(this.world, track, this.world.getBlockState(track)));
+        EnumFacing direction = this.getAssemblyDirection();
+        for (int i = -1; i <= 1; i++) {
+            BlockPos pos = track.offset(direction, i).add(up);
+            IBlockState state = this.world.getBlockState(pos);
+            if (state.getBlock() instanceof AbstractBogeyBlock bogey) {
+                bogey.onWrenched(state, this.world, pos, EnumFacing.UP, player);
+                break;
+            }
+        }
+        return false;
+    }
+
     /**
      * Turns what is standing on the track into a train.
      *

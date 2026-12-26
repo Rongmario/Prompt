@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import zone.rong.prompt.content.trains.station.StationBlockEntity;
+import net.minecraft.tileentity.TileEntity;
 import java.util.List;
 
 import net.minecraft.block.material.EnumPushReaction;
@@ -126,8 +128,9 @@ public class TrackBlock extends BaseBlock implements ITrackBlock {
     /**
      * A railway casing clicked onto track becomes a bogey standing on it.
      *
-     * <p>Create places bogeys through the station's assembly screen. Prompt has no screen, so the
-     * casing itself is the tool.
+     * <p>Create only allows this while a station assembles. Prompt has no assembly screen, so
+     * the casing works on any straight flat track, and follows a station's rules where one is
+     * assembling.
      */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
@@ -137,15 +140,22 @@ public class TrackBlock extends BaseBlock implements ITrackBlock {
         if (held.getItem() != Item.getItemFromBlock(AllBlocks.RAILWAY_CASING.get())) {
             return false;
         }
-        if (state.getValue(SHAPE).isAscending() || state.getValue(SHAPE).isJunction()) {
-            return false;
-        }
-
-        BlockPos bogeyPos = new BlockPos(this.getUpNormal(world, pos, state)).add(pos);
-        if (!world.isAirBlock(bogeyPos)) {
+        TrackShape shape = state.getValue(SHAPE);
+        if (shape != TrackShape.XO && shape != TrackShape.ZO) {
             return false;
         }
         if (world.isRemote) {
+            return true;
+        }
+
+        BlockPos bogeyPos = new BlockPos(this.getUpNormal(world, pos, state)).add(pos);
+        for (TileEntity tile : world.loadedTileEntityList) {
+            if (tile instanceof StationBlockEntity station && station.coversAssemblyTrack(pos)
+                && !station.allowsBogey(pos, player)) {
+                return true;
+            }
+        }
+        if (!world.isAirBlock(bogeyPos)) {
             return true;
         }
 
