@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.selfcheck;
 
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.ItemStack;
+import net.minecraft.init.Items;
+import zone.rong.prompt.content.logistics.box.PackageItem;
+import zone.rong.prompt.content.logistics.packagePort.PackagePortTarget;
+import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -104,6 +110,10 @@ public final class TrainWorldSelfCheck {
     private static final BlockPos SIGNAL_BACK = new BlockPos(-1, Y, 16);
 
     private static final BlockPos OBSERVER = new BlockPos(1, Y, 24);
+
+    private static final BlockPos POSTBOX_BETA = new BlockPos(3, Y, 36);
+
+    private static final BlockPos POSTBOX_GAMMA = new BlockPos(-3, Y, 8);
 
     /** Both bogeys of the one carriage, as offsets along the track from the station's own piece. */
     private static final int FIRST_BOGEY = 1;
@@ -311,6 +321,13 @@ public final class TrainWorldSelfCheck {
             world.setBlockState(OBSERVER, AllBlocks.TRACK_OBSERVER.getDefaultState(), 3);
 
             placeCarriage(world, 0, FIRST_BOGEY, SECOND_BOGEY);
+            // Somewhere aboard for the mail to travel.
+            world.setBlockState(new BlockPos(0, Y + 2, FIRST_BOGEY + 1),
+                Blocks.CHEST.getDefaultState(), 3);
+            IBlockState postbox =
+                AllBlocks.postbox(EnumDyeColor.WHITE).getDefaultState();
+            world.setBlockState(POSTBOX_BETA, postbox, 3);
+            world.setBlockState(POSTBOX_GAMMA, postbox, 3);
 
             // A station only takes trains arriving from the side it watches, so the far one is
             // turned round to face the train coming out of the near one. Sneaking on a station
@@ -359,6 +376,8 @@ public final class TrainWorldSelfCheck {
                 FAILURES.add("a station refused to be renamed, so it is not on the network");
                 return;
             }
+            aim(world, POSTBOX_BETA, STATION_B, "Beta mail");
+            aim(world, POSTBOX_GAMMA, STATION_C, "Gamma mail");
 
             for (TrackGraph graph : graphs) {
                 LOGGER.info("the graph holds {} station(s), {} signal(s) and {} observer(s)",
@@ -448,6 +467,14 @@ public final class TrainWorldSelfCheck {
             if (train == null) {
                 FAILURES.add("no train to give a schedule to");
                 return;
+            }
+
+            if (server.getWorld(0).getTileEntity(POSTBOX_BETA)
+                instanceof PostboxBlockEntity postbox) {
+                ItemStack parcel =
+                    PackageItem.containing(List.of(new ItemStack(Items.DIAMOND)));
+                PackageItem.addAddress(parcel, "Gamma mail");
+                postbox.inventory.setStackInSlot(0, parcel);
             }
 
             Schedule schedule = new Schedule();
@@ -541,6 +568,16 @@ public final class TrainWorldSelfCheck {
             }
             if (!cameBack) {
                 FAILURES.add("the train never came back to the station at the near end");
+            }
+
+            if (!(world.getTileEntity(POSTBOX_BETA) instanceof PostboxBlockEntity from)
+                || !(world.getTileEntity(POSTBOX_GAMMA) instanceof PostboxBlockEntity to)) {
+                FAILURES.add("a postbox is gone");
+            } else if (!from.inventory.isEmpty()) {
+                FAILURES.add("the train never collected the mail posted at the far station");
+            } else if (!"Gamma mail".equals(
+                PackageItem.getAddress(to.inventory.getStackInSlot(0)))) {
+                FAILURES.add("the train never delivered the mail to the last station");
             }
 
             SignalBlockEntity signal = signalAt(world);
@@ -1056,6 +1093,13 @@ public final class TrainWorldSelfCheck {
         // behind it along the track, and plain stone sticks to nothing.
         for (int z = firstBogey + 1; z < secondBogey; z++) {
             world.setBlockState(new BlockPos(x, Y + 1, z), Blocks.SLIME_BLOCK.getDefaultState(), 3);
+        }
+    }
+
+    private static void aim(WorldServer world, BlockPos port, BlockPos station, String address) {
+        if (world.getTileEntity(port) instanceof PostboxBlockEntity postbox) {
+            postbox.setAddressFilter(address);
+            postbox.setTarget(new PackagePortTarget.Station(station.subtract(port)));
         }
     }
 

@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import java.util.function.Consumer;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import zone.rong.prompt.content.contraptions.Contraption;
+import zone.rong.prompt.content.contraptions.storage.MountedStorageManager;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
@@ -107,6 +111,28 @@ public class Carriage {
 
     public @Nullable CarriageContraptionEntity getEntity() {
         return this.entity;
+    }
+
+    /** Reaches the items aboard, whether or not the carriage is in a loaded world. */
+    public void withCargo(Consumer<IItemHandlerModifiable> action) {
+        CarriageContraptionEntity present = this.entity;
+        if (present != null) {
+            Contraption contraption = present.getContraption();
+            if (contraption != null) {
+                action.accept(contraption.getStorage().getItems());
+            }
+            return;
+        }
+        NBTTagCompound saved = this.serialisedEntity.getCompoundTag("Contraption");
+        if (!saved.hasKey("Storage")) {
+            return;
+        }
+        MountedStorageManager storage = new MountedStorageManager();
+        storage.read(saved.getCompoundTag("Storage"));
+        action.accept(storage.getItems());
+        NBTTagCompound written = new NBTTagCompound();
+        storage.write(written, false);
+        saved.setTag("Storage", written);
     }
 
     /** Hands the freshly assembled structure to the carriage, which then owns the entity. */

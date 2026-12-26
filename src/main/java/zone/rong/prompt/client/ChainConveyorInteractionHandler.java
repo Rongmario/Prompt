@@ -61,6 +61,7 @@ public final class ChainConveyorInteractionHandler {
             return;
         }
         if (useSelection(player) || takePackage(player)
+            || PackagePortTargetSelectionHandler.selectStation(player)
             || ChainConveyorConnectionHandler.onUse(player)) {
             player.swingArm(EnumHand.MAIN_HAND);
             event.setCanceled(true);

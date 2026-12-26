@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.packagePort;
 
+import zone.rong.prompt.content.trains.station.GlobalStation;
+import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
@@ -37,8 +39,62 @@ public abstract class PackagePortTarget {
     public abstract NBTTagCompound write();
 
     public static PackagePortTarget read(NBTTagCompound tag) {
+        if (tag.getBoolean("Station")) {
+            return new Station(BlockPos.fromLong(tag.getLong("Pos")));
+        }
         return new Chain(BlockPos.fromLong(tag.getLong("Pos")), tag.getFloat("ChainPos"),
             BlockPos.fromLong(tag.getLong("Connection")), tag.getBoolean("Flipped"));
+    }
+
+    /** The train station a postbox trades through. */
+    public static class Station extends PackagePortTarget {
+
+        public Station(BlockPos relativePos) {
+            super(relativePos);
+        }
+
+        public @Nullable GlobalStation station(World world, BlockPos portPos) {
+            BlockPos pos = portPos.add(this.relativePos);
+            return world.isBlockLoaded(pos)
+                && world.getTileEntity(pos) instanceof StationBlockEntity station
+                ? station.getStation() : null;
+        }
+
+        /** Trains come to the station, so there is nothing to push at it. */
+        @Override
+        public boolean export(World world, BlockPos portPos, ItemStack box, boolean simulate) {
+            return false;
+        }
+
+        @Override
+        public void register(PackagePortBlockEntity port) {
+            GlobalStation station = this.station(port.getWorld(), port.getPos());
+            if (station != null) {
+                station.attachPort(port);
+            }
+        }
+
+        @Override
+        public void deregister(PackagePortBlockEntity port) {
+            GlobalStation station = this.station(port.getWorld(), port.getPos());
+            if (station != null) {
+                station.detachPort(port);
+            }
+        }
+
+        @Override
+        public Vec3d getExactTargetLocation(World world, BlockPos portPos) {
+            BlockPos pos = portPos.add(this.relativePos);
+            return new Vec3d(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+        }
+
+        @Override
+        public NBTTagCompound write() {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setLong("Pos", this.relativePos.toLong());
+            tag.setBoolean("Station", true);
+            return tag;
+        }
     }
 
     /** A spot on a chain conveyor wheel, or on one of its chains. */

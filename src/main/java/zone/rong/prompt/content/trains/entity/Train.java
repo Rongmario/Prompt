@@ -93,6 +93,8 @@ public class Train {
     /** The station the train is standing at, if any. */
     public @Nullable UUID currentStation;
 
+    private int ticksSinceMail;
+
     /** Signal block id to the boundary the train entered it through. */
     public final Map<UUID, UUID> occupiedSignalBlocks = new HashMap<>();
 
@@ -189,6 +191,7 @@ public class Train {
 
         this.runtime.tick(world);
         this.navigation.tick(world);
+        this.tickMail();
         this.tickPassiveSlowdown();
         if (this.derailed) {
             this.tickDerailedSlowdown();
@@ -465,6 +468,16 @@ public class Train {
         this.setCurrentStation(station);
         this.reservedSignalBlocks.clear();
         this.runtime.destinationReached();
+        station.runMailTransfer(this);
+    }
+
+    /** A train that waits keeps trading, so that mail posted after it arrived still leaves. */
+    private void tickMail() {
+        GlobalStation station = this.getCurrentStation();
+        if (station != null && ++this.ticksSinceMail > 20) {
+            this.ticksSinceMail = 0;
+            station.runMailTransfer(this);
+        }
     }
 
     public void setCurrentStation(GlobalStation station) {

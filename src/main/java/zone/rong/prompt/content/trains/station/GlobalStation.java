@@ -5,6 +5,23 @@
 
 package zone.rong.prompt.content.trains.station;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTUtil;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.content.logistics.box.PackageItem;
+import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
+import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
+import zone.rong.prompt.content.trains.entity.Carriage;
 import java.lang.ref.WeakReference;
 
 import javax.annotation.Nullable;
@@ -33,6 +50,9 @@ public class GlobalStation extends SingleBlockEntityEdgePoint {
     public boolean assembling;
 
     private WeakReference<Train> nearestTrain = new WeakReference<>(null);
+
+    /** The postboxes aimed at this station, by position. */
+    private final Map<BlockPos, GlobalPackagePort> ports = new HashMap<>();
 
     @Override
     public void blockEntityAdded(SmartBlockEntity blockEntity, boolean front) {
@@ -98,12 +118,119 @@ public class GlobalStation extends SingleBlockEntityEdgePoint {
         return nearest;
     }
 
+    public void attachPort(PackagePortBlockEntity blockEntity) {
+        GlobalPackagePort port = this.ports.get(blockEntity.getPos());
+        if (port == null) {
+            port = new GlobalPackagePort();
+            this.ports.put(blockEntity.getPos(), port);
+            port.save(blockEntity.inventory);
+        } else {
+            port.restore(blockEntity.inventory);
+        }
+        port.address = blockEntity.getFilterString();
+    }
+
+    public void detachPort(PackagePortBlockEntity blockEntity) {
+        GlobalPackagePort port = this.ports.remove(blockEntity.getPos());
+        if (port != null) {
+            port.restore(blockEntity.inventory);
+            GlobalRailwayManager.get().markTracksDirty();
+        }
+    }
+
+    /** Takes the postbox's new contents into its buffer. */
+    public void savePort(PackagePortBlockEntity blockEntity) {
+        GlobalPackagePort port = this.ports.get(blockEntity.getPos());
+        if (port != null) {
+            port.save(blockEntity.inventory);
+        }
+    }
+
+    /**
+     * Trades packages with a train standing here. Every carriage hands the ports what is addressed
+     * to them and takes whatever they hold for elsewhere.
+     */
+    public void runMailTransfer(Train train) {
+        if (this.ports.isEmpty()) {
+            return;
+        }
+        World world = DimensionManager.getWorld(this.getBlockEntityDimension());
+        for (Carriage carriage : train.carriages) {
+            carriage.withCargo(cargo -> this.exchange(world, cargo));
+        }
+    }
+
+    private void exchange(@Nullable World world, IItemHandlerModifiable cargo) {
+        List<Mailbox> mailboxes = new ArrayList<>();
+        for (Iterator<Map.Entry<BlockPos, GlobalPackagePort>> entries =
+                 this.ports.entrySet().iterator(); entries.hasNext(); ) {
+            Map.Entry<BlockPos, GlobalPackagePort> entry = entries.next();
+            GlobalPackagePort port = entry.getValue();
+            if (world == null || !world.isBlockLoaded(entry.getKey())) {
+                mailboxes.add(new Mailbox(port, port.offlineBuffer, null));
+            } else if (world.getTileEntity(entry.getKey()) instanceof PostboxBlockEntity box) {
+                port.restore(box.inventory);
+                mailboxes.add(new Mailbox(port, box.inventory, box));
+            } else {
+                entries.remove();
+            }
+        }
+
+        for (Mailbox mailbox : mailboxes) {
+            IItemHandlerModifiable inventory = mailbox.inventory;
+            for (int slot = 0; slot < inventory.getSlots(); slot++) {
+                ItemStack stack = inventory.getStackInSlot(slot);
+                if (PackageItem.isPackage(stack) && !mailbox.port.accepts(stack)
+                    && ItemHandlerHelper.insertItemStacked(cargo, stack, false).isEmpty()) {
+                    inventory.setStackInSlot(slot, ItemStack.EMPTY);
+                    mailbox.changed();
+                }
+            }
+        }
+
+        for (int slot = 0; slot < cargo.getSlots(); slot++) {
+            ItemStack stack = cargo.getStackInSlot(slot);
+            if (!PackageItem.isPackage(stack)) {
+                continue;
+            }
+            for (Mailbox mailbox : mailboxes) {
+                if (mailbox.port.accepts(stack) && ItemHandlerHelper
+                    .insertItemStacked(mailbox.inventory, stack, false).isEmpty()) {
+                    cargo.setStackInSlot(slot, ItemStack.EMPTY);
+                    mailbox.changed();
+                    break;
+                }
+            }
+        }
+    }
+
+    private record Mailbox(GlobalPackagePort port, IItemHandlerModifiable inventory,
+                           @Nullable PostboxBlockEntity box) {
+
+        void changed() {
+            if (this.box == null) {
+                this.port.primed = true;
+            } else {
+                // Bone meal sparkles.
+                this.box.getWorld().playEvent(2005, this.box.getPos(), 40);
+            }
+            GlobalRailwayManager.get().markTracksDirty();
+        }
+    }
+
     @Override
     public void read(NBTTagCompound tag, boolean migration) {
         super.read(tag, migration);
         this.name = tag.getString("Name");
         this.assembling = tag.getBoolean("Assembling");
         this.nearestTrain = new WeakReference<>(null);
+        this.ports.clear();
+        NBTTagList ports = tag.getTagList("Ports", 10);
+        for (int index = 0; index < ports.tagCount(); index++) {
+            NBTTagCompound entry = ports.getCompoundTagAt(index);
+            this.ports.put(NBTUtil.getPosFromTag(entry.getCompoundTag("Pos")),
+                GlobalPackagePort.read(entry));
+        }
     }
 
     @Override
@@ -111,5 +238,12 @@ public class GlobalStation extends SingleBlockEntityEdgePoint {
         super.write(tag);
         tag.setString("Name", this.name);
         tag.setBoolean("Assembling", this.assembling);
+        NBTTagList ports = new NBTTagList();
+        this.ports.forEach((pos, port) -> {
+            NBTTagCompound entry = port.write();
+            entry.setTag("Pos", NBTUtil.createPosTag(pos));
+            ports.appendTag(entry);
+        });
+        tag.setTag("Ports", ports);
     }
 }

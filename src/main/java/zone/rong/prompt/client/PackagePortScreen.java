@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.block.Block;
+import zone.rong.prompt.content.logistics.packagePort.PackagePortTarget;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -137,7 +139,9 @@ public class PackagePortScreen extends AbstractSimiContainerScreen<PackagePortCo
             this.guiTop + background.getHeight() - 56, 4);
         if (this.menu.port.target != null) {
             AllGuiTextures.FROGPORT_SLOT.render(this.guiLeft + 13, this.guiTop + 58);
-            this.drawItem(new ItemStack(Item.getItemFromBlock(AllBlocks.CHAIN_CONVEYOR.get())),
+            Block aim = this.menu.port.target instanceof PackagePortTarget.Station
+                ? AllBlocks.TRACK_STATION.get() : AllBlocks.CHAIN_CONVEYOR.get();
+            this.drawItem(new ItemStack(Item.getItemFromBlock(aim)),
                 this.guiLeft + 14, this.guiTop + 59, 1);
         }
     }

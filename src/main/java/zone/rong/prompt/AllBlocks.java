@@ -2029,7 +2029,8 @@ public final class AllBlocks {
                     .harvestTool("axe", 0))
                 .properties(BlockProperties::noOcclusion)
                 .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-                .simpleItem()
+                .item((block, properties) -> new PackagePortItem(block))
+                .build()
                 .register());
         }
         return boxes;

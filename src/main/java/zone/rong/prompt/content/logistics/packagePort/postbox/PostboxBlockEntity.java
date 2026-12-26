@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.packagePort.postbox;
 
+import zone.rong.prompt.content.logistics.packagePort.PackagePortTarget;
+import zone.rong.prompt.content.trains.station.GlobalStation;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.SoundCategory;
@@ -17,6 +19,19 @@ public class PostboxBlockEntity extends PackagePortBlockEntity {
 
     /** Client only. */
     public final LerpedFloat flag = LerpedFloat.linear();
+
+    /** The station's buffer has to follow every change, for when this chunk is not loaded. */
+    @Override
+    public void markDirty() {
+        super.markDirty();
+        if (this.world != null && !this.world.isRemote
+            && this.target instanceof PackagePortTarget.Station aim) {
+            GlobalStation station = aim.station(this.world, this.pos);
+            if (station != null) {
+                station.savePort(this);
+            }
+        }
+    }
 
     @Override
     public void tick() {

@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.block.Block;
+import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
+import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import javax.annotation.Nullable;
 
 import net.minecraft.client.Minecraft;
@@ -45,6 +48,9 @@ public final class PackagePortTargetSelectionHandler {
 
     private static float chainPosition;
 
+    /** A station picked for a postbox, as against a chain picked for a frogport. */
+    private static boolean station;
+
     private PackagePortTargetSelectionHandler() {}
 
     static void select(BlockPos at, float position, BlockPos chain, Vec3d exact) {
@@ -52,10 +58,36 @@ public final class PackagePortTargetSelectionHandler {
         chainPosition = position;
         connection = chain;
         point = exact;
+        station = false;
+    }
+
+    static boolean selectStation(EntityPlayerSP player) {
+        Minecraft mc = Minecraft.getMinecraft();
+        RayTraceResult hit = mc.objectMouseOver;
+        if (!isPostbox(player.getHeldItemMainhand()) || hit == null
+            || hit.typeOfHit != RayTraceResult.Type.BLOCK
+            || !(mc.world.getTileEntity(hit.getBlockPos()) instanceof StationBlockEntity)) {
+            return false;
+        }
+        BlockPos at = hit.getBlockPos();
+        select(at, 0, BlockPos.ORIGIN,
+            new Vec3d(at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D));
+        station = true;
+        return true;
+    }
+
+    private static boolean isPostbox(ItemStack stack) {
+        return Block.getBlockFromItem(stack.getItem()) instanceof PostboxBlock;
+    }
+
+    private static boolean isFrogport(ItemStack stack) {
+        return stack.getItem() == Item.getItemFromBlock(AllBlocks.PACKAGE_FROGPORT.get());
     }
 
     public static void flushSettings(BlockPos pos) {
-        if (point == null) {
+        boolean postbox = Minecraft.getMinecraft().world.getBlockState(pos).getBlock()
+            instanceof PostboxBlock;
+        if (point == null || station != postbox) {
             PromptLang.translate("gui.package_port.not_targeting_anything")
                 .sendStatus(Minecraft.getMinecraft().player);
             return;
@@ -85,8 +117,7 @@ public final class PackagePortTargetSelectionHandler {
             return;
         }
 
-        if (point == null
-            || held.getItem() != Item.getItemFromBlock(AllBlocks.PACKAGE_FROGPORT.get())) {
+        if (point == null || !(station ? isPostbox(held) : isFrogport(held))) {
             return;
         }
         if (!onBlock) {
@@ -130,7 +161,7 @@ public final class PackagePortTargetSelectionHandler {
 
     private static @Nullable String problem(Vec3d target, BlockPos placed) {
         Vec3d diff = target.subtract(bottomCenter(placed));
-        if (diff.y < 0) {
+        if (!station && diff.y < 0) {
             return "package_port.cannot_reach_down";
         }
         return diff.length() > LogisticsConfig.PACKAGE_PORT_RANGE ? "package_port.too_far" : null;
