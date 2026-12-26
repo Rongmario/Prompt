@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperCategoryContainer;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortContainer;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
@@ -44,6 +45,8 @@ public class PromptGuiHandler implements IGuiHandler {
 
     public static final int PACKAGE_PORT = 8;
 
+    public static final int STOCK_KEEPER_CATEGORIES = 9;
+
     @Nullable
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
@@ -55,9 +58,13 @@ public class PromptGuiHandler implements IGuiHandler {
             return blockEntity instanceof PackagePortBlockEntity port
                 ? new PackagePortContainer(player, port) : null;
         }
+        if (id == STOCK_KEEPER_CATEGORIES) {
+            return blockEntity instanceof StockTickerBlockEntity ticker
+                ? new StockKeeperCategoryContainer(player, ticker) : null;
+        }
         if (id == STOCK_KEEPER) {
             return blockEntity instanceof StockTickerBlockEntity ticker
-                ? new StockKeeperContainer(ticker) : null;
+                ? new StockKeeperContainer(player, ticker) : null;
         }
         if (id == REQUESTER) {
             return blockEntity instanceof RedstoneRequesterBlockEntity requester
@@ -83,9 +90,13 @@ public class PromptGuiHandler implements IGuiHandler {
             return blockEntity instanceof PackagePortBlockEntity port
                 ? ClientGuis.packagePort(player, port) : null;
         }
+        if (id == STOCK_KEEPER_CATEGORIES) {
+            return blockEntity instanceof StockTickerBlockEntity ticker
+                ? ClientGuis.stockKeeperCategories(player, ticker) : null;
+        }
         if (id == STOCK_KEEPER) {
             return blockEntity instanceof StockTickerBlockEntity ticker
-                ? ClientGuis.stockKeeper(ticker) : null;
+                ? ClientGuis.stockKeeper(player, ticker) : null;
         }
         if (id == REQUESTER) {
             return blockEntity instanceof RedstoneRequesterBlockEntity requester

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.client.StockKeeperCategoryScreen;
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperCategoryContainer;
 import zone.rong.prompt.client.PackagePortScreen;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortContainer;
@@ -49,8 +51,12 @@ final class ClientGuis {
             ? new AttributeFilterScreen(attribute) : new FilterScreen((FilterContainer) menu);
     }
 
-    static Object stockKeeper(StockTickerBlockEntity ticker) {
-        return new StockKeeperRequestScreen(new StockKeeperContainer(ticker));
+    static Object stockKeeper(EntityPlayer player, StockTickerBlockEntity ticker) {
+        return new StockKeeperRequestScreen(new StockKeeperContainer(player, ticker));
+    }
+
+    static Object stockKeeperCategories(EntityPlayer player, StockTickerBlockEntity ticker) {
+        return new StockKeeperCategoryScreen(new StockKeeperCategoryContainer(player, ticker));
     }
 
     static Object requester(EntityPlayer player, RedstoneRequesterBlockEntity requester) {

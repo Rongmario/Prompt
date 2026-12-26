@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.logistics.stockTicker;
 
+import net.minecraft.init.SoundEvents;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.text.TextFormatting;
+import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.logistics.packagerLink.GlobalLogisticsManager;
+import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
 import java.util.UUID;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
@@ -107,7 +114,7 @@ public class StockTickerBlock extends BaseBlock implements IWrenchable {
         }
         if (player.getHeldItem(hand).isEmpty()) {
             if (!world.isRemote) {
-                ticker.reportStock(player);
+                this.useEmptyHanded(world, pos, ticker, player);
             }
             return true;
         }
@@ -119,6 +126,23 @@ public class StockTickerBlock extends BaseBlock implements IWrenchable {
             return true;
         }
         return ticker.getFiltering().handleInteraction(player, hand);
+    }
+
+    /** Pays out, then opens the categories of a manned ticker, or else reads out the stock. */
+    private void useEmptyHanded(World world, BlockPos pos, StockTickerBlockEntity ticker,
+                                EntityPlayer player) {
+        if (!GlobalLogisticsManager.mayInteract(ticker.behaviour.freqId, player)) {
+            PromptLang.translate("logistically_linked.protected")
+                .style(TextFormatting.RED).sendStatus(player);
+        } else if (ticker.collectPayments(player)) {
+            world.playSound(null, pos, SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS,
+                0.2F, 1.0F);
+        } else if (ticker.isKeeperPresent() && !player.isSneaking()) {
+            player.openGui(Prompt.INSTANCE, PromptGuiHandler.STOCK_KEEPER_CATEGORIES, world,
+                pos.getX(), pos.getY(), pos.getZ());
+        } else {
+            ticker.reportStock(player);
+        }
     }
 
     @Override

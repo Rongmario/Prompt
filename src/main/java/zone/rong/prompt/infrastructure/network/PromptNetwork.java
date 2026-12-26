@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperCategoryPacket;
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperHidingPacket;
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperLockPacket;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorRidingPacket;
 import zone.rong.prompt.content.logistics.packagerLink.WiFiEffectPacket;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortConfigurationPacket;
@@ -158,7 +161,10 @@ public final class PromptNetwork {
         toClient(PackagePortPlacementRequestPacket.class, id++);
         toServer(PackagePortConfigurationPacket.class, id++);
         toClient(WiFiEffectPacket.class, id++);
-        toServer(ChainConveyorRidingPacket.class, id);
+        toServer(ChainConveyorRidingPacket.class, id++);
+        toServer(StockKeeperCategoryPacket.class, id++);
+        toServer(StockKeeperHidingPacket.class, id++);
+        toServer(StockKeeperLockPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

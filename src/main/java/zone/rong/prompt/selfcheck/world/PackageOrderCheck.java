@@ -6,6 +6,9 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperCategoryContainer;
+import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlockEntity;
 import java.util.Objects;
 import zone.rong.prompt.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import zone.rong.prompt.AllItems;
@@ -75,6 +78,7 @@ public final class PackageOrderCheck implements WorldCheck {
             .withProperty(PackagerBlock.FACING, EnumFacing.WEST));
 
         world.setBlockState(plot.add(2, 0, 8), Blocks.STONE.getDefaultState());
+        world.setBlockState(plot.add(12, 1, 8), AllBlocks.STOCK_TICKER.getDefaultState());
     }
 
     @Override
@@ -85,6 +89,42 @@ public final class PackageOrderCheck implements WorldCheck {
         readPromises(failures);
         readPackageFilter(failures);
         this.readLock(world, failures);
+        readCategories(world, plot.add(12, 1, 8), failures);
+    }
+
+    private static void readCategories(WorldServer world, BlockPos pos, List<String> failures) {
+        StockTickerBlockEntity ticker = (StockTickerBlockEntity) world.getTileEntity(pos);
+        FakePlayer player = FakePlayerFactory.get(world, PROFILE);
+        player.inventory.clear();
+        StockKeeperCategoryContainer menu = new StockKeeperCategoryContainer(player, ticker);
+
+        menu.startEditing(-1);
+        menu.slot.setStackInSlot(0, new ItemStack(AllItems.FILTER.get()));
+        menu.finishEditing("Metals");
+        menu.startEditing(-1);
+        menu.slot.setStackInSlot(0, new ItemStack(AllItems.PACKAGE_FILTER.get()));
+        menu.finishEditing("");
+        expect(failures, "categories added", ticker.getCategories().size(), 2);
+        menu.move(1, 0);
+        ticker.setHiddenCategories(player.getUniqueID(), List.of(1, -1));
+
+        StockTickerBlockEntity loaded = new StockTickerBlockEntity();
+        loaded.setWorld(world);
+        loaded.readFromNBT(ticker.writeToNBT(new NBTTagCompound()));
+        expect(failures, "second category after moving and reloading",
+            loaded.getCategories().get(1).getDisplayName(), "Metals");
+        expect(failures, "folded categories after reloading",
+            loaded.getHiddenCategories(player.getUniqueID()), List.of(1, -1));
+
+        menu.delete(0);
+        expect(failures, "filter handed back", player.inventory.clearMatchingItems(
+            AllItems.PACKAGE_FILTER.get(), -1, -1, null), 1);
+        menu.startEditing(0);
+        expect(failures, "filter in the editor's slot",
+            menu.slot.getStackInSlot(0).getDisplayName(), "Metals");
+        menu.onContainerClosed(player);
+        expect(failures, "category after closing mid-edit",
+            ticker.getCategories().get(0).getDisplayName(), "Metals");
     }
 
     private void readLock(WorldServer world, List<String> failures) {

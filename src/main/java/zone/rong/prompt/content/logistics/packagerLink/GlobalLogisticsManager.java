@@ -126,6 +126,15 @@ public final class GlobalLogisticsManager {
             || network.owner.equals(player.getUniqueID());
     }
 
+    /** Does nothing for anyone but the owner, or for a network with no owner to lock it to. */
+    public static void setLocked(UUID id, EntityPlayer player, boolean locked) {
+        LogisticsNetwork network = get(id);
+        if (network != null && network.owner != null && mayAdministrate(id, player)) {
+            network.locked = locked;
+            markDirty();
+        }
+    }
+
     public static boolean mayAdministrate(UUID id, EntityPlayer player) {
         LogisticsNetwork network = networks.get(id);
         return network == null || network.owner == null

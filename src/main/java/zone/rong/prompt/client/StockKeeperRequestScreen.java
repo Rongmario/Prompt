@@ -5,6 +5,16 @@
 
 package zone.rong.prompt.client;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import zone.rong.prompt.content.logistics.filter.FilterItemStack;
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperHidingPacket;
+import zone.rong.prompt.content.logistics.stockTicker.StockKeeperLockPacket;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockItem;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -60,7 +70,15 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
 
     private final StockTickerBlockEntity ticker;
 
-    private final List<BigItemStack> displayed = new ArrayList<>();
+    /** The stock shown, one list per grid row. A heading row is a list of nothing. */
+    private final List<List<BigItemStack>> rows = new ArrayList<>();
+
+    /** Which rows head a category, by row. */
+    private final Map<Integer, Heading> headings = new HashMap<>();
+
+    private final Set<Integer> hidden;
+
+    private List<ItemStack> shownCategories = new ArrayList<>();
 
     private final List<BigItemStack> order = new ArrayList<>();
 
@@ -96,6 +114,8 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     public StockKeeperRequestScreen(StockKeeperContainer menu) {
         super(menu);
         this.ticker = menu.ticker;
+        this.hidden = new HashSet<>(
+            this.ticker.getHiddenCategories(Minecraft.getMinecraft().player.getUniqueID()));
         this.ticker.forgetClientStock();
         this.ticker.setTicksSinceLastUpdate(15);
     }
@@ -162,10 +182,17 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         this.search.updateCursorCounter();
         this.address.updateCursorCounter();
 
-        this.emptyTicks = this.displayed.isEmpty() ? this.emptyTicks + 1 : 0;
+        this.emptyTicks = this.rows.isEmpty() ? this.emptyTicks + 1 : 0;
         this.sentTicks = this.sentTicks > 0 && this.order.isEmpty() ? this.sentTicks + 1 : 0;
 
         List<BigItemStack> latest = this.ticker.getClientStock();
+        // Categories can change under an open screen, and arrive with the ticker's data.
+        List<ItemStack> categories = this.ticker.getCategories();
+        boolean regrouped = !this.shownCategories.equals(categories);
+        if (regrouped) {
+            this.shownCategories = new ArrayList<>(categories);
+            this.refresh(false);
+        }
         if (latest != this.source) {
             this.source = latest;
             this.settleExpected();
@@ -186,21 +213,76 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     }
 
     private void refresh(boolean toTop) {
-        this.displayed.clear();
+        this.rows.clear();
+        this.headings.clear();
         if (toTop) {
             this.scrollTarget = 0;
             this.scroll = 0;
             this.lastScroll = 0;
         }
         if (this.source != null) {
-            String typed = this.search.getText().toLowerCase(Locale.ROOT).trim();
-            for (BigItemStack entry : this.source) {
-                if (matches(entry.stack, typed)) {
-                    this.displayed.add(entry);
-                }
-            }
+            this.layOut();
         }
         this.scrollTarget = Math.min(this.scrollTarget, this.maxScroll());
+    }
+
+    /** Sorts what matches the search into rows, under the first category whose filter takes it. */
+    private void layOut() {
+        List<ItemStack> categories = this.ticker.getCategories();
+        List<FilterItemStack> filters = new ArrayList<>();
+        List<List<BigItemStack>> sorted = new ArrayList<>();
+        for (ItemStack category : categories) {
+            filters.add(FilterItemStack.of(category));
+        }
+        for (int group = 0; group <= categories.size(); group++) {
+            sorted.add(new ArrayList<>());
+        }
+        String typed = this.search.getText().toLowerCase(Locale.ROOT).trim();
+        for (BigItemStack entry : this.source) {
+            if (!matches(entry.stack, typed)) {
+                continue;
+            }
+            int group = 0;
+            while (group < filters.size() && (categories.get(group).isEmpty()
+                || !filters.get(group).test(entry.stack))) {
+                group++;
+            }
+            sorted.get(group).add(entry);
+        }
+        // With nothing in any category there is nothing to head.
+        boolean headed = sorted.subList(0, categories.size()).stream()
+            .anyMatch(group -> !group.isEmpty());
+        for (int group = 0; group < sorted.size(); group++) {
+            List<BigItemStack> items = sorted.get(group);
+            if (items.isEmpty()) {
+                continue;
+            }
+            int index = group == categories.size() ? -1 : group;
+            if (headed) {
+                this.headings.put(this.rows.size(), new Heading(index, index < 0
+                    ? text("gui.stock_keeper.unsorted_category")
+                    : categories.get(group).getDisplayName()));
+                this.rows.add(Collections.emptyList());
+                if (this.hidden.contains(index)) {
+                    continue;
+                }
+            }
+            for (int from = 0; from < items.size(); from += COLUMNS) {
+                this.rows.add(items.subList(from, Math.min(items.size(), from + COLUMNS)));
+            }
+        }
+    }
+
+    private record Heading(int category, String name) {}
+
+    private int headingRow(int mouseX, int mouseY) {
+        if (mouseX < this.itemsX || mouseX >= this.itemsX + COLUMNS * CELL
+            || mouseY < this.guiTop + 16 || mouseY > this.guiTop + this.ySize - 80
+            || this.scroll != this.scrollTarget) {
+            return -1;
+        }
+        int row = Math.floorDiv(mouseY - this.itemsY - 4 + (int) (this.scroll * CELL), CELL);
+        return this.headings.containsKey(row) ? row : -1;
     }
 
     /** {@code @} searches by mod and {@code #} by ore dictionary name. */
@@ -296,8 +378,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     }
 
     private int maxScroll() {
-        int rows = (this.displayed.size() + COLUMNS - 1) / COLUMNS;
-        return Math.max(0, rows - this.visibleRows() + 1);
+        return Math.max(0, this.rows.size() - this.visibleRows() + 1);
     }
 
     /** The list the pointer is over, with the index in it. */
@@ -321,8 +402,14 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             return null;
         }
         int row = Math.floorDiv(mouseY - this.itemsY - 4 + (int) (this.scroll * CELL), CELL);
-        int index = row * COLUMNS + column;
-        return row >= 0 && index < this.displayed.size() ? new Hovered(this.displayed, index) : null;
+        return row >= 0 && row < this.rows.size() && column < this.rows.get(row).size()
+            ? new Hovered(this.rows.get(row), column) : null;
+    }
+
+    private boolean isLockHovered(int mouseX, int mouseY) {
+        int x = this.guiLeft + 186;
+        int y = this.guiTop + 18;
+        return mouseX >= x && mouseX < x + 15 && mouseY >= y && mouseY < y + 16;
     }
 
     private boolean isSendHovered(int mouseX, int mouseY) {
@@ -387,6 +474,11 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
 
         this.drawStock(currentScroll, mouseX, mouseY, hovered);
         this.drawScrollBar(currentScroll);
+        if (this.menu.lockable) {
+            GlStateManager.color(1, 1, 1, 1);
+            (this.menu.locked ? AllGuiTextures.STOCK_KEEPER_REQUEST_LOCKED
+                : AllGuiTextures.STOCK_KEEPER_REQUEST_UNLOCKED).render(x + 186, y + 18);
+        }
     }
 
     private void drawStock(float currentScroll, int mouseX, int mouseY, @Nullable Hovered hovered) {
@@ -423,7 +515,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
                 this.search.x, this.search.y, 0x4A2D31);
         }
 
-        if (this.displayed.isEmpty() && this.emptyTicks > 10) {
+        if (this.rows.isEmpty() && this.emptyTicks > 10) {
             List<String> lines = this.fontRenderer.listFormattedStringToWidth(this.trouble(), 160);
             for (int line = 0; line < lines.size(); line++) {
                 int lineY = this.itemsY + 20 + line * (this.fontRenderer.FONT_HEIGHT + 1);
@@ -432,29 +524,43 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             }
         }
 
-        for (int index = 0; index < this.displayed.size(); index++) {
-            int entryY = this.itemsY + 4 + index / COLUMNS * CELL;
+        for (int row = 0; row < this.rows.size(); row++) {
+            int entryY = this.itemsY + 4 + row * CELL;
             float onScreen = entryY - currentScroll * CELL;
             if (onScreen < y || onScreen > y + this.ySize - 72) {
                 continue;
             }
-            BigItemStack entry = this.displayed.get(index);
-            int count = entry.count;
-            if (count < BigItemStack.INF) {
-                int held = this.expected.getCountOf(entry.stack);
-                if (held != 0) {
-                    count = Math.min(count, held - 1);
-                }
-                BigItemStack taken = this.ordered(entry.stack);
-                if (taken != null) {
-                    count -= taken.count;
-                }
+            Heading heading = this.headings.get(row);
+            if (heading != null) {
+                GlStateManager.color(1, 1, 1, 1);
+                (this.hidden.contains(heading.category)
+                    ? AllGuiTextures.STOCK_KEEPER_CATEGORY_HIDDEN
+                    : AllGuiTextures.STOCK_KEEPER_CATEGORY_SHOWN).render(this.itemsX,
+                        entryY + 6);
+                this.fontRenderer.drawString(heading.name, this.itemsX + 10, entryY + 8, 0x4A2D31);
+                this.fontRenderer.drawString(heading.name, this.itemsX + 9, entryY + 7, 0xF8F8EC);
+                continue;
             }
-            GlStateManager.color(1, 1, 1, 1);
-            int entryX = this.itemsX + index % COLUMNS * CELL;
-            AllGuiTextures.STOCK_KEEPER_REQUEST_SLOT.render(entryX, entryY);
-            this.drawEntry(entry, entryX, entryY, Math.max(0, count),
-                hovered != null && hovered.list == this.displayed && hovered.index == index);
+            List<BigItemStack> items = this.rows.get(row);
+            for (int column = 0; column < items.size(); column++) {
+                BigItemStack entry = items.get(column);
+                int count = entry.count;
+                if (count < BigItemStack.INF) {
+                    int held = this.expected.getCountOf(entry.stack);
+                    if (held != 0) {
+                        count = Math.min(count, held - 1);
+                    }
+                    BigItemStack taken = this.ordered(entry.stack);
+                    if (taken != null) {
+                        count -= taken.count;
+                    }
+                }
+                GlStateManager.color(1, 1, 1, 1);
+                int entryX = this.itemsX + column * CELL;
+                AllGuiTextures.STOCK_KEEPER_REQUEST_SLOT.render(entryX, entryY);
+                this.drawEntry(entry, entryX, entryY, Math.max(0, count),
+                    hovered != null && hovered.list == items && hovered.index == column);
+            }
         }
 
         GlStateManager.popMatrix();
@@ -597,6 +703,14 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         Hovered hovered = this.hovered(mouseX, mouseY);
         if (hovered != null) {
             this.renderToolTip(hovered.entry().stack, mouseX, mouseY);
+        } else if (this.menu.lockable && this.isLockHovered(mouseX, mouseY)) {
+            this.drawHoveringText(Arrays.asList(
+                text(this.menu.locked ? "gui.stock_keeper.network_locked"
+                    : "gui.stock_keeper.network_open"),
+                TextFormatting.GRAY + text("gui.stock_keeper.network_lock_tip"),
+                TextFormatting.GRAY + text("gui.stock_keeper.network_lock_tip_1"),
+                TextFormatting.DARK_GRAY + italic("gui.stock_keeper.network_lock_tip_2")),
+                mouseX, mouseY);
         }
     }
 
@@ -655,6 +769,26 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             this.play(SoundEvents.UI_BUTTON_CLICK, 1);
             return;
         }
+        if (button == 0 && this.menu.lockable && this.isLockHovered(mouseX, mouseY)) {
+            // Shown at once, and confirmed by the server's next word on it.
+            this.menu.locked = !this.menu.locked;
+            PromptNetwork.sendToServer(
+                new StockKeeperLockPacket(this.ticker.getPos(), this.menu.locked));
+            this.play(SoundEvents.UI_BUTTON_CLICK, 1);
+            return;
+        }
+        int heading = button == 0 ? this.headingRow(mouseX, mouseY) : -1;
+        if (heading >= 0) {
+            int category = this.headings.get(heading).category;
+            if (!this.hidden.remove(category)) {
+                this.hidden.add(category);
+            }
+            PromptNetwork.sendToServer(new StockKeeperHidingPacket(this.ticker.getPos(),
+                new ArrayList<>(this.hidden)));
+            this.play(SoundEvents.UI_BUTTON_CLICK, 1.5F);
+            this.refresh(false);
+            return;
+        }
         Hovered hovered = this.hovered(mouseX, mouseY);
         if (hovered == null) {
             return;
@@ -694,7 +828,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         }
         Hovered hovered = this.hovered(mouseX, mouseY);
         if (hovered == null
-            || hovered.list == this.displayed && !isShiftKeyDown() && this.maxScroll() > 0) {
+            || hovered.list != this.order && !isShiftKeyDown() && this.maxScroll() > 0) {
             this.scrollTarget = MathHelper.clamp(this.scrollTarget - wheel, 0, this.maxScroll());
             return true;
         }

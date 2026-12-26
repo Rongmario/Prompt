@@ -5,6 +5,16 @@
 
 package zone.rong.prompt.content.logistics.stockTicker;
 
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import net.minecraft.block.Block;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.foundation.item.ItemHelper;
+import zone.rong.prompt.foundation.item.SmartInventory;
 import java.util.ArrayList;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.EnumFacing;
@@ -29,13 +39,21 @@ import zone.rong.prompt.foundation.utility.PromptLang;
 /**
  * The stock ticker. It sits on a logistics network and asks it for what its filter names.
  *
- * <p>Create's ticker opens a shop screen listing the whole network, with categories, payments and
- * crafting chains. Prompt asks for one filtered item at a time, in the amount the filter was set
- * to.
+ * <p>Its keeper takes orders for anything the network holds, sorted into the ticker's categories.
+ * A redstone pulse asks for the filtered item, in the amount the filter was set to.
  */
 public class StockTickerBlockEntity extends StockCheckingBlockEntity {
 
     private FilteringBehaviour filtering;
+
+    /** Filter items, each naming a group the keeper's screen sorts stock into. */
+    final List<ItemStack> categories = new ArrayList<>();
+
+    /** The categories each player has folded away, where -1 is the unsorted rest. */
+    private final Map<UUID, List<Integer>> hiddenCategories = new HashMap<>();
+
+    /** What shoppers have paid, until someone who may use the ticker collects it. */
+    public final SmartInventory payments = new SmartInventory(27, this);
 
     private String address = "";
 
@@ -82,6 +100,46 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
             }
         }
         return false;
+    }
+
+    public List<ItemStack> getCategories() {
+        return this.categories;
+    }
+
+    public List<Integer> getHiddenCategories(UUID player) {
+        return this.hiddenCategories.getOrDefault(player, Collections.emptyList());
+    }
+
+    public void setHiddenCategories(UUID player, List<Integer> hidden) {
+        if (hidden.isEmpty()) {
+            this.hiddenCategories.remove(player);
+        } else {
+            this.hiddenCategories.put(player, new ArrayList<>(hidden));
+        }
+        this.notifyUpdate();
+    }
+
+    /** @return whether there was anything to collect */
+    public boolean collectPayments(EntityPlayer player) {
+        boolean collected = false;
+        for (int slot = 0; slot < this.payments.getSlots(); slot++) {
+            ItemStack stack = this.payments.getStackInSlot(slot);
+            if (!stack.isEmpty()) {
+                this.payments.setStackInSlot(slot, ItemStack.EMPTY);
+                ItemHandlerHelper.giveItemToPlayer(player, stack);
+                collected = true;
+            }
+        }
+        return collected;
+    }
+
+    @Override
+    public void destroy() {
+        super.destroy();
+        ItemHelper.dropContents(this.world, this.pos, this.payments);
+        for (ItemStack filter : this.categories) {
+            Block.spawnAsEntity(this.world, this.pos, filter);
+        }
     }
 
     public List<BigItemStack> getClientStock() {
@@ -191,6 +249,20 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
         if (clientPacket) {
             tag.setInteger("ActiveLinks", this.activeLinks);
         }
+        NBTTagList filters = new NBTTagList();
+        this.categories.forEach(
+            filter -> filters.appendTag(filter.writeToNBT(new NBTTagCompound())));
+        tag.setTag("Categories", filters);
+        NBTTagList hidden = new NBTTagList();
+        this.hiddenCategories.forEach((player, indices) -> {
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setUniqueId("Player", player);
+            entry.setIntArray("Indices",
+                indices.stream().mapToInt(Integer::intValue).toArray());
+            hidden.appendTag(entry);
+        });
+        tag.setTag("HiddenCategories", hidden);
+        tag.setTag("Payments", this.payments.serializeNBT());
         return super.write(tag, clientPacket);
     }
 
@@ -201,6 +273,21 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
         this.redstonePowered = tag.getBoolean("Powered");
         if (clientPacket) {
             this.activeLinks = tag.getInteger("ActiveLinks");
+        }
+        this.categories.clear();
+        NBTTagList filters = tag.getTagList("Categories", 10);
+        for (int index = 0; index < filters.tagCount(); index++) {
+            this.categories.add(new ItemStack(filters.getCompoundTagAt(index)));
+        }
+        this.hiddenCategories.clear();
+        NBTTagList hidden = tag.getTagList("HiddenCategories", 10);
+        for (int index = 0; index < hidden.tagCount(); index++) {
+            NBTTagCompound entry = hidden.getCompoundTagAt(index);
+            this.hiddenCategories.put(entry.getUniqueId("Player"),
+                Arrays.stream(entry.getIntArray("Indices")).boxed().collect(Collectors.toList()));
+        }
+        if (tag.hasKey("Payments")) {
+            this.payments.deserializeNBT(tag.getCompoundTag("Payments"));
         }
     }
 }
