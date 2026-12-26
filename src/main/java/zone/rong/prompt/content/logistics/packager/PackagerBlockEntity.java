@@ -5,10 +5,21 @@
 
 package zone.rong.prompt.content.logistics.packager;
 
+import zone.rong.prompt.api.packager.unpacking.UnpackingHandler;
+import zone.rong.prompt.content.logistics.crate.BottomlessItemHandler;
+import zone.rong.prompt.content.logistics.packager.unpacking.AllUnpackingHandlers;
+import zone.rong.prompt.content.logistics.packagerLink.GlobalLogisticsManager;
+import zone.rong.prompt.content.logistics.packagerLink.LogisticsManager;
+import zone.rong.prompt.content.logistics.packagerLink.LogisticsNetwork;
+import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlockEntity;
+import zone.rong.prompt.content.logistics.packagerLink.RequestPromiseQueue;
+import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockShulkerBox;
@@ -19,6 +30,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -58,9 +70,9 @@ public class PackagerBlockEntity extends SmartBlockEntity {
 
     private boolean redstonePowered;
 
-    private int buttonCooldown;
+    protected int buttonCooldown;
 
-    private String signBasedAddress = "";
+    protected String signBasedAddress = "";
 
     private VersionedInventoryTrackerBehaviour versions;
 
@@ -121,21 +133,62 @@ public class PackagerBlockEntity extends SmartBlockEntity {
 
     /** What the inventory behind the packager holds, counted per item. */
     public InventorySummary getAvailableItems() {
-        IItemHandler current = this.targetInventory.getInventory();
-        if (this.availableItems != null && this.versions.stillWaiting(current)) {
+        IItemHandler target = this.targetInventory.getInventory();
+        if (this.availableItems != null && this.versions.stillWaiting(target)) {
             return this.availableItems;
         }
         InventorySummary summary = new InventorySummary();
+        if (target instanceof BottomlessItemHandler) {
+            summary.add(target.getStackInSlot(0), BigItemStack.INF);
+        } else if (target != null && !(target instanceof PackagerItemHandler)) {
+            for (int slot = 0; slot < target.getSlots(); slot++) {
+                summary.add(target.getStackInSlot(slot));
+            }
+            this.versions.awaitNewVersion(target);
+            this.fulfilPromises(this.availableItems, summary);
+        }
         this.availableItems = summary;
-        this.versions.awaitNewVersion(current);
-        IItemHandler target = this.targetInventory.getInventory();
-        if (target == null || target instanceof PackagerItemHandler) {
-            return summary;
-        }
-        for (int slot = 0; slot < target.getSlots(); slot++) {
-            summary.add(target.getStackInSlot(slot));
-        }
         return summary;
+    }
+
+    /** Items that appeared since the last count are taken off the promises waiting for them. */
+    private void fulfilPromises(@Nullable InventorySummary before, InventorySummary after) {
+        if (before == null || after.isEmpty() || this.world.isRemote) {
+            return;
+        }
+        Set<RequestPromiseQueue> queues = new HashSet<>();
+        this.collectPromiseQueues(queues);
+        if (queues.isEmpty()) {
+            return;
+        }
+        for (BigItemStack entry : after.getStacks()) {
+            int arrived = entry.count - before.getCountOf(entry.stack);
+            if (arrived > 0) {
+                queues.forEach(queue -> queue.itemEnteredSystem(entry.stack, arrived));
+            }
+        }
+    }
+
+    protected void collectPromiseQueues(Set<RequestPromiseQueue> queues) {
+        PackagerLinkBlockEntity link = this.getLink();
+        if (link == null) {
+            return;
+        }
+        LogisticsNetwork network = GlobalLogisticsManager.get(link.behaviour.freqId);
+        if (network != null && !network.panelPromises.isEmpty()) {
+            queues.add(network.panelPromises);
+        }
+    }
+
+    /** The stock link stuck to this packager, which takes over from redstone. */
+    public @Nullable PackagerLinkBlockEntity getLink() {
+        for (EnumFacing side : EnumFacing.VALUES) {
+            if (PackagerBlock.isLinkAt(this.world, this.pos, side) && this.world
+                .getTileEntity(this.pos.offset(side)) instanceof PackagerLinkBlockEntity link) {
+                return link;
+            }
+        }
+        return null;
     }
 
     public void onRedstonePowered(boolean powered) {
@@ -143,6 +196,7 @@ public class PackagerBlockEntity extends SmartBlockEntity {
             return;
         }
         this.redstonePowered = powered;
+        this.markDirty();
         if (powered) {
             this.activate();
         }
@@ -150,6 +204,9 @@ public class PackagerBlockEntity extends SmartBlockEntity {
 
     /** A redstone pulse packs one box from whatever the target inventory holds. */
     public void activate() {
+        if (this.getLink() != null) {
+            return;
+        }
         this.updateSignAddress();
         this.attemptToSend(null);
         if (this.buttonCooldown <= 0) {
@@ -157,7 +214,18 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         }
     }
 
-    /** Empties a box into the inventory behind the packager. */
+    /** A packager held powered keeps sending. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (this.world.isRemote || !this.redstonePowered || this.getLink() != null) {
+            return;
+        }
+        this.updateSignAddress();
+        this.attemptToSend(null);
+    }
+
+    /** Empties a box into the block behind the packager. */
     public boolean unwrapBox(ItemStack box, boolean simulate) {
         if (this.animationTicks > 0) {
             return false;
@@ -166,59 +234,28 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         if (items.isEmpty()) {
             return true;
         }
-        IItemHandler target = this.targetInventory.getInventory();
-        if (target == null || target instanceof PackagerItemHandler) {
+        IBlockState state = this.getBlockState();
+        EnumFacing facing = getFacing(state);
+        BlockPos target = this.pos.offset(facing.getOpposite());
+        IBlockState targetState = this.world.getBlockState(target);
+        IItemHandler handler = this.targetInventory.getInventory();
+        if (handler instanceof PackagerItemHandler) {
             return false;
         }
-        if (!hasRoomFor(target, items)) {
+        if (!UnpackingHandler.REGISTRY
+            .getOrDefault(targetState.getBlock(), AllUnpackingHandlers.DEFAULT)
+            .unpack(this.world, target, targetState, facing, items,
+                PackageItem.getOrderContext(box), simulate)) {
             return false;
         }
-        if (simulate) {
-            return true;
+        if (!simulate) {
+            this.previouslyUnwrapped = box.copy();
+            this.animationInward = true;
+            this.animationTicks = CYCLE;
+            this.markDirty();
+            this.sendData();
         }
-        for (ItemStack stack : items) {
-            ItemHandlerHelper.insertItemStacked(target, stack.copy(), false);
-        }
-        this.previouslyUnwrapped = box.copy();
-        this.animationInward = true;
-        this.animationTicks = CYCLE;
-        this.markDirty();
-        this.sendData();
         return true;
-    }
-
-    /**
-     * Whether every stack fits at once. Simulating each stack alone would promise the same free
-     * slot to several of them.
-     */
-    protected static boolean hasRoomFor(IItemHandler target, List<ItemStack> items) {
-        List<ItemStack> remaining = new ArrayList<>(items);
-        for (int slot = 0; slot < target.getSlots(); slot++) {
-            ItemStack inSlot = target.getStackInSlot(slot);
-            int count = inSlot.getCount();
-
-            for (int index = 0; index < remaining.size(); index++) {
-                ItemStack toInsert = remaining.get(index);
-                if (toInsert.isEmpty()
-                    || !inSlot.isEmpty() && !ItemHandlerHelper.canItemStacksStack(toInsert, inSlot)) {
-                    continue;
-                }
-                int accepted = toInsert.getCount()
-                    - target.insertItem(slot, toInsert.copy(), true).getCount();
-                int limit = Math.min(toInsert.getMaxStackSize(), target.getSlotLimit(slot));
-                int added = Math.min(accepted, limit - count);
-                if (added <= 0) {
-                    continue;
-                }
-                if (inSlot.isEmpty()) {
-                    inSlot = toInsert;
-                }
-                count += added;
-                remaining.set(index,
-                    ItemHandlerHelper.copyStackWithSize(toInsert, toInsert.getCount() - added));
-            }
-        }
-        return remaining.stream().allMatch(ItemStack::isEmpty);
     }
 
     /** Create keeps these out of other containers, so each one travels in a box of its own. */
@@ -243,12 +280,14 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         }
 
         boolean requestQueue = queuedRequests != null;
-        PackagingRequest nextRequest = requestQueue && !queuedRequests.isEmpty()
-            ? queuedRequests.get(0) : null;
-        if (requestQueue && nextRequest == null) {
+        if (requestQueue && queuedRequests.isEmpty()) {
             return;
         }
-        String fixedAddress = nextRequest == null ? null : nextRequest.address;
+        PackagingRequest first = requestQueue ? queuedRequests.get(0) : null;
+        PackagingRequest nextRequest = first;
+        int fragment = first == null ? 0 : first.packageCounter().getAndIncrement();
+        boolean lastFragment = false;
+        PackageOrderWithCrafts context = first == null ? null : first.context();
 
         ItemStackHandler extracted = new ItemStackHandler(PackageItem.SLOTS);
         ItemStack extractedPackage = ItemStack.EMPTY;
@@ -265,7 +304,7 @@ public class PackagerBlockEntity extends SmartBlockEntity {
                     continue;
                 }
                 if (nextRequest != null
-                    && !ItemHandlerHelper.canItemStacksStack(simulated, nextRequest.item)) {
+                    && !ItemHandlerHelper.canItemStacksStack(simulated, nextRequest.item())) {
                     continue;
                 }
                 boolean bulky = isBulky(simulated);
@@ -293,11 +332,19 @@ public class PackagerBlockEntity extends SmartBlockEntity {
                     }
                     continue;
                 }
+                lastFragment = true;
                 queuedRequests.remove(0);
                 nextRequest = queuedRequests.isEmpty() ? null : queuedRequests.get(0);
-                if (bulky || nextRequest == null || !fixedAddress.equals(nextRequest.address)) {
+                if (bulky || nextRequest == null || !first.address().equals(nextRequest.address())
+                    || first.orderId() != nextRequest.orderId()) {
                     boxSlot = PackageItem.SLOTS;
                     break;
+                }
+                // The same box carries on with the next item of the same order
+                lastFragment = false;
+                nextRequest.packageCounter().setValue(fragment + 1);
+                if (nextRequest.context() != null) {
+                    context = nextRequest.context();
                 }
             }
         }
@@ -312,10 +359,18 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         ItemStack createdBox = extractedPackage.isEmpty()
             ? PackageItem.containing(extracted) : extractedPackage.copy();
         PackageItem.clearAddress(createdBox);
-        if (fixedAddress != null) {
-            PackageItem.addAddress(createdBox, fixedAddress);
+        if (first != null) {
+            PackageItem.addAddress(createdBox, first.address());
+            PackageItem.setOrder(createdBox, first.orderId(), first.linkIndex(),
+                first.finalLink().booleanValue(), fragment, lastFragment, context);
         } else if (!this.signBasedAddress.isEmpty()) {
             PackageItem.addAddress(createdBox, this.signBasedAddress);
+        }
+
+        PackagerLinkBlockEntity link = this.getLink();
+        if (link != null && extractedPackage.isEmpty()) {
+            LogisticsManager.deductFromSummary(link.behaviour.freqId,
+                PackageItem.getContentsAsList(createdBox));
         }
 
         if (!this.heldBox.isEmpty() || this.animationTicks != 0) {
@@ -326,6 +381,7 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         this.heldBox = createdBox;
         this.animationInward = false;
         this.animationTicks = CYCLE;
+        this.getAvailableItems();
         this.markDirty();
         this.sendData();
     }
@@ -383,6 +439,9 @@ public class PackagerBlockEntity extends SmartBlockEntity {
             queued.appendTag(entry.write());
         }
         tag.setTag("QueuedExitingPackages", queued);
+        if (!clientPacket && this.availableItems != null) {
+            tag.setTag("LastSummary", this.availableItems.write());
+        }
         return super.write(tag, clientPacket);
     }
 
@@ -399,6 +458,9 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         NBTTagList queued = tag.getTagList("QueuedExitingPackages", 10);
         for (int index = 0; index < queued.tagCount(); index++) {
             this.queuedExitingPackages.add(BigItemStack.read(queued.getCompoundTagAt(index)));
+        }
+        if (!clientPacket && tag.hasKey("LastSummary")) {
+            this.availableItems = InventorySummary.read(tag.getTagList("LastSummary", 10));
         }
     }
 

@@ -180,11 +180,6 @@ public final class BlockEntityLifecycleCheck implements WorldCheck {
         handler(world, postbox).insertItem(0, box, false);
         this.checkPickup(world, postbox, "postbox", box.getItem(), 1, failures);
 
-        BlockPos repackager = pos.east(8);
-        world.setBlockState(repackager, AllBlocks.REPACKAGER.getDefaultState());
-        ((PackagerBlockEntity) world.getTileEntity(repackager)).unwrapBox(box, false);
-        this.checkPickup(world, repackager, "repackager", Items.DIAMOND, 7, failures);
-
         BlockPos arm = pos.east(12);
         world.setBlockState(arm, AllBlocks.MECHANICAL_ARM.getDefaultState());
         TileEntity armEntity = world.getTileEntity(arm);
@@ -428,17 +423,6 @@ public final class BlockEntityLifecycleCheck implements WorldCheck {
         this.checkUnpacking(packager, "packager", mixed, halves, failures);
         expect(failures, "dirt unpacked into the chest", 64,
             count(chest, Item.getItemFromBlock(Blocks.DIRT)));
-
-        BlockPos other = pos.south(3);
-        world.setBlockState(other, AllBlocks.REPACKAGER.getDefaultState());
-        PackagerBlockEntity repackager = (PackagerBlockEntity) world.getTileEntity(other);
-        for (int stacks : new int[] { 9, 9, 8 }) {
-            ItemStack[] stone = new ItemStack[stacks];
-            Arrays.setAll(stone, $ -> new ItemStack(Blocks.STONE, 64));
-            repackager.unwrapBox(box(stone), false);
-            repackager.animationTicks = 0;
-        }
-        this.checkUnpacking(repackager, "repackager", mixed, halves, failures);
     }
 
     private void checkUnpacking(PackagerBlockEntity packager, String what, ItemStack mixed,

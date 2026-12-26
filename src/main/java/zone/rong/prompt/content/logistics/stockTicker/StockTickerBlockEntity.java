@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.stockTicker;
 
+import zone.rong.prompt.content.logistics.packagerLink.LogisticsManager.RequestType;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
@@ -73,8 +74,8 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
         ItemStack requested = filter.copy();
         requested.setCount(1);
         this.address = this.readSignAddress();
-        this.broadcastPackageRequest(
-            Collections.singletonList(new BigItemStack(requested, Math.max(1, amount))),
+        this.broadcastPackageRequest(RequestType.PLAYER, PackageOrderWithCrafts.simple(
+            Collections.singletonList(new BigItemStack(requested, Math.max(1, amount)))),
             this.address);
     }
 

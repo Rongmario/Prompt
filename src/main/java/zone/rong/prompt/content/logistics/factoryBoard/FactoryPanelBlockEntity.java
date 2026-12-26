@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.factoryBoard;
 
+import zone.rong.prompt.content.logistics.packagerLink.LogisticsManager.RequestType;
+import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
@@ -89,8 +91,8 @@ public class FactoryPanelBlockEntity extends StockCheckingBlockEntity {
         single.setCount(1);
         this.address = this.readSignAddress();
         boolean sent = this.getSummary().getCountOf(filter) >= missing
-            && this.broadcastPackageRequest(
-            Collections.singletonList(new BigItemStack(single, missing)), this.address);
+            && this.broadcastPackageRequest(RequestType.RESTOCK, PackageOrderWithCrafts.simple(
+            Collections.singletonList(new BigItemStack(single, missing))), this.address);
         this.waitingForNetwork = !sent;
         if (sent) {
             this.cooldown = LogisticsConfig.FACTORY_GAUGE_TIMER;

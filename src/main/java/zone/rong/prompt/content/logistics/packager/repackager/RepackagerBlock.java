@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.logistics.packager.repackager;
 
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
@@ -18,6 +21,17 @@ public class RepackagerBlock extends PackagerBlock {
 
     public RepackagerBlock(BlockProperties properties) {
         super(properties);
+    }
+
+    /** A repackager looks the same with or without a link. */
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, FACING, POWERED);
+    }
+
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return state;
     }
 
     @Override

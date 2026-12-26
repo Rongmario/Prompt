@@ -26,6 +26,9 @@ public abstract class AbstractFilterContainer extends GhostItemContainer {
 
     public static AbstractFilterContainer of(InventoryPlayer inventory, EnumHand hand) {
         ItemStack held = inventory.player.getHeldItem(hand);
+        if (held.getItem() instanceof FilterItem item && item.getKind() == FilterItem.Kind.PACKAGE) {
+            return new PackageFilterContainer(inventory, hand);
+        }
         return held.getItem() instanceof FilterItem item && item.getKind() == FilterItem.Kind.ATTRIBUTE
             ? new AttributeFilterContainer(inventory, hand) : new FilterContainer(inventory, hand);
     }

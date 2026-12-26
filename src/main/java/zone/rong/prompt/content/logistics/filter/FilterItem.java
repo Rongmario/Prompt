@@ -51,6 +51,8 @@ public class FilterItem extends Item {
 
     private static final String MODE = "Mode";
 
+    private static final String ADDRESS = "Address";
+
     private final Kind kind;
 
     public FilterItem(Kind kind) {
@@ -118,6 +120,22 @@ public class FilterItem extends Item {
         filter.setTagCompound(tag);
     }
 
+    /** The address a package filter lets by. */
+    public static String getAddress(ItemStack filter) {
+        NBTTagCompound tag = filter.getTagCompound();
+        return tag == null ? "" : tag.getString(ADDRESS);
+    }
+
+    public static void setAddress(ItemStack filter, String address) {
+        NBTTagCompound tag = filter.hasTagCompound() ? filter.getTagCompound() : new NBTTagCompound();
+        if (address.isEmpty()) {
+            tag.removeTag(ADDRESS);
+        } else {
+            tag.setString(ADDRESS, address);
+        }
+        filter.setTagCompound(tag.isEmpty() ? null : tag);
+    }
+
     private static boolean hasKey(ItemStack filter, String key) {
         return filter.hasTagCompound() && filter.getTagCompound().hasKey(key);
     }
@@ -175,6 +193,12 @@ public class FilterItem extends Item {
     public void addInformation(ItemStack filter, @Nullable World world, List<String> tooltip,
                                ITooltipFlag flag) {
         if (GuiScreen.isShiftKeyDown()) {
+            return;
+        }
+        if (this.kind == Kind.PACKAGE) {
+            if (!getAddress(filter).isEmpty()) {
+                tooltip.add(TextFormatting.GOLD + "\u2192 " + getAddress(filter));
+            }
             return;
         }
         List<MutableComponent> summary = this.summary(filter);

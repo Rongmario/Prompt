@@ -96,6 +96,7 @@ public class PackagerLinkBlock extends BaseBlock {
             return;
         }
         UUID frequency = LogisticallyLinkedBlockItem.getFrequency(stack);
+        link.behaviour.placedBy = placer instanceof EntityPlayer ? placer.getUniqueID() : null;
         link.behaviour.setFrequency(frequency == null ? UUID.randomUUID() : frequency);
         link.behaviour.redstonePowerChanged(world.getRedstonePowerFromNeighbors(pos));
     }

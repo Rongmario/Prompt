@@ -13,8 +13,6 @@ import net.minecraft.item.ItemStack;
 
 /**
  * The cardboard box sizes a package comes in, and the rare boxes with contributor art.
- *
- * <p>Create rolls a rare box one time in 7500. Prompt registers them but never rolls one.
  */
 public final class PackageStyles {
 
@@ -47,12 +45,18 @@ public final class PackageStyles {
 
     public static final List<PackageItem> ALL_BOXES = new ArrayList<>();
 
+    public static final List<PackageItem> RARE_BOXES = new ArrayList<>();
+
+    private static final int RARE_CHANCE = 7500;
+
     private static final Random STYLE_PICKER = new Random();
 
     private PackageStyles() {}
 
     public static ItemStack getRandomBox() {
-        return new ItemStack(ALL_BOXES.get(STYLE_PICKER.nextInt(ALL_BOXES.size())));
+        List<PackageItem> pool =
+            STYLE_PICKER.nextInt(RARE_CHANCE) == 0 ? RARE_BOXES : ALL_BOXES;
+        return new ItemStack(pool.get(STYLE_PICKER.nextInt(pool.size())));
     }
 
     public static ItemStack getDefaultBox() {

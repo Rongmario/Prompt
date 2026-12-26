@@ -50,6 +50,6 @@ public class FilterScreenPacket extends PromptPacket {
     }
 
     public enum Option {
-        ALLOW, ALLOW_ALL, DENY, RESPECT_DATA, IGNORE_DATA, ADD, ADD_INVERTED, CLEAR
+        ALLOW, ALLOW_ALL, DENY, RESPECT_DATA, IGNORE_DATA, ADD, ADD_INVERTED, CLEAR, UPDATE_ADDRESS
     }
 }

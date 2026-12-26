@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.client.PackageFilterScreen;
+import zone.rong.prompt.content.logistics.filter.PackageFilterContainer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumHand;
 import zone.rong.prompt.client.AttributeFilterScreen;
@@ -28,6 +30,9 @@ final class ClientGuis {
 
     static Object filter(EntityPlayer player, EnumHand hand) {
         AbstractFilterContainer menu = AbstractFilterContainer.of(player.inventory, hand);
+        if (menu instanceof PackageFilterContainer parcel) {
+            return new PackageFilterScreen(parcel);
+        }
         return menu instanceof AttributeFilterContainer attribute
             ? new AttributeFilterScreen(attribute) : new FilterScreen((FilterContainer) menu);
     }

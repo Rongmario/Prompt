@@ -25,10 +25,14 @@ public class BasinInventory extends SmartInventory {
         this.basin = basin;
     }
 
+    /** Set while a packager unpacks, which may fill several slots with one item. */
+    public boolean packagerMode;
+
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
         for (int other = 0; other < this.getSlots(); other++) {
-            if (other != slot && ItemHandlerHelper.canItemStacksStack(this.getStackInSlot(other), stack)) {
+            if (!this.packagerMode && other != slot
+                && ItemHandlerHelper.canItemStacksStack(this.getStackInSlot(other), stack)) {
                 return stack;
             }
         }

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.logistics.packager.unpacking.AllUnpackingHandlers;
 import zone.rong.prompt.api.contraption.ContraptionMovementSetting;
 import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
 import net.minecraft.block.Block;
@@ -95,6 +96,7 @@ public final class Prompt {
         GameRegistry.registerWorldGenerator(new PromptWorldGenerator(), 0);
         AllMovementBehaviours.register();
         AllInteractionBehaviours.register();
+        AllUnpackingHandlers.register();
         MinecartContraptionItem.registerDispenserBehaviour();
         ContraptionMovementSetting.registerDefaults();
         AllMountedStorageTypes.associateBlocks();

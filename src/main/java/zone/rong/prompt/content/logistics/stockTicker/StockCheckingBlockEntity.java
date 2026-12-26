@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.stockTicker;
 
+import zone.rong.prompt.content.logistics.packagerLink.LogisticsManager.RequestType;
+import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
 import java.util.List;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySign;
@@ -30,15 +32,16 @@ public abstract class StockCheckingBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        behaviours.add(this.behaviour = new LogisticallyLinkedBehaviour(this));
+        behaviours.add(this.behaviour = new LogisticallyLinkedBehaviour(this, false));
     }
 
     public InventorySummary getSummary() {
         return LogisticsManager.getSummaryOfNetwork(this.behaviour.freqId);
     }
 
-    public boolean broadcastPackageRequest(List<BigItemStack> order, String address) {
-        return LogisticsManager.broadcastPackageRequest(this.behaviour.freqId, order, address);
+    public boolean broadcastPackageRequest(RequestType type, PackageOrderWithCrafts order,
+                                           String address) {
+        return LogisticsManager.broadcastPackageRequest(this.behaviour.freqId, type, order, address);
     }
 
     /** The address written on any sign touching this block, which is where packages are sent. */

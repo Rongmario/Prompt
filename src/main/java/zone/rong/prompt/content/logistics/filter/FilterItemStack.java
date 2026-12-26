@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.filter;
 
+import zone.rong.prompt.content.logistics.box.PackageItem;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 import net.minecraftforge.fluids.FluidStack;
@@ -32,6 +33,9 @@ public class FilterItemStack {
     public static FilterItemStack of(ItemStack filter) {
         if (!FilterItem.isFilter(filter) || !filter.hasTagCompound()) {
             return new FilterItemStack(filter);
+        }
+        if (((FilterItem) filter.getItem()).getKind() == FilterItem.Kind.PACKAGE) {
+            return new PackageFilterItemStack(filter);
         }
         if (((FilterItem) filter.getItem()).getKind() != FilterItem.Kind.ATTRIBUTE) {
             return new ListFilterItemStack(filter);
@@ -106,6 +110,26 @@ public class FilterItemStack {
                 }
             }
             return this.mode != AttributeMode.ANY;
+        }
+    }
+
+    private static class PackageFilterItemStack extends FilterItemStack {
+
+        private final String address;
+
+        private PackageFilterItemStack(ItemStack filter) {
+            super(filter);
+            this.address = FilterItem.getAddress(filter);
+        }
+
+        @Override
+        public boolean test(FluidStack stack, boolean matchNbt) {
+            return false;
+        }
+
+        @Override
+        public boolean test(ItemStack stack, boolean matchNbt) {
+            return PackageItem.isPackage(stack) && PackageItem.matchAddress(stack, this.address);
         }
     }
 

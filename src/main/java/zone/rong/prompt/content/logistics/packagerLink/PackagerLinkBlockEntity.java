@@ -27,7 +27,7 @@ public class PackagerLinkBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        behaviours.add(this.behaviour = new LogisticallyLinkedBehaviour(this));
+        behaviours.add(this.behaviour = new LogisticallyLinkedBehaviour(this, true));
     }
 
     public PackagerBlockEntity getPackager() {

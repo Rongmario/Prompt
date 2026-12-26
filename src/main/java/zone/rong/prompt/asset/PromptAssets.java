@@ -828,7 +828,8 @@ private static void pistons() {
 
     private static void packages() {
         for (String model : new String[] {"block", "block_powered", "block_vertical",
-            "block_vertical_powered", "hatch_closed", "hatch_open", "item", "tray"}) {
+            "block_vertical_powered", "block_linked", "block_vertical_linked", "hatch_closed",
+            "hatch_open", "item", "tray"}) {
             blockModel("packager/" + model);
         }
         itemModel("packager");
@@ -842,7 +843,8 @@ private static void pistons() {
         blockTexture("repackager_particle");
         for (String texture : new String[] {"packager_details", "packager_frame",
             "packager_horizontal_unpowered", "packager_horizontal_powered",
-            "packager_vertical_unpowered", "packager_vertical_powered", "packager_iris_closed",
+            "packager_vertical_unpowered", "packager_vertical_powered", "packager_horizontal_linked",
+            "packager_vertical_linked", "packager_iris_closed",
             "packager_iris_open", "packager_particle", "vault/vault_front_small"}) {
             blockTexture(texture);
         }

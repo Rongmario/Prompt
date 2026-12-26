@@ -3,36 +3,36 @@
  * SPDX-License-Identifier: MIT
  */
 
+
 package zone.rong.prompt.content.logistics.packager;
 
+import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
+import org.apache.commons.lang3.mutable.MutableBoolean;
+import org.apache.commons.lang3.mutable.MutableInt;
+import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
 
 /**
- * One item and amount a packager has been asked to pack, addressed to wherever it is going.
+ * One item and amount a packager has been asked to pack. The rest places the box within its order,
+ * so a repackager can tell when the whole order has arrived.
+ *
+ * @param finalLink shared with the other requests of the link, and set once the order knows no
+ *                  later link follows
+ * @param packageCounter how many boxes this link has made for the order so far
  */
-public class PackagingRequest {
-
-    public final ItemStack item;
-
-    public final String address;
-
-    private int count;
-
-    public PackagingRequest(ItemStack item, int count, String address) {
-        this.item = item;
-        this.count = count;
-        this.address = address;
-    }
+public record PackagingRequest(ItemStack item, MutableInt count, String address, int linkIndex,
+                               MutableBoolean finalLink, MutableInt packageCounter, int orderId,
+                               @Nullable PackageOrderWithCrafts context) {
 
     public int getCount() {
-        return this.count;
+        return this.count.intValue();
     }
 
     public void subtract(int amount) {
-        this.count -= amount;
+        this.count.subtract(amount);
     }
 
     public boolean isEmpty() {
-        return this.count <= 0;
+        return this.getCount() <= 0;
     }
 }

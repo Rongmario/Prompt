@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+
 package zone.rong.prompt.content.logistics.packagerLink;
 
 import java.util.ArrayList;
@@ -10,11 +11,12 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.LinkedHashSet;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.logistics.packager.InventorySummary;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
@@ -22,11 +24,8 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /**
- * A block's membership of a logistics network, keyed by the frequency it was given.
- *
- * <p>Create keeps the links in timed caches and a saved global manager, so an unloaded chunk's
- * link still counts towards a network. Prompt keeps the loaded ones in a plain map, so a network
- * only sees what is loaded.
+ * A block's membership of a logistics network, keyed by the frequency it was given. Global links are
+ * also recorded by the {@link GlobalLogisticsManager}, which remembers them while unloaded.
  */
 public class LogisticallyLinkedBehaviour extends BlockEntityBehaviour {
 
@@ -41,13 +40,25 @@ public class LogisticallyLinkedBehaviour extends BlockEntityBehaviour {
 
     public int redstonePower;
 
-    public LogisticallyLinkedBehaviour(SmartBlockEntity blockEntity) {
+    /** Who placed the link, which makes that player the owner of a new network. */
+    public @Nullable UUID placedBy;
+
+    private final boolean global;
+
+    private boolean added;
+
+    public LogisticallyLinkedBehaviour(SmartBlockEntity blockEntity, boolean global) {
         super(blockEntity);
+        this.global = global;
     }
 
     @Override
     public BehaviourType<?> getType() {
         return TYPE;
+    }
+
+    static void clear() {
+        LINKS.clear();
     }
 
     public static Collection<LogisticallyLinkedBehaviour> getAllPresent(UUID freq,
@@ -77,22 +88,43 @@ public class LogisticallyLinkedBehaviour extends BlockEntityBehaviour {
 
     @Override
     public void initialize() {
-        if (!this.getWorld().isRemote) {
-            LINKS.computeIfAbsent(this.freqId, $ -> new LinkedHashSet<>()).add(this);
+        if (this.getWorld().isRemote) {
+            return;
         }
+        LINKS.computeIfAbsent(this.freqId, $ -> new LinkedHashSet<>()).add(this);
+        if (!this.global) {
+            return;
+        }
+        GlobalLogisticsManager.linkLoaded(this.freqId, this.linkPos());
+        if (!this.added) {
+            this.added = true;
+            GlobalLogisticsManager.linkAdded(this.freqId, this.linkPos(), this.placedBy);
+            this.blockEntity.markDirty();
+        }
+    }
+
+    private LogisticsNetwork.LinkPos linkPos() {
+        return new LogisticsNetwork.LinkPos(this.getWorld().provider.getDimension(), this.getPos());
     }
 
     @Override
     public void unload() {
-        this.remove();
+        this.forget();
+        if (this.global && this.added && !this.getWorld().isRemote) {
+            GlobalLogisticsManager.linkUnloaded(this.freqId, this.linkPos());
+        }
     }
 
     @Override
     public void destroy() {
-        this.remove();
+        this.forget();
+        if (this.global && this.added && !this.getWorld().isRemote) {
+            GlobalLogisticsManager.linkRemoved(this.freqId, this.linkPos());
+            this.added = false;
+        }
     }
 
-    private void remove() {
+    private void forget() {
         Set<LogisticallyLinkedBehaviour> links = LINKS.get(this.freqId);
         if (links != null) {
             links.remove(this);
@@ -106,11 +138,13 @@ public class LogisticallyLinkedBehaviour extends BlockEntityBehaviour {
         if (this.freqId.equals(freqId)) {
             return;
         }
-        this.remove();
-        this.freqId = freqId;
-        if (!this.getWorld().isRemote) {
-            LINKS.computeIfAbsent(this.freqId, $ -> new LinkedHashSet<>()).add(this);
+        if (this.getWorld().isRemote) {
+            this.freqId = freqId;
+            return;
         }
+        this.destroy();
+        this.freqId = freqId;
+        this.initialize();
         this.blockEntity.markDirty();
     }
 
@@ -132,6 +166,10 @@ public class LogisticallyLinkedBehaviour extends BlockEntityBehaviour {
     public void write(NBTTagCompound tag, boolean clientPacket) {
         tag.setUniqueId("Freq", this.freqId);
         tag.setInteger("RedstonePower", this.redstonePower);
+        tag.setBoolean("Added", this.added);
+        if (this.placedBy != null) {
+            tag.setUniqueId("PlacedBy", this.placedBy);
+        }
     }
 
     @Override
@@ -140,5 +178,7 @@ public class LogisticallyLinkedBehaviour extends BlockEntityBehaviour {
             this.freqId = tag.getUniqueId("Freq");
         }
         this.redstonePower = tag.getInteger("RedstonePower");
+        this.added = tag.getBoolean("Added");
+        this.placedBy = tag.hasUniqueId("PlacedBy") ? tag.getUniqueId("PlacedBy") : null;
     }
 }

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.redstoneRequester;
 
+import zone.rong.prompt.content.logistics.packagerLink.LogisticsManager.RequestType;
+import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
@@ -93,7 +95,8 @@ public class RedstoneRequesterBlockEntity extends StockCheckingBlockEntity {
             }
         }
         this.address = this.readSignAddress();
-        this.lastRequestSucceeded = this.broadcastPackageRequest(this.order, this.address);
+        this.lastRequestSucceeded = this.broadcastPackageRequest(RequestType.REDSTONE,
+            PackageOrderWithCrafts.simple(this.order), this.address);
         this.sendData();
     }
 

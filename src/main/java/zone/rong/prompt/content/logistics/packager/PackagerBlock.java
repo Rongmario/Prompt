@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.packager;
 
+import net.minecraft.world.IBlockAccess;
+import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
@@ -28,10 +30,12 @@ import zone.rong.prompt.content.logistics.box.PackageItem;
 /**
  * The packager. It faces the inventory it packs from, and a redstone pulse sends one box.
  *
- * <p>Create also keeps a LINKED state for the model with a stock link attached, which with the
- * facing and POWERED is 24 metadata values. The link is read from the world instead.
+ * <p>A stock link stuck to it takes over from redstone, and the network decides what it sends.
  */
 public class PackagerBlock extends BaseBlock implements IWrenchable {
+
+    /** Read from the world, since the metadata has no room for it. */
+    public static final PropertyBool LINKED = PropertyBool.create("linked");
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
 
@@ -46,7 +50,24 @@ public class PackagerBlock extends BaseBlock implements IWrenchable {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, POWERED);
+        return new BlockStateContainer(this, FACING, POWERED, LINKED);
+    }
+
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        for (EnumFacing side : EnumFacing.VALUES) {
+            if (isLinkAt(world, pos, side)) {
+                return state.withProperty(LINKED, true);
+            }
+        }
+        return state.withProperty(LINKED, false);
+    }
+
+    /** Whether the block on that side is a stock link stuck to this one. */
+    public static boolean isLinkAt(IBlockAccess world, BlockPos pos, EnumFacing side) {
+        IBlockState link = world.getBlockState(pos.offset(side));
+        return link.getBlock() instanceof PackagerLinkBlock
+            && link.getValue(PackagerLinkBlock.FACING) == side.getOpposite();
     }
 
     @Override

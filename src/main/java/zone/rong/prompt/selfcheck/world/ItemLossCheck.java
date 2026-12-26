@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.logistics.stockTicker.PackageOrderWithCrafts;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -83,7 +84,8 @@ public final class ItemLossCheck implements WorldCheck {
         expect(failures, "stock two links see", LogisticsManager.getStockOf(this.network,
             new ItemStack(Blocks.COBBLESTONE)), 27 * 64);
         LogisticsManager.broadcastPackageRequest(this.network,
-            List.of(new BigItemStack(new ItemStack(Blocks.COBBLESTONE), 1000)), "Base");
+            LogisticsManager.RequestType.PLAYER, PackageOrderWithCrafts.simple(
+                List.of(new BigItemStack(new ItemStack(Blocks.COBBLESTONE), 1000))), "Base");
         PackagerBlockEntity packager =
             (PackagerBlockEntity) world.getTileEntity(plot.add(2, 2, 2));
         int sent = count(packager.heldBox);

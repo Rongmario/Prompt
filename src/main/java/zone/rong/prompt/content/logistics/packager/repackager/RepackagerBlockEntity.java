@@ -3,149 +3,116 @@
  * SPDX-License-Identifier: MIT
  */
 
+
 package zone.rong.prompt.content.logistics.packager.repackager;
 
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.box.PackageItem;
+import zone.rong.prompt.content.logistics.crate.BottomlessItemHandler;
+import zone.rong.prompt.content.logistics.packager.InventorySummary;
 import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
+import zone.rong.prompt.content.logistics.packager.PackagerItemHandler;
 import zone.rong.prompt.content.logistics.packager.PackagingRequest;
-import zone.rong.prompt.foundation.item.ItemHelper;
+import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlockEntity;
 
 /**
- * The repackager. It pours the packages it is fed into a buffer and sends out full ones.
- *
- * <p>Create's reassembles the fragments of one order by the order id written into each box, and
- * can split the result along the recipes the order was made of. Prompt's packages carry no order
- * id, so this one pools whatever arrives and packs it tight.
+ * The repackager. Boxes fed to it wait in the inventory behind it until every box of their order is
+ * there, and are then packed again together.
  */
 public class RepackagerBlockEntity extends PackagerBlockEntity {
 
-    private static final int BUFFER_SLOTS = 27;
+    private final PackageRepackageHelper helper = new PackageRepackageHelper();
 
-    private final ItemStackHandler buffer = new ItemStackHandler(BUFFER_SLOTS);
-
-    private String bufferedAddress = "";
-
-    /** Takes a box apart into the buffer instead of into an inventory. */
     @Override
     public boolean unwrapBox(ItemStack box, boolean simulate) {
-        if (this.animationTicks > 0) {
+        IItemHandler target = this.getTargetHandler();
+        if (this.animationTicks > 0 || target == null || target instanceof PackagerItemHandler) {
             return false;
         }
-        List<ItemStack> items = PackageItem.getContentsAsList(box);
-        if (!hasRoomFor(this.buffer, items)) {
-            return false;
+        boolean fits = target instanceof BottomlessItemHandler;
+        for (int slot = 0; slot < target.getSlots() && !fits; slot++) {
+            fits = target.insertItem(slot, box.copy(), simulate).isEmpty();
         }
-        if (simulate) {
-            return true;
+        if (fits && !simulate) {
+            this.previouslyUnwrapped = box.copy();
+            this.animationInward = true;
+            this.animationTicks = CYCLE;
+            this.markDirty();
+            this.sendData();
         }
-        for (ItemStack stack : items) {
-            ItemHandlerHelper.insertItemStacked(this.buffer, stack.copy(), false);
-        }
-        String address = PackageItem.getAddress(box);
-        if (!address.isEmpty()) {
-            this.bufferedAddress = address;
-        }
-        this.previouslyUnwrapped = box.copy();
-        this.animationInward = true;
-        this.animationTicks = CYCLE;
-        this.markDirty();
-        this.sendData();
-        return true;
+        return fits;
     }
 
-    /** Packs one box out of the buffer, keeping the address the fragments came with. */
+    @Override
+    public @Nullable PackagerLinkBlockEntity getLink() {
+        return null;
+    }
+
     @Override
     public void attemptToSend(@Nullable List<PackagingRequest> queuedRequests) {
-        if (!this.heldBox.isEmpty() || this.animationTicks != 0) {
+        if (!this.heldBox.isEmpty() || this.animationTicks != 0 || this.buttonCooldown > 0
+            || !this.queuedExitingPackages.isEmpty()) {
             return;
         }
-        ItemStackHandler contents = new ItemStackHandler(PackageItem.SLOTS);
-        boolean anyItemPresent = false;
-
-        for (int slot = 0; slot < this.buffer.getSlots(); slot++) {
-            ItemStack stack = this.buffer.getStackInSlot(slot);
-            if (stack.isEmpty()) {
-                continue;
-            }
-            int leftovers = ItemHandlerHelper.insertItemStacked(contents, stack.copy(), false)
-                .getCount();
-            int transferred = stack.getCount() - leftovers;
-            if (transferred == 0) {
-                continue;
-            }
-            anyItemPresent = true;
-            this.buffer.extractItem(slot, transferred, false);
-        }
-
-        if (!anyItemPresent) {
+        IItemHandler target = this.getTargetHandler();
+        if (target == null || target instanceof PackagerItemHandler) {
             return;
         }
-
-        ItemStack createdBox = PackageItem.containing(contents);
-        if (!this.bufferedAddress.isEmpty()) {
-            PackageItem.addAddress(createdBox, this.bufferedAddress);
+        this.repackage(target);
+        if (!this.heldBox.isEmpty()) {
+            this.updateSignAddress();
+            if (!this.signBasedAddress.isEmpty()) {
+                PackageItem.addAddress(this.heldBox, this.signBasedAddress);
+            }
         }
-        if (this.buffer.getStackInSlot(0).isEmpty()) {
-            this.bufferedAddress = "";
-        }
+    }
 
-        this.heldBox = createdBox;
+    private void repackage(IItemHandler target) {
+        this.helper.clear();
+        int completed = -1;
+        for (int slot = 0; slot < target.getSlots() && completed == -1; slot++) {
+            ItemStack box = target.extractItem(slot, 1, true);
+            if (box.isEmpty() || !PackageItem.isPackage(box)) {
+                continue;
+            }
+            // A box made by hand or by a pulse belongs to no order and goes straight through
+            if (PackageItem.getOrderId(box) == -1) {
+                target.extractItem(slot, 1, false);
+                this.send(box.copy());
+                return;
+            }
+            completed = this.helper.addPackageFragment(box);
+        }
+        if (completed == -1) {
+            return;
+        }
+        List<BigItemStack> boxes = this.helper.repack(completed, this.world.rand);
+        for (int slot = 0; slot < target.getSlots(); slot++) {
+            ItemStack box = target.extractItem(slot, 1, true);
+            if (PackageItem.isPackage(box) && PackageItem.getOrderId(box) == completed) {
+                target.extractItem(slot, 1, false);
+            }
+        }
+        this.queuedExitingPackages.addAll(boxes);
+        this.markDirty();
+        this.sendData();
+    }
+
+    private void send(ItemStack box) {
+        this.heldBox = box;
         this.animationInward = false;
         this.animationTicks = CYCLE;
         this.markDirty();
         this.sendData();
     }
 
-    /** Keeps sending as long as the buffer holds anything, with no pulse needed. */
+    /** Nothing behind a repackager is stock that a network may order from. */
     @Override
-    public void tick() {
-        super.tick();
-        if (this.world.isRemote || this.animationTicks != 0 || !this.heldBox.isEmpty()
-            || !this.queuedExitingPackages.isEmpty()) {
-            return;
-        }
-        for (int slot = 0; slot < this.buffer.getSlots(); slot++) {
-            if (!this.buffer.getStackInSlot(slot).isEmpty()) {
-                this.attemptToSend(null);
-                return;
-            }
-        }
-    }
-
-    @Override
-    public void destroy() {
-        super.destroy();
-        ItemHelper.dropContents(this.world, this.pos, this.buffer);
-    }
-
-    @Override
-    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
-        tag.setTag("Buffer", this.buffer.serializeNBT());
-        tag.setString("BufferedAddress", this.bufferedAddress);
-        return super.write(tag, clientPacket);
-    }
-
-    @Override
-    protected void read(NBTTagCompound tag, boolean clientPacket) {
-        super.read(tag, clientPacket);
-        this.buffer.deserializeNBT(tag.getCompoundTag("Buffer"));
-        this.bufferedAddress = tag.getString("BufferedAddress");
-    }
-
-    /** Nothing sits behind a repackager, so it has no stock to offer a network. */
-    @Override
-    public zone.rong.prompt.content.logistics.packager.InventorySummary getAvailableItems() {
-        return new zone.rong.prompt.content.logistics.packager.InventorySummary();
-    }
-
-    public List<BigItemStack> getBufferedPackages() {
-        return this.queuedExitingPackages;
+    public InventorySummary getAvailableItems() {
+        return new InventorySummary();
     }
 }
