@@ -25,6 +25,10 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
@@ -37,7 +41,7 @@ import zone.rong.prompt.content.trains.bogey.BogeySizes.BogeySize;
  * <p>Its state holds only the axis the track runs along. Create also waterlogs a bogey, which
  * 1.12.2 has no notion of.
  */
-public abstract class AbstractBogeyBlock extends BaseBlock {
+public abstract class AbstractBogeyBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyEnum<EnumFacing.Axis> AXIS =
         PropertyEnum.create("axis", EnumFacing.Axis.class, EnumFacing.Axis.X, EnumFacing.Axis.Z);
@@ -119,6 +123,30 @@ public abstract class AbstractBogeyBlock extends BaseBlock {
                 state.getValue(AXIS) == EnumFacing.Axis.X ? EnumFacing.Axis.Z : EnumFacing.Axis.X);
             default -> state;
         };
+    }
+
+    /** A wrench swaps the bogey for the next size of its style. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
+                                       EnumFacing face, EntityPlayer player) {
+        if (world.isRemote
+            || !(world.getTileEntity(pos) instanceof AbstractBogeyBlockEntity bogey)) {
+            return EnumActionResult.SUCCESS;
+        }
+        AbstractBogeyBlock next = bogey.getStyle().getNextBlock(this.size);
+        if (next == this) {
+            player.sendStatusMessage(
+                new TextComponentTranslation("prompt.bogey.style.no_other_sizes"), true);
+            return EnumActionResult.SUCCESS;
+        }
+        NBTTagCompound data = bogey.getBogeyData();
+        world.setBlockState(pos, next.getDefaultState().withProperty(AXIS, state.getValue(AXIS)));
+        if (world.getTileEntity(pos) instanceof AbstractBogeyBlockEntity replaced) {
+            replaced.setBogeyData(data);
+            replaced.notifyUpdate();
+        }
+        IWrenchable.playRotateSound(world, pos);
+        return EnumActionResult.SUCCESS;
     }
 
     /** Both bogey sizes are built out of one casing, and both give it back. */

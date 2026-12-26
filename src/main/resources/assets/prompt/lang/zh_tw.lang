@@ -104,6 +104,7 @@ prompt.track_target.occupied=目標軌道被占用
 prompt.track_target.set=已選擇目標軌道
 prompt.track_target.success=成功綁定目標軌道
 prompt.track_target.too_far=目標軌道距離此處過遠
+prompt.bogey.style.no_other_sizes=沒有其他尺寸
 prompt.track.too_steep=斜率過高
 prompt.track.slope_turn=轉彎時無法進入或離開斜坡
 prompt.track.opposing_slopes=無法連接下斜方向相反的斜坡

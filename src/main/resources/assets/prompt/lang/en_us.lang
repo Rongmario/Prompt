@@ -104,6 +104,7 @@ prompt.track_target.occupied=Targeted track is occupied
 prompt.track_target.set=Targeted track selected
 prompt.track_target.success=Successfully bound to targeted track
 prompt.track_target.too_far=Targeted track is too far from here
+prompt.bogey.style.no_other_sizes=No other sizes
 prompt.track.too_steep=Slope too steep
 prompt.track.slope_turn=Cannot enter or leave slope on a turn
 prompt.track.opposing_slopes=Cannot connect opposing slopes

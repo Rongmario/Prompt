@@ -22,6 +22,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import zone.rong.prompt.content.trains.graph.TrackGraphLocation;
 import zone.rong.prompt.content.trains.track.BezierTrackPointLocation;
 import zone.rong.prompt.content.trains.track.TrackTargetingBehaviour;
@@ -98,6 +99,7 @@ public final class CurvedTrackCheck implements WorldCheck {
         }
         placement(world, plot, failures);
         targeting(world, plot, failures);
+        bogeyCycling(world, plot, failures);
 
         world.setBlockToAir(second);
         IBlockState left = world.getBlockState(first);
@@ -228,6 +230,25 @@ public final class CurvedTrackCheck implements WorldCheck {
         behaviour.tick();
         if (behaviour.getEdgePoint() == null) {
             failures.add("the signal put no point on the curve");
+        }
+    }
+
+    private static void bogeyCycling(WorldServer world, BlockPos plot, List<String> failures) {
+        BlockPos pos = plot.add(6, 2, 32);
+        world.setBlockState(pos, AllBlocks.SMALL_BOGEY.getDefaultState()
+            .withProperty(AbstractBogeyBlock.AXIS, EnumFacing.Axis.X));
+        FakePlayer player = FakePlayerFactory.get(world, PROFILE);
+        for (AbstractBogeyBlock expected : new AbstractBogeyBlock[] {
+            AllBlocks.LARGE_BOGEY.get(), AllBlocks.SMALL_BOGEY.get() }) {
+            IBlockState state = world.getBlockState(pos);
+            ((AbstractBogeyBlock) state.getBlock()).onWrenched(state, world, pos, EnumFacing.UP,
+                player);
+            IBlockState turned = world.getBlockState(pos);
+            if (turned.getBlock() != expected
+                || turned.getValue(AbstractBogeyBlock.AXIS) != EnumFacing.Axis.X) {
+                failures.add("a wrenched bogey became " + turned);
+                return;
+            }
         }
     }
 
