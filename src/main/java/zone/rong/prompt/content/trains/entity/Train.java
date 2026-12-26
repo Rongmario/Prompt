@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import net.minecraftforge.fluids.FluidStack;
+import zone.rong.prompt.content.logistics.filter.FilterItemStack;
 import zone.rong.prompt.Prompt;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.item.ItemStack;
@@ -119,6 +122,10 @@ public class Train {
     /** Observers the train is currently sitting over, so they stay powered while it passes. */
     public final Set<UUID> occupiedObservers = new HashSet<>();
 
+    /** Whether the cargo passes each occupied observer's filter, looked up again every second. */
+    private final Map<UUID, Boolean> observerMatches = new HashMap<>();
+    private int observerRecheck;
+
     /** Set when the track under the train was re-grouped, so it re-reads what it occupies. */
     public boolean updateSignalBlocks;
 
@@ -185,14 +192,43 @@ public class Train {
     }
 
     private void tickOccupiedObservers() {
+        if (--this.observerRecheck < 0) {
+            this.observerMatches.clear();
+            this.observerRecheck = 20;
+        }
         for (Iterator<UUID> iterator = this.occupiedObservers.iterator(); iterator.hasNext();) {
             TrackObserver observer = this.graph.getPoint(EdgePointType.OBSERVER, iterator.next());
             if (observer == null) {
                 iterator.remove();
                 continue;
             }
-            observer.keepAlive(this);
+            FilterItemStack filter = observer.getFilter();
+            if (filter.isEmpty() || this.observerMatches.computeIfAbsent(observer.getId(),
+                id -> this.carries(filter))) {
+                observer.keepAlive(this);
+            }
         }
+    }
+
+    private boolean carries(FilterItemStack filter) {
+        boolean[] found = new boolean[1];
+        for (Carriage carriage : this.carriages) {
+            carriage.withStorage(storage -> {
+                IItemHandlerModifiable items = storage.getItems();
+                for (int slot = 0; slot < items.getSlots() && !found[0]; slot++) {
+                    ItemStack stack = items.getStackInSlot(slot);
+                    found[0] = !stack.isEmpty() && filter.test(stack);
+                }
+                for (IFluidTankProperties tank : storage.getFluids().getTankProperties()) {
+                    FluidStack fluid = tank.getContents();
+                    found[0] |= fluid != null && filter.test(fluid, false);
+                }
+            });
+            if (found[0]) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void tick(World world) {

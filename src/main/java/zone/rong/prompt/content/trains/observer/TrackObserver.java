@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.trains.observer;
 
+import net.minecraft.item.ItemStack;
+import zone.rong.prompt.content.logistics.filter.FilterItemStack;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -20,8 +22,7 @@ import zone.rong.prompt.content.trains.signal.SingleBlockEntityEdgePoint;
  * <p>The train keeps the observer alive while it is over it, and the count runs down on its own
  * once the train has gone, which is what turns the redstone signal back off.
  *
- * <p>Create's observer can also filter on what the train is carrying. Prompt has no train cargo,
- * so it reports any train.
+ * <p>With a filter set it only reports a train carrying a matching item or fluid.
  */
 public class TrackObserver extends SingleBlockEntityEdgePoint {
 
@@ -30,6 +31,8 @@ public class TrackObserver extends SingleBlockEntityEdgePoint {
 
     private int activated;
     private @Nullable UUID currentTrain;
+    private ItemStack filterItem = ItemStack.EMPTY;
+    private FilterItemStack filter = FilterItemStack.EMPTY;
 
     @Override
     public void tick(TrackGraph graph, boolean preTrains) {
@@ -39,6 +42,17 @@ public class TrackObserver extends SingleBlockEntityEdgePoint {
         }
         if (this.activated <= 0) {
             this.currentTrain = null;
+        }
+    }
+
+    public FilterItemStack getFilter() {
+        return this.filter;
+    }
+
+    public void setFilter(ItemStack item) {
+        if (!ItemStack.areItemStacksEqual(item, this.filterItem)) {
+            this.filterItem = item.copy();
+            this.filter = FilterItemStack.of(this.filterItem.copy());
         }
     }
 
@@ -59,6 +73,7 @@ public class TrackObserver extends SingleBlockEntityEdgePoint {
     public void read(NBTTagCompound tag, boolean migration) {
         super.read(tag, migration);
         this.activated = tag.getInteger("Activated");
+        this.setFilter(new ItemStack(tag.getCompoundTag("Filter")));
         this.currentTrain = tag.hasUniqueId("TrainId") ? tag.getUniqueId("TrainId") : null;
     }
 
@@ -66,6 +81,7 @@ public class TrackObserver extends SingleBlockEntityEdgePoint {
     public void write(NBTTagCompound tag) {
         super.write(tag);
         tag.setInteger("Activated", this.activated);
+        tag.setTag("Filter", this.filterItem.writeToNBT(new NBTTagCompound()));
         if (this.currentTrain != null) {
             tag.setUniqueId("TrainId", this.currentTrain);
         }

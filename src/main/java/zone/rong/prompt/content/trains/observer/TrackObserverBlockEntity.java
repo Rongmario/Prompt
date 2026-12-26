@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.observer;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -27,7 +30,16 @@ public class TrackObserverBlockEntity extends SmartBlockEntity {
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         this.edgePoint = new TrackTargetingBehaviour<>(this, EdgePointType.OBSERVER);
         behaviours.add(this.edgePoint);
+        behaviours.add(this.filtering = new FilteringBehaviour(this,
+            new ValueBoxTransform.Sided(8, 8, 15.5D) {
+                @Override
+                public boolean isSideActive(IBlockState state, EnumFacing side) {
+                    return side == EnumFacing.UP;
+                }
+            }));
     }
+
+    private FilteringBehaviour filtering;
 
     public @Nullable TrackObserver getObserver() {
         return this.edgePoint.getEdgePoint();
@@ -41,6 +53,9 @@ public class TrackObserverBlockEntity extends SmartBlockEntity {
         }
 
         TrackObserver observer = this.getObserver();
+        if (observer != null) {
+            observer.setFilter(this.filtering.getFilter());
+        }
         boolean powered = observer != null && observer.isActivated();
         if (this.isBlockPowered() == powered) {
             return;

@@ -115,11 +115,16 @@ public class Carriage {
 
     /** Reaches the items aboard, whether or not the carriage is in a loaded world. */
     public void withCargo(Consumer<IItemHandlerModifiable> action) {
+        this.withStorage(storage -> action.accept(storage.getItems()));
+    }
+
+    /** As {@link #withCargo}, for the fluids as well. */
+    public void withStorage(Consumer<MountedStorageManager> action) {
         CarriageContraptionEntity present = this.entity;
         if (present != null) {
             Contraption contraption = present.getContraption();
             if (contraption != null) {
-                action.accept(contraption.getStorage().getItems());
+                action.accept(contraption.getStorage());
             }
             return;
         }
@@ -129,7 +134,7 @@ public class Carriage {
         }
         MountedStorageManager storage = new MountedStorageManager();
         storage.read(saved.getCompoundTag("Storage"));
-        action.accept(storage.getItems());
+        action.accept(storage);
         NBTTagCompound written = new NBTTagCompound();
         storage.write(written, false);
         saved.setTag("Storage", written);
