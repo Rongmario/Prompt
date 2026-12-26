@@ -38,7 +38,7 @@ public final class TrackCrossings {
                 TrackNode node = graph.locateNode(location);
                 graph.getConnectionsFrom(node).forEach((to, edge) -> {
                     // Each pair is held twice, once from each end.
-                    if (node.getNetId() < to.getNetId()) {
+                    if (node.getNetId() < to.getNetId() && !edge.isInterDimensional()) {
                         lines.add(line(graph, edge));
                     }
                 });

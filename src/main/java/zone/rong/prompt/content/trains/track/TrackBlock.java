@@ -8,6 +8,7 @@ package zone.rong.prompt.content.trains.track;
 import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import net.minecraft.tileentity.TileEntity;
 import java.util.List;
+import java.util.Random;
 
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.properties.PropertyEnum;
@@ -112,6 +113,20 @@ public class TrackBlock extends BaseBlock implements ITrackBlock {
         if (!world.isRemote) {
             TrackPropagator.onRailAdded(world, pos, state);
         }
+    }
+
+    @Override
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        super.onBlockAdded(world, pos, state);
+        if (!world.isRemote && state.getBlock() == AllBlocks.TRACK.get()) {
+            world.scheduleUpdate(pos, this, 1);
+        }
+    }
+
+    /** A tick after it is laid, so that whatever placed it has finished. */
+    @Override
+    public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
+        PortalTracks.connect(world, pos, state);
     }
 
     @Override

@@ -24,6 +24,7 @@ tile.prompt.copper_block.name=Block of Copper
 tile.prompt.copper_ore.name=Copper Ore
 tile.prompt.deepslate.name=Deepslate
 tile.prompt.dripstone_block.name=Dripstone Block
+tile.prompt.track_portal.name=Portal Track
 tile.prompt.track_switch.name=Track Switch
 tile.prompt.tuff.name=Tuff
 tile.prompt.water_wheel_structural.name=Large Water Wheel

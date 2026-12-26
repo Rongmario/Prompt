@@ -1,0 +1,19 @@
+{
+  "forge_marker": 1,
+  "variants": {
+    "facing": {
+      "south": {
+        "model": "prompt:block/track/z_ortho"
+      },
+      "west": {
+        "model": "prompt:block/track/x_ortho"
+      },
+      "north": {
+        "model": "prompt:block/track/z_ortho"
+      },
+      "east": {
+        "model": "prompt:block/track/x_ortho"
+      }
+    }
+  }
+}

@@ -139,6 +139,7 @@ import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockItem;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlock;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackBlockItem;
+import zone.rong.prompt.content.trains.track.TrackPortalBlock;
 import zone.rong.prompt.content.trains.track.TrackSwitchBlock;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlock;
@@ -807,6 +808,13 @@ public final class AllBlocks {
 
     public static final BlockEntry<TrackTurnBlock> TRACK_TURN = Prompt.REGISTRATE
         .block("track_turn", TrackTurnBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(0.8F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
+        .register();
+
+    public static final BlockEntry<TrackPortalBlock> TRACK_PORTAL = Prompt.REGISTRATE
+        .block("track_portal", TrackPortalBlock::new)
         .properties(properties -> properties.sound(SoundType.METAL).strength(0.8F)
             .harvestTool("pickaxe", 0))
         .properties(BlockProperties::noOcclusion)

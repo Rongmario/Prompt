@@ -78,6 +78,9 @@ public class Train {
     /** Past this much slack between carriages, the train has come apart. */
     private static final double MAX_STRESS = 4;
 
+    /** How far past a portal the nearest wheel lands, so that the carriage body clears it. */
+    private static final double PORTAL_CLEARANCE = 3;
+
     public final UUID id;
     public final @Nullable UUID owner;
 
@@ -288,6 +291,7 @@ public class Train {
         double trailingModifier = approachingDestination ? 0 : 0.125D;
 
         boolean blocked = false;
+        boolean atPortal = false;
         boolean iterateFromBack = this.speed < 0;
         int carriageCount = this.carriages.size();
 
@@ -314,6 +318,7 @@ public class Train {
             double actual = carriage.travel(this.graph, distance + totalStress,
                 toFollowForward, toFollowBackward, carriageType);
             blocked |= carriage.blocked;
+            atPortal |= carriage.atPortal;
 
             maxStress = Math.max(maxStress, carriage.isOnTwoBogeys()
                 ? Math.abs(carriage.bogeySpacing - carriage.getAnchorDiff()) : 0);
@@ -331,7 +336,11 @@ public class Train {
             }
         }
 
-        if (blocked) {
+        if (atPortal) {
+            if (!this.jumpThroughPortal(iterateFromBack)) {
+                this.speed = 0;
+            }
+        } else if (blocked) {
             this.speed = 0;
             this.navigation.cancelNavigation();
             this.runtime.tick(world);
@@ -1003,9 +1012,103 @@ public class Train {
             return false;
         }
 
-        // The distance from each wheel point to the one in front of it, front to back.
         List<TravellingPoint> wheels = new ArrayList<>();
         List<Double> gaps = new ArrayList<>();
+        this.measureWheels(wheels, gaps);
+
+        TravellingPoint probe = new TravellingPoint(node1, node2, edge, location.position);
+        TravellingPoint.ITrackSelector straight =
+            probe.steer(TravellingPoint.SteerDirection.NONE, track.getUpNormal(world, pos, state));
+        TravellingPoint[] places = this.placeWheels(target, probe, straight, gaps, true);
+        if (places == null) {
+            return false;
+        }
+        if (simulate) {
+            return true;
+        }
+
+        this.leaveStation();
+        this.navigation.cancelNavigation();
+        this.navigation.waitingForSignal = null;
+        this.graph = target;
+        this.speed = 0;
+        this.speedBeforeStall = null;
+        this.migratingPoints.clear();
+        this.moveWheels(wheels, places);
+        this.carriages.forEach(carriage -> {
+            carriage.stalled = false;
+            carriage.updateContraptionAnchors();
+            carriage.manageEntity();
+        });
+        if (this.derailed) {
+            this.derailed = false;
+            this.status.successfulMigration();
+        }
+        this.recollectSignalBlocks();
+        GlobalRailwayManager.get().markTracksDirty();
+        return true;
+    }
+
+    /**
+     * Sets the whole train down beyond the portal its leading end stands against. False where
+     * there is no room yet, which leaves it waiting.
+     *
+     * <p>Create slides each carriage through, half in each dimension.
+     */
+    private boolean jumpThroughPortal(boolean backwards) {
+        List<TravellingPoint> wheels = new ArrayList<>();
+        List<Double> gaps = new ArrayList<>();
+        this.measureWheels(wheels, gaps);
+
+        TravellingPoint front = wheels.get(backwards ? wheels.size() - 1 : 0);
+        TravellingPoint probe =
+            new TravellingPoint(front.node1, front.node2, front.edge, front.position);
+        if (backwards) {
+            probe.reverse(this.graph);
+        }
+        List<TrackNode[]> path = new ArrayList<>(this.navigation.currentPath);
+        TravellingPoint.ITrackSelector selector = this.navigation.control(path, probe);
+        probe.travel(this.graph, PORTAL_CLEARANCE, selector);
+        if (probe.blocked) {
+            return false;
+        }
+        TravellingPoint[] places =
+            this.placeWheels(this.graph, probe, selector, gaps, !backwards);
+        if (places == null) {
+            return false;
+        }
+
+        this.leaveStation();
+        this.moveWheels(wheels, places);
+        this.navigation.waitingForSignal = null;
+        this.navigation.currentPath.clear();
+        this.navigation.currentPath.addAll(path);
+        if (this.navigation.destination != null) {
+            double jumped = PORTAL_CLEARANCE;
+            for (int i = 1; i < gaps.size(); i++) {
+                jumped += gaps.get(i);
+            }
+            this.navigation.distanceToDestination -= jumped;
+            if (this.navigation.distanceToDestination <= 0) {
+                // The station is nearer the portal than the train is long.
+                this.speed = 0;
+                this.navigation.distanceToDestination = 0;
+                this.navigation.currentPath.clear();
+                this.arriveAt(this.navigation.destination);
+                this.navigation.destination = null;
+            }
+        }
+        this.carriages.forEach(carriage -> {
+            carriage.updateContraptionAnchors();
+            carriage.sendRidersThrough();
+            carriage.manageEntity();
+        });
+        this.recollectSignalBlocks();
+        return true;
+    }
+
+    /** Every wheel point front to back, with the distance from each to the one in front of it. */
+    private void measureWheels(List<TravellingPoint> wheels, List<Double> gaps) {
         double half = 0;
         for (int i = 0; i < this.carriages.size(); i++) {
             Carriage carriage = this.carriages.get(i);
@@ -1022,63 +1125,59 @@ public class Train {
                 half = spacing / 2;
             }
         }
+    }
 
-        TravellingPoint probe = new TravellingPoint(node1, node2, edge, location.position);
-        TravellingPoint.ITrackSelector straight =
-            probe.steer(TravellingPoint.SteerDirection.NONE, track.getUpNormal(world, pos, state));
-        TravellingPoint[] places = new TravellingPoint[wheels.size()];
-        int dimension = world.provider.getDimension();
+    /**
+     * Where each wheel would stand if the train were laid out from {@code probe} on, starting
+     * with its rear or its front. Null where the track runs out or another train is there.
+     */
+    private @Nullable TravellingPoint[] placeWheels(TrackGraph target, TravellingPoint probe,
+                                                     TravellingPoint.ITrackSelector selector,
+                                                     List<Double> gaps, boolean rearFirst) {
+        TravellingPoint[] places = new TravellingPoint[gaps.size()];
+        int dimension = probe.node1.getLocation().getDimension();
         Vec3d previous = null;
-        for (int i = wheels.size() - 1; i >= 0; i--) {
-            if (i < wheels.size() - 1) {
-                probe.travel(target, gaps.get(i + 1), straight);
-                if (probe.blocked) {
-                    return false;
+        for (int laid = 0; laid < places.length; laid++) {
+            int i = rearFirst ? places.length - 1 - laid : laid;
+            if (laid > 0) {
+                probe.travel(target, gaps.get(rearFirst ? i + 1 : i), selector);
+                if (probe.blocked || probe.node1.getLocation().getDimension() != dimension) {
+                    return null;
                 }
             }
             places[i] = new TravellingPoint(probe.node1, probe.node2, probe.edge, probe.position);
+            if (!rearFirst) {
+                places[i].reverse(target);
+            }
             Vec3d here = places[i].getPosition();
             if (previous != null) {
                 for (Train other : GlobalRailwayManager.get().getTrains()) {
                     if (other != this && (other.graph == null || other.graph == target)
                         && other.findCollisionWith(previous, here, dimension) != null) {
-                        return false;
+                        return null;
                     }
                 }
             }
             previous = here;
         }
-        if (simulate) {
-            return true;
-        }
+        return places;
+    }
 
-        this.leaveStation();
-        this.navigation.cancelNavigation();
-        this.navigation.waitingForSignal = null;
-        this.graph = target;
-        this.speed = 0;
-        this.speedBeforeStall = null;
-        this.migratingPoints.clear();
-        for (int i = 0; i < wheels.size(); i++) {
+    private void moveWheels(List<TravellingPoint> wheels, TravellingPoint[] places) {
+        for (int i = 0; i < places.length; i++) {
             TravellingPoint wheel = wheels.get(i);
             wheel.node1 = places[i].node1;
             wheel.node2 = places[i].node2;
             wheel.edge = places[i].edge;
             wheel.position = places[i].position;
         }
-        this.carriages.forEach(carriage -> {
-            carriage.stalled = false;
-            carriage.updateContraptionAnchors();
-            carriage.manageEntity();
-        });
-        if (this.derailed) {
-            this.derailed = false;
-            this.status.successfulMigration();
-        }
+    }
+
+    private void recollectSignalBlocks() {
         this.occupiedSignalBlocks.clear();
+        this.reservedSignalBlocks.clear();
+        this.occupiedObservers.clear();
         this.collectInitiallyOccupiedSignalBlocks();
-        GlobalRailwayManager.get().markTracksDirty();
-        return true;
     }
 
     public void forEachTravellingPoint(Consumer<TravellingPoint> callback) {

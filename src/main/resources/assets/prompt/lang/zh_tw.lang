@@ -24,6 +24,7 @@ tile.prompt.copper_block.name=銅方塊
 tile.prompt.copper_ore.name=銅礦
 tile.prompt.deepslate.name=深板岩
 tile.prompt.dripstone_block.name=鐘乳石方塊
+tile.prompt.track_portal.name=傳送門軌道
 tile.prompt.track_switch.name=軌道轉轍器
 tile.prompt.tuff.name=凝灰岩
 tile.prompt.water_wheel_structural.name=大型水車

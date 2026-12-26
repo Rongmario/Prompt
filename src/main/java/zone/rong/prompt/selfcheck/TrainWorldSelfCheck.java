@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck;
 
+import net.minecraft.block.BlockPortal;
+import zone.rong.prompt.content.trains.track.TrackPortalBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
 import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
@@ -151,6 +153,15 @@ public final class TrainWorldSelfCheck {
 
     private static final BlockPos SWITCH_JULIET = new BlockPos(SWITCH_X + 5, Y, 10);
 
+    private static final int PORTAL_X = 256;
+
+    private static final BlockPos PORTAL_LIMA = new BlockPos(PORTAL_X + 1, Y, 0);
+
+    private static final BlockPos PORTAL_MIKE = new BlockPos(PORTAL_X - 1, Y, 8);
+
+    /** The last block of the run, against the portal at the next one. */
+    private static final BlockPos PORTAL_MOUTH = new BlockPos(PORTAL_X, Y, 20);
+
     private static final double CAMERA_X = -8.5D;
 
     private static final double CAMERA_Y = 8.0D;
@@ -162,6 +173,7 @@ public final class TrainWorldSelfCheck {
         MEET_BUILDING, MEET_FIRST, MEET_SECOND, MEET_SCHEDULING, MEET_RUNNING, MEET_READING,
         WYE_BUILDING, WYE_READING,
         SWITCH_BUILDING, SWITCH_ASSEMBLING, SWITCH_RUNNING, SWITCH_READING,
+        PORTAL_BUILDING, PORTAL_ASSEMBLING, PORTAL_RUNNING, PORTAL_READING,
         FINISHING, DONE }
 
     private static Phase phase = Phase.MENU;
@@ -215,6 +227,16 @@ public final class TrainWorldSelfCheck {
 
     private static boolean switchShotTaken;
 
+    private static @Nullable UUID portalTrain;
+
+    private static @Nullable BlockPos netherStation;
+
+    private static boolean reachedNether;
+
+    private static boolean riderCrossed;
+
+    private static boolean returned;
+
     private TrainWorldSelfCheck() {}
 
     public static boolean enabled() {
@@ -252,6 +274,10 @@ public final class TrainWorldSelfCheck {
             case SWITCH_ASSEMBLING -> switchAssembling(mc);
             case SWITCH_RUNNING -> switchRunning(mc);
             case SWITCH_READING -> switchReading(mc);
+            case PORTAL_BUILDING -> portalBuilding(mc);
+            case PORTAL_ASSEMBLING -> portalAssembling(mc);
+            case PORTAL_RUNNING -> portalRunning(mc);
+            case PORTAL_READING -> portalReading(mc);
             case FINISHING -> finishing(mc);
             case DONE -> { }
         }
@@ -1069,7 +1095,7 @@ public final class TrainWorldSelfCheck {
         if (server == null) {
             return;
         }
-        advance(Phase.FINISHING);
+        advance(Phase.PORTAL_BUILDING);
         server.addScheduledTask(() -> {
             WorldServer world = server.getWorld(0);
             LOGGER.info("the train took the branch {} and then the straight {}", tookTheBranch,
@@ -1094,6 +1120,214 @@ public final class TrainWorldSelfCheck {
             if (edges != 3) {
                 FAILURES.add("the fork in front of the switch has " + edges
                     + " edges, expected 3");
+            }
+        });
+    }
+
+    /**
+     * The fifth site. A run ends against a nether portal, so one train is sent to a station on
+     * the far side and then home again, with the player aboard.
+     */
+    private static void portalBuilding(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null || ticksInPhase < 20) {
+            return;
+        }
+        advance(Phase.PORTAL_ASSEMBLING);
+        server.addScheduledTask(() -> {
+            WorldServer world = server.getWorld(0);
+            for (int x = -1; x <= 2; x++) {
+                for (int y = -1; y <= 3; y++) {
+                    boolean frame = x == -1 || x == 2 || y == -1 || y == 3;
+                    world.setBlockState(new BlockPos(PORTAL_X + x, Y + y, 21), frame
+                        ? Blocks.OBSIDIAN.getDefaultState()
+                        : Blocks.PORTAL.getDefaultState()
+                            .withProperty(BlockPortal.AXIS, EnumFacing.Axis.X), 2);
+                }
+            }
+            IBlockState alongZ = AllBlocks.TRACK.getDefaultState()
+                .withProperty(TrackBlock.SHAPE, TrackShape.ZO);
+            for (int z = 0; z <= PORTAL_MOUTH.getZ(); z++) {
+                world.setBlockState(new BlockPos(PORTAL_X, Y, z), alongZ, 3);
+            }
+            TrackPropagator.onRailAdded(world, new BlockPos(PORTAL_X, Y, 0), alongZ);
+
+            world.setBlockState(PORTAL_LIMA, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+            world.setBlockState(PORTAL_MIKE, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+            placeCarriage(world, PORTAL_X, 1, 4);
+            world.setBlockState(new BlockPos(PORTAL_X, Y + 2, 2),
+                AllBlocks.seat(EnumDyeColor.RED).getDefaultState(), 3);
+
+            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                player.setPositionAndUpdate(PORTAL_X - 5.5D, 9.5D, 7.5D);
+            }
+            LOGGER.info("built the fifth site: a run ending against a nether portal");
+        });
+    }
+
+    private static void portalAssembling(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        // The far side is laid first, and its station needs some ticks before it takes a name.
+        if (ticksInPhase == 80) {
+            server.addScheduledTask(() -> layFarSide(server));
+        }
+        // The player comes home, and the chunks at the near end with them.
+        if (ticksInPhase == 160) {
+            server.addScheduledTask(() -> {
+                if (netherStation != null) {
+                    name(server.getWorld(-1), netherStation, "Kilo");
+                }
+                travel(server, 0, new BlockPos(PORTAL_X - 6, 9, 7));
+            });
+        }
+        if (ticksInPhase != 240) {
+            return;
+        }
+        advance(Phase.PORTAL_RUNNING);
+        server.addScheduledTask(() -> {
+            if (netherStation == null) {
+                return;
+            }
+            WorldServer world = server.getWorld(0);
+            name(world, PORTAL_LIMA, "Lima");
+            name(world, PORTAL_MIKE, "Mike");
+
+            Train train = assembleAt(world, PORTAL_LIMA);
+            if (train == null) {
+                return;
+            }
+            portalTrain = train.id;
+
+            Schedule schedule = new Schedule();
+            schedule.entries.add(portalStop("Kilo"));
+            schedule.entries.add(portalStop("Mike"));
+            train.runtime.setSchedule(schedule);
+            LOGGER.info("sent the train to the nether and back");
+        });
+    }
+
+    private static void layFarSide(MinecraftServer server) {
+        WorldServer world = server.getWorld(0);
+        if (!(world.getTileEntity(PORTAL_MOUTH) instanceof TrackPortalBlockEntity mouth)
+            || mouth.getPartner() == null) {
+            FAILURES.add("the run against the portal never became portal track: "
+                + world.getBlockState(PORTAL_MOUTH));
+            return;
+        }
+
+        WorldServer nether = server.getWorld(-1);
+        EnumFacing away = mouth.getPartnerFacing().getOpposite();
+        BlockPos exit = mouth.getPartner();
+        EnumFacing side = away.rotateY();
+        IBlockState along = AllBlocks.TRACK.getDefaultState().withProperty(TrackBlock.SHAPE,
+            away.getAxis() == EnumFacing.Axis.X ? TrackShape.XO : TrackShape.ZO);
+        for (int out = 1; out <= 20; out++) {
+            for (int across = -2; across <= 2; across++) {
+                for (int up = 0; up <= 3; up++) {
+                    nether.setBlockToAir(exit.offset(away, out).offset(side, across).up(up));
+                }
+            }
+            nether.setBlockState(exit.offset(away, out), along, 3);
+        }
+        TrackPropagator.onRailAdded(nether, exit.offset(away), along);
+
+        // A world with nobody in it does not keep its block entities ticking.
+        travel(server, -1, exit.offset(away, 10).up(2));
+        netherStation = exit.offset(away, 14).offset(side);
+        nether.setBlockState(netherStation, AllBlocks.TRACK_STATION.getDefaultState(), 3);
+        if (away.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE) {
+            flip(nether, netherStation);
+        }
+    }
+
+    private static void travel(MinecraftServer server, int dimension, BlockPos to) {
+        EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
+        player.capabilities.isFlying = true;
+        player.changeDimension(dimension, (world, entity, yaw) ->
+            entity.setLocationAndAngles(to.getX(), to.getY(), to.getZ(), yaw, 0));
+    }
+
+    /** Long enough that the rider is seen over there before the train leaves. */
+    private static ScheduleEntry portalStop(String station) {
+        ScheduleEntry entry = new ScheduleEntry(new DestinationInstruction(station));
+        entry.add(new ScheduledDelay(200));
+        return entry;
+    }
+
+    private static void portalRunning(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        // The player sits down once the carriage is in front of them.
+        boolean board = ticksInPhase == 40;
+        server.addScheduledTask(() -> {
+            Train train = trainById(portalTrain);
+            if (train == null || netherStation == null) {
+                return;
+            }
+            EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
+            CarriageContraptionEntity entity = train.carriages.get(0).getEntity();
+            if (board) {
+                if (entity == null) {
+                    FAILURES.add("the train to the nether has no carriage entity");
+                } else {
+                    entity.addSittingPassenger(player, 0);
+                }
+            }
+
+            GlobalStation far = stationPoint(server.getWorld(-1), netherStation);
+            if (far != null && far.getPresentTrain() == train) {
+                reachedNether = true;
+            }
+            riderCrossed |= player.dimension == -1
+                && player.getRidingEntity() instanceof CarriageContraptionEntity;
+            GlobalStation near = stationPoint(server.getWorld(0),
+                PORTAL_MIKE);
+            returned |= reachedNether && near != null && near.getPresentTrain() == train;
+            if (train.derailed) {
+                FAILURES.add("the train derailed at the portal");
+            }
+        });
+
+        if (returned || ticksInPhase >= 2400) {
+            advance(Phase.PORTAL_READING);
+        }
+    }
+
+    private static void portalReading(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null || ticksInPhase < 40) {
+            return;
+        }
+        advance(Phase.FINISHING);
+        server.addScheduledTask(() -> {
+            Train train = trainById(portalTrain);
+            LOGGER.info("the train reached the nether {}, carried its rider {} and came back {}",
+                reachedNether, riderCrossed, returned);
+            if (!reachedNether) {
+                FAILURES.add("the train never reached the station in the nether, at speed "
+                    + (train == null ? "none" : train.speed));
+            }
+            if (!riderCrossed) {
+                FAILURES.add("the rider was not seated on the train in the nether");
+            }
+            if (!returned) {
+                FAILURES.add("the train never came back through the portal");
+            }
+
+            // Breaking one side takes the other with it.
+            WorldServer world = server.getWorld(0);
+            if (world.getTileEntity(PORTAL_MOUTH) instanceof TrackPortalBlockEntity mouth
+                && mouth.getPartner() != null) {
+                BlockPos exit = mouth.getPartner();
+                world.destroyBlock(PORTAL_MOUTH, false);
+                if (!server.getWorld(-1).isAirBlock(exit)) {
+                    FAILURES.add("breaking portal track left its other side standing");
+                }
             }
         });
     }

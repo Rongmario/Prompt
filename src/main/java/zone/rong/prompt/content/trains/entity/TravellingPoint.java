@@ -48,6 +48,12 @@ public class TravellingPoint {
     public @Nullable DoubleConsumer curveListener;
     public boolean blocked;
 
+    /** A wheel never rolls through a portal, because the train jumps through whole. */
+    boolean stopsAtPortals;
+
+    /** Whether the last travel stopped against a portal. */
+    boolean atPortal;
+
     public TravellingPoint() {}
 
     public TravellingPoint(@Nullable TrackNode node1, @Nullable TrackNode node2,
@@ -201,6 +207,7 @@ public class TravellingPoint {
     public double travel(TrackGraph graph, double distance, ITrackSelector trackSelector,
                          IEdgePointListener edgePointListener) {
         this.blocked = false;
+        this.atPortal = false;
         if (this.edge == null || distance == 0) {
             return 0;
         }
@@ -250,6 +257,13 @@ public class TravellingPoint {
                 Map.Entry<TrackNode, TrackEdge> entry = validTargets.size() == 1
                     ? validTargets.get(0) : trackSelector.select(graph, true, validTargets);
 
+                if (this.stopsAtPortals && entry.getValue().isInterDimensional()) {
+                    traveled -= this.position - edgeLength;
+                    this.position = edgeLength;
+                    this.blocked = this.atPortal = true;
+                    break;
+                }
+
                 this.node1 = this.node2;
                 this.node2 = entry.getKey();
                 this.edge = entry.getValue();
@@ -291,6 +305,13 @@ public class TravellingPoint {
 
                 Map.Entry<TrackNode, TrackEdge> entry = validTargets.size() == 1
                     ? validTargets.get(0) : trackSelector.select(graph, false, validTargets);
+
+                if (this.stopsAtPortals && entry.getValue().isInterDimensional()) {
+                    traveled -= this.position;
+                    this.position = 0;
+                    this.blocked = this.atPortal = true;
+                    break;
+                }
 
                 this.node2 = this.node1;
                 this.node1 = entry.getKey();

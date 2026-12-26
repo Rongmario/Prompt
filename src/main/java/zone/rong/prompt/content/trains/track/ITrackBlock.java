@@ -15,6 +15,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation;
 import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
 
@@ -97,6 +98,11 @@ public interface ITrackBlock {
     static Collection<DiscoveredLocation> walkConnectedTracks(IBlockAccess world,
                                                               TrackNodeLocation location) {
         List<DiscoveredLocation> list = new ArrayList<>();
+        // A walk crosses a portal, so the node may be in another dimension than it started in.
+        if (world instanceof World live && !live.isRemote
+            && live.provider.getDimension() != location.getDimension()) {
+            world = live.getMinecraftServer().getWorld(location.getDimension());
+        }
         for (BlockPos pos : location.allAdjacent()) {
             IBlockState state = world.getBlockState(pos);
             if (state.getBlock() instanceof ITrackBlock track) {

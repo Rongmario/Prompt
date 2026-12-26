@@ -426,6 +426,14 @@ public class Navigation {
         return (graph, forward, targets) -> navigateOptions(this.currentPath, graph, targets);
     }
 
+    /** Steers {@code point} along {@code path}, or as the driver asks without a destination. */
+    ITrackSelector control(List<TrackNode[]> path, TravellingPoint point) {
+        if (this.destination == null) {
+            return point.steer(this.train.manualSteer, UP);
+        }
+        return (graph, forward, targets) -> navigateOptions(path, graph, targets);
+    }
+
     /** The scout walks a copy of the path, so reading ahead does not consume it. */
     private ITrackSelector controlSignalScout() {
         if (this.destination == null) {
@@ -773,6 +781,10 @@ public class Navigation {
         Vec3d from = node.getLocation().getLocation();
         for (GlobalStation destination : destinations) {
             TrackNodeLocation location = destination.edgeLocation[0];
+            // Distance says nothing across a portal, so such a route is searched by cost alone.
+            if (location != null && location.getDimension() != node.getLocation().getDimension()) {
+                return 0;
+            }
             if (location == null) {
                 continue;
             }

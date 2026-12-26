@@ -207,6 +207,10 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
     }
 
     /** The railway data already holds every carriage, so a chunk must not keep a second copy. */
+    /** Its train decides when it goes through a portal. */
+    @Override
+    public void setPortal(BlockPos pos) {}
+
     @Override
     public boolean writeToNBTOptional(NBTTagCompound tag) {
         return false;

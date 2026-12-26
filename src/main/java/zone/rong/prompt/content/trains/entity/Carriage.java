@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import net.minecraft.entity.player.EntityPlayerMP;
+import java.util.UUID;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.EntityList;
@@ -51,6 +56,15 @@ public class Carriage {
 
     public boolean blocked;
     public boolean stalled;
+
+    /** Whether the last travel stopped against a portal. */
+    boolean atPortal;
+
+    /** Players a jump left behind, waiting to get back on once the carriage is there. */
+    private final Map<UUID, Rider> riders = new HashMap<>();
+
+    /** A player sits in a numbered seat, or stands at a block of controls. */
+    private record Rider(@Nullable Integer seat, @Nullable BlockPos controls) {}
     /** {@link CarriageContraption#FORWARD} and {@code BACKWARD} bits, kept while unloaded. */
     public int presentConductors;
 
@@ -176,6 +190,7 @@ public class Carriage {
         double stress = this.train.derailed || !onTwoBogeys
             ? 0 : this.bogeySpacing - this.getAnchorDiff();
         this.blocked = false;
+        this.atPortal = false;
 
         double distanceMoved = distance;
         boolean iterateFromBack = distance < 0;
@@ -222,6 +237,7 @@ public class Carriage {
 
                 distanceMoved = point.travel(graph, toMove, selector, listener);
                 this.blocked |= point.blocked;
+                this.atPortal |= point.atPortal;
             }
         }
 
@@ -288,6 +304,48 @@ public class Carriage {
         }
 
         this.alignEntity(present);
+        if (!this.riders.isEmpty() && present.ticksExisted > 5) {
+            this.seatRiders(present);
+        }
+    }
+
+    /** Sends the players aboard on ahead, when the carriage has jumped out of their dimension. */
+    void sendRidersThrough() {
+        CarriageContraptionEntity present = this.entity;
+        Vec3d to = this.positionAnchor;
+        if (present == null || to == null || present.getContraption() == null
+            || present.world.provider.getDimension() == this.dimension) {
+            return;
+        }
+        BlockPos controls = present.getControlsSeat();
+        for (Entity passenger : new ArrayList<>(present.getPassengers())) {
+            if (!(passenger instanceof EntityPlayerMP player) || player.connection == null) {
+                continue;
+            }
+            Integer seat =
+                present.getContraption().getSeatMapping().get(player.getUniqueID());
+            this.riders.put(player.getUniqueID(),
+                new Rider(seat, seat == null ? controls : null));
+            player.dismountRidingEntity();
+            player.changeDimension(this.dimension, (world, entity, yaw) ->
+                entity.setLocationAndAngles(to.x, to.y + 1, to.z, yaw, entity.rotationPitch));
+        }
+    }
+
+    private void seatRiders(CarriageContraptionEntity present) {
+        this.riders.forEach((id, rider) -> {
+            EntityPlayer player = present.world.getPlayerEntityByUUID(id);
+            if (player == null) {
+                return;
+            }
+            if (rider.seat() != null) {
+                present.addSittingPassenger(player, rider.seat());
+            } else if (rider.controls() != null) {
+                present.setControlsSeat(rider.controls());
+                player.startRiding(present, true);
+            }
+        });
+        this.riders.clear();
     }
 
     private static boolean isChunkLoaded(World world, Vec3d position) {

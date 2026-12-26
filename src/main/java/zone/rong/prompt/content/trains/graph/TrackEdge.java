@@ -47,7 +47,15 @@ public class TrackEdge {
         this.edgeData = edgeData;
     }
 
+    /** Whether this edge passes through a portal. It has no length. */
+    public boolean isInterDimensional() {
+        return this.node1.getLocation().getDimension() != this.node2.getLocation().getDimension();
+    }
+
     public double getLength() {
+        if (this.isInterDimensional()) {
+            return 0;
+        }
         return this.turn != null ? this.turn.getLength()
             : this.node1.getLocation().getLocation()
                 .distanceTo(this.node2.getLocation().getLocation());
@@ -91,6 +99,9 @@ public class TrackEdge {
      * ninety degree turn at a crossing or a diagonal fork refused.
      */
     public boolean canTravelTo(TrackEdge other) {
+        if (this.isInterDimensional() || other.isInterDimensional()) {
+            return true;
+        }
         return this.getDirection(false).dotProduct(other.getDirection(true)) > 0.7D;
     }
 }

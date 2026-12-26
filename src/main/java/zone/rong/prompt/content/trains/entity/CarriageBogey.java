@@ -58,6 +58,7 @@ public class CarriageBogey {
                          TravellingPoint point1, TravellingPoint point2) {
         this.type = type;
         this.points = new TravellingPoint[] { point1, point2 };
+        point1.stopsAtPortals = point2.stopsAtPortals = true;
         this.derailAngle = RANDOM.nextInt(60) - 30;
         this.bogeyData = bogeyData == null || bogeyData.isEmpty()
             ? this.createBogeyData() : bogeyData;

@@ -6,6 +6,7 @@
 package zone.rong.prompt;
 
 import zone.rong.prompt.content.trains.track.TrackBlockEntity;
+import zone.rong.prompt.content.trains.track.TrackPortalBlockEntity;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlockEntity;
@@ -385,6 +386,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<TrackBlockEntity> TRACK = Prompt.REGISTRATE
         .blockEntity("track", TrackBlockEntity.class, TrackBlockEntity::new)
         .validBlocks(AllBlocks.TRACK_TURN)
+        .register();
+
+    public static final BlockEntityEntry<TrackPortalBlockEntity> TRACK_PORTAL = Prompt.REGISTRATE
+        .blockEntity("track_portal", TrackPortalBlockEntity.class, TrackPortalBlockEntity::new)
+        .validBlocks(AllBlocks.TRACK_PORTAL)
         .register();
 
     public static final BlockEntityEntry<StationBlockEntity> TRACK_STATION = Prompt.REGISTRATE
