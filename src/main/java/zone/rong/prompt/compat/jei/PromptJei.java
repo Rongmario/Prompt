@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.compat.jei;
 
+import mezz.jei.api.recipe.VanillaRecipeCategoryUid;
 import zone.rong.prompt.client.AttributeFilterScreen;
 import zone.rong.prompt.client.FilterScreen;
 
@@ -145,6 +146,10 @@ public final class PromptJei implements IModPlugin {
         this.pages.forEach(page -> page.register(registry));
         FilterGhosts.register(registry, FilterScreen.class);
         FilterGhosts.register(registry, AttributeFilterScreen.class);
+        registry.getRecipeTransferRegistry().addRecipeTransferHandler(
+            new StockKeeperTransferHandler(
+                registry.getJeiHelpers().recipeTransferHandlerHelper()),
+            VanillaRecipeCategoryUid.CRAFTING);
         hide(registry.getJeiHelpers().getIngredientBlacklist());
     }
 

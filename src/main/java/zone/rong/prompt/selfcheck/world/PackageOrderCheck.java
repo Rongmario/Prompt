@@ -6,6 +6,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import java.util.ArrayList;
+import zone.rong.prompt.content.logistics.stockTicker.CraftableBigItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.logistics.stockTicker.StockKeeperCategoryContainer;
 import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlockEntity;
@@ -89,7 +91,39 @@ public final class PackageOrderCheck implements WorldCheck {
         readPromises(failures);
         readPackageFilter(failures);
         this.readLock(world, failures);
+        readRecipeOrder(failures);
         readCategories(world, plot.add(12, 1, 8), failures);
+    }
+
+    /** Pistons, ordered by recipe from a stock that is short of iron for more than eight. */
+    private static void readRecipeOrder(List<String> failures) {
+        List<ItemStack> planks = List.of(new ItemStack(Blocks.PLANKS));
+        List<ItemStack> cobble = List.of(new ItemStack(Blocks.COBBLESTONE));
+        CraftableBigItemStack piston = new CraftableBigItemStack(new ItemStack(Blocks.PISTON),
+            List.of(planks, planks, planks, cobble, List.of(new ItemStack(Items.IRON_INGOT)),
+                cobble, cobble, List.of(new ItemStack(Items.REDSTONE)), cobble));
+        List<BigItemStack> stock = List.of(
+            new BigItemStack(new ItemStack(Blocks.PLANKS), 64),
+            new BigItemStack(new ItemStack(Blocks.COBBLESTONE), 64),
+            new BigItemStack(new ItemStack(Items.IRON_INGOT), 8),
+            new BigItemStack(new ItemStack(Items.REDSTONE), 64));
+        List<BigItemStack> order = new ArrayList<>();
+        List<BigItemStack> recipes = new ArrayList<>(List.of(piston));
+        for (int craft = 0; craft < 10; craft++) {
+            piston.addCraft(order, stock, 9);
+        }
+        expect(failures, "pistons the stock allows", piston.count, 8);
+        PackageOrderWithCrafts sent = CraftableBigItemStack.toOrder(recipes, order);
+        expect(failures, "ingredients ordered",
+            sent.stacks().stream().mapToInt(entry -> entry.count).sum(), 72);
+        expect(failures, "crafts sent",
+            sent.crafts().stream().mapToInt(PackageOrderWithCrafts.CraftingEntry::count).sum(), 8);
+        piston.removeCraft(order);
+        expect(failures, "ingredients after taking one back",
+            order.stream().mapToInt(entry -> entry.count).sum(), 63);
+        order.add(new BigItemStack(new ItemStack(Items.DIAMOND), 1));
+        expect(failures, "patterns sent with an extra item on the order",
+            CraftableBigItemStack.toOrder(recipes, order).crafts().size(), 0);
     }
 
     private static void readCategories(WorldServer world, BlockPos pos, List<String> failures) {

@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import mezz.jei.api.recipe.transfer.IRecipeTransferError;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
+import zone.rong.prompt.content.logistics.stockTicker.CraftableBigItemStack;
 import net.minecraft.item.Item;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockItem;
 import java.util.Arrays;
@@ -84,6 +87,9 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
 
     private final List<BigItemStack> order = new ArrayList<>();
 
+    /** The recipes the order was made of, each a {@link CraftableBigItemStack}. */
+    private final List<BigItemStack> recipes = new ArrayList<>();
+
     /** What the last order leaves behind, shown until the server's list catches up. */
     private InventorySummary expected = new InventorySummary();
 
@@ -116,6 +122,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     public StockKeeperRequestScreen(StockKeeperContainer menu) {
         super(menu);
         this.ticker = menu.ticker;
+        menu.screen = this;
         this.hidden = new HashSet<>(
             this.ticker.getHiddenCategories(Minecraft.getMinecraft().player.getUniqueID()));
         this.ticker.forgetClientStock();
@@ -346,6 +353,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             entry.count = Math.min(entry.count, this.countInStock(entry.stack));
         }
         this.order.removeIf(entry -> entry.count <= 0);
+        CraftableBigItemStack.settle(this.recipes, this.order);
     }
 
     private void send() {
@@ -362,9 +370,10 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             }
         }
         PromptNetwork.sendToServer(new PackageOrderRequestPacket(this.ticker.getPos(),
-            PackageOrderWithCrafts.simple(new ArrayList<>(this.order)), this.address.getText(),
+            CraftableBigItemStack.toOrder(this.recipes, this.order), this.address.getText(),
             this.isEncoding()));
         this.order.clear();
+        this.recipes.clear();
         this.ticker.setTicksSinceLastUpdate(10);
         this.sentTicks = 1;
     }
@@ -373,6 +382,56 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     private boolean isEncoding() {
         Item held = this.mc.player.getHeldItemMainhand().getItem();
         return held instanceof RedstoneRequesterBlockItem || held instanceof TableClothBlockItem;
+    }
+
+    /**
+     * The recipe viewer offering a recipe.
+     *
+     * @return why it cannot be ordered, or null
+     */
+    public @Nullable IRecipeTransferError takeRecipe(CraftableBigItemStack recipe,
+                                                     IRecipeTransferHandlerHelper helper,
+                                                     boolean maxTransfer, boolean doTransfer) {
+        if (this.source == null) {
+            return helper.createInternalError();
+        }
+        if (this.recipes.stream()
+            .anyMatch(entry -> same(entry.stack, recipe.stack))) {
+            return helper.createUserErrorWithTooltip(
+                text("gui.stock_keeper.already_ordering_recipe"));
+        }
+        if (this.order.size() >= COLUMNS || this.recipes.size() >= COLUMNS) {
+            return helper.createUserErrorWithTooltip(text("gui.stock_keeper.slots_full"));
+        }
+        List<Integer> missing =
+            recipe.addCraft(new ArrayList<>(this.order), this.source, COLUMNS);
+        recipe.count = 0;
+        if (!missing.isEmpty()) {
+            return helper.createUserErrorForSlots(text("gui.stock_keeper.not_in_stock"),
+                missing.stream().map(cell -> cell + 1).toList());
+        }
+        if (doTransfer) {
+            this.recipes.add(recipe);
+            this.craft(recipe, maxTransfer ? recipe.stack.getMaxStackSize() : 1);
+        }
+        return null;
+    }
+
+    /** Orders, or with a negative amount takes back, whole crafts making at least that many. */
+    private void craft(CraftableBigItemStack recipe, int amount) {
+        int crafts = (Math.abs(amount) + recipe.getOutputCount() - 1) / recipe.getOutputCount();
+        for (int craft = 0; craft < crafts; craft++) {
+            if (amount < 0) {
+                recipe.removeCraft(this.order);
+            } else if (!recipe.addCraft(this.order, this.source, COLUMNS).isEmpty()) {
+                break;
+            }
+        }
+        CraftableBigItemStack.settle(this.recipes, this.order);
+    }
+
+    private int recipesX() {
+        return this.itemsX + (COLUMNS - this.recipes.size()) * CELL / 2;
     }
 
     private int visibleRows() {
@@ -392,6 +451,11 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     }
 
     private @Nullable Hovered hovered(int mouseX, int mouseY) {
+        int recipe = Math.floorDiv(mouseX + 1 - this.recipesX(), CELL);
+        if (mouseY >= this.orderY - 31 && mouseY < this.orderY - 31 + CELL
+            && recipe >= 0 && recipe < this.recipes.size()) {
+            return new Hovered(this.recipes, recipe);
+        }
         int column = Math.floorDiv(mouseX + 1 - this.itemsX, CELL);
         if (column < 0 || column >= COLUMNS) {
             return null;
@@ -476,6 +540,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
 
         this.drawStock(currentScroll, mouseX, mouseY, hovered);
         this.drawScrollBar(currentScroll);
+        this.drawRecipes(hovered);
         if (this.menu.lockable) {
             GlStateManager.color(1, 1, 1, 1);
             (this.menu.locked ? AllGuiTextures.STOCK_KEEPER_REQUEST_LOCKED
@@ -567,6 +632,26 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
 
         GlStateManager.popMatrix();
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
+    }
+
+    private void drawRecipes(@Nullable Hovered hovered) {
+        if (this.recipes.isEmpty()) {
+            return;
+        }
+        int x = this.recipesX();
+        int y = this.orderY - 31;
+        GlStateManager.color(1, 1, 1, 1);
+        AllGuiTextures.STOCK_KEEPER_REQUEST_BLUEPRINT_LEFT.render(x - 3, y - 3);
+        int slices = (this.recipes.size() - 1) * 5 + 1;
+        for (int slice = 0; slice < slices; slice++) {
+            AllGuiTextures.STOCK_KEEPER_REQUEST_BLUEPRINT_MIDDLE.render(x + 7 + slice * 4, y - 3);
+        }
+        AllGuiTextures.STOCK_KEEPER_REQUEST_BLUEPRINT_RIGHT.render(x + 7 + slices * 4, y - 3);
+        for (int index = 0; index < this.recipes.size(); index++) {
+            BigItemStack entry = this.recipes.get(index);
+            this.drawEntry(entry, x + index * CELL, y, entry.count,
+                hovered != null && hovered.list == this.recipes && hovered.index == index);
+        }
     }
 
     private String trouble() {
@@ -801,6 +886,10 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
     }
 
     private void adjust(Hovered hovered, int change) {
+        if (hovered.list == this.recipes) {
+            this.craft((CraftableBigItemStack) hovered.entry(), change);
+            return;
+        }
         ItemStack stack = hovered.entry().stack;
         BigItemStack entry = this.ordered(stack);
         if (entry == null) {
@@ -817,6 +906,7 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
             this.order.remove(entry);
             this.play(SoundEvents.BLOCK_CLOTH_STEP, 1.8F);
         }
+        CraftableBigItemStack.settle(this.recipes, this.order);
     }
 
     private void play(SoundEvent sound, float pitch) {
@@ -830,7 +920,8 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         }
         Hovered hovered = this.hovered(mouseX, mouseY);
         if (hovered == null
-            || hovered.list != this.order && !isShiftKeyDown() && this.maxScroll() > 0) {
+            || hovered.list != this.order && hovered.list != this.recipes && !isShiftKeyDown()
+                && this.maxScroll() > 0) {
             this.scrollTarget = MathHelper.clamp(this.scrollTarget - wheel, 0, this.maxScroll());
             return true;
         }

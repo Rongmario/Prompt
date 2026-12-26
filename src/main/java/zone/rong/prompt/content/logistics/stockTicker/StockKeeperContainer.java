@@ -27,6 +27,9 @@ public class StockKeeperContainer extends Container {
 
     public boolean locked;
 
+    /** Client side, the screen showing this, for the recipe viewer to hand recipes to. */
+    public Object screen;
+
     private final EntityPlayer player;
 
     private int sent;
