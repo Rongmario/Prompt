@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.contraptions.sync.TrainCollisionPacket;
 import zone.rong.prompt.content.trains.track.CurvedTrackSelectionPacket;
 import zone.rong.prompt.content.trains.track.CurvedTrackDestroyPacket;
 import zone.rong.prompt.content.trains.track.PlaceExtendedCurvePacket;
@@ -134,6 +135,7 @@ public final class PromptNetwork {
         toServer(ValueSettingsPacket.class, id++);
         toServer(PlaceExtendedCurvePacket.class, id++);
         toServer(CurvedTrackDestroyPacket.class, id++);
+        toServer(TrainCollisionPacket.class, id++);
         toServer(CurvedTrackSelectionPacket.class, id++);
         toServer(GhostItemSubmitPacket.class, id++);
         toServer(EjectorPlacementPacket.class, id++);

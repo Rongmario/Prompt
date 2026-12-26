@@ -19,6 +19,7 @@ public final class TrainsConfig {
 
     public static float TOP_SPEED;
     public static float ACCELERATION;
+    public static boolean TRAINS_CAUSE_DAMAGE;
     public static float TURNING_TOP_SPEED;
     public static float POWERED_TOP_SPEED;
     public static float POWERED_TURNING_TOP_SPEED;
@@ -50,6 +51,8 @@ public final class TrainsConfig {
             "[in Blocks/Second] The top speed of powered Trains during a turn.");
         POWERED_ACCELERATION = config.getFloat("poweredTrainAcceleration", TRAIN_STATS, 3.0F, 0,
             Float.MAX_VALUE, "[in Blocks/Second squared] The acceleration of powered Trains.");
+        TRAINS_CAUSE_DAMAGE = config.getBoolean("trainsCauseDamage", TRAIN_STATS, true,
+            "Whether trains hurt whatever they run into.");
         ACCELERATION = config.getFloat("trainAcceleration", TRAIN_STATS, 3.0F, 0, Float.MAX_VALUE,
             "[in Blocks/Second squared] The acceleration of any assembled Train.");
     }

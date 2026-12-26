@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import zone.rong.prompt.infrastructure.config.TrainsConfig;
+import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
+import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
+import zone.rong.prompt.content.contraptions.sync.TrainCollisionPacket;
+import net.minecraft.entity.monster.IMob;
 import zone.rong.prompt.client.ContraptionRiderSync;
 import zone.rong.prompt.content.contraptions.TranslatingContraption;
 import java.util.List;
@@ -220,6 +226,8 @@ public final class ContraptionCollider {
                 entityPosition.z + allowed.z);
             entityPosition = entity.getPositionVector();
             entity.velocityChanged = true;
+            entityMotion =
+                runOver(contraptionEntity, contraptionMotion, entity, entityMotion);
 
             Vec3d carried = Vec3d.ZERO;
             if (surfaceCollision) {
@@ -254,6 +262,46 @@ public final class ContraptionCollider {
                 ContraptionRiderSync.standingOn(contraptionEntity, entity);
             }
         }
+    }
+
+    /** A fast train hurts and throws whatever stands in its way. */
+    private static Vec3d runOver(AbstractContraptionEntity contraptionEntity,
+                                 Vec3d contraptionMotion, Entity entity, Vec3d entityMotion) {
+        if (!(contraptionEntity instanceof CarriageContraptionEntity train) || !entity.onGround
+            || train.nonDamageTicks != 0 || !TrainsConfig.TRAINS_CAUSE_DAMAGE
+            || entity instanceof EntityItem
+            || train.collidingEntities.containsKey(entity)) {
+            return entityMotion;
+        }
+        if (entity instanceof EntityPlayer player
+            && (player.isCreative() || player.isSpectator())) {
+            return entityMotion;
+        }
+        Vec3d difference = contraptionMotion.subtract(entityMotion);
+        if (difference.length() <= 0.35D || contraptionMotion.length() <= 0.35D) {
+            return entityMotion;
+        }
+        double damage = difference.length();
+        if (entity instanceof IMob) {
+            damage *= 2;
+        }
+
+        World world = entity.world;
+        if (!world.isRemote) {
+            entity.attackEntityFrom(PromptDamageSources.runOver(train), (int) (damage * 16));
+            world.playSound(null, entity.posX, entity.posY, entity.posZ,
+                SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.NEUTRAL, 1.0F, 0.75F);
+        } else if (entity instanceof EntityPlayer player) {
+            PromptNetwork.sendToServer(
+                new TrainCollisionPacket((int) (damage * 16), train.getEntityId()));
+            world.playSound(player, entity.posX, entity.posY, entity.posZ,
+                SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.NEUTRAL, 1.0F, 0.75F);
+        }
+
+        Vec3d thrown = entityMotion.add(new Vec3d(contraptionMotion.x, 0, contraptionMotion.z)
+                .normalize().add(0, 0.25D, 0).scale(damage * 4))
+            .add(difference);
+        return thrown.length() > 3 ? thrown.normalize().scale(3) : thrown;
     }
 
     private static void resetFloating(Entity entity) {

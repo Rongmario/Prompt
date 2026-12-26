@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.foundation.damageTypes;
 
+import net.minecraft.util.EntityDamageSource;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.DamageSource;
@@ -35,6 +36,10 @@ public final class PromptDamageSources {
         new DamageSource("prompt.fan_fire").setDamageBypassesArmor().setFireDamage();
 
     private PromptDamageSources() {}
+
+    public static DamageSource runOver(Entity train) {
+        return new EntityDamageSource("prompt.run_over", train);
+    }
 
     public static DamageSource potatoCannon(Entity projectile, @Nullable Entity shooter) {
         return new EntityDamageSourceIndirect("prompt.potato_cannon", projectile, shooter);
