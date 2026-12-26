@@ -47,6 +47,11 @@ public abstract class BlockEntityConfigurationPacket<T extends SyncedBlockEntity
         this.readSettings(buffer);
     }
 
+    /** How far past the player's reach the block may be. */
+    protected double maxRange() {
+        return SLACK;
+    }
+
     protected void writeSettings(PacketBuffer buffer) {}
 
     protected void readSettings(PacketBuffer buffer) {}
@@ -59,7 +64,7 @@ public abstract class BlockEntityConfigurationPacket<T extends SyncedBlockEntity
             || !sender.world.isBlockLoaded(this.pos)) {
             return;
         }
-        double range = SLACK
+        double range = this.maxRange()
             + sender.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue();
         if (sender.getDistanceSqToCenter(this.pos) > range * range) {
             return;

@@ -12,6 +12,7 @@ entity.prompt.oriented_contraption.name=Oriented Contraption
 fluid.prompt.milk=Milk
 
 item.prompt.copper_ingot.name=Copper Ingot
+item.prompt.chain.name=Chain
 item.prompt.raw_copper.name=Raw Copper
 
 tile.prompt.belt_downward.name=Belt
@@ -58,8 +59,6 @@ prompt.mechanical_arm.too_far=Too far away
 
 prompt.package_port.address_set=Address set to %s
 prompt.package_port.empty_address=Empty, addressed to %s
-prompt.package_port.serving=Serving %s
-prompt.package_port.serving_address=Serving %s, addressed to %s
 
 
 prompt.schedule.cleared=Schedule cleared

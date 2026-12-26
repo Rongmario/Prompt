@@ -150,6 +150,8 @@ public final class ClientBaseCheck implements WorldCheck {
             world.setBlockState(pos, AllBlocks.CHAIN_CONVEYOR.getDefaultState());
         }
         ((ChainConveyorBlockEntity) world.getTileEntity(wheel)).addConnection(CHAIN);
+        ((ChainConveyorBlockEntity) world.getTileEntity(wheel.add(CHAIN)))
+            .addConnection(BlockPos.ORIGIN.subtract(CHAIN));
 
         MinecraftForge.EVENT_BUS.register(this.passOrder);
         Minecraft.getMinecraft().addScheduledTask(() -> {

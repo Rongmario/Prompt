@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorConnectionPacket;
+import zone.rong.prompt.content.logistics.chainConveyor.ChainPackageInteractionPacket;
+import zone.rong.prompt.content.logistics.packagePort.PackagePortPlacementPacket;
+import zone.rong.prompt.content.logistics.packagePort.PackagePortPlacementRequestPacket;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelConnectionPacket;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelConfigurationPacket;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelEffectPacket;
@@ -144,7 +148,11 @@ public final class PromptNetwork {
         toClient(RedstoneRequesterEffectPacket.class, id++);
         toServer(FactoryPanelConnectionPacket.class, id++);
         toServer(FactoryPanelConfigurationPacket.class, id++);
-        toClient(FactoryPanelEffectPacket.class, id);
+        toClient(FactoryPanelEffectPacket.class, id++);
+        toServer(ChainConveyorConnectionPacket.class, id++);
+        toServer(ChainPackageInteractionPacket.class, id++);
+        toServer(PackagePortPlacementPacket.class, id++);
+        toClient(PackagePortPlacementRequestPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

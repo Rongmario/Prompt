@@ -18,14 +18,14 @@ import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraft.world.WorldServer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.EnumHand;
 import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.content.logistics.box.PackageEntity;
+import zone.rong.prompt.content.logistics.box.PackageStyles;
+import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorPackage;
 import zone.rong.prompt.api.behaviour.MovingInteractionBehaviour;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
@@ -294,7 +294,7 @@ public final class MachinesWorldSelfCheck {
         }
     }
 
-    /** Two wheels six blocks apart, a chain between them, and a chest under the far one. */
+    /** Two wheels six blocks apart and a motor beside one. */
     private static void buildChainConveyor(WorldServer world) {
         world.setBlockState(CONVEYOR, AllBlocks.CHAIN_CONVEYOR.getDefaultState()
             .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Z));
@@ -302,7 +302,6 @@ public final class MachinesWorldSelfCheck {
             .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Z));
         world.setBlockState(CONVEYOR.north(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
             .withProperty(DirectionalKineticBlock.FACING, EnumFacing.SOUTH));
-        world.setBlockState(CONVEYOR.west(6).down(), Blocks.CHEST.getDefaultState());
     }
 
     private static void readChainConveyor(WorldServer world, List<String> failures) {
@@ -326,66 +325,16 @@ public final class MachinesWorldSelfCheck {
             failures.add("a one block chain was allowed, which is below the shortest run");
         }
 
-        wheel.addConnection(CONVEYOR.west(6).subtract(CONVEYOR));
+        BlockPos chain = CONVEYOR.west(6).subtract(CONVEYOR);
+        wheel.addConnection(chain);
         far.addConnection(CONVEYOR.subtract(CONVEYOR.west(6)));
-        if (!wheel.put(CONVEYOR.west(6).subtract(CONVEYOR), new ItemStack(Items.IRON_INGOT))) {
-            failures.add("the chain conveyor would not take a package onto its chain");
-            return;
-        }
-
-        // Long enough for a six block run at the speed a creative motor gives.
-        for (int i = 0; i < 600 && !wheel.getPackages().isEmpty(); i++) {
-            wheel.tick();
-        }
-        if (!wheel.getPackages().isEmpty()) {
-            failures.add("the package never reached the far end of the chain");
-            return;
-        }
-
-        TileEntity chest = world.getTileEntity(CONVEYOR.west(6).down());
-        IItemHandler handler = chest == null ? null
-            : chest.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
-        if (handler == null || !containsIron(handler)) {
-            failures.add("the chain conveyor did not hand its package to the chest below");
-            return;
-        }
-
-        // Leave room for four ingots, send ten, and count what comes out the other end.
-        for (int slot = 0; slot < handler.getSlots(); slot++) {
-            handler.extractItem(slot, 64, false);
-            handler.insertItem(slot, slot == 0 ? new ItemStack(Items.IRON_INGOT, 60)
-                : new ItemStack(Blocks.COBBLESTONE, 64), false);
-        }
-        wheel.put(CONVEYOR.west(6).subtract(CONVEYOR), new ItemStack(Items.IRON_INGOT, 10));
-        for (int i = 0; i < 600 && !wheel.getPackages().isEmpty(); i++) {
-            wheel.tick();
-        }
-        int loose = 0;
-        for (EntityItem item : world.getEntitiesWithinAABB(EntityItem.class,
-            new AxisAlignedBB(CONVEYOR.west(6)).grow(3))) {
-            loose += item.getItem().getItem() == Items.IRON_INGOT ? item.getItem().getCount() : 0;
-        }
-        int stored = handler.getStackInSlot(0).getCount();
-        if (stored != 64 || loose != 6) {
-            failures.add("ten ingots sent to a chest with room for four left " + (stored - 60)
-                + " inside and " + loose + " outside");
-        }
-
-        wheel.put(CONVEYOR.west(6).subtract(CONVEYOR), new ItemStack(Items.GOLD_INGOT));
-        wheel.removeConnection(CONVEYOR.west(6).subtract(CONVEYOR));
-        if (world.getEntitiesWithinAABB(EntityItem.class, new AxisAlignedBB(CONVEYOR).grow(3),
-            item -> item.getItem().getItem() == Items.GOLD_INGOT).isEmpty()) {
+        wheel.addTravellingPackage(
+            new ChainConveyorPackage(0, PackageStyles.getDefaultBox()), chain);
+        wheel.removeConnection(chain);
+        if (world.getEntitiesWithinAABB(PackageEntity.class,
+            new AxisAlignedBB(CONVEYOR).grow(3)).isEmpty()) {
             failures.add("cutting a chain destroyed the package riding it");
         }
-    }
-
-    private static boolean containsIron(IItemHandler handler) {
-        for (int slot = 0; slot < handler.getSlots(); slot++) {
-            if (handler.getStackInSlot(slot).getItem() == Items.IRON_INGOT) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** A bearing with controls on the structure it swings, which a player can bind to. */

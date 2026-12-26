@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlockEntity;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlockEntity;
@@ -236,6 +237,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
         BlockEntityRenderers.register(PlacardBlockEntity.class, new PlacardRenderer());
         BlockEntityRenderers.register(ChainConveyorBlockEntity.class, new ChainConveyorRenderer());
+        BlockEntityRenderers.register(FrogportBlockEntity.class, new FrogportRenderer());
         BlockEntityRenderers.register(CuckooClockBlockEntity.class, new CuckooClockRenderer());
         BlockEntityRenderers.register(SpeedGaugeBlockEntity.class,
             new GaugeRenderer(AllPartialModels.GAUGE_HEAD_SPEED));

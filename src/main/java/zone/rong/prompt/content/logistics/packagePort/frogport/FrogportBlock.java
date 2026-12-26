@@ -11,7 +11,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -19,7 +18,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.items.CapabilityItemHandler;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
@@ -63,7 +62,7 @@ public class FrogportBlock extends BaseBlock implements IWrenchable {
         return new FrogportBlockEntity();
     }
 
-    /** The port turns towards whoever placed it and serves the first inventory it can find. */
+    /** The frog turns towards whoever placed it. */
     @Override
     public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
                                 EntityLivingBase placer, ItemStack stack) {
@@ -78,14 +77,6 @@ public class FrogportBlock extends BaseBlock implements IWrenchable {
             float yaw = (float) (MathHelper.atan2(diffX, diffZ) * (180.0D / Math.PI));
             port.passiveYaw = Math.round(yaw / 11.25F) * 11.25F;
         }
-        for (EnumFacing side : EnumFacing.VALUES) {
-            TileEntity neighbour = world.getTileEntity(pos.offset(side));
-            if (neighbour != null && neighbour.hasCapability(
-                CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, side.getOpposite())) {
-                port.setTargetSide(side);
-                break;
-            }
-        }
         port.markDirty();
         port.sendData();
     }
@@ -99,6 +90,13 @@ public class FrogportBlock extends BaseBlock implements IWrenchable {
             return false;
         }
         ItemStack held = player.getHeldItem(hand);
+        if (held.getItem() == AllItems.GOGGLES.get() && !port.goggles) {
+            if (!world.isRemote) {
+                port.goggles = true;
+                port.notifyUpdate();
+            }
+            return true;
+        }
         if (held.getItem() == Items.NAME_TAG && held.hasDisplayName()) {
             if (!world.isRemote) {
                 port.setAddressFilter(held.getDisplayName());
@@ -106,24 +104,9 @@ public class FrogportBlock extends BaseBlock implements IWrenchable {
             }
             return true;
         }
-        if (!world.isRemote && !port.takePackage(player)) {
-            PromptLang.translate(port.addressFilter.isEmpty() ? "package_port.serving"
-                : "package_port.serving_address", PromptLang.direction(port.getTargetSide()),
-                port.addressFilter).sendStatus(player);
+        if (!world.isRemote) {
+            port.takePackage(player);
         }
         return true;
-    }
-
-    /** A wrench steps which neighbour the port feeds. */
-    @Override
-    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
-                                       EnumFacing side, EntityPlayer player) {
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (!world.isRemote && blockEntity instanceof FrogportBlockEntity port) {
-            EnumFacing next = EnumFacing.byIndex((port.getTargetSide().getIndex() + 1) % 6);
-            port.setTargetSide(next);
-            PromptLang.translate("package_port.serving", PromptLang.direction(next)).sendStatus(player);
-        }
-        return EnumActionResult.SUCCESS;
     }
 }

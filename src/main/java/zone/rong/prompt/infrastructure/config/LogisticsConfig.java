@@ -16,6 +16,8 @@ public final class LogisticsConfig {
     public static int PSI_TIMEOUT;
     public static int MECHANICAL_ARM_RANGE;
     public static int LINK_RANGE;
+    public static int CHAIN_CONVEYOR_CAPACITY;
+    public static int PACKAGE_PORT_RANGE;
     public static int DISPLAY_LINK_RANGE;
     public static int VAULT_CAPACITY;
     public static int BRASS_TUNNEL_TIMER;
@@ -39,6 +41,10 @@ public final class LogisticsConfig {
                 + "lets go.");
         MECHANICAL_ARM_RANGE = config.getInt("mechanicalArmRange", LOGISTICS, 5, 1, Integer.MAX_VALUE,
             "Maximum distance in blocks a Mechanical Arm can reach across.");
+        CHAIN_CONVEYOR_CAPACITY = config.getInt("chainConveyorCapacity", LOGISTICS, 20, 1,
+            Integer.MAX_VALUE, "The amount of packages a chain conveyor can carry at a time.");
+        PACKAGE_PORT_RANGE = config.getInt("packagePortRange", LOGISTICS, 5, 1, Integer.MAX_VALUE,
+            "Maximum distance in blocks a Package Port can be placed at from its target.");
         LINK_RANGE = config.getInt("linkRange", LOGISTICS, 256, 1, Integer.MAX_VALUE,
             "Maximum possible range in blocks of redstone link connections.");
         DISPLAY_LINK_RANGE = config.getInt("displayLinkRange", LOGISTICS, 64, 1, Integer.MAX_VALUE,

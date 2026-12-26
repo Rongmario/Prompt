@@ -6,55 +6,271 @@
 package zone.rong.prompt.content.logistics.packagePort.frogport;
 
 import javax.annotation.Nullable;
+
+import net.minecraft.block.Block;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllSoundEvents;
+import zone.rong.prompt.backport.animation.LerpedFloat;
+import zone.rong.prompt.content.logistics.box.PackageItem;
+import zone.rong.prompt.content.logistics.box.PackageStyles;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
+import zone.rong.prompt.content.logistics.packager.PackagerItemHandler;
+import zone.rong.prompt.foundation.item.ExtractionCountMode;
+import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
- * A frogport. It takes the packages addressed to it and feeds them into the inventory it was
- * placed against.
- *
- * <p>Create's frogport hangs off a chain conveyor, plucks packages from it with an animated arm
- * and serves an inventory the player picks on a map. Prompt's hangs off nothing. It takes
- * deliveries through its item handler and serves the inventory it faces.
+ * Catches boxes off a chain for the inventory below, and puts boxes from there onto the chain.
  */
 public class FrogportBlockEntity extends PackagePortBlockEntity {
 
-    /** Which way the model looks, set from where the player stood. Not a blockstate. */
+    /** Which way the frog looks without a target, set from where the player stood. */
     public float passiveYaw;
 
-    private EnumFacing targetSide = EnumFacing.DOWN;
+    public ItemStack animatedPackage = ItemStack.EMPTY;
 
-    public void setTargetSide(EnumFacing side) {
-        this.targetSide = side;
-        this.markDirty();
-        this.sendData();
+    public final LerpedFloat animationProgress = LerpedFloat.linear();
+
+    public final LerpedFloat anticipationProgress = LerpedFloat.linear();
+
+    public boolean currentlyDepositing;
+
+    public boolean goggles;
+
+    private boolean sendAnticipate;
+
+    private boolean failedLastExport;
+
+    private ItemStack deferredAnimation = ItemStack.EMPTY;
+
+    private boolean deferredDeposit;
+
+    public boolean isAnimationInProgress() {
+        return this.animationProgress.getChaseTarget() == 1;
     }
 
-    public EnumFacing getTargetSide() {
-        return this.targetSide;
+    public boolean isBlocked() {
+        return this.failedLastExport;
     }
 
     @Override
-    @Nullable
-    protected IItemHandler getExportTarget() {
-        TileEntity blockEntity = this.world.getTileEntity(this.pos.offset(this.targetSide));
-        if (blockEntity == null) {
-            return null;
+    public void lazyTick() {
+        super.lazyTick();
+        if (this.world.isRemote || this.isAnimationInProgress()) {
+            return;
         }
-        EnumFacing from = this.targetSide.getOpposite();
-        return blockEntity.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, from)
-            ? blockEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, from)
-            : null;
+        boolean failedBefore = this.failedLastExport;
+        this.pushBelow();
+        this.pull();
+        if (this.failedLastExport != failedBefore) {
+            this.sendData();
+        }
+    }
+
+    public void sendAnticipate() {
+        if (this.isAnimationInProgress() || this.isBackedUp()) {
+            return;
+        }
+        this.sendAnticipate = true;
+        this.sendData();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        if (!this.deferredAnimation.isEmpty()) {
+            this.startAnimation(this.deferredAnimation, this.deferredDeposit);
+            this.deferredAnimation = ItemStack.EMPTY;
+        }
+        if (this.anticipationProgress.getValue() == 1) {
+            this.anticipationProgress.startWithValue(0);
+        }
+        this.anticipationProgress.tickChaser();
+
+        if (!this.isAnimationInProgress()) {
+            return;
+        }
+        this.animationProgress.tickChaser();
+        float value = this.animationProgress.getValue();
+
+        if (this.currentlyDepositing) {
+            if (!this.world.isRemote) {
+                if (value > 0.5F && !this.animatedPackage.isEmpty()) {
+                    if (this.target == null || !this.target.export(this.world, this.pos,
+                        this.animatedPackage, false)) {
+                        this.drop(this.animatedPackage);
+                    }
+                    this.animatedPackage = ItemStack.EMPTY;
+                }
+            } else {
+                if (value > 0.7F) {
+                    this.animatedPackage = ItemStack.EMPTY;
+                }
+                if (this.animationProgress.getValue(0) < 0.2F && value > 0.2F) {
+                    this.playAtTarget();
+                }
+            }
+        }
+
+        if (value < 1) {
+            return;
+        }
+        this.anticipationProgress.startWithValue(0);
+        this.animationProgress.startWithValue(0);
+        if (!this.world.isRemote && !this.currentlyDepositing
+            && !ItemHandlerHelper.insertItem(this.inventory, this.animatedPackage.copy(), false)
+            .isEmpty()) {
+            this.drop(this.animatedPackage);
+        }
+        this.animatedPackage = ItemStack.EMPTY;
+    }
+
+    public void startAnimation(ItemStack box, boolean deposit) {
+        if (!PackageItem.isPackage(box) || deposit && this.target == null) {
+            return;
+        }
+
+        this.animationProgress.startWithValue(0);
+        this.animationProgress.chase(1, 0.1, LerpedFloat.Chaser.LINEAR);
+        this.animatedPackage = box;
+        this.currentlyDepositing = deposit;
+
+        if (!this.world.isRemote) {
+            this.notifyUpdate();
+            return;
+        }
+        AllSoundEvents.FROGPORT_OPEN.playAt(this.world, this.pos, 0.5F, 1.0F, false);
+        if (deposit) {
+            AllSoundEvents.FROGPORT_DEPOSIT.playAt(this.world, this.pos, 1.0F, 1.0F, false);
+            return;
+        }
+        AllSoundEvents.FROGPORT_CATCH.playAt(this.world, this.pos, 1.0F, 1.0F, false);
+        Vec3d at = this.targetLocation();
+        if (at != null) {
+            int rope = Block.getStateId(AllBlocks.ROPE.getDefaultState());
+            for (int i = 0; i < 5; i++) {
+                this.world.spawnParticle(EnumParticleTypes.BLOCK_CRACK, at.x,
+                    at.y - this.world.rand.nextFloat() * 0.25F, at.z, 0, 0, 0, rope);
+            }
+        }
+    }
+
+    public @Nullable Vec3d targetLocation() {
+        return this.target == null ? null
+            : this.target.getExactTargetLocation(this.world, this.pos);
+    }
+
+    private void playAtTarget() {
+        Vec3d at = this.targetLocation();
+        if (at != null) {
+            this.world.playSound(at.x, at.y, at.z, SoundEvents.BLOCK_METAL_STEP,
+                SoundCategory.BLOCKS, 0.25F, 1.2F, false);
+        }
+    }
+
+    private void drop(ItemStack box) {
+        Block.spawnAsEntity(this.world, this.pos, box);
+    }
+
+    private @Nullable IItemHandler inventoryBelow() {
+        TileEntity below = this.world.getTileEntity(this.pos.down());
+        return below == null || below instanceof FrogportBlockEntity ? null
+            : below.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
+    }
+
+    private void pushBelow() {
+        this.failedLastExport = false;
+        IItemHandler below = this.inventoryBelow();
+        if (below == null) {
+            return;
+        }
+        IItemHandler own = this.getItemHandler();
+        for (int slot = 0; slot < own.getSlots(); slot++) {
+            ItemStack box = own.extractItem(slot, 1, true);
+            if (box.isEmpty()) {
+                continue;
+            }
+            if (ItemHandlerHelper.insertItemStacked(below, box, false).isEmpty()) {
+                own.extractItem(slot, 1, false);
+                this.markDirty();
+            } else {
+                this.failedLastExport = true;
+            }
+        }
+    }
+
+    private void pull() {
+        if (this.isAnimationInProgress() || this.target == null || !this.target.export(this.world,
+            this.pos, PackageStyles.getDefaultBox(), true)) {
+            return;
+        }
+        if (this.pullFrom(this.inventory)) {
+            return;
+        }
+        IItemHandler below = this.inventoryBelow();
+        if (below != null) {
+            this.pullFrom(below);
+        }
+    }
+
+    /** Takes a box for somewhere else. A packager's box leaves whatever its address says. */
+    private boolean pullFrom(IItemHandler handler) {
+        String filter = this.getFilterString();
+        ItemStack box = ItemHelper.extract(handler, stack -> PackageItem.isPackage(stack)
+                && (filter == null || handler instanceof PackagerItemHandler
+                || !PackageItem.matchAddress(stack, filter)),
+            ExtractionCountMode.UPTO, 1, false);
+        if (box.isEmpty()) {
+            return false;
+        }
+        this.startAnimation(box, true);
+        return true;
+    }
+
+    /** The angle the frog is turned to, in degrees. */
+    public float getYaw() {
+        Vec3d at = this.targetLocation();
+        if (at == null) {
+            return this.passiveYaw;
+        }
+        return (float) Math.toDegrees(MathHelper.atan2(at.x - this.pos.getX() - 0.5D,
+            at.z - this.pos.getZ() - 0.5D)) + 180;
+    }
+
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        AxisAlignedBB box = new AxisAlignedBB(this.pos).expand(0, 1, 0);
+        Vec3d at = this.targetLocation();
+        return at == null ? box : box.union(new AxisAlignedBB(new BlockPos(at))).grow(0.5D);
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setFloat("PassiveYaw", this.passiveYaw);
-        tag.setInteger("TargetSide", this.targetSide.getIndex());
+        tag.setBoolean("Goggles", this.goggles);
+        tag.setBoolean("FailedLastExport", this.failedLastExport);
+        if (!this.animatedPackage.isEmpty() && this.isAnimationInProgress()) {
+            tag.setTag("AnimatedPackage", this.animatedPackage.writeToNBT(new NBTTagCompound()));
+            tag.setBoolean("Deposit", this.currentlyDepositing);
+        }
+        if (clientPacket && this.sendAnticipate) {
+            this.sendAnticipate = false;
+            tag.setBoolean("Anticipate", true);
+        }
         return super.write(tag, clientPacket);
     }
 
@@ -62,6 +278,23 @@ public class FrogportBlockEntity extends PackagePortBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.passiveYaw = tag.getFloat("PassiveYaw");
-        this.targetSide = EnumFacing.byIndex(tag.getInteger("TargetSide"));
+        this.goggles = tag.getBoolean("Goggles");
+        this.failedLastExport = tag.getBoolean("FailedLastExport");
+        if (tag.hasKey("AnimatedPackage")) {
+            this.deferredDeposit = tag.getBoolean("Deposit");
+            this.deferredAnimation = new ItemStack(tag.getCompoundTag("AnimatedPackage"));
+        }
+        if (clientPacket && tag.getBoolean("Anticipate")) {
+            this.anticipationProgress.chase(1, 0.1, LerpedFloat.Chaser.LINEAR);
+        }
+    }
+
+    /** A box in the frog's mouth is not in any slot. */
+    @Override
+    public void destroy() {
+        super.destroy();
+        if (!this.animatedPackage.isEmpty() && this.isAnimationInProgress()) {
+            this.drop(this.animatedPackage);
+        }
     }
 }

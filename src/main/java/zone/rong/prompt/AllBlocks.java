@@ -46,6 +46,7 @@ import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.WindmillBearingBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlock;
+import zone.rong.prompt.content.logistics.packagePort.PackagePortItem;
 import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlock;
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlock;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlock;
@@ -913,7 +914,8 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.WOOD).strength(2.0F)
             .harvestTool("axe", 0).noOcclusion())
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new PackagePortItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<RedstoneRequesterBlock> REDSTONE_REQUESTER = Prompt.REGISTRATE

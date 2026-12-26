@@ -108,7 +108,7 @@ public final class ItemLossCheck implements WorldCheck {
         ItemStack box = PackageItem.containing(List.of(new ItemStack(Items.APPLE)));
         PackageItem.addAddress(box, "Base");
         IItemHandler handler = items(world, pos);
-        handler.insertItem(0, box, false);
+        postbox.inventory.setStackInSlot(0, box);
         expect(failures, "arrived package taken out of a postbox",
             PackageItem.isPackage(handler.extractItem(0, 1, false)), true);
     }

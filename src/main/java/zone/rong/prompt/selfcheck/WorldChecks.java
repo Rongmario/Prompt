@@ -39,6 +39,7 @@ import zone.rong.prompt.selfcheck.world.InventoryCheck;
 import zone.rong.prompt.selfcheck.world.LogisticsCheck;
 import zone.rong.prompt.selfcheck.world.KineticCoreCheck;
 import zone.rong.prompt.selfcheck.world.KineticMachinesCheck;
+import zone.rong.prompt.selfcheck.world.ChainRoutingCheck;
 import zone.rong.prompt.selfcheck.world.PackagesCheck;
 import zone.rong.prompt.selfcheck.world.PortableInterfaceCheck;
 import zone.rong.prompt.selfcheck.world.ContraptionSeatCheck;
@@ -78,6 +79,7 @@ final class WorldChecks {
         new InventoryCheck(),
         new FluidTransportCheck(),
         new PackagesCheck(),
+        new ChainRoutingCheck(),
         new FiltersCheck(),
         new RedstoneCheck(),
         new EquipmentCheck(),

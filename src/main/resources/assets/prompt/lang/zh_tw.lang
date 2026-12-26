@@ -11,6 +11,7 @@ entity.prompt.oriented_contraption.name=定向結構
 
 fluid.prompt.milk=牛奶
 
+item.prompt.chain.name=鎖鏈
 item.prompt.copper_ingot.name=銅錠
 item.prompt.raw_copper.name=銅原礦
 
@@ -58,8 +59,6 @@ prompt.mechanical_arm.too_far=太遠了
 
 prompt.package_port.address_set=地址已設為 %s
 prompt.package_port.empty_address=空，地址為 %s
-prompt.package_port.serving=服務方向：%s
-prompt.package_port.serving_address=服務方向：%s，地址為 %s
 
 
 prompt.schedule.cleared=已清除時刻表

@@ -7,6 +7,7 @@ package zone.rong.prompt.content.logistics.packagePort;
 
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
+import zone.rong.prompt.content.logistics.box.PackageItem;
 
 /**
  * What a funnel or a belt sees of a package port. Only packages addressed to the port get in or
@@ -30,9 +31,12 @@ public class PackagePortItemHandler implements IItemHandler {
         return this.port.inventory.getStackInSlot(slot);
     }
 
+    /** Takes boxes for elsewhere. One for this port's own address has already arrived. */
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-        if (!this.port.acceptsPackage(stack)) {
+        String filter = this.port.getFilterString();
+        if (!PackageItem.isPackage(stack)
+            || filter != null && PackageItem.matchAddress(stack, filter)) {
             return stack;
         }
         ItemStack remainder = this.port.inventory.insertItem(slot, stack, simulate);
@@ -43,9 +47,13 @@ public class PackagePortItemHandler implements IItemHandler {
         return remainder;
     }
 
+    /** Gives out only the boxes that are addressed here. */
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (!this.port.acceptsPackage(this.port.inventory.getStackInSlot(slot))) {
+        ItemStack held = this.port.inventory.getStackInSlot(slot);
+        String filter = this.port.getFilterString();
+        if (filter == null || !PackageItem.isPackage(held)
+            || !PackageItem.matchAddress(held, filter)) {
             return ItemStack.EMPTY;
         }
         ItemStack extracted = this.port.inventory.extractItem(slot, amount, simulate);

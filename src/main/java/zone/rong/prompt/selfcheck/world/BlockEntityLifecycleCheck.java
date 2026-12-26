@@ -58,6 +58,7 @@ import zone.rong.prompt.content.trains.signal.SignalBoundary;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackPropagator;
 import zone.rong.prompt.content.trains.track.TrackShape;
+import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
@@ -177,7 +178,7 @@ public final class BlockEntityLifecycleCheck implements WorldCheck {
         ItemStack box = box(new ItemStack(Items.DIAMOND, 7));
         BlockPos postbox = pos.east(4);
         world.setBlockState(postbox, AllBlocks.postbox(EnumDyeColor.WHITE).getDefaultState());
-        handler(world, postbox).insertItem(0, box, false);
+        ((PostboxBlockEntity) world.getTileEntity(postbox)).inventory.setStackInSlot(0, box);
         this.checkPickup(world, postbox, "postbox", box.getItem(), 1, failures);
 
         BlockPos arm = pos.east(12);

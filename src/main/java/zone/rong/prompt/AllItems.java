@@ -245,6 +245,8 @@ public final class AllItems {
 
     // Create's plain ingredients. They carry no behaviour, only a name and a model.
 
+    public static final ItemEntry<Item> CHAIN = ingredient("chain");
+
     public static final ItemEntry<Item> ANDESITE_ALLOY = ingredient("andesite_alloy");
 
     public static final ItemEntry<Item> BRASS_HAND = ingredient("brass_hand");

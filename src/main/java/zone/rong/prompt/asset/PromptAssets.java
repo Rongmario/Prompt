@@ -1215,6 +1215,15 @@ private static void pistons() {
         blockTexture("conveyor_casing");
         blockTexture("conveyor_port");
         blockTexture("bullwheel");
+        obj("chain_conveyor/conveyor_wheel");
+        obj("chain_conveyor/conveyor_ports");
+        obj("chain_conveyor/conveyor_shaft");
+        VANILLA.get("1.21.1").add("assets/minecraft/textures/block/chain.png");
+        VANILLA.get("1.21.1").add("assets/minecraft/textures/item/chain.png");
+        blockTexture("froggles");
+        for (String part : new String[] { "body", "head", "head_goggles", "tongue" }) {
+            blockModel("package_frogport/" + part);
+        }
     }
 
     /** The copycats and the two cuckoo clocks. */

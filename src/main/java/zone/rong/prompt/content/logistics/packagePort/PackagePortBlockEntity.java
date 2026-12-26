@@ -39,6 +39,8 @@ public abstract class PackagePortBlockEntity extends SmartBlockEntity {
 
     public SmartInventory inventory;
 
+    public @Nullable PackagePortTarget target;
+
     private final IItemHandler handler = new PackagePortItemHandler(this);
 
     protected PackagePortBlockEntity() {
@@ -58,10 +60,22 @@ public abstract class PackagePortBlockEntity extends SmartBlockEntity {
         return true;
     }
 
-    public boolean acceptsPackage(ItemStack stack) {
-        return this.acceptsPackages && PackageItem.isPackage(stack)
-            && (this.addressFilter.isEmpty()
-            || PackageItem.matchAddress(stack, this.addressFilter));
+    /** The address the port takes boxes for, or null when it only sends. */
+    public @Nullable String getFilterString() {
+        return this.acceptsPackages ? this.addressFilter : null;
+    }
+
+    public void setTarget(PackagePortTarget target) {
+        if (this.target != null) {
+            this.target.deregister(this);
+        }
+        this.target = target;
+        target.register(this);
+        this.notifyUpdate();
+    }
+
+    public IItemHandler getItemHandler() {
+        return this.handler;
     }
 
     /** Hands one held package to the player, nearest slot first. */
@@ -81,39 +95,24 @@ public abstract class PackagePortBlockEntity extends SmartBlockEntity {
     }
 
     public void setAddressFilter(String filter) {
+        // The wheel is told to forget the old address before it hears the new one.
+        if (this.target != null && !this.world.isRemote) {
+            this.target.deregister(this);
+        }
         this.addressFilter = filter;
+        if (this.target != null && !this.world.isRemote) {
+            this.target.register(this);
+        }
         this.markDirty();
         this.sendData();
     }
 
-    /** Where the port passes a package on to, or null when it only stores them. */
-    @Nullable
-    protected IItemHandler getExportTarget() {
-        return null;
-    }
-
+    /** A wheel forgets a port it stops hearing from. */
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if (this.world.isRemote) {
-            return;
-        }
-        IItemHandler target = this.getExportTarget();
-        if (target == null) {
-            return;
-        }
-        for (int slot = 0; slot < this.inventory.getSlots(); slot++) {
-            ItemStack stack = this.inventory.getStackInSlot(slot);
-            if (stack.isEmpty()) {
-                continue;
-            }
-            ItemStack remainder = ItemHandlerHelper.insertItem(target, stack.copy(), false);
-            if (remainder.getCount() != stack.getCount()) {
-                this.inventory.setStackInSlot(slot, remainder);
-                this.markDirty();
-                this.sendData();
-                return;
-            }
+        if (!this.world.isRemote && this.target != null) {
+            this.target.register(this);
         }
     }
 
@@ -136,6 +135,9 @@ public abstract class PackagePortBlockEntity extends SmartBlockEntity {
         tag.setTag("Inventory", this.inventory.serializeNBT());
         tag.setString("AddressFilter", this.addressFilter);
         tag.setBoolean("AcceptsPackages", this.acceptsPackages);
+        if (this.target != null) {
+            tag.setTag("Target", this.target.write());
+        }
         return super.write(tag, clientPacket);
     }
 
@@ -146,10 +148,15 @@ public abstract class PackagePortBlockEntity extends SmartBlockEntity {
         this.addressFilter = tag.getString("AddressFilter");
         this.acceptsPackages = !tag.hasKey("AcceptsPackages")
             || tag.getBoolean("AcceptsPackages");
+        this.target = tag.hasKey("Target")
+            ? PackagePortTarget.read(tag.getCompoundTag("Target")) : null;
     }
 
     @Override
     public void destroy() {
+        if (this.target != null && !this.world.isRemote) {
+            this.target.deregister(this);
+        }
         super.destroy();
         ItemHelper.dropContents(this.world, this.pos, this.inventory);
     }

@@ -20,6 +20,7 @@ public final class KineticsConfig {
     public static boolean DISABLE_STRESS;
     public static int MAX_BELT_LENGTH;
     public static int MAX_CHAIN_CONVEYOR_LENGTH;
+    public static int MAX_CHAIN_CONVEYOR_CONNECTIONS;
     public static int CRUSHING_DAMAGE;
     public static float MAX_ROTATION_SPEED;
     public static int VALIDATION_FREQUENCY;
@@ -64,6 +65,9 @@ public final class KineticsConfig {
             "Disable the Stress mechanic altogether.");
         MAX_BELT_LENGTH = config.getInt("maxBeltLength", KINETICS, 20, 5, Integer.MAX_VALUE,
             "Maximum length in blocks of mechanical belts.");
+        MAX_CHAIN_CONVEYOR_CONNECTIONS = config.getInt("maxChainConveyorConnections", KINETICS,
+            4, 1, Integer.MAX_VALUE,
+            "Maximum amount of chain conveyor connections per wheel.");
         MAX_CHAIN_CONVEYOR_LENGTH = config.getInt("maxChainConveyorLength", KINETICS,
             32, 5, Integer.MAX_VALUE,
             "Maximum length in blocks of chain conveyor connections.");

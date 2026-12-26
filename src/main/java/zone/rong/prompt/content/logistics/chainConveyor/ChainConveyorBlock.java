@@ -8,6 +8,11 @@ package zone.rong.prompt.content.logistics.chainConveyor;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.util.EnumActionResult;
+import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllItems;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -18,7 +23,6 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
-import zone.rong.prompt.content.logistics.box.PackageItem;
 
 /**
  * A chain conveyor wheel. Chains run between wheels and carry packages along them.
@@ -67,40 +71,39 @@ public class ChainConveyorBlock extends AbstractSimpleShaftBlock {
         return this.getDefaultState();
     }
 
+    /** A chain or a frogport is handled by the client, which only needs the click swallowed. */
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
         ItemStack held = player.getHeldItem(hand);
-        if (ChainConveyorConnections.isChain(held)) {
-            return ChainConveyorConnections.onClickedWithChain(world, pos, player, held);
-        }
-
-        if (!PackageItem.isPackage(held)) {
-            return false;
-        }
-
-        TileEntity entity = world.getTileEntity(pos);
-        if (!(entity instanceof ChainConveyorBlockEntity wheel)) {
-            return false;
-        }
-        BlockPos chain = wheel.firstConnection();
-        if (chain == null) {
-            return false;
-        }
-        if (!world.isRemote && wheel.put(chain, held.splitStack(1))) {
-            return true;
-        }
-        return !world.isRemote;
+        return !player.isSneaking() && (ChainConveyorConnections.isChain(held)
+            || held.getItem() == Item.getItemFromBlock(AllBlocks.PACKAGE_FROGPORT.get()));
     }
 
     @Override
-    public void breakBlock(World world, BlockPos pos, IBlockState state) {
-        TileEntity entity = world.getTileEntity(pos);
-        if (entity instanceof ChainConveyorBlockEntity wheel) {
-            ChainConveyorConnections.tearDown(world, pos, wheel);
+    public void onBlockHarvested(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
+        if (player.capabilities.isCreativeMode
+            && world.getTileEntity(pos) instanceof ChainConveyorBlockEntity wheel) {
+            wheel.cancelDrops = true;
         }
-        super.breakBlock(world, pos, state);
+        super.onBlockHarvested(world, pos, state, player);
+    }
+
+    /** The chains go with the wheel into the player's inventory. */
+    @Override
+    public EnumActionResult onSneakWrenched(IBlockState state, World world, BlockPos pos,
+                                            EntityPlayer player) {
+        if (!world.isRemote && world.getTileEntity(pos) instanceof ChainConveyorBlockEntity wheel) {
+            wheel.cancelDrops = true;
+            if (!player.capabilities.isCreativeMode) {
+                for (BlockPos offset : wheel.getConnections()) {
+                    ItemHandlerHelper.giveItemToPlayer(player,
+                        AllItems.CHAIN.asStack(ChainConveyorConnections.cost(offset)));
+                }
+            }
+        }
+        return super.onSneakWrenched(state, world, pos, player);
     }
 
     @Override

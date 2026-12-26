@@ -19,6 +19,7 @@ import java.util.EnumMap;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.content.logistics.box.PackageStyles;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.foundation.utility.DyeNames;
@@ -108,6 +109,18 @@ public final class AllPartialModels {
     public static final PartialModel SHAFT = block("shaft");
 
     public static final PartialModel MECHANICAL_PRESS_HEAD = block("mechanical_press/head");
+
+    public static final PartialModel CHAIN_CONVEYOR_SHAFT = conveyor("conveyor_shaft");
+    public static final PartialModel CHAIN_CONVEYOR_WHEEL = conveyor("conveyor_wheel");
+    public static final PartialModel CHAIN_CONVEYOR_GUARD = conveyor("conveyor_ports");
+
+    public static final PartialModel FROGPORT_BODY = block("package_frogport/body");
+    public static final PartialModel FROGPORT_HEAD = block("package_frogport/head");
+    public static final PartialModel FROGPORT_HEAD_GOGGLES =
+        block("package_frogport/head_goggles");
+    public static final PartialModel FROGPORT_TONGUE = block("package_frogport/tongue");
+
+    private static final Map<String, PartialModel> RIGGING = rigging();
 
     public static final PartialModel GAUGE_DIAL = block("gauge/dial");
     public static final PartialModel GAUGE_INDICATOR = block("gauge/indicator");
@@ -348,6 +361,31 @@ public final class AllPartialModels {
         return PartialModel.of(Prompt.ID, "block/blaze_burner/" + name + ".obj", model -> model
             .process(ImmutableMap.of("flip-v", "true"))
             .retexture(ImmutableMap.of("#0", "prompt:block/" + texture)));
+    }
+
+    public static PartialModel rigging(PackageStyles.PackageStyle style) {
+        return RIGGING.get(style.getRiggingModelName());
+    }
+
+    private static Map<String, PartialModel> rigging() {
+        Map<String, PartialModel> models = new HashMap<>();
+        for (PackageStyles.PackageStyle style : PackageStyles.STYLES) {
+            models.put(style.getRiggingModelName(), PartialModel.of(Prompt.ID,
+                "item/package/" + style.getRiggingModelName()));
+        }
+        return models;
+    }
+
+    private static PartialModel conveyor(String name) {
+        return PartialModel.of(Prompt.ID, "block/chain_conveyor/" + name + ".obj", model -> model
+            .process(ImmutableMap.of("flip-v", "true"))
+            .retexture(ImmutableMap.<String, String>builder()
+                .put("#axis", "prompt:block/axis")
+                .put("#axis_top", "prompt:block/axis_top")
+                .put("#bullwheel", "prompt:block/bullwheel")
+                .put("#conveyor_casing", "prompt:block/conveyor_casing")
+                .put("#conveyor_port", "prompt:block/conveyor_port")
+                .build()));
     }
 
     private static PartialModel wheel(String path) {
