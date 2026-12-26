@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.chute;
 
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.content.logistics.box.PackageEntity;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -79,10 +81,13 @@ public abstract class AbstractChuteBlock extends BaseBlock implements IWrenchabl
     @Override
     public void onLanded(World world, Entity entity) {
         super.onLanded(world, entity);
-        if (world.isRemote || !(entity instanceof EntityItem item) || item.isDead) {
+        if (world.isRemote
+            || !(entity instanceof EntityItem || entity instanceof PackageEntity)
+            || entity.isDead) {
             return;
         }
-        ItemStack stack = item.getItem();
+        ItemStack stack = entity instanceof EntityItem item ? item.getItem()
+            : ((PackageEntity) entity).getBox();
         if (stack.isEmpty()) {
             return;
         }
@@ -92,10 +97,14 @@ public abstract class AbstractChuteBlock extends BaseBlock implements IWrenchabl
         if (input == null || !input.canInsertFromSide(EnumFacing.UP)) {
             return;
         }
+        Vec3d opening = new Vec3d(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+        if (!PackageEntity.centerPackage(entity, opening)) {
+            return;
+        }
         ItemStack remainder = input.handleInsertion(stack, EnumFacing.UP, false);
         if (remainder.isEmpty()) {
-            item.setDead();
-        } else if (remainder.getCount() < stack.getCount()) {
+            entity.setDead();
+        } else if (entity instanceof EntityItem item && remainder.getCount() < stack.getCount()) {
             item.setItem(remainder);
         }
     }

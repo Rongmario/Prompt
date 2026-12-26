@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.math.AxisAlignedBB;
+import zone.rong.prompt.content.logistics.chute.ChuteBlockEntity;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -54,6 +58,8 @@ public final class PackagesCheck implements WorldCheck {
 
     private static final BlockPos FURNACE = new BlockPos(20, 0, 18);
 
+    private static final BlockPos CHUTE = new BlockPos(20, 1, 2);
+
     @Override
     public void build(WorldServer world, BlockPos plot) {
         buildWheels(world, plot.add(UNCHAINED));
@@ -89,6 +95,13 @@ public final class PackagesCheck implements WorldCheck {
             (StockTickerBlockEntity) world.getTileEntity(plot.add(TICKER));
         ticker.behaviour.setFrequency(network);
         ticker.getFiltering().setFilter(new ItemStack(Items.IRON_INGOT));
+
+        BlockPos chute = plot.add(CHUTE);
+        world.setBlockState(chute.down(), Blocks.STONE.getDefaultState());
+        world.setBlockState(chute, AllBlocks.CHUTE.getDefaultState());
+        world.spawnEntity(PackageEntity.fromItemStack(world,
+            new Vec3d(chute.getX() + 0.5, chute.getY() + 1.5, chute.getZ() + 0.5),
+            PackageItem.containing(List.of(new ItemStack(Items.APPLE)))));
     }
 
     @Override
@@ -99,6 +112,34 @@ public final class PackagesCheck implements WorldCheck {
         readPowerThroughTarget(world, plot.add(FURNACE), failures);
         readWheels(world, plot, failures);
         readPlacement(world, plot, failures);
+        readChute(world, plot.add(CHUTE), failures);
+        readDamage(world, plot, failures);
+    }
+
+    private static void readChute(WorldServer world, BlockPos pos, List<String> failures) {
+        ChuteBlockEntity chute = (ChuteBlockEntity) world.getTileEntity(pos);
+        if (!PackageItem.isPackage(chute.getItem())) {
+            failures.add("a package landing on a chute did not go in");
+        }
+    }
+
+    private static void readDamage(WorldServer world, BlockPos plot, List<String> failures) {
+        Vec3d at = new Vec3d(plot.add(16, 2, 2));
+        PackageEntity burnt = PackageEntity.fromItemStack(world, at,
+            PackageItem.containing(List.of(new ItemStack(Items.APPLE))));
+        world.spawnEntity(burnt);
+        burnt.attackEntityFrom(DamageSource.IN_FIRE, 1);
+        burnt.attackEntityFrom(DamageSource.IN_FIRE, 1);
+        if (burnt.isDead || !burnt.isBurning()) {
+            failures.add("a touch of fire did not leave a package burning and whole");
+        }
+        burnt.attackEntityFrom(DamageSource.GENERIC, 1);
+        boolean spilled = world.getEntitiesWithinAABB(EntityItem.class,
+                new AxisAlignedBB(at, at).grow(1.5))
+            .stream().anyMatch(item -> item.getItem().getItem() == Items.APPLE);
+        if (!burnt.isDead || !spilled) {
+            failures.add("a struck package did not break and spill what it held");
+        }
     }
 
     /** A motor under one wheel, and a chain from it to a wheel with no drive of its own. */

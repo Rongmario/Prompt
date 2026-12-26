@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.logistics.box;
 
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemMonsterPlacer;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.world.WorldServer;
+import zone.rong.prompt.AllSoundEvents;
 import io.netty.buffer.ByteBuf;
 import java.util.Collections;
 import javax.annotation.Nullable;
@@ -101,11 +107,22 @@ public class PackageEntity extends EntityLivingBase implements IEntityAdditional
     }
 
     @Override
+    protected void applyEntityAttributes() {
+        super.applyEntityAttributes();
+        this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(5);
+    }
+
+    @Override
     public void onUpdate() {
         this.insertionDelay = Math.min(this.insertionDelay + 1, INSERTION_DELAY);
         super.onUpdate();
-        if (!this.world.isRemote && !PackageItem.isPackage(this.box)) {
+        if (this.world.isRemote || this.isDead) {
+            return;
+        }
+        if (!PackageItem.isPackage(this.box)) {
             this.setDead();
+        } else if (this.isInWater()) {
+            this.destroy();
         }
     }
 
@@ -148,22 +165,64 @@ public class PackageEntity extends EntityLivingBase implements IEntityAdditional
         return true;
     }
 
+    /** Fire wears a package down, and anything else that lands breaks it at once. */
     @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
         if (this.world.isRemote || this.isDead) {
             return false;
         }
-        if (source == DamageSource.FALL || source == DamageSource.IN_WALL) {
+        if (source.canHarmInCreative()) {
+            this.setDead();
+            return false;
+        }
+        // A package settling onto a seat or into an inventory is inside a block for a moment.
+        if (source == DamageSource.IN_WALL
+            && (this.isRiding() || this.insertionDelay < 20)
+            || source == DamageSource.FALL
+            || this.isEntityInvulnerable(source)) {
+            return false;
+        }
+        if (source.isExplosion()) {
+            this.destroy();
+            return false;
+        }
+        if (source.isFireDamage()) {
+            if (!this.isBurning()) {
+                this.setFire(5);
+            } else if (this.getHealth() <= 0.65F) {
+                this.destroy();
+            } else {
+                this.setHealth(this.getHealth() - 0.15F);
+            }
+            return false;
+        }
+        if (source.getTrueSource() instanceof EntityPlayer player
+            && !player.capabilities.allowEdit) {
             return false;
         }
         this.destroy();
         return true;
     }
 
-    /** Breaking a package spills what it held. */
+    /** Breaking a package spills what it held, and spawn eggs hatch. */
     private void destroy() {
+        AllSoundEvents.PACKAGE_POP.playOnServer(this.world, this.getPosition());
+        ((WorldServer) this.world).spawnParticle(EnumParticleTypes.ITEM_CRACK, this.posX,
+            this.posY + this.height / 2, this.posZ, 20, 0.2, 0.2, 0.2, 0.1,
+            Item.getIdFromItem(this.box.getItem()), this.box.getMetadata());
         for (ItemStack stack : PackageItem.getContentsAsList(this.box)) {
-            this.entityDropItem(stack, 0.0F);
+            if (stack.getItem() instanceof ItemMonsterPlacer) {
+                Entity hatched = ItemMonsterPlacer.spawnCreature(this.world,
+                    ItemMonsterPlacer.getNamedIdFrom(stack), this.posX, this.posY, this.posZ);
+                if (hatched != null) {
+                    ItemMonsterPlacer.applyItemEntityDataToEntity(this.world, null, stack,
+                        hatched);
+                    stack.shrink(1);
+                }
+            }
+            if (!stack.isEmpty()) {
+                this.entityDropItem(stack, 0.0F);
+            }
         }
         this.setDead();
     }
