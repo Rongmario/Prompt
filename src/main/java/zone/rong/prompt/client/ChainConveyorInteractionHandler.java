@@ -71,10 +71,15 @@ public final class ChainConveyorInteractionHandler {
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
+        if (mc.world == null) {
+            ChainConveyorRidingHandler.reset();
+        }
         if (event.phase != TickEvent.Phase.END || mc.player == null || mc.isGamePaused()) {
             return;
         }
-        selection = isActive(mc.player.getHeldItemMainhand()) ? select(mc) : null;
+        ChainConveyorRidingHandler.tick(mc);
+        selection = !ChainConveyorRidingHandler.isRiding()
+            && isActive(mc.player.getHeldItemMainhand()) ? select(mc) : null;
         if (selection != null) {
             boolean wrench = mc.player.getHeldItemMainhand().getItem() == AllItems.WRENCH.get();
             if (!wrench) {
@@ -118,8 +123,11 @@ public final class ChainConveyorInteractionHandler {
                 picked.position, false));
             return true;
         }
-        if (held.getItem() == AllItems.WRENCH.get() && player.isSneaking()
-            && picked.stats != null) {
+        if (held.getItem() == AllItems.WRENCH.get() && !player.isSneaking()) {
+            ChainConveyorRidingHandler.embark(picked.wheel, picked.position, picked.connection);
+            return true;
+        }
+        if (held.getItem() == AllItems.WRENCH.get() && picked.stats != null) {
             PromptNetwork.sendToServer(new ChainConveyorConnectionPacket(wheel,
                 wheel.add(picked.connection), false));
             return true;

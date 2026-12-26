@@ -78,6 +78,10 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
     public boolean cancelDrops;
 
     /** The chains this wheel holds, each as an offset from it. */
+    public boolean isReversed() {
+        return this.reversed;
+    }
+
     public Set<BlockPos> getConnections() {
         return this.connections;
     }
@@ -344,8 +348,7 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
                     continue;
                 }
                 if (this.wheelAt(target) instanceof ChainConveyorBlockEntity other) {
-                    box.chainPosition = wrapAngle(
-                        stats.tangentAngle() + 180 + 2 * OFF_BRANCH * (this.reversed ? -1 : 1));
+                    box.chainPosition = this.arrivalAngle(stats);
                     other.addLoopingPackage(box);
                     iterator.remove();
                     this.notifyUpdate();
@@ -406,7 +409,7 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
         }
     }
 
-    private boolean crossed(float position, float previous, float angle) {
+    public boolean crossed(float position, float previous, float angle) {
         float before = Math.signum(MathHelper.wrapDegrees(previous - angle));
         float after = Math.signum(MathHelper.wrapDegrees(position - angle));
         // The sign flips backwards on the far side of the circle too, which this ignores.
@@ -561,7 +564,13 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
             + offset.getZ() * offset.getZ());
     }
 
-    private static float wrapAngle(float angle) {
+    /** Where on the far wheel something arrives after running down this chain. */
+    public float arrivalAngle(ConnectionStats stats) {
+        return wrapAngle(
+            stats.tangentAngle() + 180 + 2 * OFF_BRANCH * (this.reversed ? -1 : 1));
+    }
+
+    public static float wrapAngle(float angle) {
         angle %= 360;
         return angle < 0 ? angle + 360 : angle;
     }
