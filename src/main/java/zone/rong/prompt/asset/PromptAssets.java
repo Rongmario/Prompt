@@ -1983,11 +1983,25 @@ private static void pistons() {
      * there is nothing in its file worth fetching.
      */
     /**
-     * Only the texture. Create's own track models are OBJ based or authored against a 32 pixel
-     * texture. Prompt uses plain cube models of its own instead.
+     * The blockstates are Prompt's own, because Create keys its on properties 1.12.2 has no room
+     * for.
      */
     private static void track() {
         blockTexture("standard_track");
+        blockTexture("standard_track_mip");
+        blockTexture("standard_track_crossing");
+        for (String part : new String[] { "tie", "segment_left", "segment_right" }) {
+            VERBATIM.add("assets/create/models/block/track/" + part + ".obj");
+        }
+        VERBATIM.add("assets/create/models/block/track/track.mtl");
+        for (String shape : new String[] { "z_ortho", "x_ortho", "cross_ortho" }) {
+            blockModel("track/" + shape);
+        }
+        for (String shape : new String[] { "diag", "diag_2", "cross_diag", "cross_d1_xo",
+            "cross_d1_zo", "cross_d2_xo", "cross_d2_zo" }) {
+            VERBATIM.add("assets/create/models/block/track/" + shape + ".obj");
+        }
+        obj("track/ascending");
         ingredient("track");
     }
 

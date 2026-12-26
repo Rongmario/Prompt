@@ -1,0 +1,99 @@
+/*
+ * Copyright (c) 2026 Claude Fable 5.2 / Opus 5.5/5.6, Rongmario
+ * SPDX-License-Identifier: MIT
+ */
+
+package zone.rong.prompt.client;
+
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Quaternionf;
+import zone.rong.prompt.backport.render.BlockEntityRenderer;
+import zone.rong.prompt.backport.render.MultiBufferSource;
+import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
+import zone.rong.prompt.backport.render.VertexConsumer;
+import zone.rong.prompt.content.trains.track.BezierConnection;
+import zone.rong.prompt.content.trains.track.TrackBlockEntity;
+import zone.rong.prompt.foundation.utility.VecHelper;
+
+/** Lays a tie and two lengths of rail along every half block of a curve. */
+public final class TrackRenderer extends BlockEntityRenderer<TrackBlockEntity> {
+
+    private static final double GAUGE = 0.965D;
+
+    @Override
+    public void render(TrackBlockEntity track, float partialTick, PoseStack pose,
+                       MultiBufferSource buffer, int packedLight, int packedOverlay) {
+        VertexConsumer consumer = buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT);
+        for (BezierConnection curve : track.getConnections().values()) {
+            if (curve.primary) {
+                renderCurve(track, curve, pose, consumer);
+            }
+        }
+    }
+
+    private static void renderCurve(TrackBlockEntity track, BezierConnection curve, PoseStack pose,
+                                    VertexConsumer consumer) {
+        BlockPos origin = curve.positions.first();
+        Vec3d[] previous = null;
+        for (BezierConnection.Segment segment : curve) {
+            Vec3d[] rails = {
+                segment.position().add(segment.normal().scale(GAUGE)),
+                segment.position().subtract(segment.normal().scale(GAUGE))
+            };
+            if (previous != null) {
+                Vec3d middle = rails[0].add(rails[1]).scale(0.5D);
+                Vec3d previousMiddle = previous[0].add(previous[1]).scale(0.5D);
+                int light = track.getWorld().getCombinedLight(origin.add(new BlockPos(middle)), 0);
+
+                pose.pushPose();
+                orient(pose, previousMiddle, segment.normal(), middle.subtract(previousMiddle));
+                pose.translate(-0.5F, -2 / 16.0F - 1 / 256.0F, 0);
+                SuperByteBufferCache.partial(AllPartialModels.TRACK_TIE)
+                    .light(light)
+                    .renderInto(pose, consumer);
+                pose.popPose();
+
+                float stretch = segment.index() == curve.getSegmentCount() ? 2.2F : 2.1F;
+                for (int rail = 0; rail < 2; rail++) {
+                    Vec3d along = rails[rail].subtract(previous[rail]);
+                    pose.pushPose();
+                    orient(pose, previous[rail], segment.normal(), along);
+                    pose.translate(0, -2 / 16.0F - 1 / 256.0F, -1 / 32.0F);
+                    pose.scale(1, 1, (float) along.length() * stretch);
+                    SuperByteBufferCache.partial(rail == 0
+                            ? AllPartialModels.TRACK_SEGMENT_LEFT
+                            : AllPartialModels.TRACK_SEGMENT_RIGHT)
+                        .light(light)
+                        .renderInto(pose, consumer);
+                    pose.popPose();
+                }
+            }
+            previous = rails;
+        }
+    }
+
+    /** Moves to {@code at} and turns the Z axis along {@code heading}, rolled to {@code up}. */
+    private static void orient(PoseStack pose, Vec3d at, Vec3d up, Vec3d heading) {
+        double flat = Math.sqrt(heading.x * heading.x + heading.z * heading.z);
+        double yaw = MathHelper.atan2(heading.x, heading.z);
+        double pitch = MathHelper.atan2(flat, heading.y) - Math.PI / 2;
+
+        Vec3d rolled = VecHelper.rotate(VecHelper.rotate(new Vec3d(0, 1, 0),
+            Math.toDegrees(pitch), EnumFacing.Axis.X), Math.toDegrees(yaw), EnumFacing.Axis.Y);
+        double sign = Math.signum(rolled.dotProduct(up));
+        if (Math.abs(sign) < 0.5D) {
+            sign = rolled.squareDistanceTo(up) < 0.5D ? -1 : 1;
+        }
+        double dot = heading.crossProduct(up).normalize().dotProduct(rolled);
+        double roll = Math.acos(MathHelper.clamp(dot, -1, 1)) * sign;
+
+        pose.translate(at.x, at.y, at.z);
+        pose.mulPose(new Quaternionf().rotationY((float) yaw));
+        pose.mulPose(new Quaternionf().rotationX((float) pitch));
+        pose.mulPose(new Quaternionf().rotationZ((float) roll));
+    }
+}

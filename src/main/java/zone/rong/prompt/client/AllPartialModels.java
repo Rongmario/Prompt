@@ -226,6 +226,10 @@ public final class AllPartialModels {
     public static final PartialModel LARGE_BOGEY_WHEELS = bogeyPart("bogey_drive_wheel");
     public static final PartialModel BOGEY_PIN = bogeyPart("bogey_drive_wheel_pin");
 
+    public static final PartialModel TRACK_TIE = trackPart("tie");
+    public static final PartialModel TRACK_SEGMENT_LEFT = trackPart("segment_left");
+    public static final PartialModel TRACK_SEGMENT_RIGHT = trackPart("segment_right");
+
     public static final PartialModel STICKER_HEAD = block("sticker/head");
 
     public static final PartialModel TOOLBOX_DRAWER = block("toolbox/drawer");
@@ -295,6 +299,8 @@ public final class AllPartialModels {
         texture("tunnel/brass_tunnel_top"),
         texture("roller_metal"),
         texture("roller_wheel"),
+        texture("standard_track_mip"),
+        texture("standard_track_crossing"),
         texture("roller_casing"),
         texture("andesite_casing_very_short"),
         texture("sticker"),
@@ -410,6 +416,15 @@ public final class AllPartialModels {
                 .put("#log_top", "minecraft:block/oak_log_top")
                 .put("#planks", "minecraft:block/oak_planks")
                 .build()));
+    }
+
+    private static PartialModel trackPart(String name) {
+        return PartialModel.of(Prompt.ID, "block/track/" + name + ".obj",
+            model -> model
+                .process(ImmutableMap.of("flip-v", "true"))
+                .retexture(ImmutableMap.of("#0", "prompt:block/standard_track",
+                    "#1", "prompt:block/standard_track_mip",
+                    "#2", "prompt:block/standard_track_crossing")));
     }
 
     private static PartialModel bogeyPart(String name) {

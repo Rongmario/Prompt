@@ -1,125 +1,154 @@
 {
-  "multipart": [
-    {
-      "when": {
-        "OR": [
-          {
-            "shape": "zo"
-          },
-          {
-            "shape": "cr_o"
-          },
-          {
-            "shape": "cr_pdz"
-          },
-          {
-            "shape": "cr_ndz"
-          }
-        ]
+  "forge_marker": 1,
+  "variants": {
+    "shape": {
+      "none": {
+        "model": "prompt:block/track/z_ortho"
       },
-      "apply": {
-        "model": "prompt:track/straight"
-      }
-    },
-    {
-      "when": {
-        "OR": [
-          {
-            "shape": "xo"
-          },
-          {
-            "shape": "cr_o"
-          },
-          {
-            "shape": "cr_pdx"
-          },
-          {
-            "shape": "cr_ndx"
-          }
-        ]
+      "zo": {
+        "model": "prompt:block/track/z_ortho"
       },
-      "apply": {
-        "model": "prompt:track/straight",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "OR": [
-          {
-            "shape": "pd"
-          },
-          {
-            "shape": "cr_d"
-          },
-          {
-            "shape": "cr_pdx"
-          },
-          {
-            "shape": "cr_pdz"
-          }
-        ]
+      "xo": {
+        "model": "prompt:block/track/x_ortho"
       },
-      "apply": {
-        "model": "prompt:track/diagonal"
-      }
-    },
-    {
-      "when": {
-        "OR": [
-          {
-            "shape": "nd"
-          },
-          {
-            "shape": "cr_d"
-          },
-          {
-            "shape": "cr_ndx"
-          },
-          {
-            "shape": "cr_ndz"
-          }
-        ]
+      "pd": {
+        "model": "prompt:track/diag.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        }
       },
-      "apply": {
-        "model": "prompt:track/diagonal",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "as"
+      "nd": {
+        "model": "prompt:track/diag_2.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        }
       },
-      "apply": {
-        "model": "prompt:track/ascending"
-      }
-    },
-    {
-      "when": {
-        "shape": "an"
-      },
-      "apply": {
-        "model": "prompt:track/ascending",
+      "an": {
+        "model": "prompt:track/ascending.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        },
         "y": 180
-      }
-    },
-    {
-      "when": {
-        "shape": "ae"
       },
-      "apply": {
-        "model": "prompt:track/ascending",
+      "as": {
+        "model": "prompt:track/ascending.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        }
+      },
+      "ae": {
+        "model": "prompt:track/ascending.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        },
         "y": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "aw"
       },
-      "apply": {
-        "model": "prompt:track/ascending",
+      "aw": {
+        "model": "prompt:track/ascending.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        },
         "y": 90
+      },
+      "cr_o": {
+        "model": "prompt:block/track/cross_ortho"
+      },
+      "cr_d": {
+        "model": "prompt:track/cross_diag.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        }
+      },
+      "cr_pdx": {
+        "model": "prompt:track/cross_d1_xo.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        }
+      },
+      "cr_pdz": {
+        "model": "prompt:track/cross_d1_zo.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        }
+      },
+      "cr_ndx": {
+        "model": "prompt:track/cross_d2_xo.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        }
+      },
+      "cr_ndz": {
+        "model": "prompt:track/cross_d2_zo.obj",
+        "custom": {
+          "flip-v": true
+        },
+        "textures": {
+          "#0": "prompt:block/standard_track",
+          "#1": "prompt:block/standard_track_mip",
+          "#2": "prompt:block/standard_track_crossing",
+          "particle": "prompt:block/palettes/stone_types/polished/andesite_cut_polished"
+        }
       }
     }
-  ]
+  }
 }
