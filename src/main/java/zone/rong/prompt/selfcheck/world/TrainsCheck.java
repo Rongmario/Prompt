@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.common.MinecraftForge;
 import zone.rong.prompt.content.trains.RailwaySyncPacket;
 import zone.rong.prompt.content.trains.RailwaySync;
 import net.minecraft.network.PacketBuffer;
@@ -864,25 +866,47 @@ public final class TrainsCheck implements WorldCheck {
         ItemStack item = new ItemStack(AllItems.SCHEDULE.get());
         ScheduleItem.setSchedule(item, schedule);
         player.setHeldItem(EnumHand.MAIN_HAND, item.copy());
-        ContraptionInteractionPacket click = new ContraptionInteractionPacket(entity,
-            EnumHand.MAIN_HAND, BlockPos.ORIGIN, EnumFacing.UP);
-
-        click.handle(player);
+        CarriageContraption contraption = (CarriageContraption) entity.getContraption();
+        BlockPos burner = contraption.getBlocks().entrySet().stream()
+            .filter(block -> block.getValue().state().getBlock() instanceof BlazeBurnerBlock)
+            .map(Map.Entry::getKey)
+            .findFirst()
+            .orElseThrow();
+        ContraptionInteractionPacket packet = new ContraptionInteractionPacket(entity,
+            EnumHand.MAIN_HAND, burner, EnumFacing.UP);
+        packet.handle(player);
         expect(runtime.getSchedule() != null && player.getHeldItemMainhand().isEmpty(),
             what + ", was not taken", failures);
         player.heard(what, List.of("Train is now following this Schedule"), failures);
 
         player.setHeldItem(EnumHand.MAIN_HAND, item.copy());
-        click.handle(player);
+        packet.handle(player);
         expect(!player.getHeldItemMainhand().isEmpty(), what + ", was taken twice", failures);
         player.heard(what, List.of("Remove current Schedule with an Empty Hand"), failures);
 
         player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
-        click.handle(player);
+        runtime.paused = false;
+        packet.handle(player);
         expect(runtime.getSchedule() == null
             && player.inventory.hasItemStack(new ItemStack(AllItems.SCHEDULE.get())),
             what + ", was not given back", failures);
         player.heard(what, List.of("Schedule retrieved from Train"), failures);
+        player.inventory.clear();
+
+        // A seated mob takes it only where it has controls in front of it.
+        EntityVillager villager = new EntityVillager(world);
+        villager.setPosition(entity.posX, entity.posY + 2, entity.posZ);
+        world.spawnEntity(villager);
+        entity.addSittingPassenger(villager, 0);
+        boolean conductor = contraption.getConductorSides(
+            contraption.getSeatOf(villager.getUniqueID())) != 0;
+        player.setHeldItem(EnumHand.MAIN_HAND, item.copy());
+        MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(
+            player, EnumHand.MAIN_HAND, villager));
+        expect((runtime.getSchedule() != null) == conductor,
+            what + ", a passenger " + (conductor ? "at" : "away from") + " the controls "
+                + (conductor ? "refused it" : "took it"), failures);
+        villager.setDead();
     }
 
     /** Fills every field a packet sends, so a field that is not sent comes back different. */

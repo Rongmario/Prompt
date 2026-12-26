@@ -195,7 +195,7 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         }
     }
 
-    /** Whatever no block of the carriage has a use for is a click on its train. */
+    /** A blaze burner aboard takes a schedule, if nothing else wants the click. */
     @Override
     public boolean handlePlayerInteraction(EntityPlayer player, EnumHand hand, BlockPos localPos) {
         if (player.getHeldItem(hand).getItem() == AllItems.WRENCH.get() && this.carriage != null) {
@@ -203,7 +203,7 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             return true;
         }
         return super.handlePlayerInteraction(player, hand, localPos)
-            || ScheduleHandler.interact(player, hand, this);
+            || ScheduleHandler.interact(player, hand, this, localPos);
     }
 
     /** The railway data already holds every carriage, so a chunk must not keep a second copy. */

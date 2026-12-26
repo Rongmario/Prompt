@@ -5,6 +5,18 @@
 
 package zone.rong.prompt.content.trains.schedule;
 
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import zone.rong.prompt.AllSoundEvents;
+import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.trains.entity.CarriageContraption;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
@@ -18,36 +30,86 @@ import zone.rong.prompt.content.trains.entity.CarriageContraptionEntity;
 import zone.rong.prompt.content.trains.entity.Train;
 
 /**
- * Hands a schedule to a train and takes it back.
- *
- * <p>Create does this by giving the schedule to a conductor sitting in the train. A carriage here
- * carries no riders in its seats, so the carriage itself is what gets clicked.
+ * Hands a schedule to a train's conductor and takes it back. A conductor is a mob seated at the
+ * controls, or a lit blaze burner behind them. An empty hand first resumes a paused schedule.
  */
+@Mod.EventBusSubscriber(modid = Prompt.ID)
 public final class ScheduleHandler {
+
+    private static final int COOLDOWN = 5;
 
     private ScheduleHandler() {}
 
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getTarget() instanceof EntityLivingBase target)
+            || target instanceof EntityPlayer
+            || !(target.getRidingEntity() instanceof CarriageContraptionEntity carriageEntity)
+            || !(carriageEntity.getContraption() instanceof CarriageContraption contraption)) {
+            return;
+        }
+        ItemStack held = event.getItemStack();
+        boolean schedule = held.getItem() instanceof ScheduleItem;
+        BlockPos seat = contraption.getSeatOf(target.getUniqueID());
+        boolean conducting = seat != null && contraption.getConductorSides(seat) != 0;
+        boolean used;
+        if (event.getWorld().isRemote) {
+            // Only stops the held schedule from opening, the server has the say.
+            used = schedule;
+        } else {
+            used = (schedule || held.isEmpty() && conducting)
+                && use(event.getEntityPlayer(), event.getHand(), carriageEntity, conducting);
+        }
+        if (used) {
+            event.setCanceled(true);
+            event.setCancellationResult(EnumActionResult.SUCCESS);
+        }
+    }
+
     /**
-     * Runs on both sides. The client has no train to ask, so it passes on any click that could
-     * mean something to one.
+     * A click on a carriage's blaze burner. Runs on both sides, and the client has no train to
+     * ask, so it passes on any click that could mean something to one.
      *
      * @return whether the click was used
      */
     public static boolean interact(EntityPlayer player, EnumHand hand,
-                                   CarriageContraptionEntity carriageEntity) {
+                                   CarriageContraptionEntity carriageEntity, BlockPos localPos) {
         ItemStack held = player.getHeldItem(hand);
-        if (!held.isEmpty() && !(held.getItem() instanceof ScheduleItem)) {
+        if (!held.isEmpty() && !(held.getItem() instanceof ScheduleItem)
+            || !(carriageEntity.getContraption() instanceof CarriageContraption contraption)) {
             return false;
         }
-        if (player.world.isRemote) {
-            return true;
-        }
-        if (player.isSpectator() || carriageEntity.getCarriage() == null) {
+        StructureBlockInfo info = contraption.getBlocks().get(localPos);
+        if (info == null || !(info.state().getBlock() instanceof BlazeBurnerBlock)) {
             return false;
         }
+        return player.world.isRemote
+            || use(player, hand, carriageEntity, contraption.getBlockConductors() != 0);
+    }
 
+    private static boolean use(EntityPlayer player, EnumHand hand,
+                               CarriageContraptionEntity carriageEntity, boolean conducting) {
+        if (player.isSpectator() || carriageEntity.getCarriage() == null
+            || player.getCooldownTracker().hasCooldown(AllItems.SCHEDULE.get())) {
+            return false;
+        }
         ScheduleRuntime runtime = carriageEntity.getCarriage().train.runtime;
-        return held.isEmpty() ? take(player, runtime) : give(player, held, runtime);
+        ItemStack held = player.getHeldItem(hand);
+        boolean used;
+        if (held.isEmpty()) {
+            used = take(player, runtime);
+        } else if (!conducting) {
+            AllSoundEvents.DENY.playOnServer(player.world, player.getPosition());
+            say(player, "non_controlling_seat", TextFormatting.RED);
+            used = true;
+        } else {
+            used = give(player, held, runtime);
+        }
+        // A fake player has no connection to tell about a cooldown.
+        if (used && !(player instanceof FakePlayer)) {
+            player.getCooldownTracker().setCooldown(AllItems.SCHEDULE.get(), COOLDOWN);
+        }
+        return used;
     }
 
     private static boolean give(EntityPlayer player, ItemStack held, ScheduleRuntime runtime) {
@@ -65,6 +127,7 @@ public final class ScheduleHandler {
         }
         runtime.setSchedule(schedule);
         held.shrink(1);
+        AllSoundEvents.CONFIRM.playOnServer(player.world, player.getPosition());
         say(player, "applied_to_train", TextFormatting.GREEN);
         return true;
     }
@@ -75,6 +138,7 @@ public final class ScheduleHandler {
         }
         if (runtime.paused && !runtime.completed) {
             runtime.paused = false;
+            AllSoundEvents.CONFIRM.playOnServer(player.world, player.getPosition());
             say(player, "continued", TextFormatting.WHITE);
             return true;
         }
