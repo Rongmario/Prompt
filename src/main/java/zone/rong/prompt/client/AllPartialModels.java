@@ -257,6 +257,15 @@ public final class AllPartialModels {
 
     public static final PartialModel DISPLAY_LINK_GLOW = block("display_link/glow");
 
+    public static final PartialModel SIGNAL_PANEL = block("track_signal/panel");
+    public static final PartialModel SIGNAL_WHITE_CUBE = block("track_signal/white_cube");
+    public static final PartialModel SIGNAL_WHITE_GLOW = block("track_signal/white_glow");
+    public static final PartialModel SIGNAL_WHITE = block("track_signal/white_tube");
+    public static final PartialModel SIGNAL_RED_GLOW = block("track_signal/red_glow");
+    public static final PartialModel SIGNAL_RED = block("track_signal/red_tube");
+    public static final PartialModel SIGNAL_YELLOW_GLOW = block("track_signal/yellow_glow");
+    public static final PartialModel SIGNAL_YELLOW = block("track_signal/yellow_tube");
+
     public static final PartialModel LINKED_CONTROLLER_POWERED =
         PartialModel.of(Prompt.ID, "item/linked_controller/powered");
 
@@ -272,6 +281,9 @@ public final class AllPartialModels {
 
     private static final ResourceLocation[] TEXTURES = {
         texture("redstone_antenna_powered"),
+        texture("nixie_tube"),
+        texture("signal_glow"),
+        texture("signal_glow_2"),
         new ResourceLocation(Prompt.ID, "item/linked_controller_powered"),
         texture("gauge"),
         texture("cuckoo_clock"),

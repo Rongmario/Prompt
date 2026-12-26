@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.redstone.nixieTube;
 
+import zone.rong.prompt.content.trains.signal.SignalBlockEntity;
+import net.minecraft.world.World;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.block.state.IBlockState;
+import javax.annotation.Nullable;
+import zone.rong.prompt.content.trains.signal.SignalBlockEntity.SignalState;
 import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
@@ -27,8 +34,35 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
 
     private String secondCharacter = "0";
 
+    /** The state of the train signal this tube is mounted on, which only the client looks for. */
+    private @Nullable SignalState signalState;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+
+    public @Nullable SignalState getSignalState() {
+        return this.signalState;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.world.isRemote) {
+            return;
+        }
+        IBlockState state = this.world.getBlockState(this.pos);
+        this.signalState = state.getBlock() instanceof NixieTubeBlock
+            && this.world.getTileEntity(this.pos.offset(
+                NixieTubeBlock.getConnectedDirection(state).getOpposite()))
+                instanceof SignalBlockEntity signal ? signal.getState() : null;
+    }
+
+    @Override
+    public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState,
+                                 IBlockState newState) {
+        return !(oldState.getBlock() instanceof NixieTubeBlock
+            && newState.getBlock() instanceof NixieTubeBlock);
+    }
 
     @Override
     public void initialize() {
@@ -88,8 +122,9 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
             this.secondCharacter = String.valueOf(this.redstoneStrength % 10);
             return;
         }
-        this.firstCharacter = charOrEmpty(this.customText, this.nixieIndex * 2);
-        this.secondCharacter = charOrEmpty(this.customText, this.nixieIndex * 2 + 1);
+        String plain = TextFormatting.getTextWithoutFormattingCodes(this.customText);
+        this.firstCharacter = charOrEmpty(plain, this.nixieIndex * 2);
+        this.secondCharacter = charOrEmpty(plain, this.nixieIndex * 2 + 1);
     }
 
     private static String charOrEmpty(String text, int index) {

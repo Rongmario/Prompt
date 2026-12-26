@@ -675,7 +675,7 @@ public final class AllBlockEntityTypes {
 
     public static final BlockEntityEntry<NixieTubeBlockEntity> NIXIE_TUBE = Prompt.REGISTRATE
         .blockEntity("nixie_tube", NixieTubeBlockEntity.class, NixieTubeBlockEntity::new)
-        .validBlocks(AllBlocks.ORANGE_NIXIE_TUBE)
+        .validBlocks(AllBlocks.allNixieTubes().toArray(BlockEntry<?>[]::new))
         .register();
 
     public static final BlockEntityEntry<RedstoneLinkBlockEntity> REDSTONE_LINK = Prompt.REGISTRATE

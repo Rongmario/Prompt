@@ -49,6 +49,18 @@ public final class PromptRenderTypes {
         .order(1)
         .build();
 
+    /** Glows drawn from the block atlas, which add their light to what is behind them. */
+    public static final RenderType BLOCK_ADDITIVE_LIT = RenderType.builder("prompt:block_additive_lit")
+        .format(DefaultVertexFormats.BLOCK)
+        .mode(GL11.GL_QUADS)
+        .bufferSize(0x4000)
+        .texture(TextureMap.LOCATION_BLOCKS_TEXTURE, false, true)
+        .blend(RenderType.Blend.ADDITIVE)
+        .noDepthWrite()
+        .lightmap()
+        .order(2)
+        .build();
+
     /**
      * A scroll sheet bound on its own, outside the block atlas. One per sheet, so belts sharing a
      * sheet still batch into one draw.

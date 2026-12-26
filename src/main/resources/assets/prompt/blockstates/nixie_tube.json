@@ -52,6 +52,25 @@
       "model": "prompt:nixie_tube/block",
       "x": 180,
       "y": 270
+    },
+    "face=wall_reversed,facing=north": {
+      "model": "prompt:nixie_tube/block",
+      "x": 90
+    },
+    "face=wall_reversed,facing=south": {
+      "model": "prompt:nixie_tube/block",
+      "x": 90,
+      "y": 180
+    },
+    "face=wall_reversed,facing=west": {
+      "model": "prompt:nixie_tube/block",
+      "x": 90,
+      "y": 270
+    },
+    "face=wall_reversed,facing=east": {
+      "model": "prompt:nixie_tube/block",
+      "x": 90,
+      "y": 90
     }
   }
 }

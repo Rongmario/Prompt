@@ -1587,12 +1587,43 @@ public final class AllBlocks {
         .register();
 
     public static final BlockEntry<NixieTubeBlock> ORANGE_NIXIE_TUBE = Prompt.REGISTRATE
-        .block("nixie_tube", NixieTubeBlock::new)
+        .block("nixie_tube", properties -> new NixieTubeBlock(properties, EnumDyeColor.ORANGE))
         .properties(properties -> properties.sound(SoundType.METAL).strength(1.0F)
             .harvestTool("pickaxe", 0).noOcclusion().lightLevel(5))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
+
+    /** The other fifteen colours, which only dyeing reaches. */
+    private static final Map<EnumDyeColor, BlockEntry<NixieTubeBlock>> DYED_NIXIE_TUBES =
+        dyedNixieTubes();
+
+    private static Map<EnumDyeColor, BlockEntry<NixieTubeBlock>> dyedNixieTubes() {
+        Map<EnumDyeColor, BlockEntry<NixieTubeBlock>> tubes = new EnumMap<>(EnumDyeColor.class);
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            if (color == EnumDyeColor.ORANGE) {
+                continue;
+            }
+            tubes.put(color, Prompt.REGISTRATE
+                .block(DyeNames.of(color) + "_nixie_tube",
+                    properties -> new NixieTubeBlock(properties, color))
+                .properties(properties -> properties.sound(SoundType.METAL).strength(1.0F)
+                    .harvestTool("pickaxe", 0).noOcclusion().lightLevel(5))
+                .register());
+        }
+        return tubes;
+    }
+
+    public static NixieTubeBlock nixieTube(EnumDyeColor color) {
+        return color == EnumDyeColor.ORANGE
+            ? ORANGE_NIXIE_TUBE.get() : DYED_NIXIE_TUBES.get(color).get();
+    }
+
+    public static List<BlockEntry<NixieTubeBlock>> allNixieTubes() {
+        List<BlockEntry<NixieTubeBlock>> tubes = new ArrayList<>(DYED_NIXIE_TUBES.values());
+        tubes.add(ORANGE_NIXIE_TUBE);
+        return tubes;
+    }
 
     public static final BlockEntry<RedstoneLinkBlock> REDSTONE_LINK = Prompt.REGISTRATE
         .block("redstone_link", RedstoneLinkBlock::new)

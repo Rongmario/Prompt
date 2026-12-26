@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.content.redstone.nixieTube;
 
+import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
+import zone.rong.prompt.AllBlocks;
+import net.minecraftforge.oredict.DyeUtils;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.item.Item;
+import net.minecraft.item.EnumDyeColor;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.BiConsumer;
@@ -33,11 +41,8 @@ import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
 /**
- * A pair of nixie tubes showing the redstone strength feeding them, or a name tag's text spread
- * across the whole row of tubes.
- *
- * <p>Create has a tube in every dye colour and a reversed wall face, which with waterlogging is 32
- * metadata values per colour. Prompt keeps the orange tube and three faces.
+ * A pair of nixie tubes showing the redstone strength feeding them, or text from a name tag or a
+ * clipboard spread across the whole row of tubes. Dye recolours the row.
  */
 public class NixieTubeBlock extends BaseBlock implements IWrenchable {
 
@@ -55,8 +60,11 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
     private static final Map<EnumFacing, VoxelShape> WALL_SHAPES =
         Shapes.forHorizontal(Shapes.boxPixels(5, 1, 0, 11, 15, 12));
 
-    public NixieTubeBlock(BlockProperties properties) {
+    private final EnumDyeColor color;
+
+    public NixieTubeBlock(BlockProperties properties, EnumDyeColor color) {
         super(properties);
+        this.color = color;
         this.setDefaultState(this.blockState.getBaseState()
             .withProperty(FACE, Face.FLOOR)
             .withProperty(FACING, EnumFacing.SOUTH));
@@ -71,7 +79,7 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
     public IBlockState getStateFromMeta(int meta) {
         return this.getDefaultState()
             .withProperty(FACING, EnumFacing.byHorizontalIndex(meta & 3))
-            .withProperty(FACE, Face.values()[Math.min(2, meta >> 2)]);
+            .withProperty(FACE, Face.values()[meta >> 2 & 3]);
     }
 
     @Override
@@ -105,7 +113,7 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
         Map<EnumFacing, VoxelShape> shapes = switch (state.getValue(FACE)) {
             case FLOOR -> FLOOR_SHAPES;
             case CEILING -> CEILING_SHAPES;
-            case WALL -> WALL_SHAPES;
+            case WALL, WALL_REVERSED -> WALL_SHAPES;
         };
         return shapes.get(state.getValue(FACING)).bounds();
     }
@@ -116,8 +124,16 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
                                             EntityLivingBase placer, EnumHand hand) {
         Face face = facing == EnumFacing.UP ? Face.FLOOR
             : facing == EnumFacing.DOWN ? Face.CEILING : Face.WALL;
+        // A wall row reads upwards or downwards by which way the placer looked along the wall.
+        if (face == Face.WALL && placer != null) {
+            EnumFacing along = facing.getOpposite().rotateY();
+            Vec3d look = placer.getLookVec();
+            if (look.x * along.getXOffset() + look.z * along.getZOffset() < 0) {
+                face = Face.WALL_REVERSED;
+            }
+        }
         // A row on the floor or the ceiling runs to the placer's right, so it reads from there.
-        EnumFacing horizontal = face == Face.WALL ? facing
+        EnumFacing horizontal = facing.getAxis().isHorizontal() ? facing
             : placer == null ? EnumFacing.SOUTH : placer.getHorizontalFacing().rotateY();
         return this.getDefaultState().withProperty(FACE, face)
             .withProperty(FACING, horizontal);
@@ -193,19 +209,65 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
             return true;
         }
 
-        if (stack.getItem() != Items.NAME_TAG || !stack.hasDisplayName()) {
+        String text = null;
+        if (stack.getItem() == Items.NAME_TAG && stack.hasDisplayName()) {
+            text = stack.getDisplayName();
+        } else if (stack.getItem() == Item.getItemFromBlock(AllBlocks.CLIPBOARD.get())) {
+            text = ClipboardEntry.readPages(stack).stream()
+                .flatMap(List::stream)
+                .map(entry -> entry.text)
+                .filter(line -> !line.isEmpty())
+                .findFirst()
+                .orElse(null);
+        }
+        EnumDyeColor dye = DyeUtils.colorFromStack(stack).orElse(null);
+        if (text == null && dye == null) {
             return false;
         }
         if (!world.isRemote) {
-            String text = stack.getDisplayName();
+            String written = text;
             walkNixies(world, pos, (currentPos, rowPosition) -> {
-                TileEntity other = world.getTileEntity(currentPos);
-                if (other instanceof NixieTubeBlockEntity otherNixie) {
-                    otherNixie.displayCustomText(text, rowPosition);
+                if (written != null
+                    && world.getTileEntity(currentPos) instanceof NixieTubeBlockEntity other) {
+                    other.displayCustomText(written, rowPosition);
+                }
+                if (dye != null) {
+                    IBlockState current = world.getBlockState(currentPos);
+                    world.setBlockState(currentPos, AllBlocks.nixieTube(dye).getDefaultState()
+                        .withProperty(FACE, current.getValue(FACE))
+                        .withProperty(FACING, current.getValue(FACING)));
                 }
             });
         }
         return true;
+    }
+
+    public EnumDyeColor getColor() {
+        return this.color;
+    }
+
+    /** A recoloured tube keeps its block entity. */
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        if (!(world.getBlockState(pos).getBlock() instanceof NixieTubeBlock)) {
+            super.breakBlock(world, pos, state);
+        }
+    }
+
+    @Override
+    public String getTranslationKey() {
+        return "tile.prompt.nixie_tube";
+    }
+
+    @Override
+    public Item getItemDropped(IBlockState state, Random random, int fortune) {
+        return Item.getItemFromBlock(AllBlocks.ORANGE_NIXIE_TUBE.get());
+    }
+
+    @Override
+    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world,
+                                  BlockPos pos, EntityPlayer player) {
+        return new ItemStack(AllBlocks.ORANGE_NIXIE_TUBE.get());
     }
 
     /** The wrench steps the pair's horizontal facing round. */
@@ -219,9 +281,19 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
         return EnumActionResult.SUCCESS;
     }
 
+    /** The way out of whatever the pair is mounted on. */
+    public static EnumFacing getConnectedDirection(IBlockState state) {
+        return switch (state.getValue(FACE)) {
+            case FLOOR -> EnumFacing.UP;
+            case CEILING -> EnumFacing.DOWN;
+            case WALL, WALL_REVERSED -> state.getValue(FACING);
+        };
+    }
+
     public static EnumFacing getLeftNixieDirection(IBlockState state) {
         return switch (state.getValue(FACE)) {
             case WALL -> EnumFacing.UP;
+            case WALL_REVERSED -> EnumFacing.DOWN;
             default -> state.getValue(FACING).getOpposite();
         };
     }
@@ -255,14 +327,16 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
     }
 
     private static boolean areNixieBlocksEqual(IBlockState state, IBlockState other) {
-        return state.getBlock() == other.getBlock()
+        return state.getBlock() instanceof NixieTubeBlock
+            && other.getBlock() instanceof NixieTubeBlock
             && state.getValue(FACE) == other.getValue(FACE)
             && state.getValue(FACING) == other.getValue(FACING);
     }
 
     public enum Face implements IStringSerializable {
 
-        FLOOR, WALL, CEILING;
+        // In metadata order, which saved worlds hold.
+        FLOOR, WALL, CEILING, WALL_REVERSED;
 
         @Override
         public String getName() {
