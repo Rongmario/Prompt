@@ -1,8 +1,19 @@
 {
   "multipart": [
     {
+      "when": {
+        "type": "entry_signal"
+      },
       "apply": {
         "model": "prompt:track_signal/block_entry_signal"
+      }
+    },
+    {
+      "when": {
+        "type": "cross_signal"
+      },
+      "apply": {
+        "model": "prompt:track_signal/block_cross_signal"
       }
     },
     {
@@ -19,6 +30,14 @@
       },
       "apply": {
         "model": "prompt:track_signal/lamp_green"
+      }
+    },
+    {
+      "when": {
+        "state": "yellow"
+      },
+      "apply": {
+        "model": "prompt:track_signal/lamp_yellow"
       }
     }
   ]

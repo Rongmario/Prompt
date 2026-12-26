@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.content.trains.signal.SignalType;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -87,6 +88,11 @@ public class Navigation {
             this.primary = primary;
         }
     }
+
+    private record ChainedGroup(SignalBoundary signal, boolean primary) {}
+
+    /** The groups past the cross signal the scout is following, claimed together or not at all. */
+    private final Map<UUID, ChainedGroup> waitingForChainedGroups = new HashMap<>();
 
     public boolean isActive() {
         return this.destination != null;
@@ -175,6 +181,12 @@ public class Navigation {
     private void tickSignals(double brakingDistance, double speedMod,
                              double preDepartureLookAhead) {
         if (this.waitingForSignal != null && this.currentSignalResolved()) {
+            SignalBoundary signal = this.train.graph.getPoint(EdgePointType.SIGNAL,
+                this.waitingForSignal.id);
+            if (signal != null
+                && signal.getType(this.waitingForSignal.primary) == SignalType.CROSS_SIGNAL) {
+                this.waitingForChainedGroups.clear();
+            }
             this.waitingForSignal = null;
         }
 
@@ -203,20 +215,28 @@ public class Navigation {
         this.scanDistance = MathHelper.clamp(this.brakingDistanceNoFlicker, preDepartureLookAhead,
             this.distanceToDestination);
 
+        SignalChain chain = new SignalChain();
+        this.waitingForChainedGroups.clear();
         // The extra 50 blocks cover the inaccuracy of stepping along edges one at a time.
-        this.signalScout.curveListener = distance -> {
-            if (this.distanceToNextCurve == -1 || distance < this.distanceToNextCurve) {
-                this.distanceToNextCurve = distance;
-            }
-        };
         this.signalScout.travel(this.train.graph, (this.distanceToDestination + 50) * speedMod,
-            this.controlSignalScout(), this.signalScoutListener());
+            this.controlSignalScout(), this.signalScoutListener(chain));
+        if (chain.start != null && this.waitingForSignal == null) {
+            this.reserveChain();
+        }
     }
 
-    private IEdgePointListener signalScoutListener() {
+    /** The cross signal the scout is past, while it has not reached an entry signal. */
+    private static final class SignalChain {
+
+        private @Nullable SignalWait start;
+        private double distance;
+    }
+
+    private IEdgePointListener signalScoutListener(SignalChain chain) {
         Map<UUID, SignalEdgeGroup> groups = GlobalRailwayManager.get().getSignalEdgeGroups();
         return (distance, point, node1, node2) -> {
-            if (distance > this.scanDistance) {
+            boolean chained = chain.start != null;
+            if (!chained && distance > this.scanDistance) {
                 return true;
             }
             if (point == this.destination && this.destination.canApproachFrom(node2)) {
@@ -232,21 +252,60 @@ public class Navigation {
                 return false;
             }
 
+            boolean primary = entering.equals(signal.getGroup(true));
+            boolean cross = signal.getType(primary) == SignalType.CROSS_SIGNAL;
             boolean occupied = !this.train.manualTick
                 && (signal.isForcedRed(node2) || group.isOccupiedUnless(this.train));
-            if (occupied) {
-                this.waitingForSignal =
-                    new SignalWait(signal.getId(), entering.equals(signal.getGroup(true)));
-                this.distanceToSignal = distance;
-                return true;
+
+            if (!chained) {
+                if (cross) {
+                    chain.start = new SignalWait(signal.getId(), primary);
+                    chain.distance = distance;
+                    this.waitingForChainedGroups.put(entering, new ChainedGroup(signal, primary));
+                }
+                if (occupied) {
+                    this.waitingForSignal = new SignalWait(signal.getId(), primary);
+                    this.distanceToSignal = distance;
+                    return !cross;
+                }
+                if (!cross && distance < this.distanceToSignal + 0.25D
+                    && distance < this.brakingDistanceNoFlicker) {
+                    group.reserved = signal;
+                }
+                return false;
             }
 
-            if (distance < this.distanceToSignal + 0.25D
-                && distance < this.brakingDistanceNoFlicker) {
-                group.reserved = signal;
+            this.waitingForChainedGroups.put(entering, new ChainedGroup(signal, primary));
+            if (occupied) {
+                // The train waits at the signal that started the chain.
+                this.waitingForSignal = chain.start;
+                this.distanceToSignal = chain.distance;
+                if (!cross) {
+                    return true;
+                }
+            }
+            if (!cross) {
+                if (distance < this.distanceToSignal + 0.25D) {
+                    chain.start = null;
+                    this.reserveChain();
+                    return false;
+                }
+                return true;
             }
             return false;
         };
+    }
+
+    private void reserveChain() {
+        Map<UUID, SignalEdgeGroup> groups = GlobalRailwayManager.get().getSignalEdgeGroups();
+        this.train.reservedSignalBlocks.addAll(this.waitingForChainedGroups.keySet());
+        this.waitingForChainedGroups.forEach((id, chained) -> {
+            SignalEdgeGroup group = groups.get(id);
+            if (group != null) {
+                group.reserved = chained.signal();
+            }
+        });
+        this.waitingForChainedGroups.clear();
     }
 
     private boolean currentSignalResolved() {
@@ -257,6 +316,25 @@ public class Navigation {
         SignalBoundary signal =
             this.train.graph.getPoint(EdgePointType.SIGNAL, this.waitingForSignal.id);
         if (signal == null) {
+            return true;
+        }
+        if (signal.getType(this.waitingForSignal.primary) == SignalType.CROSS_SIGNAL) {
+            Map<UUID, SignalEdgeGroup> groups =
+                GlobalRailwayManager.get().getSignalEdgeGroups();
+            for (Map.Entry<UUID, ChainedGroup> entry : this.waitingForChainedGroups.entrySet()) {
+                SignalEdgeGroup group = groups.get(entry.getKey());
+                // The track changed, so the chain is walked again.
+                if (group == null) {
+                    return true;
+                }
+                if (entry.getValue().signal().isForcedRed(entry.getValue().primary())) {
+                    this.train.reservedSignalBlocks.clear();
+                    return false;
+                }
+                if (group.isOccupiedUnless(this.train)) {
+                    return false;
+                }
+            }
             return true;
         }
         UUID groupId = signal.getGroup(this.waitingForSignal.primary);

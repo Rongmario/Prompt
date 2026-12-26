@@ -2050,6 +2050,10 @@ private static void pistons() {
         itemModel("track_station");
         blockTexture("indicator/6");
         blockModel("track_signal/block_entry_signal");
+        blockModel("track_signal/block_cross_signal");
+        blockTexture("chain_signal_box");
+        blockTexture("chain_signal_box_top");
+        blockTexture("signal_glow_3");
         blockModel("track_observer/block");
         blockModel("track_observer/block_powered");
 

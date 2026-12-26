@@ -32,7 +32,7 @@ public class SignalBlockEntity extends SmartBlockEntity {
 
     public enum SignalState implements IStringSerializable {
 
-        RED, GREEN, INVALID;
+        RED, GREEN, INVALID, YELLOW;
 
         @Override
         public String getName() {
@@ -102,6 +102,12 @@ public class SignalBlockEntity extends SmartBlockEntity {
             }
         }
 
+        SignalType type = boundary.getTypeFor(this.pos);
+        IBlockState current = this.getBlockState();
+        if (current.getBlock() instanceof SignalBlock
+            && current.getValue(SignalBlock.TYPE) != type) {
+            this.world.setBlockState(this.pos, current.withProperty(SignalBlock.TYPE, type), 3);
+        }
         this.enterState(boundary.getStateFor(this.pos));
         this.overlay = boundary.getOverlayFor(this.pos);
     }

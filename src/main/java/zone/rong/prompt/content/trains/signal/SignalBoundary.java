@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.signal;
 
+import net.minecraft.block.state.IBlockState;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -44,6 +45,28 @@ public class SignalBoundary extends TrackEdgePoint {
     private final boolean[] sidesToUpdate = { true, true };
     private final SignalState[] cachedStates = { SignalState.INVALID, SignalState.INVALID };
 
+    private final SignalType[] types = { SignalType.ENTRY_SIGNAL, SignalType.ENTRY_SIGNAL };
+    /** The signals each cross signal side waits on, by the side of them it reads. */
+    private final Map<Integer, Map<UUID, Boolean>> chainedSignals = new HashMap<>();
+
+    public SignalType getType(boolean primary) {
+        return this.types[index(primary)];
+    }
+
+    public void setType(boolean primary, SignalType type) {
+        this.types[index(primary)] = type;
+    }
+
+    public SignalType getTypeFor(BlockPos pos) {
+        return this.getType(this.blockEntitiesPrimary.containsKey(pos));
+    }
+
+    public void cycleSignalType(BlockPos pos) {
+        this.setType(this.blockEntitiesPrimary.containsKey(pos),
+            this.getTypeFor(pos) == SignalType.ENTRY_SIGNAL
+                ? SignalType.CROSS_SIGNAL : SignalType.ENTRY_SIGNAL);
+    }
+
     public Map<BlockPos, Boolean> blockEntities(boolean primary) {
         return primary ? this.blockEntitiesPrimary : this.blockEntitiesSecondary;
     }
@@ -79,6 +102,7 @@ public class SignalBoundary extends TrackEdgePoint {
         boolean primary = this.isPrimary(side);
         this.setGroup(primary, groupId);
         this.sidesToUpdate[index(primary)] = false;
+        this.chainedSignals.remove(index(primary));
     }
 
     /** Both sides re-spread, which is what a rebuilt graph needs. */
@@ -125,6 +149,12 @@ public class SignalBoundary extends TrackEdgePoint {
 
     @Override
     public void blockEntityAdded(SmartBlockEntity blockEntity, boolean front) {
+        if (this.blockEntities(front).isEmpty()) {
+            IBlockState state = blockEntity.getWorld().getBlockState(blockEntity.getPos());
+            if (state.getBlock() instanceof SignalBlock) {
+                this.setType(front, state.getValue(SignalBlock.TYPE));
+            }
+        }
         this.blockEntities(front).put(blockEntity.getPos(),
             blockEntity instanceof SignalBlockEntity signal && signal.getReportedPower());
     }
@@ -196,7 +226,7 @@ public class SignalBoundary extends TrackEdgePoint {
     public void tick(TrackGraph graph, boolean preTrains) {
         super.tick(graph, preTrains);
         if (!preTrains) {
-            this.tickState();
+            this.tickState(graph);
             return;
         }
         for (boolean primary : new boolean[] { true, false }) {
@@ -205,10 +235,11 @@ public class SignalBoundary extends TrackEdgePoint {
             }
             this.sidesToUpdate[index(primary)] = false;
             SignalPropagator.propagateSignalGroup(graph, this, primary);
+            this.chainedSignals.remove(index(primary));
         }
     }
 
-    private void tickState() {
+    private void tickState(TrackGraph graph) {
         Map<UUID, SignalEdgeGroup> groups = GlobalRailwayManager.get().getSignalEdgeGroups();
         for (boolean primary : new boolean[] { true, false }) {
             if (this.blockEntities(primary).isEmpty()) {
@@ -230,8 +261,38 @@ public class SignalBoundary extends TrackEdgePoint {
             }
 
             boolean occupied = this.isForcedRed(primary) || edgeGroup.isOccupiedUnless(this);
-            this.cachedStates[index(primary)] = occupied ? SignalState.RED : SignalState.GREEN;
+            this.cachedStates[index(primary)] =
+                occupied ? SignalState.RED : this.resolveSignalChain(graph, primary);
         }
+    }
+
+    /** Yellow means some of the ways on from a cross signal are free and others are not. */
+    private SignalState resolveSignalChain(TrackGraph graph, boolean primary) {
+        if (this.getType(primary) != SignalType.CROSS_SIGNAL) {
+            return SignalState.GREEN;
+        }
+        Map<UUID, Boolean> chain = this.chainedSignals.computeIfAbsent(index(primary),
+            key -> SignalPropagator.collectChainedSignals(graph, this, primary));
+
+        boolean allFree = true;
+        boolean noneFree = true;
+        for (Map.Entry<UUID, Boolean> entry : chain.entrySet()) {
+            SignalBoundary other = graph.getPoint(EdgePointType.SIGNAL, entry.getKey());
+            if (other == null) {
+                this.chainedSignals.remove(index(primary));
+                return SignalState.INVALID;
+            }
+            if (other.blockEntities(entry.getValue()).isEmpty()) {
+                continue;
+            }
+            SignalState state = other.cachedStates[index(entry.getValue())];
+            allFree &= state == SignalState.GREEN || state == SignalState.INVALID;
+            noneFree &= state == SignalState.RED;
+        }
+        if (allFree) {
+            return SignalState.GREEN;
+        }
+        return noneFree ? SignalState.RED : SignalState.YELLOW;
     }
 
     @Override
@@ -252,6 +313,8 @@ public class SignalBoundary extends TrackEdgePoint {
                     NBTUtil.getPosFromTag(entry.getCompoundTag("Pos")), entry.getBoolean("Power"));
             }
 
+            this.types[index(primary)] = SignalType.values()[Math.min(
+                tag.getInteger(primary ? "Type1" : "Type2"), SignalType.values().length - 1)];
             String groupKey = primary ? "Group1" : "Group2";
             this.groups[index(primary)] =
                 tag.hasUniqueId(groupKey) ? tag.getUniqueId(groupKey) : null;
@@ -279,6 +342,7 @@ public class SignalBoundary extends TrackEdgePoint {
             if (this.groups[index(primary)] != null) {
                 tag.setUniqueId(primary ? "Group1" : "Group2", this.groups[index(primary)]);
             }
+            tag.setInteger(primary ? "Type1" : "Type2", this.types[index(primary)].ordinal());
             tag.setBoolean(primary ? "Update1" : "Update2", this.sidesToUpdate[index(primary)]);
             tag.setInteger(primary ? "State1" : "State2",
                 this.cachedStates[index(primary)].ordinal());

@@ -7,6 +7,7 @@ package zone.rong.prompt.content.trains.signal;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,7 +52,7 @@ public final class SignalPropagator {
                     return true;
                 }
                 return false;
-            });
+            }, false);
         }
     }
 
@@ -68,7 +69,18 @@ public final class SignalPropagator {
                 return true;
             }
             return false;
-        });
+        }, false);
+    }
+
+    /** The signals next reachable from one side, each with the side of it a train would meet. */
+    public static Map<UUID, Boolean> collectChainedSignals(TrackGraph graph, SignalBoundary signal,
+                                                           boolean front) {
+        Map<UUID, Boolean> chain = new HashMap<>();
+        walkSignals(graph, signal, front, boundary -> {
+            chain.put(boundary.signal.getId(), !boundary.signal.isPrimary(boundary.node));
+            return false;
+        }, data -> false, true);
+        return chain;
     }
 
     public static void propagateSignalGroup(TrackGraph graph, SignalBoundary signal, boolean front) {
@@ -94,7 +106,7 @@ public final class SignalPropagator {
             }
             data.setSingleSignalGroup(group.id);
             return true;
-        });
+        }, false);
     }
 
     /**
@@ -103,7 +115,8 @@ public final class SignalPropagator {
      */
     private static void walkSignals(TrackGraph graph, SignalBoundary signal, boolean front,
                                     Predicate<ReachedBoundary> boundaryCallback,
-                                    Predicate<EdgeData> nonBoundaryCallback) {
+                                    Predicate<EdgeData> nonBoundaryCallback,
+                                    boolean forCollection) {
         TrackNode node1 = graph.locateNode(signal.edgeLocation[front ? 0 : 1]);
         TrackNode node2 = graph.locateNode(signal.edgeLocation[front ? 1 : 0]);
         if (node1 == null || node2 == null) {
@@ -115,7 +128,9 @@ public final class SignalPropagator {
             return;
         }
 
-        notifyTrains(graph, startEdge, oppositeEdge);
+        if (!forCollection) {
+            notifyTrains(graph, startEdge, oppositeEdge);
+        }
 
         SignalBoundary immediate = startEdge.getEdgeData()
             .next(EdgePointType.SIGNAL, signal.getLocationOn(startEdge));
@@ -126,12 +141,14 @@ public final class SignalPropagator {
 
         List<TrackNode[]> frontier = new ArrayList<>();
         frontier.add(new TrackNode[] { node2, node1 });
-        walkSignals(graph, frontier, boundaryCallback, nonBoundaryCallback);
+        walkSignals(graph, frontier, boundaryCallback, nonBoundaryCallback, forCollection);
     }
 
+    /** Collecting only follows turns a train could take. */
     private static void walkSignals(TrackGraph graph, List<TrackNode[]> frontier,
                                     Predicate<ReachedBoundary> boundaryCallback,
-                                    Predicate<EdgeData> nonBoundaryCallback) {
+                                    Predicate<EdgeData> nonBoundaryCallback,
+                                    boolean forCollection) {
         Set<TrackEdge> visited = new HashSet<>();
 
         while (!frontier.isEmpty()) {
@@ -145,6 +162,10 @@ public final class SignalPropagator {
                 TrackNode next = entry.getKey();
                 TrackEdge edge = entry.getValue();
                 if (next == previous || !visited.add(edge)) {
+                    continue;
+                }
+                if (forCollection && previous != null
+                    && !graph.getConnection(previous, current).canTravelTo(edge)) {
                     continue;
                 }
 

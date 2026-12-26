@@ -89,6 +89,7 @@ import zone.rong.prompt.content.trains.schedule.ScheduleRuntime;
 import zone.rong.prompt.content.trains.schedule.condition.StationPoweredCondition;
 import zone.rong.prompt.content.trains.schedule.destination.DestinationInstruction;
 import zone.rong.prompt.content.trains.signal.SignalBoundary;
+import zone.rong.prompt.content.trains.signal.SignalType;
 import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
 import zone.rong.prompt.content.trains.station.GlobalStation;
 import zone.rong.prompt.content.trains.station.StationBlockEntity;
@@ -167,6 +168,8 @@ public final class TrainsCheck implements WorldCheck {
             what -> checkTrip(world, origin, what, failures));
         attempt(world, track, "a wait at a signal", failures,
             what -> checkWait(world, origin, what, failures));
+        attempt(world, track, "a crossing", failures,
+            what -> checkCross(world, origin.add(400, 0, 0), what, failures));
         attempt(world, track, "a queue at a signal", failures,
             what -> checkQueue(world, origin, what, failures));
         attempt(world, track, "a train driven by hand", failures,
@@ -494,6 +497,51 @@ public final class TrainsCheck implements WorldCheck {
     }
 
     /** The train stops with 103 blocks left, where a refresh every tick would forget the wait. */
+    /**
+     * Two lines cross behind cross signals. With the far side of one blocked its train waits short
+     * of the crossing, and the other line stays open.
+     */
+    private static void checkCross(WorldServer world, Vec3d origin, String what,
+                                   List<String> failures) {
+        TrackGraph graph = new TrackGraph();
+        GlobalRailwayManager.get().putGraph(graph);
+        TrackNode junction = node(graph, origin.add(0, 0, 100));
+        TrackNode start = node(graph, origin);
+        TrackNode end = node(graph, origin.add(0, 0, 200));
+        TrackNode side = node(graph, origin.add(-100, 0, 100));
+        TrackNode otherSide = node(graph, origin.add(100, 0, 100));
+        for (TrackNode[] leg : new TrackNode[][] { { start, junction }, { junction, end },
+            { side, junction }, { junction, otherSide } }) {
+            graph.connectNodes(discovered(leg[0]), discovered(leg[1]));
+        }
+        signalOn(graph, start, junction, 90, origin).setType(true, SignalType.CROSS_SIGNAL);
+        signalOn(graph, side, junction, 90, origin).setType(true, SignalType.CROSS_SIGNAL);
+        signalOn(graph, junction, end, 10, origin);
+        signalOn(graph, junction, otherSide, 10, origin);
+        for (SignalBoundary signal : new ArrayList<>(graph.getPoints(EdgePointType.SIGNAL))) {
+            signal.setType(false, signal.getType(true));
+        }
+        stationOn(graph, FAR, junction, end, 60);
+        GlobalStation across = stationOn(graph, "Across", junction, otherSide, 60);
+
+        trainOn(UUID.randomUUID(), graph, junction, end, 30);
+        Train held = trainOn(UUID.randomUUID(), graph, start, junction, 40);
+        send(held, new CountingStop(FAR, false));
+        for (int i = 0; i < 600; i++) {
+            railway(world);
+        }
+        double left = held.navigation.distanceToDestination;
+        expect(left > 65, what + ", ran into the crossing with " + left + " blocks left",
+            failures);
+
+        Train passing = trainOn(UUID.randomUUID(), graph, side, junction, 40);
+        send(passing, new CountingStop("Across", false));
+        for (int i = 0; i < 1500 && passing.getCurrentStation() != across; i++) {
+            railway(world);
+        }
+        expect(passing.getCurrentStation() == across, what + ", shut the other line", failures);
+    }
+
     private static void checkWait(WorldServer world, Vec3d origin, String what,
                                   List<String> failures) {
         Straight straight = Straight.of(origin, 300);
