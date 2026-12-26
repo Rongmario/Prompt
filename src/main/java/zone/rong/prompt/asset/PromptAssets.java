@@ -766,6 +766,8 @@ private static void pistons() {
         ingredient("blaze_cake");
         ingredient("creative_blaze_cake");
         VERBATIM.add("assets/create/textures/entity/blueprint_small.png");
+        VERBATIM.add("assets/create/textures/entity/blueprint_medium.png");
+        VERBATIM.add("assets/create/textures/entity/blueprint_large.png");
         ingredient("copper_diving_helmet");
         ingredient("netherite_diving_helmet");
         ingredient("copper_diving_boots");

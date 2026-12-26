@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.content.equipment.blueprint.BlueprintContainer;
+import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerContainer;
 import zone.rong.prompt.content.logistics.stockTicker.StockKeeperCategoryContainer;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
@@ -50,6 +52,9 @@ public class PromptGuiHandler implements IGuiHandler {
 
     public static final int LINKED_CONTROLLER = 10;
 
+    /** Takes the sheet's entity id and the section in place of a position. */
+    public static final int BLUEPRINT = 11;
+
     @Nullable
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
@@ -58,6 +63,10 @@ public class PromptGuiHandler implements IGuiHandler {
         }
         if (id == LINKED_CONTROLLER) {
             return new LinkedControllerContainer(player);
+        }
+        if (id == BLUEPRINT) {
+            return world.getEntityByID(x) instanceof BlueprintEntity blueprint
+                ? new BlueprintContainer(player, blueprint, y) : null;
         }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
         if (id == PACKAGE_PORT) {
@@ -93,6 +102,10 @@ public class PromptGuiHandler implements IGuiHandler {
         }
         if (id == LINKED_CONTROLLER) {
             return ClientGuis.linkedController(player);
+        }
+        if (id == BLUEPRINT) {
+            return world.getEntityByID(x) instanceof BlueprintEntity blueprint
+                ? ClientGuis.blueprint(player, blueprint, y) : null;
         }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
         if (id == PACKAGE_PORT) {

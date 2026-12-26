@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.client.BlueprintScreen;
+import zone.rong.prompt.content.equipment.blueprint.BlueprintContainer;
+import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 import zone.rong.prompt.client.LinkedControllerScreen;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerContainer;
 import zone.rong.prompt.client.StockKeeperCategoryScreen;
@@ -79,5 +82,9 @@ final class ClientGuis {
 
     public static Object factoryPanelItem(EntityPlayer player, FactoryPanelBehaviour panel) {
         return new FactoryPanelSetItemScreen(new FactoryPanelSetItemContainer(player, panel));
+    }
+
+    static Object blueprint(EntityPlayer player, BlueprintEntity blueprint, int section) {
+        return new BlueprintScreen(new BlueprintContainer(player, blueprint, section));
     }
 }

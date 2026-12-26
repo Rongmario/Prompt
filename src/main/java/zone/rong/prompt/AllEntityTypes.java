@@ -90,7 +90,7 @@ public final class AllEntityTypes {
     /** Hangs still on a wall, so it is told its place once and nothing after that. */
     public static final EntityEntry<BlueprintEntity> CRAFTING_BLUEPRINT = Prompt.REGISTRATE
         .entity("crafting_blueprint", BlueprintEntity.class, BlueprintEntity::new)
-        .tracker(256, 20, false)
+        .tracker(256, Integer.MAX_VALUE, false)
         .register();
 
     private AllEntityTypes() {}

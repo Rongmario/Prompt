@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.equipment.blueprint.BlueprintContainer;
+import net.minecraftforge.items.ItemStackHandler;
 import com.mojang.authlib.GameProfile;
 import java.util.Collections;
 import java.util.List;
@@ -115,10 +117,15 @@ public final class EquipmentCheck implements WorldCheck {
         this.put(8, 0, 2, Blocks.STONE.getDefaultState());
         BlueprintEntity blueprint = new BlueprintEntity(world, this.at(8, 0, 3), EnumFacing.SOUTH,
             EnumFacing.DOWN);
-        for (int slot = 0; slot < BlueprintEntity.SLOTS; slot++) {
-            blueprint.setGhost(slot, new ItemStack(slot == 4 ? Blocks.AIR : Blocks.PLANKS));
-        }
+        recipe(blueprint, 0, Items.AIR, ring(new ItemStack(Blocks.PLANKS)));
         world.spawnEntity(blueprint);
+        for (int x = 12; x <= 14; x++) {
+            for (int y = 1; y <= 3; y++) {
+                this.put(x, y, 16, Blocks.STONE.getDefaultState());
+            }
+        }
+        world.spawnEntity(new BlueprintEntity(world, this.at(13, 2, 17), EnumFacing.SOUTH,
+            EnumFacing.DOWN));
         this.put(8, 3, 7, Blocks.STONE.getDefaultState());
         this.layBlueprint(EnumFacing.UP);
         this.layBlueprint(EnumFacing.DOWN);
@@ -162,12 +169,74 @@ public final class EquipmentCheck implements WorldCheck {
         }
     }
 
+    /** Eight of an item around an empty middle. */
+    private static ItemStack[] ring(ItemStack item) {
+        ItemStack[] grid = new ItemStack[9];
+        for (int slot = 0; slot < 9; slot++) {
+            grid[slot] = slot == 4 ? ItemStack.EMPTY : item.copy();
+        }
+        return grid;
+    }
+
+    private static void recipe(BlueprintEntity blueprint, int section, Item shown,
+                               ItemStack[] grid) {
+        ItemStackHandler items = new ItemStackHandler(BlueprintEntity.SLOTS);
+        for (int slot = 0; slot < 9; slot++) {
+            items.setStackInSlot(slot, grid[slot]);
+        }
+        // Only an item on show makes a section craft, so a chest stands for any recipe here.
+        items.setStackInSlot(BlueprintEntity.DISPLAY, new ItemStack(
+            shown == Items.AIR ? Item.getItemFromBlock(Blocks.CHEST) : shown));
+        blueprint.setSection(section, items, false);
+    }
+
+    /** A three wide sheet, two of whose sections are filled in through their menus. */
+    private void readLargeBlueprint(List<String> failures) {
+        List<BlueprintEntity> found = this.world.getEntitiesWithinAABB(BlueprintEntity.class,
+            new AxisAlignedBB(this.at(13, 2, 17)));
+        expect(failures, "sheets on a three by three wall", found.size(), 1);
+        if (found.isEmpty()) {
+            return;
+        }
+        BlueprintEntity sheet = found.get(0);
+        expect(failures, "how wide a sheet hung on it", sheet.size(), 3);
+        BlueprintContainer corner = new BlueprintContainer(this.player, sheet, 0);
+        for (int slot = 0; slot < 9; slot++) {
+            corner.setGhost(slot, ring(new ItemStack(Blocks.PLANKS))[slot]);
+        }
+        BlueprintContainer opposite = new BlueprintContainer(this.player, sheet, 8);
+        opposite.setGhost(0, new ItemStack(Items.COAL));
+        opposite.setGhost(3, new ItemStack(Items.STICK));
+        BlueprintEntity loaded = new BlueprintEntity(this.world);
+        loaded.readFromNBT(sheet.writeToNBT(new NBTTagCompound()));
+        if (loaded.getStack(0, BlueprintEntity.DISPLAY).getItem()
+            != Item.getItemFromBlock(Blocks.CHEST)) {
+            failures.add("a reloaded sheet lost its bottom left recipe's display");
+        }
+        expect(failures, "torches shown at its top right",
+            loaded.getStack(8, BlueprintEntity.DISPLAY).getCount(), 4);
+
+        this.clearPlayer();
+        this.player.inventory.addItemStackToInventory(new ItemStack(Blocks.PLANKS, 24));
+        this.player.inventory.addItemStackToInventory(new ItemStack(Items.COAL));
+        this.player.inventory.addItemStackToInventory(new ItemStack(Items.STICK));
+        this.player.setSneaking(true);
+        sheet.applyPlayerInteraction(this.player, new Vec3d(-1, -1, 0), EnumHand.MAIN_HAND);
+        sheet.applyPlayerInteraction(this.player, new Vec3d(1, 1, 0), EnumHand.MAIN_HAND);
+        this.player.setSneaking(false);
+        expect(failures, "chests from a sneaking click",
+            this.carried(new ItemStack(Blocks.CHEST)), 3);
+        expect(failures, "torches from the far section",
+            this.carried(new ItemStack(Blocks.TORCH)), 4);
+        sheet.setDead();
+    }
+
     private static String describe(BlueprintEntity blueprint) {
         return blueprint.facingDirection + " yaw "
             + MathHelper.wrapDegrees(blueprint.rotationYaw) + " pitch " + blueprint.rotationPitch
             + " " + blueprint.getEntityBoundingBox() + " "
             + Stream.iterate(0, slot -> slot < BlueprintEntity.SLOTS, slot -> slot + 1)
-                .map(blueprint::getGhost).toList();
+                .map(slot -> blueprint.getStack(0, slot)).toList();
     }
 
     @SubscribeEvent
@@ -189,6 +258,7 @@ public final class EquipmentCheck implements WorldCheck {
         this.readBacktanks(failures);
         this.readDiving(failures);
         this.readBlueprint(failures);
+        this.readLargeBlueprint(failures);
         this.readClipboards(failures);
         this.readBells(failures);
         this.readSymmetry(failures);
@@ -354,18 +424,15 @@ public final class EquipmentCheck implements WorldCheck {
 
         ItemStack filter = new ItemStack(AllItems.FILTER.get());
         FilterItem.setItems(filter, List.of(oak, spruce));
-        for (int slot = 0; slot < BlueprintEntity.SLOTS; slot++) {
-            blueprint.setGhost(slot, slot == 4 ? ItemStack.EMPTY : filter.copy());
-        }
+        recipe(blueprint, 0, Items.AIR, ring(filter));
         this.craft(blueprint, stack(oak, 4), stack(spruce, 4));
         expect(failures, "chests from two kinds of planks a filter lets through",
             this.carried(new ItemStack(chest)), 1);
 
         Item[] cake = {Items.MILK_BUCKET, Items.MILK_BUCKET, Items.MILK_BUCKET,
             Items.SUGAR, Items.EGG, Items.SUGAR, Items.WHEAT, Items.WHEAT, Items.WHEAT};
-        for (int slot = 0; slot < BlueprintEntity.SLOTS; slot++) {
-            blueprint.setGhost(slot, new ItemStack(cake[slot]));
-        }
+        recipe(blueprint, 0, Items.CAKE,
+            Stream.of(cake).map(ItemStack::new).toArray(ItemStack[]::new));
         ItemStack milk = new ItemStack(Items.MILK_BUCKET);
         this.craft(blueprint, milk.copy(), milk.copy(), milk.copy(), new ItemStack(Items.SUGAR, 2),
             new ItemStack(Items.EGG), new ItemStack(Items.WHEAT, 3));
@@ -393,7 +460,7 @@ public final class EquipmentCheck implements WorldCheck {
         for (ItemStack stack : carried) {
             this.player.inventory.addItemStackToInventory(stack);
         }
-        blueprint.processInitialInteract(this.player, EnumHand.MAIN_HAND);
+        blueprint.applyPlayerInteraction(this.player, Vec3d.ZERO, EnumHand.MAIN_HAND);
     }
 
     private void readClipboards(List<String> failures) {
