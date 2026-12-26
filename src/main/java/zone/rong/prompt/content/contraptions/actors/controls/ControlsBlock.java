@@ -65,8 +65,13 @@ public class ControlsBlock extends BaseBlock implements IWrenchable {
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
                                             float hitX, float hitY, float hitZ, int meta,
                                             EntityLivingBase placer, EnumHand hand) {
-        return this.getDefaultState().withProperty(FACING,
-            placer == null ? EnumFacing.NORTH : placer.getHorizontalFacing().getOpposite());
+        if (placer == null) {
+            return this.getDefaultState();
+        }
+        // Sneaking places them facing away, for the far end of a train.
+        EnumFacing look = placer.getHorizontalFacing();
+        return this.getDefaultState()
+            .withProperty(FACING, placer.isSneaking() ? look : look.getOpposite());
     }
 
     @Override

@@ -237,6 +237,12 @@ public class Train {
 
         if (this.graph == null) {
             this.carriages.forEach(Carriage::manageEntity);
+            for (Carriage carriage : this.carriages) {
+                CarriageContraptionEntity entity = carriage.getEntity();
+                if (entity != null && entity.getContraption() != null) {
+                    carriage.presentConductors = entity.checkConductors();
+                }
+            }
             return;
         }
 
@@ -776,6 +782,23 @@ public class Train {
             return null;
         }
         return start.add(direction.scale(intersect[0]));
+    }
+
+    public boolean hasForwardConductor() {
+        return this.hasConductor(CarriageContraption.FORWARD);
+    }
+
+    public boolean hasBackwardConductor() {
+        return this.hasConductor(CarriageContraption.BACKWARD);
+    }
+
+    private boolean hasConductor(int side) {
+        for (Carriage carriage : this.carriages) {
+            if ((carriage.presentConductors & side) != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void crash() {

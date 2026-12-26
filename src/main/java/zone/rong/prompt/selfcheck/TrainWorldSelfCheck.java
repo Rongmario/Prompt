@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.processing.burner.HeatLevel;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.init.Items;
@@ -1094,6 +1097,16 @@ public final class TrainWorldSelfCheck {
         for (int z = firstBogey + 1; z < secondBogey; z++) {
             world.setBlockState(new BlockPos(x, Y + 1, z), Blocks.SLIME_BLOCK.getDefaultState(), 3);
         }
+        // Controls facing each way, with a blaze burner behind each to drive.
+        IBlockState controls = AllBlocks.CONTROLS.getDefaultState();
+        IBlockState burner = AllBlocks.BLAZE_BURNER.getDefaultState()
+            .withProperty(BlazeBurnerBlock.HEAT_LEVEL, HeatLevel.SMOULDERING);
+        world.setBlockState(new BlockPos(x + 1, Y + 1, firstBogey + 1),
+            controls.withProperty(ControlsBlock.FACING, EnumFacing.SOUTH), 3);
+        world.setBlockState(new BlockPos(x + 1, Y + 1, firstBogey + 2), burner, 3);
+        world.setBlockState(new BlockPos(x - 1, Y + 1, firstBogey + 1), burner, 3);
+        world.setBlockState(new BlockPos(x - 1, Y + 1, firstBogey + 2),
+            controls.withProperty(ControlsBlock.FACING, EnumFacing.NORTH), 3);
     }
 
     private static void aim(WorldServer world, BlockPos port, BlockPos station, String address) {

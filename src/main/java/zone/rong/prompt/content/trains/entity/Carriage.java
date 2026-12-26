@@ -47,6 +47,8 @@ public class Carriage {
 
     public boolean blocked;
     public boolean stalled;
+    /** {@link CarriageContraption#FORWARD} and {@code BACKWARD} bits, kept while unloaded. */
+    public int presentConductors;
 
     public int bogeySpacing;
 
@@ -350,6 +352,7 @@ public class Carriage {
         }
         tag.setInteger("Spacing", this.bogeySpacing);
         tag.setBoolean("Stalled", this.stalled);
+        tag.setInteger("Conductors", this.presentConductors);
         tag.setInteger("Dimension", this.dimension);
 
         CarriageContraptionEntity present = this.entity;
@@ -391,6 +394,7 @@ public class Carriage {
 
         Carriage carriage = new Carriage(first, second, tag.getInteger("Spacing"));
         carriage.stalled = tag.getBoolean("Stalled");
+        carriage.presentConductors = tag.getInteger("Conductors");
         carriage.dimension = tag.getInteger("Dimension");
         carriage.serialisedEntity = tag.getCompoundTag("Entity").copy();
         if (tag.hasKey("PositionAnchor")) {

@@ -103,6 +103,10 @@ public class Navigation {
         if (this.destination == null) {
             return;
         }
+        if (!this.checkDriver()) {
+            this.cancelNavigation();
+            return;
+        }
 
         this.destination.reserveFor(this.train);
 
@@ -346,6 +350,25 @@ public class Navigation {
         return group == null || !group.isOccupiedUnless(this.train);
     }
 
+    /** Reports, and returns false, when a schedule has nobody facing the way it must drive. */
+    private boolean checkDriver() {
+        if (this.train.runtime.paused) {
+            return true;
+        }
+        boolean front = this.train.hasForwardConductor();
+        boolean back = this.train.hasBackwardConductor();
+        if (this.destinationBehindTrain ? back : front) {
+            this.train.status.foundConductor();
+            return true;
+        }
+        if (front || back) {
+            this.train.status.missingCorrectConductor();
+        } else {
+            this.train.status.missingConductor();
+        }
+        return false;
+    }
+
     /** Starts along a route, and reports its cost, or -1 when there was nothing to start. */
     public double startNavigation(@Nullable DiscoveredPath path) {
         if (path == null) {
@@ -364,6 +387,10 @@ public class Navigation {
         this.destinationBehindTrain = path.distance < 0;
         this.train.reservedSignalBlocks.clear();
         this.waitingForSignal = null;
+
+        if (!this.checkDriver()) {
+            return -1;
+        }
 
         if (this.destination == null) {
             this.distanceStartedAt = distance;
@@ -442,6 +469,15 @@ public class Navigation {
             return null;
         }
 
+        boolean paused = this.train.runtime.paused;
+        boolean canDriveForward = paused || this.train.hasForwardConductor();
+        boolean canDriveBackward = paused
+            || this.train.doubleEnded && this.train.hasBackwardConductor();
+        if (!canDriveForward && !canDriveBackward) {
+            this.train.status.missingConductor();
+            return null;
+        }
+
         DiscoveredPath[] results = new DiscoveredPath[2];
 
         for (boolean forward : new boolean[] { true, false }) {
@@ -476,11 +512,11 @@ public class Navigation {
 
         DiscoveredPath front = results[0];
         DiscoveredPath back = results[1];
-        if (back == null || !this.train.doubleEnded) {
-            return front;
+        if (back == null || !this.train.doubleEnded || !canDriveBackward) {
+            return canDriveForward ? front : null;
         }
-        if (front == null) {
-            return back;
+        if (front == null || !canDriveForward) {
+            return canDriveBackward ? back : null;
         }
         boolean frontBetter = maxCost < 0 ? -back.distance > front.distance : back.cost > front.cost;
         return frontBetter ? front : back;

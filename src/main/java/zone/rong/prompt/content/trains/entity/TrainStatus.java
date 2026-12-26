@@ -35,13 +35,37 @@ public class TrainStatus {
 
     private boolean navigation;
     private boolean track;
+    private boolean conductor;
 
     public TrainStatus(Train train) {
         this.train = train;
     }
 
+    public void foundConductor() {
+        if (this.conductor) {
+            this.queue(List.of(line(TextFormatting.GREEN, "found_driver")));
+            this.conductor = false;
+        }
+    }
+
+    public void missingConductor() {
+        this.conductorProblem("missing_driver");
+    }
+
+    public void missingCorrectConductor() {
+        this.conductorProblem("opposite_driver");
+    }
+
+    private void conductorProblem(String key) {
+        if (!this.conductor) {
+            this.complain(key);
+            this.conductor = true;
+        }
+    }
+
     public void failedNavigation() {
-        if (!this.navigation) {
+        // A missing driver has its own message, and no route is looked for without one.
+        if (!this.navigation && !this.conductor) {
             this.complain("no_path");
             this.navigation = true;
         }

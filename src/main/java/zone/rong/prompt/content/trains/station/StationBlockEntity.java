@@ -512,13 +512,25 @@ public class StationBlockEntity extends SmartBlockEntity {
             carriages.add(new Carriage(firstBogey, secondBogey, bogeySpacing));
         }
 
+        int controls = 0;
+        for (CarriageContraption contraption : contraptions) {
+            controls |= contraption.getControls();
+        }
+        if ((controls & CarriageContraption.FORWARD) == 0) {
+            this.exception(PromptLang.translateDirect("train_assembly.no_controls"));
+            return;
+        }
+
         for (CarriageContraption contraption : contraptions) {
             contraption.removeBlocksFromWorld(this.world, BlockPos.ORIGIN);
             contraption.expandBoundsAroundAxis(EnumFacing.Axis.Y);
         }
 
-        // Assembly does not look for controls, so a train may always be driven from either end.
-        Train train = new Train(UUID.randomUUID(), playerId, graph, carriages, spacing, true);
+        for (int i = 0; i < carriages.size(); i++) {
+            carriages.get(i).presentConductors = contraptions.get(i).getBlockConductors();
+        }
+        Train train = new Train(UUID.randomUUID(), playerId, graph, carriages, spacing,
+            (controls & CarriageContraption.BACKWARD) != 0);
         // A train rebuilt here takes the name of the last one taken apart here.
         if (this.disassembledIdentity != null) {
             train.name = this.disassembledIdentity.getString("Name");

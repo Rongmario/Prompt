@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import net.minecraft.entity.Entity;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -145,5 +146,21 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         super.readAdditional(tag, spawnPacket);
         this.trainId = tag.hasUniqueId("TrainId") ? tag.getUniqueId("TrainId") : null;
         this.carriageIndex = tag.getInteger("CarriageIndex");
+    }
+
+    /** The ways this carriage can be driven right now, by blaze burners and seated mobs. */
+    public int checkConductors() {
+        if (!(this.getContraption() instanceof CarriageContraption contraption)) {
+            return 0;
+        }
+        int sides = contraption.getBlockConductors();
+        for (Entity passenger : this.getPassengers()) {
+            BlockPos seat = passenger instanceof EntityPlayer
+                ? null : contraption.getSeatOf(passenger.getUniqueID());
+            if (seat != null) {
+                sides |= contraption.getConductorSides(seat);
+            }
+        }
+        return sides;
     }
 }

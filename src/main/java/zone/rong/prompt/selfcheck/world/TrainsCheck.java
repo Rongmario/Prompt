@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.processing.burner.HeatLevel;
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
+import zone.rong.prompt.content.trains.entity.CarriageContraption;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -168,6 +172,8 @@ public final class TrainsCheck implements WorldCheck {
             what -> checkTrip(world, origin, what, failures));
         attempt(world, track, "a wait at a signal", failures,
             what -> checkWait(world, origin, what, failures));
+        attempt(world, track, "a driverless train", failures,
+            what -> checkDriver(world, origin.add(800, 0, 0), what, failures));
         attempt(world, track, "a crossing", failures,
             what -> checkCross(world, origin.add(400, 0, 0), what, failures));
         attempt(world, track, "a queue at a signal", failures,
@@ -540,6 +546,32 @@ public final class TrainsCheck implements WorldCheck {
             railway(world);
         }
         expect(passing.getCurrentStation() == across, what + ", shut the other line", failures);
+    }
+
+    /** A schedule waits for a driver facing the way it has to go. */
+    private static void checkDriver(WorldServer world, Vec3d origin, String what,
+                                    List<String> failures) {
+        TrackGraph graph = new TrackGraph();
+        GlobalRailwayManager.get().putGraph(graph);
+        TrackNode start = node(graph, origin);
+        TrackNode end = node(graph, origin.add(0, 0, 200));
+        graph.connectNodes(discovered(start), discovered(end));
+        GlobalStation far = stationOn(graph, FAR, start, end, 150);
+
+        Train train = trainOn(UUID.randomUUID(), graph, start, end, 30);
+        train.carriages.get(0).presentConductors = 0;
+        send(train, new CountingStop(FAR, false));
+        for (int i = 0; i < 100; i++) {
+            railway(world);
+        }
+        expect(train.navigation.destination == null,
+            what + ", set off with nobody driving", failures);
+
+        train.carriages.get(0).presentConductors = CarriageContraption.FORWARD;
+        for (int i = 0; i < 1500 && train.getCurrentStation() != far; i++) {
+            railway(world);
+        }
+        expect(train.getCurrentStation() == far, what + ", did not leave once driven", failures);
     }
 
     private static void checkWait(WorldServer world, Vec3d origin, String what,
@@ -1078,6 +1110,16 @@ public final class TrainsCheck implements WorldCheck {
             world.setBlockState(track.add(0, 1, 2), Blocks.SLIME_BLOCK.getDefaultState());
             world.setBlockState(track.add(0, 1, 3), Blocks.SLIME_BLOCK.getDefaultState());
             world.setBlockState(track.add(0, 1, 4), bogey);
+            // Controls on top facing each way, with a blaze burner behind each to drive.
+            IBlockState controls = AllBlocks.CONTROLS.getDefaultState();
+            IBlockState burner = AllBlocks.BLAZE_BURNER.getDefaultState()
+                .withProperty(BlazeBurnerBlock.HEAT_LEVEL, HeatLevel.SMOULDERING);
+            world.setBlockState(track.add(0, 2, 2),
+                controls.withProperty(ControlsBlock.FACING, EnumFacing.SOUTH));
+            world.setBlockState(track.add(0, 2, 3), burner);
+            world.setBlockState(track.add(1, 1, 2), burner);
+            world.setBlockState(track.add(1, 1, 3),
+                controls.withProperty(ControlsBlock.FACING, EnumFacing.NORTH));
 
             BlockPos nearPos = track.east();
             BlockPos farPos = track.add(1, 0, 22);
@@ -1239,7 +1281,10 @@ public final class TrainsCheck implements WorldCheck {
             CarriageBogey bogey = new CarriageBogey(AllBlocks.SMALL_BOGEY.get(), null,
                 new TravellingPoint(from, to, edge, fronts[i]),
                 new TravellingPoint(from, to, edge, fronts[i] - 2));
-            carriages.add(new Carriage(bogey, null, 0));
+            Carriage carriage = new Carriage(bogey, null, 0);
+            carriage.presentConductors =
+                CarriageContraption.FORWARD | CarriageContraption.BACKWARD;
+            carriages.add(carriage);
         }
         Train train = new Train(id, null, graph, carriages, spacing, true);
         train.updateSignalBlocks = true;

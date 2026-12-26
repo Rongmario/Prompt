@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
+import zone.rong.prompt.content.processing.burner.HeatLevel;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsBlock;
+import net.minecraft.nbt.NBTUtil;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTBase;
+import java.util.Map;
+import java.util.HashMap;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -35,6 +43,14 @@ public class CarriageContraption extends Contraption {
     private int bogeys;
     private @Nullable BlockPos secondBogeyPos;
 
+    /** Bits saying which way along the train someone or something can drive. */
+    public static final int FORWARD = 1;
+    public static final int BACKWARD = 2;
+
+    private int controls;
+    private int blockConductors;
+    private final Map<BlockPos, Integer> conductorSeats = new HashMap<>();
+
     public CarriageContraption() {}
 
     public CarriageContraption(EnumFacing assemblyDirection) {
@@ -58,7 +74,62 @@ public class CarriageContraption extends Contraption {
             throw new AssemblyException(
                 PromptLang.translateDirect("train_assembly.too_many_bogeys", this.bogeys));
         }
+        this.findControls();
         return true;
+    }
+
+    private void findControls() throws AssemblyException {
+        EnumFacing.Axis axis = this.assemblyDirection.getAxis();
+        for (Map.Entry<BlockPos, StructureBlockInfo> block : this.blocks.entrySet()) {
+            IBlockState state = block.getValue().state();
+            if (state.getBlock() instanceof ControlsBlock) {
+                EnumFacing facing = state.getValue(ControlsBlock.FACING);
+                if (facing.getAxis() != axis) {
+                    throw new AssemblyException(
+                        PromptLang.translateDirect("train_assembly.sideways_controls"));
+                }
+                this.controls |= facing == this.assemblyDirection ? FORWARD : BACKWARD;
+            }
+            if (state.getBlock() instanceof BlazeBurnerBlock
+                && state.getValue(BlazeBurnerBlock.HEAT_LEVEL)
+                != HeatLevel.NONE) {
+                this.blockConductors |= this.controlledSides(block.getKey());
+            }
+        }
+        for (BlockPos seat : this.getSeats()) {
+            int sides = this.controlledSides(seat);
+            if (sides != 0) {
+                this.conductorSeats.put(seat, sides);
+            }
+        }
+    }
+
+    /** Which ways a driver at {@code pos} has controls in front of them. */
+    private int controlledSides(BlockPos pos) {
+        int sides = 0;
+        for (EnumFacing direction : new EnumFacing[] {
+            this.assemblyDirection, this.assemblyDirection.getOpposite() }) {
+            StructureBlockInfo info = this.blocks.get(pos.offset(direction));
+            if (info != null && info.state().getBlock() instanceof ControlsBlock
+                && info.state().getValue(ControlsBlock.FACING) == direction.getOpposite()) {
+                sides |= direction == this.assemblyDirection ? BACKWARD : FORWARD;
+            }
+        }
+        return sides;
+    }
+
+    /** The sides this carriage has controls for. */
+    public int getControls() {
+        return this.controls;
+    }
+
+    /** The sides a blaze burner can drive, which needs nobody aboard. */
+    public int getBlockConductors() {
+        return this.blockConductors;
+    }
+
+    public int getConductorSides(BlockPos seat) {
+        return this.conductorSeats.getOrDefault(seat, 0);
     }
 
     @Override
@@ -98,6 +169,15 @@ public class CarriageContraption extends Contraption {
         if (this.assemblyDirection != null) {
             written.setInteger("AssemblyDirection", this.assemblyDirection.getIndex());
         }
+        written.setInteger("Controls", this.controls);
+        written.setInteger("BlockConductors", this.blockConductors);
+        NBTTagList seats = new NBTTagList();
+        this.conductorSeats.forEach((pos, sides) -> {
+            NBTTagCompound entry = NBTUtil.createPosTag(pos);
+            entry.setInteger("Sides", sides);
+            seats.appendTag(entry);
+        });
+        written.setTag("ConductorSeats", seats);
         return written;
     }
 
@@ -105,6 +185,13 @@ public class CarriageContraption extends Contraption {
     public void readNBT(World world, NBTTagCompound tag, boolean spawnPacket) {
         this.assemblyDirection = tag.hasKey("AssemblyDirection")
             ? EnumFacing.byIndex(tag.getInteger("AssemblyDirection")) : null;
+        this.controls = tag.getInteger("Controls");
+        this.blockConductors = tag.getInteger("BlockConductors");
+        this.conductorSeats.clear();
+        for (NBTBase seat : tag.getTagList("ConductorSeats", 10)) {
+            NBTTagCompound entry = (NBTTagCompound) seat;
+            this.conductorSeats.put(NBTUtil.getPosFromTag(entry), entry.getInteger("Sides"));
+        }
         super.readNBT(world, tag, spawnPacket);
     }
 }
