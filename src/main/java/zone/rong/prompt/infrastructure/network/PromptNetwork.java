@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.trains.RailwaySyncPacket;
 import zone.rong.prompt.content.trains.station.StationActionPacket;
 import zone.rong.prompt.content.trains.station.StationScreenPacket;
 import zone.rong.prompt.content.trains.schedule.ScheduleEditPacket;
@@ -182,11 +183,16 @@ public final class PromptNetwork {
         toClient(ScheduleScreenPacket.class, id++);
         toServer(ScheduleEditPacket.class, id++);
         toClient(StationScreenPacket.class, id++);
-        toServer(StationActionPacket.class, id);
+        toServer(StationActionPacket.class, id++);
+        toClient(RailwaySyncPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {
         CHANNEL.sendToServer(packet);
+    }
+
+    public static void sendToAll(PromptPacket packet) {
+        CHANNEL.sendToAll(packet);
     }
 
     public static void sendToClient(EntityPlayerMP player, PromptPacket packet) {

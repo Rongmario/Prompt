@@ -176,6 +176,7 @@ public class GlobalRailwayManager {
     }
 
     public void cleanUp() {
+        RailwaySync.forget();
         this.trackNetworks = new HashMap<>();
         this.trains = new HashMap<>();
         this.waitingTrains.clear();

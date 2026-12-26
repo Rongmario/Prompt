@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.trains.RailwaySyncPacket;
+import zone.rong.prompt.content.trains.RailwaySync;
+import net.minecraft.network.PacketBuffer;
 import zone.rong.prompt.content.trains.schedule.condition.ScheduledDelay;
 import zone.rong.prompt.content.trains.schedule.condition.ItemThresholdCondition;
 import zone.rong.prompt.content.trains.schedule.condition.CargoThresholdCondition;
@@ -184,6 +187,8 @@ public final class TrainsCheck implements WorldCheck {
             what -> checkWait(world, origin, what, failures));
         attempt(world, track, "condition columns", failures,
             what -> checkColumns(world, origin.add(1200, 0, 0), what, failures));
+        attempt(world, track, "a client's copy", failures,
+            what -> checkSync(origin.add(1600, 0, 0), what, failures));
         attempt(world, track, "a driverless train", failures,
             what -> checkDriver(world, origin.add(800, 0, 0), what, failures));
         attempt(world, track, "a crossing", failures,
@@ -634,6 +639,25 @@ public final class TrainsCheck implements WorldCheck {
         expect(train.throttle == 0.5D && train.runtime.currentTitle.equals("Express"),
             what + ", left the throttle at " + train.throttle + " and the title at '"
                 + train.runtime.currentTitle + "'", failures);
+    }
+
+    /** What a client would rebuild from the sync packets matches the server's railway. */
+    private static void checkSync(Vec3d origin, String what, List<String> failures) {
+        Straight straight = Straight.of(origin, 100);
+        straight.station(NEAR, 50);
+        RailwaySync.snapshot().forEach((id, tag) -> {
+            RailwaySyncPacket sent = new RailwaySyncPacket(id, tag);
+            PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
+            sent.write(buffer);
+            RailwaySyncPacket received = new RailwaySyncPacket();
+            received.read(buffer);
+            received.handle(null);
+        });
+        TrackGraph copy = RailwaySync.clientGraphs().get(straight.graph.id);
+        expect(copy != null
+                && copy.getNodes().size() == straight.graph.getNodes().size()
+                && copy.getPoints(EdgePointType.STATION).size() == 1,
+            what + ", did not arrive whole", failures);
     }
 
     private static void checkWait(WorldServer world, Vec3d origin, String what,
