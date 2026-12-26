@@ -52,6 +52,7 @@ import zone.rong.prompt.selfcheck.world.RollerCheck;
 import zone.rong.prompt.selfcheck.world.SailAndErrorCheck;
 import zone.rong.prompt.selfcheck.world.RedstoneCheck;
 import zone.rong.prompt.selfcheck.world.RedstoneUseCheck;
+import zone.rong.prompt.selfcheck.world.ToolUseCheck;
 import zone.rong.prompt.selfcheck.world.RelayRenderingCheck;
 import zone.rong.prompt.selfcheck.world.SurvivalCheck;
 import zone.rong.prompt.selfcheck.world.TrainsCheck;
@@ -66,7 +67,7 @@ final class WorldChecks {
     private static final int SPACING = 32;
 
     /** Every row stays inside the player's view distance and clear of the builds at the origin. */
-    private static final int[] ROWS = { 48, 80, -56, -88, 112, -120, 144, -152, 176 };
+    private static final int[] ROWS = { 48, 80, -56, -88, 112, -120, 144, -152, 176, -184 };
 
     private static final List<WorldCheck> CHECKS = List.of(
         new BlockEntityLifecycleCheck(),
@@ -113,7 +114,8 @@ final class WorldChecks {
         new CurvedTrackCheck(),
         new StockKeeperCheck(),
         new FactoryGaugeCheck(),
-        new RedstoneUseCheck());
+        new RedstoneUseCheck(),
+        new ToolUseCheck());
 
     private WorldChecks() {}
 

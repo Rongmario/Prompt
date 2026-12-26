@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.bell;
 
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.properties.PropertyDirection;
@@ -34,7 +35,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * 1.12.2 has no bell of its own, so the mounting and the swing live here rather than in vanilla.
  */
 @Mod.EventBusSubscriber(modid = Prompt.ID)
-public abstract class AbstractBellBlock extends BaseBlock {
+public abstract class AbstractBellBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyEnum<Attachment> ATTACHMENT =
         PropertyEnum.create("attachment", Attachment.class);
@@ -53,6 +54,8 @@ public abstract class AbstractBellBlock extends BaseBlock {
             .withProperty(ATTACHMENT, Attachment.FLOOR)
             .withProperty(FACING, EnumFacing.NORTH));
     }
+
+    public abstract void playSound(World world, BlockPos pos);
 
     @Override
     protected BlockStateContainer createBlockState() {

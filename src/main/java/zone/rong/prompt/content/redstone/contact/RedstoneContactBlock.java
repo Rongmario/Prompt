@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.contact;
 
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import java.util.Random;
 
 import javax.annotation.Nullable;
@@ -31,7 +32,7 @@ import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlock;
  * Half of a redstone pair. Two contacts facing each other both emit a signal, which is how a
  * contraption carrying one triggers whatever a fixed one is wired to.
  */
-public class RedstoneContactBlock extends BaseBlock {
+public class RedstoneContactBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
     public static final PropertyBool POWERED = PropertyBool.create("powered");

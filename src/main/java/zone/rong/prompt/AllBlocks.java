@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.redstone.contact.RedstoneContactItem;
 import zone.rong.prompt.content.trains.graph.EdgePointType;
 import zone.rong.prompt.content.trains.track.TrackTargetingBlockItem;
 import zone.rong.prompt.content.trains.track.TrackTurnBlock;
@@ -1616,7 +1617,8 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
             .harvestTool("pickaxe", 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new RedstoneContactItem(block))
+        .build()
         .register();
 
     /**

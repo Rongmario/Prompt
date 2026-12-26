@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.equipment.toolbox;
 
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.AllItems;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
@@ -35,7 +37,7 @@ import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
  * A box of eight compartments, in sixteen colours. A player can borrow a compartment into a
  * hotbar slot and keep working from a distance.
  */
-public class ToolboxBlock extends BaseBlock {
+public class ToolboxBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
 
@@ -110,7 +112,8 @@ public class ToolboxBlock extends BaseBlock {
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
-        if (!(world.getTileEntity(pos) instanceof ToolboxBlockEntity)) {
+        if (!(world.getTileEntity(pos) instanceof ToolboxBlockEntity)
+            || player.getHeldItem(hand).getItem() == AllItems.WRENCH.get()) {
             return false;
         }
         if (!world.isRemote) {

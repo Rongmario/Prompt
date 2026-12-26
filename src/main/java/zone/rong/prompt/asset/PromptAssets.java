@@ -738,6 +738,8 @@ private static void pistons() {
             itemModel(name + "/item");
         }
         itemModel("potato_cannon/cog");
+        itemModel("cardboard_sword/item_in_hand");
+        itemTexture("cardboard_sword_in_hand");
         for (String part : new String[] { "core", "core_glow" }) {
             itemModel("wand_of_symmetry/" + part);
             itemModel("handheld_worldshaper/" + part);
@@ -1126,8 +1128,19 @@ private static void pistons() {
 
     /** The face textures the outliner tiles across boxes. */
     private static void particleTextures() {
+        VERBATIM.add("assets/create/textures/misc/package_blur.png");
         for (int frame = 0; frame < 16; frame++) {
             VERBATIM.add("assets/create/textures/particle/wifi_" + frame + ".png");
+        }
+        for (String kind : new String[] {"sprite_start_17", "sprite_anim_16", "sprite_end_20"}) {
+            int count = Integer.parseInt(kind.substring(kind.lastIndexOf('_') + 1));
+            String name = kind.substring(0, kind.lastIndexOf('_'));
+            for (int frame = 1; frame <= count; frame++) {
+                VERBATIM.add("assets/create/textures/particle/soul_" + name + "_" + frame + ".png");
+            }
+        }
+        for (int frame = 0; frame < 8; frame++) {
+            VERBATIM.add("assets/create/textures/particle/soul_base_" + frame + ".png");
         }
     }
 

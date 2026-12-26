@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.equipment.bell.SoulPulseEffectPacket;
 import zone.rong.prompt.content.trains.RailwaySyncPacket;
 import zone.rong.prompt.content.trains.station.StationActionPacket;
 import zone.rong.prompt.content.trains.station.StationScreenPacket;
@@ -155,6 +156,7 @@ public final class PromptNetwork {
         toServer(SuperGlueSelectionPacket.class, id++);
         toServer(SuperGlueRemovalPacket.class, id++);
         toClient(GlueEffectPacket.class, id++);
+        toClient(SoulPulseEffectPacket.class, id++);
         toClient(ContraptionDisableActorPacket.class, id++);
         toClient(ElevatorFloorListPacket.class, id++);
         toServer(ElevatorTargetFloorPacket.class, id++);

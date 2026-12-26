@@ -386,6 +386,9 @@ public final class PromptClient {
         for (int frame = 0; frame < WiFiParticle.frames(); frame++) {
             event.getMap().registerSprite(WiFiParticle.texture(frame));
         }
+        for (String sprite : SoulParticle.sprites()) {
+            event.getMap().registerSprite(new ResourceLocation("create", "particle/" + sprite));
+        }
         for (String slot : OBJ_TEXTURE_SLOTS) {
             event.getMap().setTextureEntry(new UnfilledSlotSprite(slot));
         }

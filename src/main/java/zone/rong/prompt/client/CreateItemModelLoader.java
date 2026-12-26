@@ -53,7 +53,7 @@ import zone.rong.prompt.backport.render.PoseStack;
  *
  * <p>Some are a NeoForge wrapper around an OBJ, with the item's display settings beside it. Others
  * are a tool whose moving parts Create draws from code. Those parts are put where they rest, and do
- * not move.
+ * not move. The cardboard sword has one model for the inventory and another for everywhere else.
  */
 @SideOnly(Side.CLIENT)
 final class CreateItemModelLoader implements ICustomModelLoader {
@@ -73,6 +73,8 @@ final class CreateItemModelLoader implements ICustomModelLoader {
             "wand_of_symmetry/core_glow"),
         "extendo_grip", extendoGrip());
 
+    private static final String SWORD = "cardboard_sword";
+
     private IResourceManager manager;
 
     private record Part(String model, TRSRTransformation place) {}
@@ -88,12 +90,17 @@ final class CreateItemModelLoader implements ICustomModelLoader {
             return false;
         }
         String item = location.getPath().substring(FOLDER.length());
-        return OBJ_ITEMS.contains(item) || item.endsWith("_valve_handle") || TOOLS.containsKey(item);
+        return OBJ_ITEMS.contains(item) || item.endsWith("_valve_handle") || TOOLS.containsKey(item)
+            || item.equals(SWORD);
     }
 
     @Override
     public IModel loadModel(ResourceLocation location) throws Exception {
         String item = location.getPath().substring(FOLDER.length());
+        if (item.equals(SWORD)) {
+            return new SwordModel(ModelLoaderRegistry.getModel(part(SWORD + "/item")),
+                ModelLoaderRegistry.getModel(part(SWORD + "/item_in_hand")));
+        }
         List<Part> tool = TOOLS.get(item);
         return tool == null ? this.loadObj(location) : loadTool(item, tool);
     }
@@ -248,6 +255,32 @@ final class CreateItemModelLoader implements ICustomModelLoader {
                 }
             }
             return new Baked(baked, quads);
+        }
+    }
+
+    /** Flat in the inventory, and built of boxes in the hand or on the ground. */
+    private record SwordModel(IModel flat, IModel held) implements IModel {
+
+        @Override
+        public Collection<ResourceLocation> getTextures() {
+            List<ResourceLocation> textures = new ArrayList<>(this.flat.getTextures());
+            textures.addAll(this.held.getTextures());
+            return textures;
+        }
+
+        @Override
+        public IBakedModel bake(IModelState state, VertexFormat format,
+                                Function<ResourceLocation, TextureAtlasSprite> textures) {
+            IBakedModel icon = this.flat.bake(this.flat.getDefaultState(), format, textures);
+            IBakedModel inHand = this.held.bake(this.held.getDefaultState(), format, textures);
+            return new BakedModelWrapper<>(icon) {
+                @Override
+                public Pair<? extends IBakedModel, javax.vecmath.Matrix4f> handlePerspective(
+                    ItemCameraTransforms.TransformType type) {
+                    return (type == ItemCameraTransforms.TransformType.GUI ? icon : inHand)
+                        .handlePerspective(type);
+                }
+            };
         }
     }
 

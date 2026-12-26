@@ -5,7 +5,16 @@
 
 package zone.rong.prompt.content.equipment;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockSapling;
+import net.minecraft.init.Blocks;
+import zone.rong.level.LightSource;
+import zone.rong.level.MapBlockStore;
+import zone.rong.level.VirtualWorld;
 import net.minecraft.block.IGrowable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -17,8 +26,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /**
- * Grows a sapling into a tree in one go. Create builds the tree in a world of its own and copies
- * it back, which lets it grow where there is no room. Here the sapling simply grows in place.
+ * Grows a sapling into a tree in one go. The tree grows in an overlay of the world where
+ * everything above the ground is air, and whatever of it fits is then copied back.
  */
 public class TreeFertilizerItem extends Item {
 
@@ -33,19 +42,43 @@ public class TreeFertilizerItem extends Item {
         if (!(state.getBlock() instanceof BlockSapling sapling)) {
             return EnumActionResult.PASS;
         }
-
-        if (world.isRemote) {
-            return EnumActionResult.SUCCESS;
-        }
-
-        // A sapling grows on the second nudge, so it is told to grow until it is gone.
-        for (int attempt = 0; attempt < 8 && world.getBlockState(pos).getBlock() == sapling; attempt++) {
-            sapling.grow(world, pos, world.getBlockState(pos), world.rand);
-        }
-
-        if (world.getBlockState(pos).getBlock() != sapling && !player.isCreative()) {
+        if (!world.isRemote && grow(world, pos, sapling, state) && !player.isCreative()) {
             player.getHeldItem(hand).shrink(1);
         }
         return EnumActionResult.SUCCESS;
+    }
+
+    private static boolean grow(World world, BlockPos pos, BlockSapling sapling, IBlockState state) {
+        MapBlockStore store = new MapBlockStore();
+        VirtualWorld dream = new VirtualWorld(world, store,
+            (real, at) -> at.getY() < pos.getY() ? real.getBlockState(at) : Blocks.AIR.getDefaultState(),
+            LightSource.delegate(world));
+        Set<BlockPos> saplings = new HashSet<>();
+        // The neighbours come along, since four together make one large tree.
+        for (BlockPos at : BlockPos.getAllInBox(pos.add(-1, 0, -1), pos.add(1, 0, 1))) {
+            IBlockState beside = world.getBlockState(at);
+            if (beside.getBlock() == sapling) {
+                store.setState(at, beside.withProperty(BlockSapling.STAGE, 1));
+                saplings.add(at);
+            }
+        }
+        sapling.grow(dream, pos, dream.getBlockState(pos), world.rand);
+        if (dream.getBlockState(pos).getBlock() == sapling) {
+            return false;
+        }
+        Map<BlockPos, IBlockState> grown = new HashMap<>();
+        store.forEachBlock(grown::put);
+        grown.forEach((at, next) -> {
+            IBlockState old = world.getBlockState(at);
+            boolean ownSapling = saplings.contains(at);
+            if (old == next || ownSapling && next.getBlock() == sapling
+                || old.getBlockHardness(world, at) < 0
+                || !next.isNormalCube() && !ownSapling
+                    && old.getCollisionBoundingBox(world, at) != Block.NULL_AABB) {
+                return;
+            }
+            world.setBlockState(at, next);
+        });
+        return true;
     }
 }

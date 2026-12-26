@@ -1,0 +1,166 @@
+/*
+ * Copyright (c) 2026 Claude Fable 5.2 / Opus 5.5/5.6, Rongmario
+ * SPDX-License-Identifier: MIT
+ */
+
+package zone.rong.prompt.selfcheck.world;
+
+import com.mojang.authlib.GameProfile;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.IntStream;
+import net.minecraft.block.BlockPlanks;
+import net.minecraft.block.BlockSapling;
+import net.minecraft.entity.item.EntityMinecartEmpty;
+import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.entity.passive.EntityCow;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.EnumPacketDirection;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.equipment.bell.SoulPulseEffect;
+import zone.rong.prompt.selfcheck.WorldCheck;
+
+/** The wrench on vanilla parts, fertilizer, bells and the cardboard set. */
+public class ToolUseCheck implements WorldCheck {
+
+    @Override
+    public void build(WorldServer world, BlockPos plot) {
+        for (int x = 0; x < 20; x++) {
+            for (int z = 0; z < 20; z++) {
+                world.setBlockState(plot.add(x, 0, z), Blocks.DIRT.getDefaultState());
+            }
+        }
+        world.setBlockState(plot.add(2, 1, 2), Blocks.UNPOWERED_REPEATER.getDefaultState());
+        world.setBlockState(plot.add(4, 1, 2), AllBlocks.toolbox(net.minecraft.item.EnumDyeColor.BROWN)
+            .getDefaultState());
+
+        world.setBlockState(plot.add(10, 1, 10), Blocks.SAPLING.getDefaultState());
+        world.setBlockState(plot.add(11, 4, 10), Blocks.STONE.getDefaultState());
+
+        for (BlockPos at : BlockPos.getAllInBox(plot.add(16, 1, 14), plot.add(17, 1, 15))) {
+            world.setBlockState(at, Blocks.SAPLING.getDefaultState()
+                .withProperty(BlockSapling.TYPE, BlockPlanks.EnumType.DARK_OAK), 2);
+        }
+
+        BlockPos bell = plot.add(14, 2, 2);
+        world.setBlockState(bell.down(2), Blocks.SOUL_SAND.getDefaultState());
+        world.setBlockState(bell.down(), Blocks.FIRE.getDefaultState());
+        world.setBlockState(bell, AllBlocks.PECULIAR_BELL.getDefaultState(), 2);
+
+        world.setBlockState(plot.add(2, 1, 18), Blocks.TORCH.getDefaultState());
+    }
+
+    @Override
+    public void read(WorldServer world, BlockPos plot, List<String> failures) {
+        EntityPlayerMP player = FakePlayerFactory.get(world,
+            new GameProfile(UUID.randomUUID(), "[Wrencher]"));
+        // Breaking a block tells the client, so there has to be somewhere to tell.
+        player.connection = new NetHandlerPlayServer(world.getMinecraftServer(),
+            new NetworkManager(EnumPacketDirection.SERVERBOUND), player);
+        player.setPosition(plot.getX() + 6, plot.getY() + 1, plot.getZ() + 6);
+        player.setSneaking(true);
+        player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(AllItems.WRENCH.get()));
+        for (int x : new int[] {2, 4}) {
+            AllItems.WRENCH.get().onItemUse(player, world, plot.add(x, 1, 2), EnumHand.MAIN_HAND,
+                EnumFacing.UP, 0.5F, 0.5F, 0.5F);
+        }
+        if (!world.isAirBlock(plot.add(2, 1, 2)) || !holds(player, Items.REPEATER)
+            || !world.isAirBlock(plot.add(4, 1, 2))) {
+            failures.add("a sneaking wrench did not pick up a repeater and a toolbox");
+        }
+
+        BlockPos sapling = plot.add(10, 1, 10);
+        player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(AllItems.TREE_FERTILIZER.get()));
+        for (int attempt = 0; attempt < 5
+            && world.getBlockState(sapling).getBlock() instanceof BlockSapling; attempt++) {
+            AllItems.TREE_FERTILIZER.get().onItemUse(player, world, sapling, EnumHand.MAIN_HAND,
+                EnumFacing.UP, 0.5F, 0.5F, 0.5F);
+        }
+        if (world.getBlockState(sapling).getBlock() instanceof BlockSapling
+            || world.getBlockState(plot.add(11, 4, 10)).getBlock() != Blocks.STONE) {
+            failures.add("fertilizer under a roof left " + world.getBlockState(sapling) + " below "
+                + world.getBlockState(plot.add(11, 4, 10)));
+        }
+
+        ItemStack two = new ItemStack(AllItems.TREE_FERTILIZER.get(), 2);
+        player.setHeldItem(EnumHand.MAIN_HAND, two);
+        BlockPos corner = plot.add(16, 1, 14);
+        for (int attempt = 0; attempt < 5 && two.getCount() == 2; attempt++) {
+            AllItems.TREE_FERTILIZER.get().onItemUse(player, world, corner, EnumHand.MAIN_HAND,
+                EnumFacing.UP, 0.5F, 0.5F, 0.5F);
+        }
+        if (two.getCount() != 1 || world.getBlockState(corner).getBlock() != Blocks.LOG2
+            || world.getBlockState(corner.add(1, 0, 1)).getBlock() != Blocks.LOG2) {
+            failures.add("four dark oak saplings grew " + world.getBlockState(corner));
+        }
+
+        EntityMinecartEmpty cart = new EntityMinecartEmpty(world, plot.getX() + 6, plot.getY() + 1,
+            plot.getZ() + 4);
+        world.spawnEntity(cart);
+        player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(AllItems.WRENCH.get()));
+        MinecraftForge.EVENT_BUS.post(new AttackEntityEvent(player, cart));
+        if (!cart.isDead) {
+            failures.add("a wrench did not break a minecart in one hit");
+        }
+
+        if (world.getBlockState(plot.add(14, 2, 2)).getBlock() != AllBlocks.HAUNTED_BELL.get()) {
+            failures.add("a peculiar bell over soul fire stayed " + world.getBlockState(plot.add(14, 2, 2)));
+        }
+
+        SoulPulseEffect pulse = new SoulPulseEffect(plot.add(2, 1, 14), 10);
+        List<BlockPos> spots = IntStream.range(0, SoulPulseEffect.MAX_DISTANCE).boxed()
+            .flatMap(layer -> pulse.spawnsIn(world, layer).stream()).toList();
+        if (!spots.contains(plot.add(2, 1, 12)) || !SoulPulseEffect.isDark(world, plot.add(6, 1, 2))
+            || SoulPulseEffect.isDark(world, plot.add(2, 1, 17))) {
+            failures.add("a haunted bell's pulse marked " + spots.size() + " spots wrongly");
+        }
+
+        player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(AllItems.CARDBOARD_SWORD.get()));
+        EntityCow cow = new EntityCow(world);
+        cow.setPosition(plot.getX() + 6, plot.getY() + 1, plot.getZ() + 8);
+        world.spawnEntity(cow);
+        float health = cow.getHealth();
+        boolean swung = MinecraftForge.EVENT_BUS.post(new AttackEntityEvent(player, cow));
+        if (!swung || cow.getHealth() != health || cow.motionX * cow.motionX
+            + cow.motionZ * cow.motionZ < 0.1) {
+            failures.add("a cardboard sword did not just knock a cow back");
+        }
+
+        player.setItemStackToSlot(EntityEquipmentSlot.HEAD, new ItemStack(AllItems.CARDBOARD_HELMET.get()));
+        player.setItemStackToSlot(EntityEquipmentSlot.CHEST, new ItemStack(AllItems.CARDBOARD_CHESTPLATE.get()));
+        player.setItemStackToSlot(EntityEquipmentSlot.LEGS, new ItemStack(AllItems.CARDBOARD_LEGGINGS.get()));
+        player.setItemStackToSlot(EntityEquipmentSlot.FEET, new ItemStack(AllItems.CARDBOARD_BOOTS.get()));
+        EntityZombie zombie = new EntityZombie(world);
+        zombie.setPosition(plot.getX() + 8, plot.getY() + 1, plot.getZ() + 8);
+        zombie.setAttackTarget(player);
+        zombie.ticksExisted = 16;
+        MinecraftForge.EVENT_BUS.post(new LivingEvent.LivingUpdateEvent(zombie));
+        if (zombie.getAttackTarget() != null) {
+            failures.add("a zombie kept after a player hiding in cardboard");
+        }
+        player.setSneaking(false);
+        player.inventory.clear();
+        cow.setDead();
+    }
+
+    private static boolean holds(EntityPlayer player, Item item) {
+        return player.inventory.mainInventory.stream().anyMatch(stack -> stack.getItem() == item);
+    }
+}

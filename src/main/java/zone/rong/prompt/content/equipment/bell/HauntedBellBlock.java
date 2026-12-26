@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.equipment.bell;
 
+import zone.rong.prompt.AllSoundEvents;
+import net.minecraft.util.math.BlockPos;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
@@ -16,6 +18,11 @@ public class HauntedBellBlock extends AbstractBellBlock {
 
     public HauntedBellBlock(BlockProperties properties) {
         super(properties);
+    }
+
+    @Override
+    public void playSound(World world, BlockPos pos) {
+        AllSoundEvents.HAUNTED_BELL_USE.playOnServer(world, pos, 4.0F, 1.0F);
     }
 
     @Nullable

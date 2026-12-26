@@ -6,10 +6,8 @@
 package zone.rong.prompt.content.equipment.bell;
 
 import java.util.List;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
@@ -61,7 +59,9 @@ public abstract class AbstractBellBlockEntity extends SmartBlockEntity {
         this.isRinging = true;
         this.ringingTicks = 0;
         this.ringDirection = direction;
-        world.playSound(null, pos, SoundEvents.BLOCK_NOTE_CHIME, SoundCategory.BLOCKS, 2.0F, 1.0F);
+        if (world.getBlockState(pos).getBlock() instanceof AbstractBellBlock bell) {
+            bell.playSound(world, pos);
+        }
         this.sendData();
         return true;
     }
