@@ -102,6 +102,16 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
         return currentT + distance / (this.derivative(currentT).length() / this.getLength());
     }
 
+    /** A curve that only climbs gently in a straight line is taken at full speed. */
+    public boolean slowsTrains() {
+        double climb = Math.abs(this.starts.first().y - this.starts.second().y);
+        Vec3d first = this.axes.first();
+        Vec3d second = this.axes.second();
+        boolean straight =
+            new Vec3d(first.x + second.x, 0, first.z + second.z).length() < 1 / 64.0D;
+        return !(climb > 1 / 16.0D && straight && climb / this.getLength() < 0.225D);
+    }
+
     public int getTrackItemCost() {
         return (this.getSegmentCount() + 1) / 2;
     }

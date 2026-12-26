@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import java.util.function.DoubleConsumer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -42,6 +43,9 @@ public class TravellingPoint {
     public @Nullable TrackNode node2;
     public @Nullable TrackEdge edge;
     public double position;
+
+    /** Told how far ahead each curve is that a travel enters or starts on. */
+    public @Nullable DoubleConsumer curveListener;
     public boolean blocked;
 
     public TravellingPoint() {}
@@ -315,6 +319,10 @@ public class TravellingPoint {
      */
     private @Nullable Double edgePointsCrossed(boolean forward, IEdgePointListener listener,
                                                double previousPosition, double totalDistance) {
+        if (this.curveListener != null && this.edge != null && this.edge.getTurn() != null
+            && this.edge.getTurn().slowsTrains()) {
+            this.curveListener.accept(Math.max(0, totalDistance));
+        }
         if (this.edge == null || this.node1 == null || this.node2 == null) {
             return null;
         }

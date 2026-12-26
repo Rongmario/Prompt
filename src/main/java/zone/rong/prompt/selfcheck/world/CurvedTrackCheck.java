@@ -85,6 +85,9 @@ public final class CurvedTrackCheck implements WorldCheck {
                 + curve.getDirection(false));
         }
         roundTrip(world, curve, failures);
+        if (!curve.getTurn().slowsTrains()) {
+            failures.add("a quarter turn is taken at full speed");
+        }
         placement(world, plot, failures);
 
         world.setBlockToAir(second);

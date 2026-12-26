@@ -64,6 +64,7 @@ public class Navigation {
     private final TravellingPoint signalScout = new TravellingPoint();
 
     public @Nullable SignalWait waitingForSignal;
+    private double distanceToNextCurve = -1;
     public double distanceToSignal = Double.MAX_VALUE;
     public int ticksWaitingForSignal;
 
@@ -106,6 +107,7 @@ public class Navigation {
         double preDepartureLookAhead = this.train.getCurrentStation() != null ? 4.5D : 0;
 
         if (this.train.graph != null) {
+            this.distanceToNextCurve = -1;
             this.tickSignals(brakingDistance, speedMod, preDepartureLookAhead);
         }
 
@@ -147,7 +149,20 @@ public class Navigation {
         }
 
         topSpeed *= this.train.throttle;
-        this.train.targetSpeed = targetDistance > brakingDistance ? topSpeed * speedMod : 0;
+        double targetSpeed = targetDistance > brakingDistance ? topSpeed * speedMod : 0;
+
+        if (this.distanceToNextCurve != -1) {
+            double turnSpeed = Math.min(topSpeed, this.train.maxTurnSpeed());
+            double slowingDistance =
+                brakingDistance - turnSpeed * turnSpeed / (2 * acceleration);
+            double approach =
+                (this.distanceToNextCurve > slowingDistance ? topSpeed : turnSpeed) * speedMod;
+            if (Math.abs(approach) < Math.abs(targetSpeed)) {
+                targetSpeed = approach;
+            }
+        }
+
+        this.train.targetSpeed = targetSpeed;
         this.train.approachTargetSpeed(1);
     }
 
@@ -187,6 +202,11 @@ public class Navigation {
             this.distanceToDestination);
 
         // The extra 50 blocks cover the inaccuracy of stepping along edges one at a time.
+        this.signalScout.curveListener = distance -> {
+            if (this.distanceToNextCurve == -1 || distance < this.distanceToNextCurve) {
+                this.distanceToNextCurve = distance;
+            }
+        };
         this.signalScout.travel(this.train.graph, (this.distanceToDestination + 50) * speedMod,
             this.controlSignalScout(), this.signalScoutListener());
     }

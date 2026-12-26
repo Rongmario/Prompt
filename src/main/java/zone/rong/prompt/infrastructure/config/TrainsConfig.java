@@ -19,6 +19,7 @@ public final class TrainsConfig {
 
     public static float TOP_SPEED;
     public static float ACCELERATION;
+    public static float TURNING_TOP_SPEED;
 
     // An empty configuration answers with the defaults.
     static {
@@ -37,6 +38,8 @@ public final class TrainsConfig {
 
         TOP_SPEED = config.getFloat("trainTopSpeed", TRAIN_STATS, 28.0F, 0, Float.MAX_VALUE,
             "[in Blocks/Second] The top speed of any assembled Train.");
+        TURNING_TOP_SPEED = config.getFloat("trainTurningTopSpeed", TRAIN_STATS, 14.0F, 0,
+            Float.MAX_VALUE, "[in Blocks/Second] The top speed of Trains during a turn.");
         ACCELERATION = config.getFloat("trainAcceleration", TRAIN_STATS, 3.0F, 0, Float.MAX_VALUE,
             "[in Blocks/Second squared] The acceleration of any assembled Train.");
     }

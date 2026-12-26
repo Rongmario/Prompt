@@ -903,6 +903,10 @@ public class Train {
             : world.getMinecraftServer().getPlayerList().getPlayerByUUID(this.owner);
     }
 
+    public float maxTurnSpeed() {
+        return TrainsConfig.TURNING_TOP_SPEED / 20;
+    }
+
     public float maxSpeed() {
         return TrainsConfig.TOP_SPEED / 20;
     }
