@@ -32,9 +32,13 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllEnchantments;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.equipment.armor.BacktankUtil;
 import zone.rong.prompt.content.equipment.bell.SoulPulseEffect;
+import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripInteractionPacket;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 /** The wrench on vanilla parts, fertilizer, bells and the cardboard set. */
@@ -157,6 +161,43 @@ public class ToolUseCheck implements WorldCheck {
         }
         player.setSneaking(false);
         player.inventory.clear();
+
+        ItemStack tank = new ItemStack(AllItems.COPPER_BACKTANK.get());
+        tank.addEnchantment(AllEnchantments.CAPACITY, 3);
+        BacktankUtil.setAir(tank, 9000);
+        player.setItemStackToSlot(EntityEquipmentSlot.CHEST, tank);
+        ItemStack cannon = new ItemStack(AllItems.POTATO_CANNON.get());
+        player.setHeldItem(EnumHand.MAIN_HAND, cannon);
+        player.inventory.addItemStackToInventory(new ItemStack(Items.POTATO, 16));
+        for (int shot = 0; shot < 10; shot++) {
+            AllItems.POTATO_CANNON.get().onItemRightClick(world, player, EnumHand.MAIN_HAND);
+        }
+        if (BacktankUtil.getAir(tank) != 1800 - 10 * 4 || cannon.getItemDamage() != 0) {
+            failures.add("ten shots left " + BacktankUtil.getAir(tank) + " air and "
+                + cannon.getItemDamage() + " wear");
+        }
+
+        player.setItemStackToSlot(EntityEquipmentSlot.CHEST, ItemStack.EMPTY);
+        ItemStack grip = new ItemStack(AllItems.EXTENDO_GRIP.get());
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setHeldItem(EnumHand.OFF_HAND, grip);
+        MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        EntityCow near = new EntityCow(world);
+        near.setPosition(player.posX + 7, player.posY, player.posZ);
+        EntityCow far = new EntityCow(world);
+        far.setPosition(player.posX + 20, player.posY, player.posZ);
+        world.spawnEntity(near);
+        world.spawnEntity(far);
+        new ExtendoGripInteractionPacket(near.getEntityId()).handle(player);
+        new ExtendoGripInteractionPacket(far.getEntityId()).handle(player);
+        if (near.getHealth() == near.getMaxHealth() || far.getHealth() != far.getMaxHealth()
+            || grip.getItemDamage() != 1) {
+            failures.add("a grip hit 7 and 20 blocks out left " + near.getHealth() + ", "
+                + far.getHealth() + " and " + grip.getItemDamage() + " wear");
+        }
+        player.inventory.clear();
+        near.setDead();
+        far.setDead();
         cow.setDead();
     }
 

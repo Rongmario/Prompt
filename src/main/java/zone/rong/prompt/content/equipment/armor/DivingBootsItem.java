@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.armor;
 
+import net.minecraft.entity.player.EntityPlayer;
 import java.lang.reflect.Field;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -46,7 +47,14 @@ public class DivingBootsItem extends ItemArmor {
     @SubscribeEvent
     public static void sinkInWater(LivingUpdateEvent event) {
         EntityLivingBase entity = event.getEntityLiving();
-        if (!isWornBy(entity) || !entity.isInWater()) {
+        if (!isWornBy(entity)
+            || entity instanceof EntityPlayer player && player.capabilities.isFlying) {
+            return;
+        }
+        if (entity.isInLava()) {
+            wadeLava(entity);
+        }
+        if (!entity.isInWater()) {
             return;
         }
 
@@ -63,5 +71,29 @@ public class DivingBootsItem extends ItemArmor {
             entity.motionX *= 1.3D;
             entity.motionZ *= 1.3D;
         }
+    }
+
+    /** Netherite boots walk a lava floor, where any other footing swims. */
+    private static void wadeLava(EntityLivingBase entity) {
+        if (((ItemArmor) getWornItem(entity).getItem()).getArmorMaterial()
+            != AllArmorMaterials.NETHERITE) {
+            return;
+        }
+        double y = entity.motionY;
+        double vertical = y < 0 ? Math.max(0, 2.5 - Math.abs(y) * 2) : 1;
+        double horizontal = entity.isSprinting() ? 1.85 : 1.75;
+        if (entity.onGround) {
+            if (Fields.getBoolean(entity, JUMPING)) {
+                entity.motionY += 0.3;
+            }
+        } else {
+            horizontal = 1.75;
+            if (y > 0) {
+                vertical = 1.3;
+            }
+        }
+        entity.motionX *= horizontal;
+        entity.motionZ *= horizontal;
+        entity.motionY *= vertical;
     }
 }

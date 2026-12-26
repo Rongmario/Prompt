@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.content.equipment.extendoGrip;
 
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import zone.rong.prompt.client.AirToolBar;
+import zone.rong.prompt.content.equipment.armor.BacktankUtil;
+import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 import java.util.UUID;
 import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
@@ -63,6 +71,56 @@ public class ExtendoGripItem extends Item {
             .getAttributeInstance(EntityPlayer.REACH_DISTANCE);
         apply(reach, SINGLE_RANGE, single);
         apply(reach, DOUBLE_RANGE, dual);
+    }
+
+    /** Breaking, placing and hitting each use the grip once. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void useOnBreak(BlockEvent.BreakEvent event) {
+        use(event.getPlayer());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void useOnPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() instanceof EntityPlayer player) {
+            use(player);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void useOnAttack(LivingAttackEvent event) {
+        if (event.getSource().getTrueSource() instanceof EntityPlayer player) {
+            use(player);
+        }
+    }
+
+    private static void use(EntityPlayer player) {
+        if (player.world.isRemote) {
+            return;
+        }
+        EntityEquipmentSlot slot = isGrip(player.getHeldItemMainhand())
+            ? EntityEquipmentSlot.MAINHAND : EntityEquipmentSlot.OFFHAND;
+        ItemStack grip = player.getItemStackFromSlot(slot);
+        if (isGrip(grip) && !BacktankUtil.canAbsorbDamage(player,
+            EquipmentConfig.MAX_EXTENDO_GRIP_ACTIONS)) {
+            grip.damageItem(1, player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void knockFurther(LivingKnockBackEvent event) {
+        if (event.getAttacker() instanceof EntityPlayer player && isHolding(player)) {
+            event.setStrength(event.getStrength() + 2);
+        }
+    }
+
+    @Override
+    public boolean showDurabilityBar(ItemStack stack) {
+        return EquipmentConfig.MAX_EXTENDO_GRIP_ACTIONS > 0 && AirToolBar.isShown(stack);
+    }
+
+    @Override
+    public double getDurabilityForDisplay(ItemStack stack) {
+        return AirToolBar.missing(stack);
     }
 
     private static void apply(IAttributeInstance reach, AttributeModifier modifier, boolean wanted) {

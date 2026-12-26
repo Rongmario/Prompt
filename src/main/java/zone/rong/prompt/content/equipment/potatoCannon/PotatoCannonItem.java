@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.equipment.potatoCannon;
 
+import zone.rong.prompt.client.AirToolBar;
+import zone.rong.prompt.content.equipment.armor.BacktankUtil;
+import zone.rong.prompt.infrastructure.config.EquipmentConfig;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -70,7 +73,9 @@ public class PotatoCannonItem extends Item {
 
         if (!player.capabilities.isCreativeMode) {
             ammo.shrink(1);
-            cannon.damageItem(1, player);
+            if (!BacktankUtil.canAbsorbDamage(player, EquipmentConfig.MAX_POTATO_CANNON_SHOTS)) {
+                cannon.damageItem(1, player);
+            }
         }
         // The server tells the client of a cooldown, and a deployer has no client.
         if (!(player instanceof FakePlayer)) {
@@ -78,5 +83,15 @@ public class PotatoCannonItem extends Item {
         }
         AllSoundEvents.FWOOMP.playOnServer(world, player.getPosition(), 1.0F, type.getSoundPitch());
         return new ActionResult<>(EnumActionResult.SUCCESS, cannon);
+    }
+
+    @Override
+    public boolean showDurabilityBar(ItemStack stack) {
+        return EquipmentConfig.MAX_POTATO_CANNON_SHOTS > 0 && AirToolBar.isShown(stack);
+    }
+
+    @Override
+    public double getDurabilityForDisplay(ItemStack stack) {
+        return AirToolBar.missing(stack);
     }
 }

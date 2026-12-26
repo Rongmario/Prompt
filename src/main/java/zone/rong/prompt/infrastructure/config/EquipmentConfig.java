@@ -15,6 +15,9 @@ public final class EquipmentConfig {
     public static int MAX_SYMMETRY_WAND_RANGE;
     public static int TOOLBOX_RANGE;
     public static int AIR_IN_BACKTANK;
+    public static int ENCHANTED_BACKTANK_CAPACITY;
+    public static int MAX_EXTENDO_GRIP_ACTIONS;
+    public static int MAX_POTATO_CANNON_SHOTS;
 
     // An empty configuration answers with the defaults.
     static {
@@ -32,5 +35,16 @@ public final class EquipmentConfig {
         AIR_IN_BACKTANK = config.getInt("airInBacktank", EQUIPMENT, 900, 1, Integer.MAX_VALUE,
             "The Maximum volume of Air that can be stored in a backtank = Seconds of underwater "
                 + "breathing.");
+        ENCHANTED_BACKTANK_CAPACITY = config.getInt("enchantedBacktankCapacity", EQUIPMENT,
+            300, 1, Integer.MAX_VALUE,
+            "The volume of Air that can be added by each level of the Capacity Enchantment.");
+        MAX_EXTENDO_GRIP_ACTIONS = config.getInt("maxExtendoGripActions", EQUIPMENT,
+            1000, 0, Integer.MAX_VALUE,
+            "Amount of free Extendo Grip actions provided by one filled Copper Backtank. Set to 0 "
+                + "makes Extendo Grips unbreakable.");
+        MAX_POTATO_CANNON_SHOTS = config.getInt("maxPotatoCannonShots", EQUIPMENT,
+            200, 0, Integer.MAX_VALUE,
+            "Amount of free Potato Cannon shots provided by one filled Copper Backtank. Set to 0 "
+                + "makes Potato Cannons unbreakable.");
     }
 }

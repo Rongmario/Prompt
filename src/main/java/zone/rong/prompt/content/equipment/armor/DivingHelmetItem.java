@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.equipment.armor;
 
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import java.util.List;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
@@ -88,6 +90,16 @@ public class DivingHelmetItem extends ItemArmor {
             || entity instanceof EntityPlayer player && player.capabilities.disableDamage;
     }
 
+    /** The helmet digs as Aqua Affinity does. */
+    @SubscribeEvent
+    public static void digUnderwater(PlayerEvent.BreakSpeed event) {
+        EntityPlayer player = event.getEntityPlayer();
+        if (isWornBy(player) && player.isInsideOfMaterial(Material.WATER)
+            && !EnchantmentHelper.getAquaAffinityModifier(player)) {
+            event.setNewSpeed(event.getNewSpeed() * 5);
+        }
+    }
+
     @SubscribeEvent
     public static void resistFire(LivingAttackEvent event) {
         EntityLivingBase entity = event.getEntityLiving();
@@ -100,7 +112,7 @@ public class DivingHelmetItem extends ItemArmor {
         }
     }
 
-    private static boolean isFireResistant(ItemStack helmet) {
+    public static boolean isFireResistant(ItemStack helmet) {
         return helmet.getItem() instanceof DivingHelmetItem item && item.fireResistant;
     }
 

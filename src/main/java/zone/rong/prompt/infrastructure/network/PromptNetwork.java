@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripInteractionPacket;
 import zone.rong.prompt.content.equipment.bell.SoulPulseEffectPacket;
 import zone.rong.prompt.content.trains.RailwaySyncPacket;
 import zone.rong.prompt.content.trains.station.StationActionPacket;
@@ -188,6 +189,7 @@ public final class PromptNetwork {
         toServer(ScheduleEditPacket.class, id++);
         toClient(StationScreenPacket.class, id++);
         toServer(StationActionPacket.class, id++);
+        toServer(ExtendoGripInteractionPacket.class, id++);
         toClient(RailwaySyncPacket.class, id);
     }
 
