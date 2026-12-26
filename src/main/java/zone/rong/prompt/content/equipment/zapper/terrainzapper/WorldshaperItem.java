@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.equipment.zapper.terrainzapper;
 
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.tileentity.TileEntitySkull;
+import net.minecraft.tileentity.TileEntitySign;
+import net.minecraft.tileentity.TileEntityBanner;
+import net.minecraft.tileentity.TileEntity;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -34,7 +39,14 @@ public class WorldshaperItem extends Item {
 
     private static final String TOOL = "Tool";
 
-    private static final String SIZE = "Size";
+    private static final String PARAMS = "Params";
+
+    private static final String PLACEMENT = "Placement";
+
+    private static final String PATTERN = "Pattern";
+
+    /** The picked block's own data. */
+    private static final String DATA = "BlockData";
 
     private static final String BLOCK = "Block";
 
@@ -43,28 +55,55 @@ public class WorldshaperItem extends Item {
     }
 
     public static TerrainBrush getBrush(ItemStack stack) {
-        NBTTagCompound tag = stack.getTagCompound();
-        return tag == null ? TerrainBrush.CUBOID
-            : TerrainBrush.values()[Math.min(tag.getInteger(BRUSH), TerrainBrush.values().length - 1)];
+        return choice(stack, BRUSH, TerrainBrush.values());
     }
 
     public static TerrainTool getTool(ItemStack stack) {
-        NBTTagCompound tag = stack.getTagCompound();
-        return tag == null ? TerrainTool.FILL
-            : TerrainTool.values()[Math.min(tag.getInteger(TOOL), TerrainTool.values().length - 1)];
+        TerrainTool tool = choice(stack, TOOL, TerrainTool.values());
+        TerrainBrush brush = getBrush(stack);
+        if (brush.supports(tool)) {
+            return tool;
+        }
+        return brush == TerrainBrush.SURFACE ? TerrainTool.OVERLAY : TerrainTool.REPLACE;
     }
 
-    public static int getSize(ItemStack stack) {
-        NBTTagCompound tag = stack.getTagCompound();
-        int size = tag == null ? 3 : tag.getInteger(SIZE);
-        return size < 1 ? 3 : Math.min(size, 16);
+    public static PlacementOption getPlacement(ItemStack stack) {
+        return choice(stack, PLACEMENT, PlacementOption.values());
     }
 
-    public static void configure(ItemStack stack, TerrainBrush brush, TerrainTool tool, int size) {
+    public static PlacementPattern getPattern(ItemStack stack) {
+        return choice(stack, PATTERN, PlacementPattern.values());
+    }
+
+    private static <E extends Enum<E>> E choice(ItemStack stack, String key, E[] values) {
+        NBTTagCompound tag = stack.getTagCompound();
+        return values[tag == null ? 0 : MathHelper.clamp(tag.getInteger(key), 0, values.length - 1)];
+    }
+
+    /** The brush's three parameters, held inside what it allows. */
+    public static int[] getParams(ItemStack stack) {
+        NBTTagCompound tag = stack.getTagCompound();
+        int[] saved = tag == null ? new int[0] : tag.getIntArray(PARAMS);
+        return clamp(getBrush(stack), saved.length == 3 ? saved : new int[] { 3, 3, 3 });
+    }
+
+    private static int[] clamp(TerrainBrush brush, int[] params) {
+        int[] held = new int[3];
+        for (int index = 0; index < 3; index++) {
+            held[index] = MathHelper.clamp(params[index], brush.min(index), brush.max(index));
+        }
+        return held;
+    }
+
+    public static void configure(ItemStack stack, TerrainBrush brush, TerrainTool tool,
+                                 PlacementOption placement, PlacementPattern pattern,
+                                 int... params) {
         NBTTagCompound tag = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
         tag.setInteger(BRUSH, brush.ordinal());
         tag.setInteger(TOOL, tool.ordinal());
-        tag.setInteger(SIZE, Math.max(1, Math.min(size, 16)));
+        tag.setInteger(PLACEMENT, placement.ordinal());
+        tag.setInteger(PATTERN, pattern.ordinal());
+        tag.setIntArray(PARAMS, clamp(brush, params));
         stack.setTagCompound(tag);
     }
 
@@ -78,6 +117,19 @@ public class WorldshaperItem extends Item {
             .getBlockFromName(tag.getString(BLOCK));
         return block == null ? net.minecraft.init.Blocks.STONE.getDefaultState()
             : block.getStateFromMeta(tag.getInteger("Meta"));
+    }
+
+    private static void pick(ItemStack stack, EntityPlayer player, BlockPos pos) {
+        setBlock(stack, player.world.getBlockState(pos));
+        NBTTagCompound tag = stack.getTagCompound();
+        tag.removeTag(DATA);
+        // Only blocks whose data is decoration, since copying an inventory would copy its items. A
+        // sign's text can run commands, so that takes a creative player.
+        TileEntity held = player.world.getTileEntity(pos);
+        if (held instanceof TileEntityBanner || held instanceof TileEntitySkull
+            || held instanceof TileEntitySign && player.isCreative()) {
+            tag.setTag(DATA, held.writeToNBT(new NBTTagCompound()));
+        }
     }
 
     private static void setBlock(ItemStack stack, IBlockState state) {
@@ -96,7 +148,7 @@ public class WorldshaperItem extends Item {
         RayTraceResult hit = player.world.rayTraceBlocks(origin,
             RaycastHelper.getTraceTarget(player, RANGE, origin), false, false, false);
         if (hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK) {
-            setBlock(stack, player.world.getBlockState(hit.getBlockPos()));
+            pick(stack, player, hit.getBlockPos());
         }
     }
 
@@ -107,7 +159,7 @@ public class WorldshaperItem extends Item {
             return EnumActionResult.PASS;
         }
         if (!world.isRemote) {
-            setBlock(player.getHeldItem(hand), world.getBlockState(pos));
+            pick(player.getHeldItem(hand), player, pos);
         }
         return EnumActionResult.SUCCESS;
     }
@@ -133,9 +185,16 @@ public class WorldshaperItem extends Item {
             return new ActionResult<>(EnumActionResult.FAIL, shaper);
         }
 
-        int size = getSize(shaper);
-        List<BlockPos> positions = getBrush(shaper).gather(hit.getBlockPos(), size, size, size);
-        getTool(shaper).apply(world, positions, getBlock(shaper, world));
+        TerrainBrush brush = getBrush(shaper);
+        TerrainTool tool = getTool(shaper);
+        int[] params = getParams(shaper);
+        BlockPos target = hit.getBlockPos()
+            .add(brush.offset(hit.sideHit, params, getPlacement(shaper)));
+        List<BlockPos> positions = brush.gather(world, target, hit.sideHit, params, tool);
+        getPattern(shaper).apply(positions, world.rand);
+        tool.apply(world, positions, hit.sideHit, getBlock(shaper, world),
+            shaper.hasTagCompound() && shaper.getTagCompound().hasKey(DATA)
+                ? shaper.getTagCompound().getCompoundTag(DATA) : null);
         // The server tells the client of a cooldown, and a deployer has no client.
         if (!(player instanceof FakePlayer)) {
             player.getCooldownTracker().setCooldown(this, 2);

@@ -41,6 +41,8 @@ import zone.rong.prompt.content.decoration.copycat.CopycatBlockEntity;
 import zone.rong.prompt.content.decoration.copycat.CopycatPanelBlock;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
+import zone.rong.prompt.content.equipment.zapper.terrainzapper.PlacementOption;
+import zone.rong.prompt.content.equipment.zapper.terrainzapper.PlacementPattern;
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.TerrainBrush;
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.TerrainTool;
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.WorldshaperItem;
@@ -413,7 +415,8 @@ public final class DecorationCheck implements WorldCheck {
             90);
         deployer.inventory.setInventorySlotContents(9, new ItemStack(Items.POTATO));
         ItemStack shaper = new ItemStack(AllItems.WORLDSHAPER.get());
-        WorldshaperItem.configure(shaper, TerrainBrush.CUBOID, TerrainTool.FILL, 1);
+        WorldshaperItem.configure(shaper, TerrainBrush.CUBOID, TerrainTool.FILL,
+            PlacementOption.MERGED, PlacementPattern.SOLID, 1, 1, 1);
         for (ItemStack stack : new ItemStack[] {new ItemStack(AllItems.POTATO_CANNON.get()), shaper,
             new ItemStack(AllItems.LINKED_CONTROLLER.get())}) {
             deployer.setHeldItem(EnumHand.MAIN_HAND, stack);

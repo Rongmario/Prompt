@@ -10,11 +10,9 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.infrastructure.network.PromptPacket;
 
-/**
- * The brush, tool and width a player picked in the shaper's window.
- */
 public class ConfigureWorldshaperPacket extends PromptPacket {
 
     private EnumHand hand;
@@ -23,32 +21,43 @@ public class ConfigureWorldshaperPacket extends PromptPacket {
 
     private TerrainTool tool;
 
-    private int size;
+    private PlacementOption placement;
+
+    private PlacementPattern pattern;
+
+    private BlockPos params;
 
     public ConfigureWorldshaperPacket() {}
 
     public ConfigureWorldshaperPacket(EnumHand hand, TerrainBrush brush, TerrainTool tool,
-                                      int size) {
+                                      PlacementOption placement, PlacementPattern pattern,
+                                      int[] params) {
         this.hand = hand;
         this.brush = brush;
         this.tool = tool;
-        this.size = size;
+        this.placement = placement;
+        this.pattern = pattern;
+        this.params = new BlockPos(params[0], params[1], params[2]);
     }
 
     @Override
     public void write(PacketBuffer buffer) {
-        buffer.writeBoolean(this.hand == EnumHand.MAIN_HAND);
-        buffer.writeVarInt(this.brush.ordinal());
-        buffer.writeVarInt(this.tool.ordinal());
-        buffer.writeVarInt(this.size);
+        buffer.writeEnumValue(this.hand);
+        buffer.writeEnumValue(this.brush);
+        buffer.writeEnumValue(this.tool);
+        buffer.writeEnumValue(this.placement);
+        buffer.writeEnumValue(this.pattern);
+        buffer.writeBlockPos(this.params);
     }
 
     @Override
     public void read(PacketBuffer buffer) {
-        this.hand = buffer.readBoolean() ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
-        this.brush = TerrainBrush.values()[buffer.readVarInt() % TerrainBrush.values().length];
-        this.tool = TerrainTool.values()[buffer.readVarInt() % TerrainTool.values().length];
-        this.size = buffer.readVarInt();
+        this.hand = buffer.readEnumValue(EnumHand.class);
+        this.brush = buffer.readEnumValue(TerrainBrush.class);
+        this.tool = buffer.readEnumValue(TerrainTool.class);
+        this.placement = buffer.readEnumValue(PlacementOption.class);
+        this.pattern = buffer.readEnumValue(PlacementPattern.class);
+        this.params = buffer.readBlockPos();
     }
 
     @Override
@@ -58,7 +67,8 @@ public class ConfigureWorldshaperPacket extends PromptPacket {
         }
         ItemStack shaper = sender.getHeldItem(this.hand);
         if (shaper.getItem() instanceof WorldshaperItem) {
-            WorldshaperItem.configure(shaper, this.brush, this.tool, this.size);
+            WorldshaperItem.configure(shaper, this.brush, this.tool, this.placement, this.pattern,
+                this.params.getX(), this.params.getY(), this.params.getZ());
         }
     }
 }

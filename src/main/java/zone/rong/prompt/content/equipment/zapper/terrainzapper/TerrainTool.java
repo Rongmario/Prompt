@@ -6,82 +6,72 @@
 package zone.rong.prompt.content.equipment.zapper.terrainzapper;
 
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-/**
- * What the worldshaper does to the blocks its brush covers.
- */
+/** What the worldshaper does to the blocks of its brush. */
 public enum TerrainTool {
 
-    FILL {
-        @Override
-        public void apply(World world, List<BlockPos> positions, IBlockState state) {
-            for (BlockPos pos : positions) {
-                if (world.getBlockState(pos).getBlock().isReplaceable(world, pos)) {
-                    world.setBlockState(pos, state, 3);
-                }
-            }
-        }
-    },
+    FILL, PLACE, REPLACE, CLEAR, FLATTEN, OVERLAY;
 
-    PLACE {
-        @Override
-        public void apply(World world, List<BlockPos> positions, IBlockState state) {
-            for (BlockPos pos : positions) {
-                world.setBlockState(pos, state, 3);
-            }
-        }
-    },
-
-    REPLACE {
-        @Override
-        public void apply(World world, List<BlockPos> positions, IBlockState state) {
-            for (BlockPos pos : positions) {
-                if (!world.isAirBlock(pos)) {
-                    world.setBlockState(pos, state, 3);
-                }
-            }
-        }
-    },
-
-    CLEAR {
-        @Override
-        public void apply(World world, List<BlockPos> positions, IBlockState state) {
-            for (BlockPos pos : positions) {
-                world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
-            }
-        }
-
-        @Override
-        public boolean needsBlock() {
-            return false;
-        }
-    },
-
-    FLATTEN {
-        @Override
-        public void apply(World world, List<BlockPos> positions, IBlockState state) {
-            int floor = positions.stream().mapToInt(BlockPos::getY).min().orElse(0);
-            for (BlockPos pos : positions) {
-                if (pos.getY() > floor) {
-                    world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
-                }
-            }
-        }
-
-        @Override
-        public boolean needsBlock() {
-            return false;
-        }
-    };
-
-    public abstract void apply(World world, List<BlockPos> positions, IBlockState state);
-
-    /** False for the tools that only take blocks away. */
     public boolean needsBlock() {
-        return true;
+        return this != CLEAR && this != FLATTEN;
+    }
+
+    /** @param data what the picked block held, for the few blocks whose data is copied */
+    public void apply(World world, List<BlockPos> positions, EnumFacing face, IBlockState state,
+                      @Nullable NBTTagCompound data) {
+        if (this == FLATTEN) {
+            FlattenTool.apply(world, positions, face);
+            return;
+        }
+        for (BlockPos pos : positions) {
+            BlockPos at = pos;
+            switch (this) {
+                case CLEAR -> {
+                    world.setBlockState(at, Blocks.AIR.getDefaultState(), 3);
+                    continue;
+                }
+                case FILL -> {
+                    if (!replaceable(world, at)) {
+                        continue;
+                    }
+                }
+                case REPLACE -> {
+                    if (replaceable(world, at)) {
+                        continue;
+                    }
+                }
+                case OVERLAY -> {
+                    at = at.up();
+                    if (replaceable(world, pos) || world.getBlockState(pos) == state
+                        || !replaceable(world, at)) {
+                        continue;
+                    }
+                }
+                default -> { }
+            }
+            world.setBlockState(at, state, 3);
+            TileEntity placed = data == null ? null : world.getTileEntity(at);
+            if (placed != null) {
+                NBTTagCompound copy = data.copy();
+                copy.setInteger("x", at.getX());
+                copy.setInteger("y", at.getY());
+                copy.setInteger("z", at.getZ());
+                placed.readFromNBT(copy);
+                placed.markDirty();
+                world.notifyBlockUpdate(at, state, state, 3);
+            }
+        }
+    }
+
+    private static boolean replaceable(World world, BlockPos pos) {
+        return world.getBlockState(pos).getBlock().isReplaceable(world, pos);
     }
 }

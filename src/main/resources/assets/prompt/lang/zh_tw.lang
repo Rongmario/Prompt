@@ -43,8 +43,6 @@ prompt.generic.none=無
 
 prompt.gui.goggles.network_stress=此網路已使用 %s / %s su
 prompt.gui.goggles.stress_impact=%s su 應力
-prompt.gui.terrainzapper.bigger=加大
-prompt.gui.terrainzapper.smaller=縮小
 prompt.gui.toolbox.title=工具箱
 
 prompt.linked_controller.cleared=已清除綁定

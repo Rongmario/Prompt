@@ -43,8 +43,6 @@ prompt.generic.none=None
 
 prompt.gui.goggles.network_stress=%s of %s su used on this network
 prompt.gui.goggles.stress_impact=%s su of stress
-prompt.gui.terrainzapper.bigger=Bigger
-prompt.gui.terrainzapper.smaller=Smaller
 prompt.gui.toolbox.title=Toolbox
 
 prompt.linked_controller.cleared=Bindings cleared
