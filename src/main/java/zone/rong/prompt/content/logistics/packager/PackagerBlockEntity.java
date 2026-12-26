@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.logistics.packager;
 
+import zone.rong.prompt.AllSoundEvents;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.util.SoundCategory;
 import zone.rong.prompt.content.logistics.packagerLink.WiFiEffectPacket;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.logistics.factoryBoard.PanelSlot;
@@ -119,9 +122,23 @@ public class PackagerBlockEntity extends SmartBlockEntity {
             return;
         }
 
+        if (this.world.isRemote) {
+            this.playAnimationSounds();
+        }
         this.animationTicks--;
         if (this.animationTicks == 0 && !this.world.isRemote) {
             this.markDirty();
+        }
+    }
+
+    private void playAnimationSounds() {
+        if (this.animationTicks == CYCLE - (this.animationInward ? 5 : 1)) {
+            AllSoundEvents.PACKAGER.playAt(this.world, this.pos, 1, 1, true);
+        }
+        if (this.animationTicks == (this.animationInward ? 1 : 5)) {
+            this.world.playSound(this.pos.getX() + 0.5, this.pos.getY() + 0.5,
+                this.pos.getZ() + 0.5, SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE,
+                SoundCategory.BLOCKS, 0.25F, 0.75F, true);
         }
     }
 

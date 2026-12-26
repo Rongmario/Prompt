@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.content.logistics.itemHatch;
 
+import javax.annotation.Nullable;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.foundation.utility.AngleHelper;
+import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.AllSoundEvents;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.properties.PropertyBool;
@@ -44,6 +52,13 @@ public class ItemHatchBlock extends BaseBlock implements IWrenchable {
 
     /** How long the flap stays open after a deposit, in ticks. */
     private static final int OPEN_TICKS = 10;
+
+    /** Create's outline, lying against the north face. */
+    private static final List<AxisAlignedBB> STEPS = List.of(
+        new AxisAlignedBB(1 / 16.0, 0, 0, 15 / 16.0, 1, 2 / 16.0),
+        new AxisAlignedBB(2 / 16.0, 2 / 16.0, 0, 14 / 16.0, 13 / 16.0, 3.8 / 16),
+        new AxisAlignedBB(2 / 16.0, 4 / 16.0, 0, 14 / 16.0, 11 / 16.0, 5.8 / 16),
+        new AxisAlignedBB(2 / 16.0, 6 / 16.0, 0, 14 / 16.0, 9 / 16.0, 7.8 / 16));
 
     public ItemHatchBlock(BlockProperties properties) {
         super(properties);
@@ -91,9 +106,40 @@ public class ItemHatchBlock extends BaseBlock implements IWrenchable {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        EnumFacing facing = state.getValue(FACING);
-        return new AxisAlignedBB(0, 0, 0, 1, 1, 1)
-            .contract(facing.getXOffset() * 14 / 16.0, 0, facing.getZOffset() * 14 / 16.0);
+        // The first step is the widest and the last reaches furthest.
+        List<AxisAlignedBB> steps = steps(state);
+        return steps.get(0).union(steps.get(steps.size() - 1));
+    }
+
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos,
+                                      AxisAlignedBB entityBox, List<AxisAlignedBB> boxes,
+                                      @Nullable Entity entity, boolean isActualState) {
+        steps(state).forEach(step -> addCollisionBoxToList(pos, entityBox, boxes, step));
+    }
+
+    /** The hopper's stepped front is what a click lands on, and where the filter sits. */
+    @Override
+    public @Nullable RayTraceResult collisionRayTrace(IBlockState state, World world,
+                                                      BlockPos pos, Vec3d start, Vec3d end) {
+        RayTraceResult nearest = null;
+        for (AxisAlignedBB step : steps(state)) {
+            RayTraceResult hit = this.rayTrace(pos, start, end, step);
+            if (hit != null && (nearest == null
+                || hit.hitVec.squareDistanceTo(start) < nearest.hitVec.squareDistanceTo(start))) {
+                nearest = hit;
+            }
+        }
+        return nearest;
+    }
+
+    private static List<AxisAlignedBB> steps(IBlockState state) {
+        float angle = AngleHelper.horizontalAngle(state.getValue(FACING).getOpposite());
+        return STEPS.stream().map(step -> new AxisAlignedBB(
+            VecHelper.rotateCentered(new Vec3d(step.minX, step.minY, step.minZ), angle,
+                EnumFacing.Axis.Y),
+            VecHelper.rotateCentered(new Vec3d(step.maxX, step.maxY, step.maxZ), angle,
+                EnumFacing.Axis.Y))).toList();
     }
 
     @Override
@@ -156,6 +202,9 @@ public class ItemHatchBlock extends BaseBlock implements IWrenchable {
             playerInventory.placeItemBackInInventory(world, stack);
         }
         if (anyInserted) {
+            AllSoundEvents.ITEM_HATCH.playOnServer(world, pos);
+            PromptLang.translate(depositHeldOnly
+                ? "item_hatch.deposit_item" : "item_hatch.deposit_inventory").sendStatus(player);
             world.setBlockState(pos, state.withProperty(OPEN, true));
             world.scheduleUpdate(pos, this, OPEN_TICKS);
         }

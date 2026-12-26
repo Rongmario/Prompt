@@ -6,6 +6,12 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.content.logistics.itemHatch.ItemHatchBlock;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import java.util.ArrayList;
 import zone.rong.prompt.content.logistics.stockTicker.CraftableBigItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -80,6 +86,9 @@ public final class PackageOrderCheck implements WorldCheck {
             .withProperty(PackagerBlock.FACING, EnumFacing.WEST));
 
         world.setBlockState(plot.add(2, 0, 8), Blocks.STONE.getDefaultState());
+        world.setBlockState(plot.add(16, 1, 9), Blocks.CHEST.getDefaultState());
+        world.setBlockState(plot.add(16, 1, 8), AllBlocks.ITEM_HATCH.getDefaultState()
+            .withProperty(ItemHatchBlock.FACING, EnumFacing.SOUTH));
         world.setBlockState(plot.add(12, 1, 8), AllBlocks.STOCK_TICKER.getDefaultState());
     }
 
@@ -92,6 +101,7 @@ public final class PackageOrderCheck implements WorldCheck {
         readPackageFilter(failures);
         this.readLock(world, failures);
         readRecipeOrder(failures);
+        readHatch(world, plot.add(16, 1, 8), failures);
         readCategories(world, plot.add(12, 1, 8), failures);
     }
 
@@ -124,6 +134,31 @@ public final class PackageOrderCheck implements WorldCheck {
         order.add(new BigItemStack(new ItemStack(Items.DIAMOND), 1));
         expect(failures, "patterns sent with an extra item on the order",
             CraftableBigItemStack.toOrder(recipes, order).crafts().size(), 0);
+    }
+
+    private static void readHatch(WorldServer world, BlockPos pos, List<String> failures) {
+        FilteringBehaviour filtering =
+            BlockEntityBehaviour.get(world, pos, FilteringBehaviour.TYPE);
+        IBlockState state = world.getBlockState(pos);
+        Vec3d eyes = new Vec3d(pos.getX() + 0.5, pos.getY() + 0.45, pos.getZ() - 1);
+        RayTraceResult look =
+            state.collisionRayTrace(world, pos, eyes, eyes.add(0, -0.1, 3));
+        expect(failures, "hatch filter under the crosshair", look != null
+            && filtering.testHit(filtering, look.hitVec, look.sideHit), true);
+
+        filtering.setFilter(new ItemStack(Items.IRON_INGOT));
+        FakePlayer player = FakePlayerFactory.get(world, PROFILE);
+        player.inventory.clear();
+        player.inventory.setInventorySlotContents(9, new ItemStack(Items.IRON_INGOT, 5));
+        player.inventory.setInventorySlotContents(10, new ItemStack(Items.DIAMOND, 2));
+        player.setSneaking(true);
+        state.getBlock().onBlockActivated(world, pos, state, player, EnumHand.MAIN_HAND,
+            EnumFacing.NORTH, 0.5F, 0.5F, 0.5F);
+        player.setSneaking(false);
+        expect(failures, "iron posted through the hatch",
+            items(world, pos.south()).getStackInSlot(0).getCount(), 5);
+        expect(failures, "diamonds left behind",
+            player.inventory.getStackInSlot(10).getCount(), 2);
     }
 
     private static void readCategories(WorldServer world, BlockPos pos, List<String> failures) {
