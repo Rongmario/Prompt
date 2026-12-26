@@ -65,7 +65,6 @@ prompt.schedule.entry=%s. %s（%s 個條件）
 
 prompt.station.added_to_schedule=已將 %s 加入時刻表
 prompt.station.assembled=火車組裝完成
-prompt.station.assembly_mode=已進入組裝模式，朝向：%s
 prompt.station.disassembled=火車已拆解
 prompt.station.faces=車站現在朝向：%s
 prompt.station.needs_straight_track=旁邊需要一段直線軌道
@@ -115,3 +114,4 @@ prompt.track.turn_90=單個彎最多只能轉 90 度
 prompt.track.junction_start=無法從道岔開始連接
 prompt.track.not_enough_tracks=火車軌道不足
 prompt.schedule.start_at=起始站點
+prompt.station.flip=調頭

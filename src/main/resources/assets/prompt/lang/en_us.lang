@@ -65,7 +65,6 @@ prompt.schedule.entry=%s. %s (%s conditions)
 
 prompt.station.added_to_schedule=Added %s to the schedule
 prompt.station.assembled=Train assembled
-prompt.station.assembly_mode=Assembly mode on, facing %s
 prompt.station.disassembled=Train disassembled
 prompt.station.faces=Station now faces %s
 prompt.station.needs_straight_track=Needs a straight piece of track next to it
@@ -115,3 +114,4 @@ prompt.track.turn_90=Can only turn up to 90 Degrees
 prompt.track.junction_start=Cannot start connection from a Junction
 prompt.track.not_enough_tracks=Not holding enough tracks
 prompt.schedule.start_at=Start at stop
+prompt.station.flip=Turn Round

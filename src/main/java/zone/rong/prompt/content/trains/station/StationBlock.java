@@ -10,6 +10,7 @@ import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -17,22 +18,19 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.ITextComponent;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.content.trains.entity.Train;
 import zone.rong.prompt.content.trains.schedule.ScheduleItem;
 import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
  * The station block.
  *
- * <p>Every action a station needs is a click or a redstone pulse, because Create's station
- * screen is not ported. An empty hand switches assembly mode on, assembles once it is on, and takes
- * a train apart when one is standing here. Sneaking turns the station round. A name tag renames it,
- * and a schedule adds this station to the schedule's list of stops.
+ * <p>An empty hand opens the station's screen, and sneaking turns the station round. A name tag
+ * renames it, a schedule gains this station as a stop, and a redstone pulse assembles.
  */
 public class StationBlock extends BaseBlock {
 
@@ -111,37 +109,12 @@ public class StationBlock extends BaseBlock {
             return true;
         }
 
-        if (station.isAssembling()) {
-            station.assemble(player.getUniqueID());
-            ITextComponent exception = station.getLastException();
-            (exception == null ? PromptLang.translate("station.assembled")
-                : PromptLang.labelled("station.failed", exception)).sendChat(player);
-            return true;
-        }
-
-        if (station.tryDisassembleTrain(player)) {
-            PromptLang.translate("station.disassembled").sendChat(player);
-            return true;
-        }
-
-        GlobalStation global = station.getStation();
-        Train present = global == null ? null : global.getPresentTrain();
-        if (present != null) {
-            PromptLang.translate(present.canDisassemble() ? "station.train_moving"
-                : "station.train_not_lined_up").sendChat(player);
-            return true;
-        }
-
-        if (station.enterAssemblyMode(player)) {
-            PromptLang.translate("station.assembly_mode",
-                PromptLang.direction(station.getAssemblyDirection())).sendChat(player);
-        } else {
-            PromptLang.translate("station.needs_straight_track").sendChat(player);
-        }
+        PromptNetwork.sendToClient((EntityPlayerMP) player,
+            StationScreenPacket.of(station, true));
         return true;
     }
 
-    /** A pulse assembles a train the same way clicking does, so a station can be automated. */
+    /** A pulse assembles a train the same way the screen does, so a station can be automated. */
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
                                 BlockPos fromPos) {

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.trains.station.StationActionPacket;
+import zone.rong.prompt.content.trains.station.StationScreenPacket;
 import zone.rong.prompt.content.trains.schedule.ScheduleEditPacket;
 import zone.rong.prompt.content.trains.schedule.ScheduleScreenPacket;
 import zone.rong.prompt.content.trains.entity.ControlsThrottlePacket;
@@ -178,7 +180,9 @@ public final class PromptNetwork {
         toServer(StockKeeperLockPacket.class, id++);
         toServer(ControlsThrottlePacket.class, id++);
         toClient(ScheduleScreenPacket.class, id++);
-        toServer(ScheduleEditPacket.class, id);
+        toServer(ScheduleEditPacket.class, id++);
+        toClient(StationScreenPacket.class, id++);
+        toServer(StationActionPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {
