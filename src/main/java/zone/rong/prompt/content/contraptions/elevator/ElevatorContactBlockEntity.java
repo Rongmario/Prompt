@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
+import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -33,6 +34,45 @@ public class ElevatorContactBlockEntity extends SmartBlockEntity {
     private boolean activateBlock;
 
     private int targetFromNBT = NO_TARGET;
+
+    private String shortName = "";
+    private String longName = "";
+    private String currentFloor = "";
+
+    private boolean namePending;
+
+    public String getShortName() {
+        return this.shortName;
+    }
+
+    public String getLongName() {
+        return this.longName;
+    }
+
+    /** The short name of the floor the platform last reached. */
+    public String getCurrentFloor() {
+        return this.currentFloor;
+    }
+
+    public void updateDisplayedFloor(String floor) {
+        if (floor.equals(this.currentFloor)) {
+            return;
+        }
+        this.currentFloor = floor;
+        this.markDirty();
+        DisplayLinkBlock.notifyGatherers(this.world, this.pos);
+    }
+
+    public void updateName(String shortName, String longName) {
+        this.shortName = shortName;
+        this.longName = longName;
+        this.namePending = false;
+        this.notifyUpdate();
+        ElevatorColumn column = ElevatorColumn.get(this.world, this.columnCoords);
+        if (column != null) {
+            column.namesChanged();
+        }
+    }
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
@@ -80,10 +120,24 @@ public class ElevatorContactBlockEntity extends SmartBlockEntity {
         }
         ElevatorColumn column = ElevatorColumn.getOrCreate(this.world, this.columnCoords);
         column.add(this.pos);
+        this.namePending = this.shortName.isBlank();
 
         if (this.targetFromNBT != NO_TARGET) {
             column.target(this.targetFromNBT);
             this.targetFromNBT = NO_TARGET;
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.namePending) {
+            return;
+        }
+        this.namePending = false;
+        ElevatorColumn column = ElevatorColumn.get(this.world, this.columnCoords);
+        if (column != null) {
+            column.initNames();
         }
     }
 
@@ -102,6 +156,9 @@ public class ElevatorContactBlockEntity extends SmartBlockEntity {
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setBoolean("Powered", this.powered);
         tag.setBoolean("Calling", this.calling);
+        tag.setString("ShortName", this.shortName);
+        tag.setString("LongName", this.longName);
+        tag.setString("CurrentFloor", this.currentFloor);
         if (clientPacket) {
             return super.write(tag, clientPacket);
         }
@@ -121,6 +178,9 @@ public class ElevatorContactBlockEntity extends SmartBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         this.powered = tag.getBoolean("Powered");
         this.calling = tag.getBoolean("Calling");
+        this.shortName = tag.getString("ShortName");
+        this.longName = tag.getString("LongName");
+        this.currentFloor = tag.getString("CurrentFloor");
         super.read(tag, clientPacket);
 
         if (clientPacket) {

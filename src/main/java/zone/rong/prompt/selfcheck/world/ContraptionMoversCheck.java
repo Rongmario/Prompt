@@ -48,6 +48,8 @@ import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
 import zone.rong.prompt.content.contraptions.bearing.ClockHands;
 import zone.rong.prompt.content.contraptions.bearing.ClockworkBearingBlockEntity;
 import zone.rong.prompt.content.contraptions.bearing.MechanicalBearingBlockEntity;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlockEntity;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorContraption;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlockEntity;
 import zone.rong.prompt.content.contraptions.gantry.GantryCarriageBlock;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
@@ -124,6 +126,10 @@ public final class ContraptionMoversCheck implements WorldCheck {
         }
         attempt(world, pos, "a rope pulley", failures, what -> checkPulley(world, pos, what, failures));
         attempt(world, pos, "a broken rope", failures, what -> checkBrokenRope(world, pos, what, failures));
+        // Away from the others, whose glue outlives the sweep until the world next ticks.
+        BlockPos apart = pos.up(24);
+        attempt(world, apart, "two pulleys on one platform", failures,
+            what -> checkMirrored(world, apart, what, failures));
         attempt(world, pos, "an elevator", failures, what -> checkElevator(world, pos, what, failures));
         attempt(world, pos, "a gantry", failures, what -> checkGantry(world, pos, what, failures));
         attempt(world, pos, "a clockwork bearing", failures,
@@ -339,6 +345,40 @@ public final class ContraptionMoversCheck implements WorldCheck {
         expect(failures, "items dropped by " + what, 0, drops(world, pos));
     }
 
+    private static void checkMirrored(WorldServer world, BlockPos pos, String what,
+                                      List<String> failures) {
+        BlockPos second = pos.east();
+        buildPulley(world, pos);
+        buildPulley(world, second);
+        buildSlab(world, pos.down(), EnumFacing.Axis.Y);
+        drive(world, pos.north(), SLOW);
+        drive(world, second.north(), SLOW);
+        run(world, pos, 40);
+
+        PulleyBlockEntity first = (PulleyBlockEntity) world.getTileEntity(pos);
+        PulleyBlockEntity other = (PulleyBlockEntity) world.getTileEntity(second);
+        expect(failures, "structures moved by " + what, 1, contraptions(world, pos).size());
+        if ((first.getMirrorParent() == null) == (other.getMirrorParent() == null)) {
+            failures.add(what + " have no one owner");
+            return;
+        }
+        PulleyBlockEntity owner = first.getMirrorParent() == null ? first : other;
+        if (first.getInterpolatedOffset(0.5F) < 1
+            || first.getInterpolatedOffset(0.5F) != other.getInterpolatedOffset(0.5F)) {
+            failures.add(what + " hang " + first.getInterpolatedOffset(0.5F) + " and "
+                + other.getInterpolatedOffset(0.5F) + " of rope");
+        }
+
+        reload(world, owner.getPos(), owner.getMovedContraption());
+        drive(world, pos.north(), -SLOW);
+        drive(world, second.north(), -SLOW);
+        run(world, pos, 80);
+        expectSlab(world, pos.down(), EnumFacing.Axis.Y, what + ", raised", failures);
+        expectRope(world, pos, 0, what + ", raised", failures);
+        expectRope(world, second, 0, what + ", raised", failures);
+        expect(failures, "items dropped by " + what, 0, drops(world, pos));
+    }
+
     private static void checkElevator(WorldServer world, BlockPos pos, String what,
                                       List<String> failures) {
         BlockPos top = pos.down(3);
@@ -368,9 +408,38 @@ public final class ContraptionMoversCheck implements WorldCheck {
         run(world, pos, 10);
         world.setBlockState(top.west(3), Blocks.REDSTONE_BLOCK.getDefaultState());
         run(world, pos, 150);
+        checkFloors(world, pos, reloaded, top.west(2), bottom.west(2), failures);
         reloaded.clicked();
         expectSlab(world, top, EnumFacing.Axis.Y, what + ", raised", failures);
         expect(failures, "items dropped by " + what, 0, drops(world, pos));
+    }
+
+    /** Floors are named, listed to the cabin, reported on arrival and reachable by picking one. */
+    private static void checkFloors(WorldServer world, BlockPos pos, ElevatorPulleyBlockEntity pulley,
+                                    BlockPos top, BlockPos bottom, List<String> failures) {
+        ElevatorContactBlockEntity upper = (ElevatorContactBlockEntity) world.getTileEntity(top);
+        ElevatorContactBlockEntity lower = (ElevatorContactBlockEntity) world.getTileEntity(bottom);
+        if (upper.getShortName().isBlank() || lower.getShortName().isBlank()
+            || upper.getShortName().equals(lower.getShortName())) {
+            failures.add("elevator floors were numbered '" + lower.getShortName() + "' and '"
+                + upper.getShortName() + "'");
+        }
+        lower.updateName("G", "Ground");
+        run(world, pos, 20);
+        ElevatorContraption elevator =
+            (ElevatorContraption) pulley.getMovedContraption().getContraption();
+        if (elevator.getFloors().stream().noneMatch(floor -> floor.shortName().equals("G"))) {
+            failures.add("an elevator cabin lists floors " + elevator.getFloors() + " after a rename");
+        }
+
+        for (ElevatorContactBlockEntity floor : new ElevatorContactBlockEntity[] { lower, upper }) {
+            elevator.call(world, floor.getPos().getY());
+            run(world, pos, 150);
+            if (!upper.getCurrentFloor().equals(floor.getShortName())) {
+                failures.add("an elevator sent to floor '" + floor.getShortName() + "' reports '"
+                    + upper.getCurrentFloor() + "'");
+            }
+        }
     }
 
     private static void checkGantry(WorldServer world, BlockPos pos, String what, List<String> failures) {

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
+import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableFluidInterfaceBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlockEntity;
 import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
@@ -295,6 +297,8 @@ public final class PromptClient {
         BlockEntityRenderers.register(BasinBlockEntity.class, new BasinRenderer());
         BlockEntityRenderers.register(MechanicalMixerBlockEntity.class, new MechanicalMixerRenderer());
         BlockEntityRenderers.register(SawBlockEntity.class, new SawRenderer());
+        BlockEntityRenderers.register(ContraptionControlsBlockEntity.class, new ContraptionControlsRenderer());
+        BlockEntityRenderers.register(BlazeBurnerBlockEntity.class, new BlazeBurnerRenderer());
         BlockEntityRenderers.register(DrillBlockEntity.class, new DrillRenderer());
         BlockEntityRenderers.register(DeployerBlockEntity.class, new DeployerRenderer());
         BlockEntityRenderers.register(EncasedFanBlockEntity.class, new EncasedFanRenderer());

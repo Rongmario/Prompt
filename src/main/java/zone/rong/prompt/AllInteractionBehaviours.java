@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsMovingInteraction;
 import net.minecraft.item.EnumDyeColor;
 import zone.rong.prompt.content.contraptions.actors.seat.SeatInteractionBehaviour;
 import net.minecraft.block.BlockDoor;
@@ -39,7 +40,8 @@ public final class AllInteractionBehaviours {
 
         ControlsMovingInteraction controls = new ControlsMovingInteraction();
         MovingInteractionBehaviour.register(AllBlocks.CONTROLS.get(), controls);
-        MovingInteractionBehaviour.register(AllBlocks.CONTRAPTION_CONTROLS.get(), controls);
+        MovingInteractionBehaviour.register(AllBlocks.CONTRAPTION_CONTROLS.get(),
+            new ContraptionControlsMovingInteraction());
 
         MovingInteractionBehaviour.register(AllBlocks.DEPLOYER.get(), new DeployerMovingInteraction());
 

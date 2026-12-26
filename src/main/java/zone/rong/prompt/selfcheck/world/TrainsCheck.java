@@ -12,6 +12,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -702,6 +703,9 @@ public final class TrainsCheck implements WorldCheck {
         if (type == UUID.class) {
             return new UUID(seed, seed + 1);
         }
+        if (type == String.class) {
+            return "s" + seed % 100;
+        }
         if (type == int.class || type == Integer.class) {
             return seed;
         }
@@ -733,6 +737,20 @@ public final class TrainsCheck implements WorldCheck {
         }
         if (type instanceof Class<?> constants && constants.isEnum()) {
             return constants.getEnumConstants()[1];
+        }
+        if (type instanceof Class<?> record && record.isRecord()) {
+            RecordComponent[] components = record.getRecordComponents();
+            Object[] values = new Object[components.length];
+            Class<?>[] types = new Class<?>[components.length];
+            for (int i = 0; i < components.length; i++) {
+                types[i] = components[i].getType();
+                values[i] = sample(components[i].getGenericType(), seed + i);
+            }
+            try {
+                return record.getDeclaredConstructor(types).newInstance(values);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
         }
         throw new IllegalStateException("no sample of " + type);
     }

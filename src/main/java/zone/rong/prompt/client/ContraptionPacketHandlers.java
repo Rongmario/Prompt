@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.contraptions.elevator.ElevatorContraption;
+import java.util.List;
+import net.minecraft.item.ItemStack;
+import zone.rong.prompt.content.contraptions.Contraption;
+import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsMovement;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -40,6 +45,32 @@ public final class ContraptionPacketHandlers {
         }
     }
 
+    public static void disableActors(int entityId, ItemStack filter, boolean enable) {
+        AbstractContraptionEntity entity = contraption(entityId);
+        if (entity == null || entity.getContraption() == null) {
+            return;
+        }
+        Contraption contraption = entity.getContraption();
+        List<ItemStack> disabled = contraption.getDisabledActors();
+        if (filter.isEmpty()) {
+            disabled.clear();
+        }
+        if (enable) {
+            disabled.removeIf(present -> present.isEmpty()
+                || ContraptionControlsMovement.isSameFilter(present, filter));
+        } else {
+            disabled.add(filter);
+        }
+        contraption.setActorsActive(filter, enable);
+    }
+
+    public static void floors(int entityId, List<ElevatorContraption.Floor> floors) {
+        AbstractContraptionEntity entity = contraption(entityId);
+        if (entity != null && entity.getContraption() instanceof ElevatorContraption elevator) {
+            elevator.setFloors(floors);
+        }
+    }
+
     public static void stalled(int entityId, double x, double y, double z, float angle) {
         AbstractContraptionEntity entity = contraption(entityId);
         if (entity != null) {
@@ -65,6 +96,7 @@ public final class ContraptionPacketHandlers {
         AbstractContraptionEntity entity = contraption(entityId);
         if (entity != null) {
             entity.applyDisassembly(transform);
+            ContraptionAfterimage.keep(entity);
         }
     }
 

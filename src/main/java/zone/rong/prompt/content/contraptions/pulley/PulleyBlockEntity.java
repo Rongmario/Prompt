@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.content.contraptions.pulley;
 
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagLong;
+import net.minecraftforge.common.util.Constants;
+import org.jspecify.annotations.Nullable;
+import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.MoverValueBox;
 import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
 import net.minecraft.block.state.IBlockState;
@@ -39,6 +47,61 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
     private static final int ROPE_FLAGS = 2;
 
     private int initialOffset;
+
+    /** The pulley that holds the platform this one hangs rope over, or null if it holds its own. */
+    private @Nullable BlockPos mirrorParent;
+
+    private final List<BlockPos> mirrorChildren = new ArrayList<>();
+
+    @Override
+    protected boolean isPassive() {
+        return this.mirrorParent != null;
+    }
+
+    public @Nullable BlockPos getMirrorParent() {
+        return this.mirrorParent;
+    }
+
+    /** Every other pulley straight above the platform's top lets its own rope follow this one. */
+    protected void mirrorOtherPulleys(Contraption contraption, BlockPos anchor) {
+        for (BlockPos local : contraption.getBlocks().keySet()) {
+            if (local.getY() != 0) {
+                continue;
+            }
+            BlockPos other = new BlockPos(anchor.getX() + local.getX(), this.pos.getY(),
+                anchor.getZ() + local.getZ());
+            if (!other.equals(this.pos) && this.world.getTileEntity(other) instanceof PulleyBlockEntity pulley
+                && pulley.getClass() == this.getClass() && !pulley.running) {
+                pulley.mirror(this.pos);
+                this.mirrorChildren.add(other);
+            }
+        }
+    }
+
+    private void mirror(BlockPos parent) {
+        if (this.shouldCreateRopes()) {
+            this.offset = this.measureRope();
+            this.removeRopes();
+        }
+        this.offset = 0;
+        this.mirrorParent = parent;
+        this.running = true;
+        this.sendData();
+    }
+
+    /** Lets the followers go, each leaving rope as long as this pulley's. */
+    private void releaseMirrors() {
+        for (BlockPos childPos : this.mirrorChildren) {
+            if (this.world.getTileEntity(childPos) instanceof PulleyBlockEntity child
+                && this.pos.equals(child.mirrorParent)) {
+                child.offset = this.offset;
+                child.disassemble();
+                child.mirrorParent = null;
+                child.sendData();
+            }
+        }
+        this.mirrorChildren.clear();
+    }
 
     public void resetInitialOffset() {
         this.initialOffset = 0;
@@ -81,6 +144,7 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
                     ControlledContraptionEntity.create(this.world, this, contraption);
                 this.movedContraption.setPosition(anchor.getX(), anchor.getY(), anchor.getZ());
                 this.world.spawnEntity(this.movedContraption);
+                this.mirrorOtherPulleys(contraption, anchor);
                 this.forceMove = true;
                 this.needsContraption = true;
                 AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
@@ -122,7 +186,7 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
 
     @Override
     public void disassemble() {
-        if (!this.running && this.movedContraption == null) {
+        if (!this.running && this.movedContraption == null && this.mirrorParent == null) {
             return;
         }
         this.offset = this.getGridOffset(this.offset);
@@ -137,6 +201,7 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
             if (this.movedContraption != null) {
                 this.movedContraption.disassemble();
             }
+            this.releaseMirrors();
         }
 
         if (this.movedContraption != null) {
@@ -208,7 +273,7 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
     }
 
     @Override
-    protected int getExtensionRange() {
+    public int getExtensionRange() {
         return Math.max(0, Math.min(KineticsConfig.MAX_ROPE_LENGTH, this.pos.getY() - 1));
     }
 
@@ -235,6 +300,10 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
     /** Parked, the rope is drawn at its resting length rather than interpolated towards nowhere. */
     @Override
     public float getInterpolatedOffset(float partialTicks) {
+        if (this.mirrorParent != null) {
+            return this.world.getTileEntity(this.mirrorParent) instanceof PulleyBlockEntity parent
+                && !parent.isPassive() ? parent.getInterpolatedOffset(partialTicks) : 0;
+        }
         boolean moving = this.running
             && (this.movedContraption == null || !this.movedContraption.isStalled());
         return super.getInterpolatedOffset(moving ? partialTicks : 0.5F);
@@ -244,6 +313,14 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setInteger("InitialOffset", this.initialOffset);
         tag.setBoolean("NeedsContraption", this.needsContraption);
+        if (this.mirrorParent != null) {
+            tag.setLong("MirrorParent", this.mirrorParent.toLong());
+        }
+        NBTTagList children = new NBTTagList();
+        for (BlockPos child : this.mirrorChildren) {
+            children.appendTag(new NBTTagLong(child.toLong()));
+        }
+        tag.setTag("MirrorChildren", children);
         return super.write(tag, clientPacket);
     }
 
@@ -251,6 +328,12 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         this.initialOffset = tag.getInteger("InitialOffset");
         this.needsContraption = tag.getBoolean("NeedsContraption");
+        this.mirrorParent = tag.hasKey("MirrorParent")
+            ? BlockPos.fromLong(tag.getLong("MirrorParent")) : null;
+        this.mirrorChildren.clear();
+        for (NBTBase child : tag.getTagList("MirrorChildren", Constants.NBT.TAG_LONG)) {
+            this.mirrorChildren.add(BlockPos.fromLong(((NBTTagLong) child).getLong()));
+        }
         super.read(tag, clientPacket);
     }
 

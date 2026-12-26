@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.sync;
 
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 import javax.annotation.Nullable;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -23,12 +24,14 @@ public class ClientMotionPacket extends PromptPacket {
 
     private Vec3d motion;
     private boolean onGround;
+    private float limbSwing;
 
     public ClientMotionPacket() {}
 
-    public ClientMotionPacket(Vec3d motion, boolean onGround) {
+    public ClientMotionPacket(Vec3d motion, boolean onGround, float limbSwing) {
         this.motion = motion;
         this.onGround = onGround;
+        this.limbSwing = limbSwing;
     }
 
     @Override
@@ -37,12 +40,14 @@ public class ClientMotionPacket extends PromptPacket {
         buffer.writeDouble(this.motion.y);
         buffer.writeDouble(this.motion.z);
         buffer.writeBoolean(this.onGround);
+        buffer.writeFloat(this.limbSwing);
     }
 
     @Override
     public void read(PacketBuffer buffer) {
         this.motion = new Vec3d(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
         this.onGround = buffer.readBoolean();
+        this.limbSwing = buffer.readFloat();
     }
 
     @Override
@@ -60,5 +65,7 @@ public class ClientMotionPacket extends PromptPacket {
             sender.fall(sender.fallDistance, 1.0F);
             sender.fallDistance = 0;
         }
+        PromptNetwork.sendToClientsTracking(sender,
+            new LimbSwingUpdatePacket(sender.getEntityId(), sender.getPositionVector(), this.limbSwing));
     }
 }

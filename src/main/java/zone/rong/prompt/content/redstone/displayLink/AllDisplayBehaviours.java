@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.displayLink;
 
+import zone.rong.prompt.content.redstone.displayLink.source.CurrentFloorDisplaySource;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -33,6 +34,7 @@ public final class AllDisplayBehaviours {
         new ItemCountDisplaySource(),
         new FillLevelDisplaySource(),
         new NixieTubeDisplaySource(),
+        new CurrentFloorDisplaySource(),
         new RedstonePowerDisplaySource(),
         new TimeOfDayDisplaySource());
 

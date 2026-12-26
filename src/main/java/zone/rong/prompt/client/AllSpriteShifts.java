@@ -28,6 +28,9 @@ public final class AllSpriteShifts {
     public static final SpriteShift ROPE_PULLEY_COIL =
         shift("rope_pulley_coil", "rope_pulley_coil_scroll");
 
+    public static final SpriteShift BURNER_FLAME = flame("blaze_burner_flame_scroll");
+    public static final SpriteShift SUPER_BURNER_FLAME = flame("blaze_burner_flame_superheated_scroll");
+
     private AllSpriteShifts() {}
 
     public static void invalidateAll() {
@@ -35,10 +38,16 @@ public final class AllSpriteShifts {
         BELT_OFFSET.invalidate();
         BELT_DIAGONAL.invalidate();
         ROPE_PULLEY_COIL.invalidate();
+        BURNER_FLAME.invalidate();
+        SUPER_BURNER_FLAME.invalidate();
     }
 
     private static SpriteShift shift(String original, String target) {
         return SpriteShift.of(block(original), block(target), FRAMES);
+    }
+
+    private static SpriteShift flame(String target) {
+        return SpriteShift.of(block("blaze_burner_flame"), block(target), 2);
     }
 
     private static ResourceLocation block(String name) {

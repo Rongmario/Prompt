@@ -86,7 +86,7 @@ public final class NixieTubeRenderer extends BlockEntityRenderer<NixieTubeBlockE
         }
     }
 
-    private static void drawString(PoseStack pose, FontRenderer font, String text, int color) {
+    static void drawString(PoseStack pose, FontRenderer font, String text, int color) {
         MATRIX.clear();
         pose.last().pose().get(MATRIX);
 

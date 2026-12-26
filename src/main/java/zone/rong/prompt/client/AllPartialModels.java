@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import java.util.stream.IntStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -41,6 +42,11 @@ public final class AllPartialModels {
     public static final PartialModel BELT_DIAGONAL_END = block("belt/diagonal_end");
     public static final PartialModel BELT_PULLEY = block("belt_pulley");
 
+    public static final PartialModel CONTRAPTION_CONTROLS_BUTTON = block("contraption_controls/button");
+    public static final PartialModel[] CONTRAPTION_CONTROLS_INDICATORS = IntStream.range(0, 8)
+        .mapToObj(step -> block("contraption_controls/indicator_" + step))
+        .toArray(PartialModel[]::new);
+
     public static final PartialModel FUNNEL_FLAP = block("funnel/flap");
 
     public static final PartialModel BELT_FUNNEL_FLAP = block("belt_funnel/flap");
@@ -73,6 +79,19 @@ public final class AllPartialModels {
      * than through a model JSON. {@code flip-v} matches the exporter's texture origin, and the
      * keys carry the material file's own {@code #} prefix, which is what the loader matches on.
      */
+    public static final PartialModel BLAZE_INERT = block("blaze_burner/blaze/inert");
+    public static final PartialModel BLAZE_IDLE = block("blaze_burner/blaze/idle");
+    public static final PartialModel BLAZE_ACTIVE = block("blaze_burner/blaze/active");
+    public static final PartialModel BLAZE_SUPER = block("blaze_burner/blaze/super");
+    public static final PartialModel BLAZE_SUPER_ACTIVE = block("blaze_burner/blaze/super_active");
+    public static final PartialModel BLAZE_GOGGLES = block("blaze_burner/goggles");
+    public static final PartialModel BLAZE_GOGGLES_SMALL = block("blaze_burner/goggles_small");
+    public static final PartialModel BLAZE_FLAME = burnerPart("blaze_flame", "blaze_burner_flame");
+    public static final PartialModel BLAZE_RODS = burnerPart("blaze_rods_small", "blaze_active");
+    public static final PartialModel BLAZE_RODS_2 = burnerPart("blaze_rods_large", "blaze_active");
+    public static final PartialModel BLAZE_SUPER_RODS = burnerPart("blaze_rods_small", "blaze_super");
+    public static final PartialModel BLAZE_SUPER_RODS_2 = burnerPart("blaze_rods_large", "blaze_super");
+
     public static final PartialModel WATER_WHEEL =
         wheel("block/water_wheel/water_wheel.obj");
 
@@ -276,6 +295,8 @@ public final class AllPartialModels {
         new ResourceLocation("block/dark_oak_log_top"),
         texture("crafter_thingies"),
         texture("mechanical_arm"), texture("hat_test"),
+        texture("blaze_inert"), texture("blaze_idle"), texture("blaze_active"), texture("blaze_super"),
+        texture("blaze_super_active"), texture("blaze_burner_flame"),
         texture("pump"),
         texture("elevator_pulley"),
         texture("brass_casing"),
@@ -317,6 +338,12 @@ public final class AllPartialModels {
     /**
      * Both wheels share one material file, so they share one texture wiring.
      */
+    private static PartialModel burnerPart(String name, String texture) {
+        return PartialModel.of(Prompt.ID, "block/blaze_burner/" + name + ".obj", model -> model
+            .process(ImmutableMap.of("flip-v", "true"))
+            .retexture(ImmutableMap.of("#0", "prompt:block/" + texture)));
+    }
+
     private static PartialModel wheel(String path) {
         return PartialModel.of(Prompt.ID, path, model -> model
             .process(ImmutableMap.of("flip-v", "true"))

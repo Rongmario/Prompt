@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.StraightPipeBlockEntity;
 import zone.rong.prompt.backport.registrate.BlockEntityEntry;
@@ -659,6 +660,12 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<DeskBellBlockEntity> DESK_BELL = Prompt.REGISTRATE
         .blockEntity("desk_bell", DeskBellBlockEntity.class, DeskBellBlockEntity::new)
         .validBlocks(AllBlocks.DESK_BELL)
+        .register();
+
+    public static final BlockEntityEntry<ContraptionControlsBlockEntity> CONTRAPTION_CONTROLS = Prompt.REGISTRATE
+        .blockEntity("contraption_controls", ContraptionControlsBlockEntity.class,
+            ContraptionControlsBlockEntity::new)
+        .validBlocks(AllBlocks.CONTRAPTION_CONTROLS)
         .register();
 
     public static final BlockEntityEntry<SmartObserverBlockEntity> CONTENT_OBSERVER = Prompt.REGISTRATE

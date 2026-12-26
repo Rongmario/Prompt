@@ -164,8 +164,18 @@ public class BlazeBurnerBlock extends BaseBlock {
             return true;
         }
 
-        if (!(world.getTileEntity(pos) instanceof BlazeBurnerBlockEntity burner)
-            || !burner.tryFeed(held, !(player instanceof FakePlayer))) {
+        if (!(world.getTileEntity(pos) instanceof BlazeBurnerBlockEntity burner)) {
+            return false;
+        }
+        // Goggles are only lent. An empty hand takes them off again, and the item is never used up.
+        boolean wear = held.getItem() == AllItems.GOGGLES.get() && !burner.hasGoggles();
+        if (wear || held.isEmpty() && burner.hasGoggles()) {
+            if (!world.isRemote) {
+                burner.setGoggles(wear);
+            }
+            return true;
+        }
+        if (!burner.tryFeed(held, !(player instanceof FakePlayer))) {
             return false;
         }
         if (world.isRemote || player.capabilities.isCreativeMode

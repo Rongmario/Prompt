@@ -1194,6 +1194,9 @@ private static void pistons() {
 
         blockModel("contraption_controls/block");
         blockModel("contraption_controls/button");
+        for (int step = 0; step < 8; step++) {
+            blockModel("contraption_controls/indicator_" + step);
+        }
         blockModel("contraption_controls/item");
         blockTexture("contraption_controls");
         blockTexture("contraption_controls_frame");
@@ -1537,6 +1540,22 @@ private static void pistons() {
         blockModel("blaze_burner/block");
         itemModel("empty_blaze_burner");
         blockTexture("blaze_heater_brazier");
+
+        // The blaze itself and what floats or burns around it, all drawn by the renderer.
+        for (String part : new String[] { "blaze/inert", "blaze/idle", "blaze/active", "blaze/super",
+            "blaze/super_active", "goggles", "goggles_small" }) {
+            blockModel("blaze_burner/" + part);
+        }
+        obj("blaze_burner/blaze_flame");
+        for (String rods : new String[] { "blaze_rods_small", "blaze_rods_large" }) {
+            VERBATIM.add("assets/create/models/block/blaze_burner/" + rods + ".obj");
+        }
+        VERBATIM.add("assets/create/models/block/blaze_burner/blaze_rods.mtl");
+        for (String texture : new String[] { "blaze_inert", "blaze_active", "blaze_super",
+            "blaze_super_active", "blaze_burner_flame", "blaze_burner_flame_scroll",
+            "blaze_burner_flame_superheated_scroll" }) {
+            blockTexture(texture);
+        }
 
         // The burner item with its blaze showing.
         obj("blaze_burner/item");

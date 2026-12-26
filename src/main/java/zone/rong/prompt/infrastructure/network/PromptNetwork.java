@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.contraptions.sync.ContraptionColliderLockRequestPacket;
+import zone.rong.prompt.content.contraptions.sync.ContraptionColliderLockPacket;
+import zone.rong.prompt.content.contraptions.sync.LimbSwingUpdatePacket;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorFloorListPacket;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorTargetFloorPacket;
+import zone.rong.prompt.content.contraptions.elevator.ElevatorContactEditPacket;
+import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionDisableActorPacket;
 import zone.rong.prompt.content.contraptions.sync.ContraptionSeatMappingPacket;
 import zone.rong.prompt.content.contraptions.storage.MountedStorageSyncPacket;
 import zone.rong.prompt.content.contraptions.glue.GlueEffectPacket;
@@ -114,6 +121,13 @@ public final class PromptNetwork {
         toServer(SuperGlueSelectionPacket.class, id++);
         toServer(SuperGlueRemovalPacket.class, id++);
         toClient(GlueEffectPacket.class, id++);
+        toClient(ContraptionDisableActorPacket.class, id++);
+        toClient(ElevatorFloorListPacket.class, id++);
+        toServer(ElevatorTargetFloorPacket.class, id++);
+        toServer(ElevatorContactEditPacket.class, id++);
+        toServer(ContraptionColliderLockRequestPacket.class, id++);
+        toClient(ContraptionColliderLockPacket.class, id++);
+        toClient(LimbSwingUpdatePacket.class, id++);
         toClient(MountedStorageSyncPacket.class, id);
     }
 

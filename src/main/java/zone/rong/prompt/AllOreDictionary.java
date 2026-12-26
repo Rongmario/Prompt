@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import net.minecraft.init.Blocks;
 import java.util.Random;
 
 import net.minecraft.block.Block;
@@ -32,6 +33,9 @@ public enum AllOreDictionary {
     COPYCAT_ALLOW("promptCopycatAllow"),
 
     COPYCAT_DENY("promptCopycatDeny"),
+
+    /** Can be picked as the filter of contraption controls. */
+    CONTRAPTION_CONTROLLED("promptContraptionControlled"),
 
     FAN_BLASTING("promptFanProcessingCatalystsBlasting"),
 
@@ -126,6 +130,16 @@ public enum AllOreDictionary {
                 ore(window.asStack(), "paneGlass");
             }
         }
+
+        for (BlockEntry<?> actor : new BlockEntry<?>[] { AllBlocks.ANDESITE_FUNNEL, AllBlocks.BRASS_FUNNEL,
+            AllBlocks.DEPLOYER, AllBlocks.MECHANICAL_DRILL, AllBlocks.MECHANICAL_HARVESTER,
+            AllBlocks.MECHANICAL_PLOUGH, AllBlocks.MECHANICAL_ROLLER, AllBlocks.MECHANICAL_SAW,
+            AllBlocks.PORTABLE_FLUID_INTERFACE, AllBlocks.PORTABLE_STORAGE_INTERFACE,
+            AllBlocks.REDSTONE_CONTACT }) {
+            ore(actor.asStack(), CONTRAPTION_CONTROLLED.oreName);
+        }
+        ore(new ItemStack(Blocks.DISPENSER), CONTRAPTION_CONTROLLED.oreName);
+        ore(new ItemStack(Blocks.DROPPER), CONTRAPTION_CONTROLLED.oreName);
 
         BlockMovementChecks.registerBrittleCheck(
             state -> BRITTLE.matches(state) ? CheckResult.SUCCESS : CheckResult.PASS);

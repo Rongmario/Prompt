@@ -57,6 +57,17 @@ public class PulleyContraption extends TranslatingContraption {
         return y > this.anchor.getY() && y <= this.anchor.getY() + this.initialOffset + 1;
     }
 
+    /** Another pulley level with this structure's own holds the platform too, and follows it. */
+    @Override
+    protected boolean isAnchoringBlockAt(World world, BlockPos pos) {
+        if (super.isAnchoringBlockAt(world, pos)) {
+            return true;
+        }
+        int pulleyY = this.anchor.getY() + this.initialOffset + 1;
+        return pos.getY() == pulleyY && world.getBlockState(pos).getBlock() == world.getBlockState(
+            new BlockPos(this.anchor.getX(), pulleyY, this.anchor.getZ())).getBlock();
+    }
+
     @Override
     public NBTTagCompound writeNBT(NBTTagCompound tag, boolean spawnPacket) {
         NBTTagCompound written = super.writeNBT(tag, spawnPacket);

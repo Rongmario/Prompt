@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.processing.burner;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.player.EntityPlayer;
+import zone.rong.prompt.backport.animation.LerpedFloat;
+import zone.rong.prompt.backport.animation.LerpedFloat.Chaser;
+import zone.rong.prompt.content.fluids.tank.FluidTankBlock;
+import zone.rong.prompt.content.processing.basin.BasinBlock;
+import zone.rong.prompt.foundation.utility.AngleHelper;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.block.state.IBlockState;
@@ -56,6 +63,12 @@ public class BlazeBurnerBlockEntity extends SmartBlockEntity {
     /** A burner fed a creative cake holds its heat for good. */
     private boolean creative;
 
+    private boolean goggles;
+
+    /** How far the head has ducked under what sits on the burner, and where it looks. */
+    private final LerpedFloat headAnimation = LerpedFloat.linear();
+    private final LerpedFloat headAngle = LerpedFloat.angular();
+
     public BlazeBurnerBlockEntity() {
         this.setLazyTickRate(20);
     }
@@ -75,6 +88,7 @@ public class BlazeBurnerBlockEntity extends SmartBlockEntity {
     public void tick() {
         super.tick();
         if (this.world.isRemote) {
+            this.animate();
             this.spawnParticles();
             return;
         }
@@ -217,6 +231,48 @@ public class BlazeBurnerBlockEntity extends SmartBlockEntity {
             0.125F + random.nextFloat() * 0.125F, pitch - random.nextFloat() * 0.25F);
     }
 
+    public boolean hasGoggles() {
+        return this.goggles;
+    }
+
+    public void setGoggles(boolean goggles) {
+        this.goggles = goggles;
+        this.notifyUpdate();
+    }
+
+    public LerpedFloat getHeadAnimation() {
+        return this.headAnimation;
+    }
+
+    public LerpedFloat getHeadAngle() {
+        return this.headAngle;
+    }
+
+    /** The blaze watches the player, until a basin or a tank on top has it duck and look ahead. */
+    @SideOnly(Side.CLIENT)
+    private void animate() {
+        boolean working = this.getHeatLevelFromBlock().isAtLeast(HeatLevel.FADING)
+            && (BasinBlock.isBasin(this.world, this.pos.up())
+                || this.world.getBlockState(this.pos.up()).getBlock() instanceof FluidTankBlock);
+
+        if (working) {
+            this.headAngle.chase(0, 0.125D, Chaser.EXP);
+        } else {
+            EntityPlayer player = Minecraft.getMinecraft().player;
+            float target = 0;
+            if (player != null && !player.isInvisible()) {
+                target = (float) Math.toDegrees(-Math.atan2(player.posZ - (this.pos.getZ() + 0.5D),
+                    player.posX - (this.pos.getX() + 0.5D))) - 90;
+            }
+            float angle = this.headAngle.getValue();
+            this.headAngle.chase(angle + AngleHelper.shortestAngleDiff(angle, target), 0.25D, Chaser.exp(5));
+        }
+        this.headAngle.tickChaser();
+
+        this.headAnimation.chase(working ? 1 : 0, 0.25D, Chaser.exp(0.25D));
+        this.headAnimation.tickChaser();
+    }
+
     private void spawnParticles() {
         HeatLevel heat = this.getHeatLevelFromBlock();
         Random random = this.world.rand;
@@ -274,6 +330,7 @@ public class BlazeBurnerBlockEntity extends SmartBlockEntity {
         tag.setInteger("FuelLevel", this.activeFuel.ordinal());
         tag.setInteger("BurnTimeRemaining", this.remainingBurnTime);
         tag.setBoolean("IsCreative", this.creative);
+        tag.setBoolean("Goggles", this.goggles);
         return super.write(tag, clientPacket);
     }
 
@@ -284,5 +341,6 @@ public class BlazeBurnerBlockEntity extends SmartBlockEntity {
             Math.min(FuelType.values().length - 1, tag.getInteger("FuelLevel"))];
         this.remainingBurnTime = tag.getInteger("BurnTimeRemaining");
         this.creative = tag.getBoolean("IsCreative");
+        this.goggles = tag.getBoolean("Goggles");
     }
 }

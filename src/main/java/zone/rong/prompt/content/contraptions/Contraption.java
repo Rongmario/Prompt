@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import zone.rong.prompt.content.contraptions.elevator.ElevatorContraption;
+import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsMovement;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagLong;
@@ -339,6 +341,11 @@ public abstract class Contraption {
         return pos.equals(this.anchor);
     }
 
+    /** As above, for a structure whose anchoring depends on what the world holds there. */
+    protected boolean isAnchoringBlockAt(World world, BlockPos pos) {
+        return this.isAnchoringBlockAt(pos);
+    }
+
     protected boolean movementAllowed(IBlockState state, World world, BlockPos pos) {
         return BlockMovementChecks.isMovementAllowed(state, world, pos);
     }
@@ -362,7 +369,7 @@ public abstract class Contraption {
         if (!world.isBlockLoaded(pos)) {
             throw AssemblyException.unloadedChunk(pos);
         }
-        if (this.isAnchoringBlockAt(pos) || this.shouldIgnore(pos)) {
+        if (this.isAnchoringBlockAt(world, pos) || this.shouldIgnore(pos)) {
             return true;
         }
 
@@ -676,7 +683,7 @@ public abstract class Contraption {
         throws AssemblyException {
         for (EnumFacing offset : EnumFacing.VALUES) {
             BlockPos neighbourPos = pos.offset(offset);
-            if (this.isAnchoringBlockAt(neighbourPos)) {
+            if (this.isAnchoringBlockAt(world, neighbourPos)) {
                 continue;
             }
 
@@ -939,6 +946,18 @@ public abstract class Contraption {
             MovementBehaviour behaviour = MovementBehaviour.get(actor.info.state());
             if (behaviour != null) {
                 behaviour.startMoving(actor.context);
+            }
+        }
+        for (Actor actor : this.actors) {
+            if (this instanceof ElevatorContraption || actor.context.blockEntityData == null
+                || !(MovementBehaviour.get(actor.info.state()) instanceof ContraptionControlsMovement)
+                || !actor.context.blockEntityData.getBoolean("Disabled")) {
+                continue;
+            }
+            ItemStack kind = ContraptionControlsMovement.getFilter(actor.context);
+            if (!this.isActorTypeDisabled(kind)) {
+                this.disabledActors.add(kind);
+                this.setActorsActive(kind, false);
             }
         }
     }

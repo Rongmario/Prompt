@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import zone.rong.prompt.client.ContraptionRiderSync;
+import zone.rong.prompt.content.contraptions.TranslatingContraption;
 import java.util.List;
 
 import net.minecraft.block.Block;
@@ -80,11 +82,19 @@ public final class ContraptionCollider {
         List<Entity> candidates = world.getEntitiesWithinAABB(Entity.class,
             bounds.grow(2).expand(0, 32, 0), contraptionEntity::canCollideWith);
 
+        boolean onlyTravels = contraption instanceof TranslatingContraption;
+        if (world.isRemote) {
+            ContraptionRiderSync.holdLocalPlayer(contraptionEntity, contraptionMotion);
+        }
+
         for (Entity entity : candidates) {
             if (entity.isDead) {
                 continue;
             }
             if (world.isRemote && ContraptionClientHooks.isOtherPlayer(entity)) {
+                if (onlyTravels) {
+                    ContraptionRiderSync.holdRemotePlayer(contraptionEntity, entity);
+                }
                 continue;
             }
             // A player's own client moves them. The server only has to know they are not flying.
@@ -211,11 +221,12 @@ public final class ContraptionCollider {
             entityPosition = entity.getPositionVector();
             entity.velocityChanged = true;
 
+            Vec3d carried = Vec3d.ZERO;
             if (surfaceCollision) {
                 contraptionEntity.registerColliding(entity);
                 entity.fallDistance = 0;
                 for (Entity rider : entity.getRecursivePassengers()) {
-                    report(world, rider, new Vec3d(rider.motionX, rider.motionY, rider.motionZ));
+                    report(world, rider, new Vec3d(rider.motionX, rider.motionY, rider.motionZ), 0);
                 }
                 boolean canWalk = bounce != 0 || slide == 0;
                 if (canWalk) {
@@ -227,14 +238,21 @@ public final class ContraptionCollider {
                 }
                 // Dragged along by the surface under it, which is what makes a platform carry
                 // rather than just block.
-                Vec3d contactMotion =
-                    collide(contraptionEntity.getContactPointMotion(entityPosition), entity);
+                carried = contraptionEntity.getContactPointMotion(entityPosition);
+                Vec3d contactMotion = collide(carried, entity);
                 entity.setPosition(entityPosition.x + contactMotion.x, entityPosition.y,
                     entityPosition.z + contactMotion.z);
             }
 
             applyMotion(entity, entityMotion);
-            report(world, entity, entityMotion);
+            // How far the player walked, leaving out how far the structure took them.
+            double walkedX = entity.posX - entity.prevPosX - carried.x;
+            double walkedZ = entity.posZ - entity.prevPosZ - carried.z;
+            report(world, entity, entityMotion,
+                (float) Math.min(1, Math.sqrt(walkedX * walkedX + walkedZ * walkedZ) * 4));
+            if (world.isRemote && onlyTravels && entity.onGround && entity instanceof EntityPlayer) {
+                ContraptionRiderSync.standingOn(contraptionEntity, entity);
+            }
         }
     }
 
@@ -244,9 +262,9 @@ public final class ContraptionCollider {
         }
     }
 
-    private static void report(World world, Entity entity, Vec3d motion) {
+    private static void report(World world, Entity entity, Vec3d motion, float limbSwing) {
         if (world.isRemote && entity instanceof EntityPlayer) {
-            ContraptionClientHooks.reportMotion(entity, motion, true);
+            ContraptionClientHooks.reportMotion(entity, motion, true, limbSwing);
         }
     }
 

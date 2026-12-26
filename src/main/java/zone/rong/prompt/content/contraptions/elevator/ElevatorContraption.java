@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.nbt.NBTTagList;
+import zone.rong.prompt.content.contraptions.actors.contraptionControls.ElevatorFloorSelection;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -39,6 +43,14 @@ public class ElevatorContraption extends PulleyContraption {
     private int minContactY;
 
     private int contacts;
+
+    /** The floors as riders see them, bottom to top. */
+    private List<Floor> floors = List.of();
+
+    private int floorsVersion = -1;
+    private int clientYTarget;
+
+    public record Floor(int y, String shortName, String longName) {}
 
     public ElevatorContraption() {}
 
@@ -118,6 +130,64 @@ public class ElevatorContraption extends PulleyContraption {
         return contactY < this.minContactY || contactY > this.maxContactY;
     }
 
+    public void call(World world, int contactY) {
+        ElevatorColumn column = ElevatorColumn.get(world, this.getGlobalColumn());
+        if (column == null || this.isTargetUnreachable(contactY)) {
+            return;
+        }
+        BlockPos pos = column.contactAt(contactY);
+        if (column.getContacts().contains(pos)
+            && world.getBlockState(pos).getBlock() instanceof ElevatorContactBlock contact) {
+            contact.callToContact(column, world, pos);
+        }
+    }
+
+    public List<Floor> getFloors() {
+        return this.floors;
+    }
+
+    /** The floor list, if the column's has changed since it was last asked for, else null. */
+    public @Nullable List<Floor> updateFloors(World world) {
+        ElevatorColumn column = ElevatorColumn.get(world, this.getGlobalColumn());
+        if (column == null || column.getNamesVersion() == this.floorsVersion) {
+            return null;
+        }
+        this.floorsVersion = column.getNamesVersion();
+        this.floors = column.compileFloors();
+        return this.floors;
+    }
+
+    public void setFloors(List<Floor> floors) {
+        this.floors = floors;
+        this.syncControlDisplays();
+    }
+
+    public int getClientYTarget() {
+        return this.clientYTarget;
+    }
+
+    public void setClientYTarget(int clientYTarget) {
+        if (this.clientYTarget != clientYTarget) {
+            this.clientYTarget = clientYTarget;
+            this.syncControlDisplays();
+        }
+    }
+
+    /** Turns every console in the cabin to the floor being travelled to. */
+    private void syncControlDisplays() {
+        for (int i = 0; i < this.floors.size(); i++) {
+            if (this.floors.get(i).y() != this.clientYTarget) {
+                continue;
+            }
+            for (Actor actor : this.getActors()) {
+                if (actor.context != null
+                    && actor.context.temporaryData instanceof ElevatorFloorSelection selection) {
+                    selection.currentIndex = i;
+                }
+            }
+        }
+    }
+
     /** Tells the floor the platform just reached to power itself. */
     public void triggerFloor(World world, BlockPos contactPos) {
         if (world.getTileEntity(contactPos) instanceof ElevatorContactBlockEntity contact) {
@@ -135,6 +205,17 @@ public class ElevatorContraption extends PulleyContraption {
         written.setInteger("ContactY", this.contactYOffset);
         written.setInteger("MaxContactY", this.maxContactY);
         written.setInteger("MinContactY", this.minContactY);
+        if (spawnPacket) {
+            NBTTagList floorList = new NBTTagList();
+            for (Floor floor : this.floors) {
+                NBTTagCompound entry = new NBTTagCompound();
+                entry.setInteger("Y", floor.y());
+                entry.setString("Short", floor.shortName());
+                entry.setString("Long", floor.longName());
+                floorList.appendTag(entry);
+            }
+            written.setTag("Floors", floorList);
+        }
         return written;
     }
 
@@ -146,5 +227,13 @@ public class ElevatorContraption extends PulleyContraption {
         this.maxContactY = tag.getInteger("MaxContactY");
         this.minContactY = tag.getInteger("MinContactY");
         super.readNBT(world, tag, spawnPacket);
+
+        List<Floor> read = new ArrayList<>();
+        NBTTagList floorList = tag.getTagList("Floors", 10);
+        for (int i = 0; i < floorList.tagCount(); i++) {
+            NBTTagCompound entry = floorList.getCompoundTagAt(i);
+            read.add(new Floor(entry.getInteger("Y"), entry.getString("Short"), entry.getString("Long")));
+        }
+        this.floors = read;
     }
 }

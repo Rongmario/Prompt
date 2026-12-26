@@ -37,10 +37,10 @@ public final class ContraptionClientHooks {
      * Tells the server where the local player ended up. The client's answer is the one that
      * counts, because the server cannot see the structure's blocks at all.
      */
-    public static void reportMotion(Entity entity, Vec3d motion, boolean onGround) {
+    public static void reportMotion(Entity entity, Vec3d motion, boolean onGround, float limbSwing) {
         if (entity != Minecraft.getMinecraft().player) {
             return;
         }
-        PromptNetwork.sendToServer(new ClientMotionPacket(motion, onGround));
+        PromptNetwork.sendToServer(new ClientMotionPacket(motion, onGround, limbSwing));
     }
 }

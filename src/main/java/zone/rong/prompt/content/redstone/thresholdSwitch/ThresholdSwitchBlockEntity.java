@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.redstone.thresholdSwitch;
 
+import org.jspecify.annotations.Nullable;
+import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -117,7 +119,8 @@ public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
     public void updateCurrentLevel() {
         int previousLevel = this.currentLevel;
 
-        if (!this.observedInventory.hasInventory() && !this.observedTank.hasInventory()) {
+        PulleyBlockEntity pulley = this.observedPulley();
+        if (pulley == null && !this.observedInventory.hasInventory() && !this.observedTank.hasInventory()) {
             if (this.currentLevel == -1) {
                 return;
             }
@@ -161,9 +164,14 @@ public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
                 }
             }
         }
+        // A pulley is read in blocks of rope let out.
+        if (pulley != null) {
+            level = (int) pulley.getInterpolatedOffset(0.5F);
+            max = pulley.getExtensionRange();
+        }
         this.currentMaxLevel = max;
         this.currentLevel = MathHelper.clamp(level, 0, max);
-        int unit = inventory == null ? Fluid.BUCKET_VOLUME : 1;
+        int unit = inventory == null && pulley == null ? Fluid.BUCKET_VOLUME : 1;
 
         boolean previouslyPowered = this.redstoneState;
         if (this.redstoneState && this.currentLevel <= this.offWhenBelow * unit) {
@@ -179,6 +187,13 @@ public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
             this.markDirty();
             this.sendData();
         }
+    }
+
+    private @Nullable PulleyBlockEntity observedPulley() {
+        IBlockState state = this.getBlockState();
+        return state.getBlock() instanceof ThresholdSwitchBlock && this.world.getTileEntity(
+            this.pos.offset(ThresholdSwitchBlock.getTargetDirection(state))) instanceof PulleyBlockEntity pulley
+            ? pulley : null;
     }
 
     private void setLevelProperty(int level, boolean notifyNeighbours) {

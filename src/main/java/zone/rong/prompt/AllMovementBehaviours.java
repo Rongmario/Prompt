@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.processing.burner.BlazeBurnerMovementBehaviour;
+import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsMovement;
 import net.minecraft.init.Blocks;
 import zone.rong.prompt.content.contraptions.behaviour.DispenserMovementBehaviour;
 import zone.rong.prompt.content.contraptions.behaviour.DropperMovementBehaviour;
@@ -53,6 +55,8 @@ public final class AllMovementBehaviours {
             new PloughMovementBehaviour());
         MovementBehaviour.register(AllBlocks.REDSTONE_CONTACT.get(),
             new ContactMovementBehaviour());
+        MovementBehaviour.register(AllBlocks.CONTRAPTION_CONTROLS.get(), new ContraptionControlsMovement());
+        MovementBehaviour.register(AllBlocks.BLAZE_BURNER.get(), new BlazeBurnerMovementBehaviour());
         MovementBehaviour.register(Blocks.DISPENSER, new DispenserMovementBehaviour());
         MovementBehaviour.register(Blocks.DROPPER, new DropperMovementBehaviour());
     }

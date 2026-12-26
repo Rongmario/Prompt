@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
+import net.minecraft.util.EnumHand;
+import zone.rong.prompt.AllItems;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.math.RayTraceResult;
@@ -231,6 +233,19 @@ public class ElevatorContactBlock extends BaseBlock implements IWrenchable {
     @Override
     public IBlockState withMirror(IBlockState state, Mirror mirror) {
         return state.withProperty(FACING, mirror.mirror(state.getValue(FACING)));
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY,
+                                    float hitZ) {
+        if (player.getHeldItem(hand).getItem() == AllItems.WRENCH.get()) {
+            return false;
+        }
+        if (world.isRemote) {
+            ElevatorContactScreens.open(player, pos);
+        }
+        return true;
     }
 
     @Override

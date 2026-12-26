@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlock;
 import zone.rong.prompt.content.contraptions.mounted.ControllerCartAssemblerBlock;
 import zone.rong.prompt.content.contraptions.actors.roller.RollerBlockItem;
 import zone.rong.prompt.content.fluids.tank.FluidTankItem;
@@ -1299,8 +1300,8 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
-    public static final BlockEntry<ControlsBlock> CONTRAPTION_CONTROLS = Prompt.REGISTRATE
-        .block("contraption_controls", ControlsBlock::new)
+    public static final BlockEntry<ContraptionControlsBlock> CONTRAPTION_CONTROLS = Prompt.REGISTRATE
+        .block("contraption_controls", ContraptionControlsBlock::new)
         .transform(metal())
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)

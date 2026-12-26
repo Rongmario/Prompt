@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 import java.util.List;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.block.state.IBlockState;
@@ -48,7 +49,10 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
     }
 
     public void clicked() {
-        if (this.running) {
+        if (this.getMirrorParent() != null
+            && this.world.getTileEntity(this.getMirrorParent()) instanceof ElevatorPulleyBlockEntity parent) {
+            parent.clicked();
+        } else if (this.running) {
             this.disassemble();
         } else {
             this.assembleNextTick = true;
@@ -93,6 +97,11 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
             return;
         }
 
+        if (this.world.isRemote) {
+            elevator.setClientYTarget(
+                this.pos.getY() - this.clientOffsetTarget + elevator.getContactYOffset() - 1);
+        }
+
         // The pulley is never held by a movement mode: it stops by arriving, not by being told to.
         this.waitingForSpeedChange = false;
         elevator.arrived = wasArrived;
@@ -130,6 +139,14 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
     @Override
     public void lazyTick() {
         super.lazyTick();
+        if (!this.world.isRemote && this.movedContraption != null
+            && this.movedContraption.getContraption() instanceof ElevatorContraption elevator) {
+            List<ElevatorContraption.Floor> floors = elevator.updateFloors(this.world);
+            if (floors != null) {
+                PromptNetwork.sendToClientsTracking(this.movedContraption,
+                    new ElevatorFloorListPacket(this.movedContraption.getEntityId(), floors));
+            }
+        }
         if (this.world.isRemote || !this.arrived || this.movedContraption == null
             || !this.movedContraption.isEntityAlive()
             || !(this.movedContraption.getContraption() instanceof ElevatorContraption elevator)
@@ -149,6 +166,9 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
         BlockPos contactPos = column.contactAt(targetLevel + elevator.getContactYOffset());
         if (!this.world.isBlockLoaded(contactPos)) {
             return;
+        }
+        if (this.world.getTileEntity(contactPos) instanceof ElevatorContactBlockEntity contact) {
+            column.floorReached(contact.getShortName());
         }
         IBlockState contactState = this.world.getBlockState(contactPos);
         if (!(contactState.getBlock() instanceof ElevatorContactBlock contactBlock)
@@ -232,6 +252,7 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
         int maxContactY = this.pos.getY() + contraption.getContactYOffset() - 1;
         contraption.setContactRange(maxContactY, maxContactY - KineticsConfig.MAX_ROPE_LENGTH);
         this.world.spawnEntity(this.movedContraption);
+        this.mirrorOtherPulleys(contraption, anchor);
         this.needsContraption = true;
         AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
 

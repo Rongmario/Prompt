@@ -11,6 +11,7 @@ import net.minecraft.world.WorldServer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import zone.rong.prompt.selfcheck.world.CouplingAndSettingsCheck;
+import zone.rong.prompt.selfcheck.world.ContraptionControlsCheck;
 import zone.rong.prompt.selfcheck.world.DispenserCheck;
 import zone.rong.prompt.selfcheck.world.ValueBoxCheck;
 import zone.rong.prompt.selfcheck.world.WrenchCheck;
@@ -95,7 +96,8 @@ final class WorldChecks {
         new CouplingAndSettingsCheck(),
         new ValueBoxCheck(),
         new WrenchCheck(),
-        new DispenserCheck());
+        new DispenserCheck(),
+        new ContraptionControlsCheck());
 
     private WorldChecks() {}
 
