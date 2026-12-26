@@ -63,6 +63,12 @@ public abstract class AbstractBogeyBlockEntity extends SmartBlockEntity {
         return this.wheelAngle.getValue(partialTick);
     }
 
+    /** For a bogey inside a carriage, which is told its angle rather than working it out. */
+    public void setWheelAngle(float angle) {
+        this.wheelAngle.setValue(angle);
+        this.wheelAngle.setValue(angle);
+    }
+
     /** Turns the wheels by however far the bogey has just travelled. */
     public void animate(double distanceMoved) {
         IBlockState state = this.getBlockState();

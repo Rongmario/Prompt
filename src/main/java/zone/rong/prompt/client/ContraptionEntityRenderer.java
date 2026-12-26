@@ -88,7 +88,7 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
         baked.opaque.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), probe);
         baked.translucent.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_TRANSLUCENT_LIT), probe);
         baked.showStorage(contraption.getStorage());
-        renderBlockEntities(baked, partialTick, pose, buffer, probe);
+        this.renderBlockEntities(entity, baked, partialTick, pose, buffer, probe);
         renderActors(contraption, baked, partialTick, pose, buffer, probe);
 
         pose.popPose();
@@ -100,6 +100,10 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
      */
     protected void applyLocalTransforms(T entity, PoseStack pose, float partialTick) {}
 
+    /** Lets a structure move one of its block entities just before it is drawn. */
+    protected void poseBlockEntity(T entity, BlockPos local, TileEntity blockEntity,
+                                   PoseStack pose, float partialTick) {}
+
     /**
      * Draws the block entities inside the structure, each under the structure's own transform.
      *
@@ -109,8 +113,8 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
      * the component's own speed, and wrong for one that animates off a counter the block entity
      * advances itself.
      */
-    private static void renderBlockEntities(Baked baked, float partialTick, PoseStack pose,
-                                            MultiBufferSource buffer, LightProbeFor probe) {
+    private void renderBlockEntities(T entity, Baked baked, float partialTick, PoseStack pose,
+                                     MultiBufferSource buffer, LightProbeFor probe) {
         for (Map.Entry<BlockPos, TileEntity> entry : baked.blockEntities.entrySet()) {
             TileEntity blockEntity = entry.getValue();
             BlockEntityRenderer<TileEntity> renderer = BlockEntityRenderers.rendererFor(blockEntity);
@@ -123,6 +127,7 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
 
             pose.pushPose();
             pose.translate(local.getX(), local.getY(), local.getZ());
+            this.poseBlockEntity(entity, local, blockEntity, pose, partialTick);
             renderer.render(blockEntity, partialTick, pose, buffer, light,
                 OverlayTexture.NO_OVERLAY);
             pose.popPose();

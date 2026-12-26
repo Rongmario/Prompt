@@ -363,7 +363,7 @@ public final class PromptClient {
         // A carriage turns about two axes like any oriented structure; its train, not a vehicle,
         // is what put it there.
         EntityRenderers.register(CarriageContraptionEntity.class,
-            new OrientedContraptionEntityRenderer<CarriageContraptionEntity>());
+            new CarriageContraptionEntityRenderer());
         // Nothing to turn, so the shared renderer draws it where the shaft put it.
         EntityRenderers.register(GantryContraptionEntity.class,
             new ContraptionEntityRenderer<GantryContraptionEntity>());

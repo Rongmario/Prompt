@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.foundation.utility.AngleHelper;
+import net.minecraft.util.math.MathHelper;
+import java.util.List;
 import zone.rong.prompt.backport.util.Fields;
 import zone.rong.prompt.infrastructure.config.TrainsConfig;
 import zone.rong.prompt.content.trains.station.GlobalStation;
@@ -46,13 +49,25 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
 
     /**
      * Create sends the carriage's wheel points and lets the client walk them itself. Prompt sends
-     * the two angles the structure is drawn at, because the position already arrives with the
-     * entity every tick.
+     * the angles that get drawn, because the position already arrives with the entity every tick.
      */
     private static final DataParameter<Float> CARRIAGE_YAW = EntityDataManager
         .createKey(CarriageContraptionEntity.class, DataSerializers.FLOAT);
     private static final DataParameter<Float> CARRIAGE_PITCH = EntityDataManager
         .createKey(CarriageContraptionEntity.class, DataSerializers.FLOAT);
+
+    /** How far each bogey's wheels have rolled, and how far it is turned under the carriage. */
+    private static final List<DataParameter<Float>> BOGEY_WHEELS = bogeyKeys();
+    private static final List<DataParameter<Float>> BOGEY_TURNS = bogeyKeys();
+
+    private static List<DataParameter<Float>> bogeyKeys() {
+        return List.of(
+            EntityDataManager.createKey(CarriageContraptionEntity.class, DataSerializers.FLOAT),
+            EntityDataManager.createKey(CarriageContraptionEntity.class, DataSerializers.FLOAT));
+    }
+
+    private final float[] wheels = new float[2];
+    private final float[] prevWheels = new float[2];
 
     public @Nullable UUID trainId;
     public int carriageIndex;
@@ -80,6 +95,19 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         super.entityInit();
         this.dataManager.register(CARRIAGE_YAW, 0.0F);
         this.dataManager.register(CARRIAGE_PITCH, 0.0F);
+        for (int i = 0; i < 2; i++) {
+            this.dataManager.register(BOGEY_WHEELS.get(i), 0.0F);
+            this.dataManager.register(BOGEY_TURNS.get(i), 0.0F);
+        }
+    }
+
+    public float getWheelAngle(boolean leading, float partialTick) {
+        int i = leading ? 0 : 1;
+        return AngleHelper.angleLerp(partialTick, this.prevWheels[i], this.wheels[i]);
+    }
+
+    public float getBogeyTurn(boolean leading) {
+        return this.dataManager.get(BOGEY_TURNS.get(leading ? 0 : 1));
     }
 
     public @Nullable Carriage getCarriage() {
@@ -121,6 +149,7 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             this.carriage.stalled = this.isStalled();
             this.dataManager.set(CARRIAGE_YAW, this.yaw);
             this.dataManager.set(CARRIAGE_PITCH, this.pitch);
+            this.syncBogeys();
             return;
         }
 
@@ -128,12 +157,41 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         this.prevPitch = this.pitch;
         this.yaw = this.dataManager.get(CARRIAGE_YAW);
         this.pitch = this.dataManager.get(CARRIAGE_PITCH);
+        for (int i = 0; i < 2; i++) {
+            this.prevWheels[i] = this.wheels[i];
+            this.wheels[i] = this.dataManager.get(BOGEY_WHEELS.get(i));
+        }
         if (this.firstPositionUpdate) {
             this.prevYaw = this.yaw;
             this.prevPitch = this.pitch;
             this.firstPositionUpdate = false;
         }
         this.validForRender = true;
+    }
+
+    private void syncBogeys() {
+        if (!(this.getContraption() instanceof CarriageContraption contraption)) {
+            return;
+        }
+        // Distance counts up moving against the assembly direction, and a wheel drawn in the
+        // structure's own frame turns the other way round when that points down its axis.
+        EnumFacing assembled = contraption.getAssemblyDirection();
+        float roll = assembled != null
+            && assembled.getAxisDirection() == EnumFacing.AxisDirection.NEGATIVE ? -1 : 1;
+        for (int i = 0; i < (this.carriage.isOnTwoBogeys() ? 2 : 1); i++) {
+            CarriageBogey bogey = i == 0
+                ? this.carriage.leadingBogey() : this.carriage.trailingBogey();
+            this.dataManager.set(BOGEY_WHEELS.get(i), roll * bogey.wheelAngle.getValue());
+
+            // A bogey looks the same either way round, so only the lean within half a turn counts.
+            float turn = MathHelper.wrapDegrees(this.yaw + bogey.yaw.getValue() - 90);
+            if (turn > 90) {
+                turn -= 180;
+            } else if (turn < -90) {
+                turn += 180;
+            }
+            this.dataManager.set(BOGEY_TURNS.get(i), turn);
+        }
     }
 
     /** Whatever no block of the carriage has a use for is a click on its train. */

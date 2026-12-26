@@ -179,6 +179,9 @@ public final class TrainWorldSelfCheck {
 
     private static boolean observerFired;
 
+    /** Whether the client has seen a wheel turn under a moving carriage. */
+    private static boolean wheelsRolled;
+
     private static boolean reachedFarStation;
 
     private static boolean cameBack;
@@ -503,6 +506,12 @@ public final class TrainWorldSelfCheck {
         if (server == null) {
             return;
         }
+        if (mc.world != null) {
+            for (CarriageContraptionEntity carriage
+                : mc.world.getEntities(CarriageContraptionEntity.class, entity -> true)) {
+                wheelsRolled |= carriage.getWheelAngle(true, 1) != 0;
+            }
+        }
         server.addScheduledTask(() -> {
             WorldServer world = server.getWorld(0);
             Train train = train();
@@ -556,6 +565,9 @@ public final class TrainWorldSelfCheck {
 
             if (topSpeed <= 0) {
                 FAILURES.add("the train never moved");
+            }
+            if (!wheelsRolled) {
+                FAILURES.add("the client never saw the carriage's wheels turn");
             }
             if (!signalWentGreen) {
                 FAILURES.add("the signal never showed green, so it never resolved its block");
