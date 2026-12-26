@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.logistics.packager.PackagerBlockEntity;
+import zone.rong.prompt.content.logistics.packager.repackager.RepackagerBlockEntity;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockEntity;
 import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
@@ -242,6 +244,8 @@ public final class PromptClient {
         BlockEntityRenderers.register(PlacardBlockEntity.class, new PlacardRenderer());
         BlockEntityRenderers.register(ChainConveyorBlockEntity.class, new ChainConveyorRenderer());
         BlockEntityRenderers.register(FrogportBlockEntity.class, new FrogportRenderer());
+        BlockEntityRenderers.register(PackagerBlockEntity.class, new PackagerRenderer());
+        BlockEntityRenderers.register(RepackagerBlockEntity.class, new PackagerRenderer());
         BlockEntityRenderers.register(PostboxBlockEntity.class, new PostboxRenderer());
         BlockEntityRenderers.register(CuckooClockBlockEntity.class, new CuckooClockRenderer());
         BlockEntityRenderers.register(SpeedGaugeBlockEntity.class,
@@ -481,6 +485,7 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onRenderOverlay(RenderGameOverlayEvent.Post event) {
         GoggleOverlayRenderer.render(event);
+        TableClothOverlayRenderer.render(event);
         if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) {
             ValueSettingsClient.renderOverlay(event.getResolution());
         }

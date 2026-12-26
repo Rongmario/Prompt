@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import java.util.List;
 import java.util.Random;
 
@@ -18,7 +19,7 @@ import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 
-/** The goods standing on a table cloth. */
+/** The goods standing on a table cloth, and the price tag of a shop. */
 @SideOnly(Side.CLIENT)
 public class TableClothRenderer extends BlockEntityRenderer<TableClothBlockEntity> {
 
@@ -26,8 +27,17 @@ public class TableClothRenderer extends BlockEntityRenderer<TableClothBlockEntit
     public void render(TableClothBlockEntity cloth, float partialTick, PoseStack pose,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
         List<ItemStack> items = cloth.getDisplayedItems();
-        if (items.isEmpty()) {
-            return;
+        if (cloth.isShop()) {
+            // The model lies against the north edge.
+            pose.pushPose();
+            pose.translate(0.5F, 0, 0.5F);
+            pose.mulPose(new Quaternionf().rotateY(
+                (float) Math.toRadians(180 - cloth.getFacing().getHorizontalAngle())));
+            pose.translate(-0.5F, 0, -0.5F);
+            SuperByteBufferCache.partial(AllPartialModels.TABLE_CLOTH_PRICE_TOP)
+                .light(packedLight)
+                .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT));
+            pose.popPose();
         }
         pose.pushPose();
         pose.translate(0.5F, 3 / 16.0F, 0.5F);

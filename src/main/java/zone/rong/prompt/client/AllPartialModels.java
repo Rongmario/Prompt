@@ -116,6 +116,11 @@ public final class AllPartialModels {
 
     public static final PartialModel POSTBOX_FLAG = block("package_postbox/flag");
 
+    public static final PartialModel TABLE_CLOTH_PRICE_TOP = block("table_cloth/price_tag_top");
+    public static final PartialModel PACKAGER_HATCH_OPEN = block("packager/hatch_open");
+    public static final PartialModel PACKAGER_HATCH_CLOSED = block("packager/hatch_closed");
+    public static final PartialModel PACKAGER_TRAY_REGULAR = block("packager/tray");
+    public static final PartialModel PACKAGER_TRAY_DEFRAG = block("repackager/tray");
     public static final PartialModel FROGPORT_BODY = block("package_frogport/body");
     public static final PartialModel FROGPORT_HEAD = block("package_frogport/head");
     public static final PartialModel FROGPORT_HEAD_GOGGLES =

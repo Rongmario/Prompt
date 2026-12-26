@@ -82,7 +82,7 @@ public class TableClothPriceBehaviour extends FilteringBehaviour {
     /** The price tag lies on the cloth, along the edge facing whoever set the shop up. */
     private static class Slot extends ValueBoxTransform {
 
-        private static final Vec3d SOUTH = new Vec3d(8 / 16.0D, 0.75D / 16.0D, 13 / 16.0D);
+        private static final Vec3d SOUTH = new Vec3d(8 / 16.0D, 1.25D / 16.0D, 14.25D / 16.0D);
 
         private final TableClothBlockEntity cloth;
 

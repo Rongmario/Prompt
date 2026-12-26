@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.packager;
 
+import net.minecraft.util.math.MathHelper;
 import zone.rong.prompt.AllSoundEvents;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.SoundCategory;
@@ -140,6 +141,27 @@ public class PackagerBlockEntity extends SmartBlockEntity {
                 this.pos.getZ() + 0.5, SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE,
                 SoundCategory.BLOCKS, 0.25F, 0.75F, true);
         }
+    }
+
+    public boolean isHatchOpen() {
+        return this.animationTicks > (this.animationInward ? 1 : 5)
+            && this.animationTicks < CYCLE - (this.animationInward ? 5 : 1);
+    }
+
+    /** How far out of the hatch the tray stands, in blocks. */
+    public float getTrayOffset(float partialTick) {
+        float cycle = this.animationTicks - partialTick - (this.animationInward ? 0 : 5);
+        float progress = MathHelper.clamp(cycle / (CYCLE - 5) * 2 - 1, -1, 1);
+        progress = 1 - progress * progress;
+        return progress * progress;
+    }
+
+    /** The box on the tray, which is empty for the half of the cycle it spends inside. */
+    public ItemStack getRenderedBox() {
+        if (this.animationInward) {
+            return this.animationTicks <= CYCLE / 2 ? ItemStack.EMPTY : this.previouslyUnwrapped;
+        }
+        return this.animationTicks >= CYCLE / 2 ? ItemStack.EMPTY : this.heldBox;
     }
 
     public boolean isAnimationInProgress() {

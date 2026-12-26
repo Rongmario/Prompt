@@ -110,7 +110,7 @@ public final class DepotRenderer extends BlockEntityRenderer<DepotBlockEntity> {
         pose.popPose();
     }
 
-    private static void drawItem(PoseStack pose, ItemStack stack, int packedLight) {
+    static void drawItem(PoseStack pose, ItemStack stack, int packedLight) {
         MATRIX.clear();
         pose.last().pose().get(MATRIX);
 
