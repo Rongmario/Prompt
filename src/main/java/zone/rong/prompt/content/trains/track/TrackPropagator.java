@@ -193,7 +193,7 @@ public final class TrackPropagator {
                 ends.remove(entry.previous);
             }
 
-            if (!entry.current.equals(startNode)
+            if (entry.current != startNode
                 && isValidGraphNodeLocation(entry.current, ends, first)) {
                 boolean isNew = graph.createNodeIfAbsent(entry.current);
                 if (parent != null) {

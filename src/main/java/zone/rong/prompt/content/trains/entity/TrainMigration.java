@@ -66,6 +66,9 @@ public class TrainMigration {
             for (Map.Entry<TrackNode, TrackEdge> entry
                 : graph.getConnectionsFrom(from).entrySet()) {
                 TrackEdge edge = entry.getValue();
+                if (edge.getTurn() != null) {
+                    continue;
+                }
                 Vec3d direction = edge.getDirection(true);
                 if (Math.abs(direction.dotProduct(previousDirection) - 1) > 1.0E-4D) {
                     continue;

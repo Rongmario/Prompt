@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.trains.track.TrackTurnBlock;
 import zone.rong.prompt.content.logistics.chute.ChuteItem;
 import zone.rong.prompt.content.logistics.vault.ItemVaultItem;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockItem;
@@ -800,6 +801,13 @@ public final class AllBlocks {
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .item((block, properties) -> new TrackBlockItem(block))
         .build()
+        .register();
+
+    public static final BlockEntry<TrackTurnBlock> TRACK_TURN = Prompt.REGISTRATE
+        .block("track_turn", TrackTurnBlock::new)
+        .properties(properties -> properties.sound(SoundType.METAL).strength(0.8F)
+            .harvestTool("pickaxe", 0))
+        .properties(BlockProperties::noOcclusion)
         .register();
 
     public static final BlockEntry<TrackSwitchBlock> TRACK_SWITCH = Prompt.REGISTRATE

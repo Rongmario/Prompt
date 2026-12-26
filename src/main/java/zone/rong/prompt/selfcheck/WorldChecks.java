@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.selfcheck.world.CurvedTrackCheck;
 import zone.rong.prompt.selfcheck.world.VaultChuteCheck;
 import zone.rong.prompt.selfcheck.world.TableClothShopCheck;
 import zone.rong.prompt.selfcheck.world.FactoryGaugeCheck;
@@ -108,6 +109,7 @@ final class WorldChecks {
         new PackageOrderCheck(),
         new TableClothShopCheck(),
         new VaultChuteCheck(),
+        new CurvedTrackCheck(),
         new StockKeeperCheck(),
         new FactoryGaugeCheck());
 

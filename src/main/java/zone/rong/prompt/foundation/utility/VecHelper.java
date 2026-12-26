@@ -129,6 +129,32 @@ public final class VecHelper {
         };
     }
 
+    /** A point on the cubic bezier from {@code p1} to {@code p2} with handles {@code q1}, {@code q2}. */
+    public static Vec3d bezier(Vec3d p1, Vec3d p2, Vec3d q1, Vec3d q2, double t) {
+        double u = 1 - t;
+        return p1.scale(u * u * u)
+            .add(q1.scale(3 * u * u * t))
+            .add(q2.scale(3 * u * t * t))
+            .add(p2.scale(t * t * t));
+    }
+
+    public static Vec3d bezierDerivative(Vec3d p1, Vec3d p2, Vec3d q1, Vec3d q2, double t) {
+        double u = 1 - t;
+        return q1.subtract(p1).scale(3 * u * u)
+            .add(q2.subtract(q1).scale(6 * u * t))
+            .add(p2.subtract(q2).scale(3 * t * t));
+    }
+
+    public static Vec3d slerp(double t, Vec3d from, Vec3d to) {
+        double theta = Math.acos(MathHelper.clamp(from.dotProduct(to), -1, 1));
+        if (theta < 1.0E-5D) {
+            return from;
+        }
+        return from.scale(Math.sin((1 - t) * theta))
+            .add(to.scale(Math.sin(t * theta)))
+            .scale(1 / Math.sin(theta));
+    }
+
     private static Vec3d flatten(Vec3d vec, EnumFacing.Axis plane) {
         return switch (plane) {
             case X -> new Vec3d(vec.y, 0, vec.z);

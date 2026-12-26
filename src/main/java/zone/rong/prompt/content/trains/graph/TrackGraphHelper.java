@@ -59,6 +59,9 @@ public final class TrackGraphHelper {
             if (node != null) {
                 for (Map.Entry<TrackNode, TrackEdge> entry :
                     graph.getConnectionsFrom(node).entrySet()) {
+                    if (entry.getValue().getTurn() != null) {
+                        continue;
+                    }
                     Vec3d edgeDirection = entry.getValue().getDirection(true);
                     if (edgeDirection.scale(length).squareDistanceTo(axis.scale(-1)) > TOLERANCE) {
                         continue;
@@ -148,7 +151,8 @@ public final class TrackGraphHelper {
                                                      Vec3d heading, double length) {
         Collection<DiscoveredLocation> reachable = ITrackBlock.walkConnectedTracks(world, current);
         for (DiscoveredLocation candidate : reachable) {
-            if (candidate.equals(previous) || candidate.equals(current)) {
+            if (candidate.equals(previous) || candidate.equals(current)
+                || candidate.getTurn() != null) {
                 continue;
             }
             Vec3d diff = candidate.getLocation().subtract(current.getLocation());

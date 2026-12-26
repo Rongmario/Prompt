@@ -5,26 +5,37 @@
 
 package zone.rong.prompt.content.trains.graph;
 
+import javax.annotation.Nullable;
+import net.minecraft.util.math.MathHelper;
+import zone.rong.prompt.content.trains.track.BezierConnection;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * A straight run of track between two nodes, in one direction. Each pair of nodes carries two
- * edges, one each way, so a direction of travel always has an edge of its own.
- *
- * <p>Create's edges may also be bezier curves. Curves are not ported, so an edge is a straight
- * line and the position along it is a plain interpolation.
+ * A run of track between two nodes, in one direction. Each pair of nodes carries two edges, one
+ * each way, so a direction of travel always has an edge of its own. The run is a straight line
+ * unless it carries a curve.
  */
 public class TrackEdge {
 
     public final TrackNode node1;
     public final TrackNode node2;
 
+    private final @Nullable BezierConnection turn;
     private EdgeData edgeData;
 
     public TrackEdge(TrackNode node1, TrackNode node2) {
+        this(node1, node2, null);
+    }
+
+    public TrackEdge(TrackNode node1, TrackNode node2, @Nullable BezierConnection turn) {
         this.node1 = node1;
         this.node2 = node2;
+        this.turn = turn;
         this.edgeData = new EdgeData(this);
+    }
+
+    public @Nullable BezierConnection getTurn() {
+        return this.turn;
     }
 
     /** The stations, signals and observers standing on this edge, and the signal block it is in. */
@@ -37,38 +48,38 @@ public class TrackEdge {
     }
 
     public double getLength() {
-        return this.node1.getLocation().getLocation()
-            .distanceTo(this.node2.getLocation().getLocation());
+        return this.turn != null ? this.turn.getLength()
+            : this.node1.getLocation().getLocation()
+                .distanceTo(this.node2.getLocation().getLocation());
     }
 
-    /**
-     * The heading of travel, which on a straight edge is the same at both ends. Create reads it
-     * near whichever end the flag names, because a curve turns along the way.
-     */
+    /** The heading of travel near whichever end the flag names. A curve turns along the way. */
     public Vec3d getDirection(boolean fromFirst) {
-        Vec3d from = this.node1.getLocation().getLocation();
-        Vec3d to = this.node2.getLocation().getLocation();
-        return to.subtract(from).normalize();
-    }
-
-    public Vec3d getDirectionAt(double t) {
-        return this.getDirection(true);
+        return this.getPosition(fromFirst ? 0.25D : 1)
+            .subtract(this.getPosition(fromFirst ? 0 : 0.75D))
+            .normalize();
     }
 
     public Vec3d getPosition(double t) {
+        if (this.turn != null) {
+            return this.turn.getPosition(MathHelper.clamp(t, 0, 1));
+        }
         Vec3d from = this.node1.getLocation().getLocation();
         Vec3d to = this.node2.getLocation().getLocation();
         return from.add(to.subtract(from).scale(t));
     }
 
     public Vec3d getNormal(double t) {
-        return this.node1.getNormal();
+        return this.turn != null ? this.turn.getNormal(MathHelper.clamp(t, 0, 1))
+            : this.node1.getNormal();
     }
 
     /** How far along this edge travelling {@code distance} blocks from {@code currentT} lands. */
     public double incrementT(double currentT, double distance) {
         double length = this.getLength();
-        return currentT + distance / (length == 0 ? 1 : length);
+        double step = distance / (length == 0 ? 1 : length);
+        return this.turn != null && Math.abs(distance) <= 5
+            ? this.turn.incrementT(currentT, step) : currentT + step;
     }
 
     /**

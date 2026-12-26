@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.trains.track.TrackBlockEntity;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlockEntity;
@@ -379,6 +380,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<StandardBogeyBlockEntity> BOGEY = Prompt.REGISTRATE
         .blockEntity("bogey", StandardBogeyBlockEntity.class, StandardBogeyBlockEntity::new)
         .validBlocks(AllBlocks.SMALL_BOGEY, AllBlocks.LARGE_BOGEY)
+        .register();
+
+    public static final BlockEntityEntry<TrackBlockEntity> TRACK = Prompt.REGISTRATE
+        .blockEntity("track", TrackBlockEntity.class, TrackBlockEntity::new)
+        .validBlocks(AllBlocks.TRACK_TURN)
         .register();
 
     public static final BlockEntityEntry<StationBlockEntity> TRACK_STATION = Prompt.REGISTRATE

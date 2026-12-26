@@ -33,11 +33,7 @@ import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
  * Train track. The block holds which way its track runs, and the graph is rebuilt around it
- * whenever one is placed or broken.
- *
- * <p>Create also connects two distant track blocks with a bezier curve, which needs a block entity
- * per curve and a model built at runtime. Curves are not ported, so track is laid one block at a
- * time on the shapes the state already holds.
+ * whenever one is placed or broken. Curves between distant blocks hang off {@link TrackTurnBlock}.
  */
 public class TrackBlock extends BaseBlock implements ITrackBlock {
 
@@ -118,10 +114,13 @@ public class TrackBlock extends BaseBlock implements ITrackBlock {
 
     @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
-        super.breakBlock(world, pos, state);
-        if (!world.isRemote) {
+        // Gaining or losing a curve swaps between the two track blocks and leaves the run alone.
+        IBlockState now = world.getBlockState(pos);
+        boolean sameRun = isTrack(now) && now.getValue(SHAPE) == state.getValue(SHAPE);
+        if (!world.isRemote && !sameRun) {
             TrackPropagator.onRailRemoved(world, pos, state);
         }
+        super.breakBlock(world, pos, state);
     }
 
     /**
@@ -208,7 +207,7 @@ public class TrackBlock extends BaseBlock implements ITrackBlock {
 
     @Override
     public boolean trackEquals(IBlockState first, IBlockState second) {
-        return first.getBlock() == second.getBlock()
+        return isTrack(first) && isTrack(second)
             && first.getValue(SHAPE) == second.getValue(SHAPE);
     }
 
