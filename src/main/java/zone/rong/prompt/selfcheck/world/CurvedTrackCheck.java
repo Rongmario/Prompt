@@ -6,6 +6,15 @@
 package zone.rong.prompt.selfcheck.world;
 
 import java.util.List;
+import zone.rong.prompt.content.trains.track.TrackPlacement;
+import zone.rong.prompt.content.trains.track.TrackBlockItem;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.item.ItemStack;
+import com.mojang.authlib.GameProfile;
+import java.util.UUID;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -29,12 +38,15 @@ import zone.rong.prompt.selfcheck.WorldCheck;
 /** A quarter turn between two stubs of track: one curved edge, gone again with either end. */
 public final class CurvedTrackCheck implements WorldCheck {
 
+    private static final GameProfile PROFILE =
+        new GameProfile(UUID.fromString("5b0c9d1e-7a2f-4c3b-8d6e-1f2a3b4c5d6e"), "platelayer");
+
     private static final Vec3d UP = new Vec3d(0, 1, 0);
 
     @Override
     public void build(WorldServer world, BlockPos plot) {
         for (int x = 1; x <= 14; x++) {
-            for (int z = 1; z <= 14; z++) {
+            for (int z = 1; z <= 34; z++) {
                 world.setBlockState(plot.add(x, 0, z), Blocks.STONE.getDefaultState());
             }
         }
@@ -49,6 +61,8 @@ public final class CurvedTrackCheck implements WorldCheck {
             new Couple<>(new Vec3d(1, 0, 0), new Vec3d(0, 0, -1)), new Couple<>(UP, UP), true,
             false));
         track.validateConnections();
+
+        place(world, plot.add(2, 1, 20), TrackShape.XO);
     }
 
     @Override
@@ -71,6 +85,7 @@ public final class CurvedTrackCheck implements WorldCheck {
                 + curve.getDirection(false));
         }
         roundTrip(world, curve, failures);
+        placement(world, plot, failures);
 
         world.setBlockToAir(second);
         IBlockState left = world.getBlockState(first);
@@ -80,6 +95,44 @@ public final class CurvedTrackCheck implements WorldCheck {
         }
         if (curveFrom(world, new Vec3d(first).add(1, 0, 0.5D)) != null) {
             failures.add("the curve outlived its end");
+        }
+    }
+
+    /** Track laid by two clicks: a quarter turn, then a refusal for too tight a one. */
+    private static void placement(WorldServer world, BlockPos plot, List<String> failures) {
+        FakePlayer player = FakePlayerFactory.get(world, PROFILE);
+        player.inventory.clear();
+        BlockPos start = plot.add(2, 1, 20);
+        ItemStack stack = new ItemStack(AllBlocks.TRACK.get(), 64);
+        player.setHeldItem(EnumHand.MAIN_HAND, stack);
+        TrackBlockItem item = (TrackBlockItem) stack.getItem();
+
+        player.rotationYaw = -90;
+        player.rotationPitch = 30;
+        stack.onItemUse(player, world, start, EnumHand.MAIN_HAND, EnumFacing.UP, 0.5F, 0.5F, 0.5F);
+        if (!item.hasEffect(stack)) {
+            failures.add("clicking track did not pick a start");
+            return;
+        }
+
+        player.rotationYaw = 0;
+        BlockPos end = plot.add(11, 1, 29);
+        IBlockState along = AllBlocks.TRACK.getDefaultState()
+            .withProperty(TrackBlock.SHAPE, TrackShape.ZO);
+        TrackPlacement.Info tight = TrackPlacement.tryConnect(world, player, plot.add(5, 1, 23),
+            along, stack, false, false);
+        if (tight.valid || !"prompt.track.too_sharp".equals(tight.message)) {
+            failures.add("a three block turn: " + tight.message);
+        }
+
+        stack.onItemUse(player, world, end.down(), EnumHand.MAIN_HAND, EnumFacing.UP, 0.5F, 1.0F,
+            0.5F);
+        if (item.hasEffect(stack) || stack.getCount() >= 64) {
+            failures.add("the second click laid nothing, " + stack.getCount() + " tracks left");
+        }
+        // One straight piece leads out of each end before the curve starts.
+        if (curveFrom(world, new Vec3d(start).add(2, 0, 0.5D)) == null) {
+            failures.add("no curve from a placed connection");
         }
     }
 

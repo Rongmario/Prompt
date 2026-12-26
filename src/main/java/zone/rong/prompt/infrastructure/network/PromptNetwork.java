@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.trains.track.PlaceExtendedCurvePacket;
 import zone.rong.prompt.content.logistics.stockTicker.StockKeeperCategoryPacket;
 import zone.rong.prompt.content.logistics.stockTicker.StockKeeperHidingPacket;
 import zone.rong.prompt.content.logistics.stockTicker.StockKeeperLockPacket;
@@ -129,6 +130,7 @@ public final class PromptNetwork {
         toServer(LeftClickPacket.class, id++);
         toClient(ConfigSyncPacket.class, id++);
         toServer(ValueSettingsPacket.class, id++);
+        toServer(PlaceExtendedCurvePacket.class, id++);
         toServer(GhostItemSubmitPacket.class, id++);
         toServer(EjectorPlacementPacket.class, id++);
         toServer(EjectorElytraPacket.class, id++);

@@ -15,6 +15,7 @@ public final class TrainsConfig {
 
     public static int MAX_ASSEMBLY_LENGTH;
     public static int MAX_BOGEY_COUNT;
+    public static int MAX_TRACK_PLACEMENT_LENGTH;
 
     public static float TOP_SPEED;
     public static float ACCELERATION;
@@ -31,6 +32,8 @@ public final class TrainsConfig {
             "Maximum length of a Train Stations' assembly track.");
         MAX_BOGEY_COUNT = config.getInt("maxBogeyCount", TRAINS, 20, 1, 200,
             "Maximum amount of bogeys assembled as a single Train.");
+        MAX_TRACK_PLACEMENT_LENGTH = config.getInt("maxTrackPlacementLength", TRAINS, 32, 16, 128,
+            "Maximum length of track that can be placed as one batch or turn.");
 
         TOP_SPEED = config.getFloat("trainTopSpeed", TRAIN_STATS, 28.0F, 0, Float.MAX_VALUE,
             "[in Blocks/Second] The top speed of any assembled Train.");
