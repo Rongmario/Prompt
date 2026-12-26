@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.client.LinkedControllerScreen;
+import zone.rong.prompt.content.redstone.link.controller.LinkedControllerContainer;
 import zone.rong.prompt.client.StockKeeperCategoryScreen;
 import zone.rong.prompt.content.logistics.stockTicker.StockKeeperCategoryContainer;
 import zone.rong.prompt.client.PackagePortScreen;
@@ -41,6 +43,10 @@ import zone.rong.prompt.content.equipment.toolbox.ToolboxContainer;
 final class ClientGuis {
 
     private ClientGuis() {}
+
+    static Object linkedController(EntityPlayer player) {
+        return new LinkedControllerScreen(new LinkedControllerContainer(player));
+    }
 
     static Object filter(EntityPlayer player, EnumHand hand) {
         AbstractFilterContainer menu = AbstractFilterContainer.of(player.inventory, hand);

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.redstone.link.controller.LecternControllerBlockEntity;
 import zone.rong.prompt.content.redstone.lectern.LecternBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseExtenderBlockEntity;
 import zone.rong.prompt.content.redstone.diodes.PulseRepeaterBlockEntity;
@@ -217,6 +219,8 @@ public final class PromptClient {
         }
     }
 
+    private static final LinkedControllerItemRenderer CONTROLLER = new LinkedControllerItemRenderer();
+
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
         // The model event is the one client-side hook Prompt has during pre-init, which is when a
@@ -232,6 +236,9 @@ public final class PromptClient {
             (stack, world, holder) -> ClipboardEntry.isWritten(stack) ? 1.0F : 0.0F);
 
         ModelLoaderRegistry.registerLoader(new CreateItemModelLoader());
+        AllItems.LINKED_CONTROLLER.get().setTileEntityItemStackRenderer(CONTROLLER);
+        ClientRegistry.bindTileEntitySpecialRenderer(LecternControllerBlockEntity.class,
+            new LecternControllerRenderer(CONTROLLER));
         for (Item item : ForgeRegistries.ITEMS) {
             ResourceLocation name = item.getRegistryName();
             if (name != null && Prompt.ID.equals(name.getNamespace())) {
@@ -408,6 +415,12 @@ public final class PromptClient {
     public static void onModelBake(ModelBakeEvent event) {
         PartialModel.bakeAll();
         wrapCopycats(event);
+        ModelResourceLocation controller = new ModelResourceLocation(
+            new ResourceLocation(Prompt.ID, "linked_controller"), "inventory");
+        IBakedModel controllerModel = event.getModelRegistry().getObject(controller);
+        if (controllerModel != null) {
+            event.getModelRegistry().putObject(controller, CONTROLLER.wrap(controllerModel));
+        }
         fixParticles(event);
         SuperByteBufferCache.invalidate();
     }

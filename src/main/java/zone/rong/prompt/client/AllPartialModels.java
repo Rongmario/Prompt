@@ -257,6 +257,12 @@ public final class AllPartialModels {
 
     public static final PartialModel DISPLAY_LINK_GLOW = block("display_link/glow");
 
+    public static final PartialModel LINKED_CONTROLLER_POWERED =
+        PartialModel.of(Prompt.ID, "item/linked_controller/powered");
+
+    public static final PartialModel LINKED_CONTROLLER_BUTTON =
+        PartialModel.of(Prompt.ID, "item/linked_controller/button");
+
     public static final PartialModel DIODE_INDICATOR = block("diodes/indicator");
 
     /**
@@ -265,6 +271,8 @@ public final class AllPartialModels {
     private static final Map<EnumDyeColor, PartialModel> VALVE_HANDLES = valveHandles();
 
     private static final ResourceLocation[] TEXTURES = {
+        texture("redstone_antenna_powered"),
+        new ResourceLocation(Prompt.ID, "item/linked_controller_powered"),
         texture("gauge"),
         texture("cuckoo_clock"),
         texture("factory_panel"),

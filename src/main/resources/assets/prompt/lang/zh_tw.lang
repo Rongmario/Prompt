@@ -151,3 +151,4 @@ prompt.display_text.boiler.water=水量
 prompt.display_text.boiler.heat=熱量
 prompt.display_text.boiler.no_space=空間不足
 prompt.display_text.boiler.no_space_2=無法顯示鍋爐狀態
+tile.prompt.lectern_controller.name=講台

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.redstone.link.controller.LecternControllerStopPacket;
+import zone.rong.prompt.content.redstone.link.controller.LinkedControllerBindPacket;
 import zone.rong.prompt.content.redstone.lectern.LecternPacket;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkConfigurationPacket;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripInteractionPacket;
@@ -158,6 +160,8 @@ public final class PromptNetwork {
         toServer(ConfigureThresholdSwitchPacket.class, id++);
         toServer(DisplayLinkConfigurationPacket.class, id++);
         toServer(LecternPacket.class, id++);
+        toServer(LinkedControllerBindPacket.class, id++);
+        toServer(LecternControllerStopPacket.class, id++);
         toServer(SuperGlueSelectionPacket.class, id++);
         toServer(SuperGlueRemovalPacket.class, id++);
         toClient(GlueEffectPacket.class, id++);

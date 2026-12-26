@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.redstone.link.controller.LinkedControllerItem;
+import zone.rong.prompt.content.redstone.link.controller.LinkedControllerBindPacket;
+import zone.rong.prompt.content.redstone.link.controller.LinkedControllerContainer;
 import zone.rong.prompt.content.logistics.box.PackageItem;
 import com.cleanroommc.lwjgly.LWJGLY;
 import com.cleanroommc.lwjgly.rt.Scancodes;
@@ -628,32 +631,29 @@ public final class RedstoneCheck implements WorldCheck {
         this.back = this.pos(18, 0, 18);
         ItemStack controller = new ItemStack(AllItems.LINKED_CONTROLLER.get());
         controller.setStackDisplayName("Remote");
-        this.bindReceiver(this.forward, Items.IRON_INGOT, controller);
-        this.bindReceiver(this.back, Items.GOLD_INGOT, controller);
+        this.bindReceiver(0, this.forward, Items.IRON_INGOT, controller);
+        this.bindReceiver(1, this.back, Items.GOLD_INGOT, controller);
 
         ItemStack bound = controller.copy();
         EntityPlayer real = this.realPlayer();
         this.after(10, () -> real.setHeldItem(EnumHand.OFF_HAND, bound));
 
         this.player.setHeldItem(EnumHand.MAIN_HAND, controller);
-        this.player.setSneaking(true);
-        controller.useItemRightClick(this.world, this.player, EnumHand.MAIN_HAND);
-        this.player.setSneaking(false);
+        new LinkedControllerContainer(this.player)
+            .enchantItem(this.player, LinkedControllerContainer.CLEAR);
         this.expect("name of a cleared controller", controller.getDisplayName(), "Remote");
-        this.expect("bindings left on a cleared controller",
-            controller.hasTagCompound() && controller.getTagCompound().hasKey("Frequencies"),
-            false);
+        this.expect("frequency left on a cleared controller",
+            LinkedControllerItem.getFrequencyItem(controller, 0).isEmpty(), true);
     }
 
-    private void bindReceiver(BlockPos pos, Item frequency, ItemStack controller) {
+    private void bindReceiver(int key, BlockPos pos, Item frequency, ItemStack controller) {
         this.put(pos, AllBlocks.REDSTONE_LINK.get().getDefaultState()
             .withProperty(RedstoneLinkBlock.RECEIVER, true));
         ((RedstoneLinkBlockEntity) this.world.getTileEntity(pos))
             .tuneTo(this.player, new ItemStack(frequency), false);
         this.player.setHeldItem(EnumHand.MAIN_HAND, controller);
-        this.player.setSneaking(false);
-        controller.getItem().onItemUseFirst(this.player, this.world, pos, EnumFacing.UP, 0.5F, 0.5F,
-            0.5F, EnumHand.MAIN_HAND);
+        this.player.setPosition(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        new LinkedControllerBindPacket(key, pos).handle(this.player);
     }
 
     /** Holds the forward key for two seconds, with the back key joining a tick later. */

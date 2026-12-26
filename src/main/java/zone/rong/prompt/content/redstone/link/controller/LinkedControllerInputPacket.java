@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.link.controller;
 
+import net.minecraft.util.math.BlockPos;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -24,16 +25,25 @@ public class LinkedControllerInputPacket extends PromptPacket {
 
     private boolean down;
 
+    /** Set while the controller is used from a lectern. */
+    private @Nullable BlockPos lectern;
+
     public LinkedControllerInputPacket() {}
 
-    public LinkedControllerInputPacket(List<Integer> slots, boolean down) {
+    public LinkedControllerInputPacket(List<Integer> slots, boolean down,
+                                       @Nullable BlockPos lectern) {
         this.slots = slots;
         this.down = down;
+        this.lectern = lectern;
     }
 
     @Override
     public void write(PacketBuffer buffer) {
         buffer.writeBoolean(this.down);
+        buffer.writeBoolean(this.lectern != null);
+        if (this.lectern != null) {
+            buffer.writeBlockPos(this.lectern);
+        }
         buffer.writeVarInt(this.slots.size());
         for (int slot : this.slots) {
             buffer.writeVarInt(slot);
@@ -43,6 +53,7 @@ public class LinkedControllerInputPacket extends PromptPacket {
     @Override
     public void read(PacketBuffer buffer) {
         this.down = buffer.readBoolean();
+        this.lectern = buffer.readBoolean() ? buffer.readBlockPos() : null;
         int count = buffer.readVarInt();
         this.slots = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
@@ -55,10 +66,7 @@ public class LinkedControllerInputPacket extends PromptPacket {
         if (sender == null) {
             return;
         }
-        ItemStack held = sender.getHeldItem(EnumHand.MAIN_HAND);
-        if (!(held.getItem() instanceof LinkedControllerItem)) {
-            held = sender.getHeldItem(EnumHand.OFF_HAND);
-        }
+        ItemStack held = this.controller(sender);
         if (!(held.getItem() instanceof LinkedControllerItem)) {
             return;
         }
@@ -69,5 +77,16 @@ public class LinkedControllerInputPacket extends PromptPacket {
         }
         LinkedControllerServerHandler.receivePressed(sender.world,
             sender.getPosition(), sender.getUniqueID(), frequencies, this.down);
+    }
+
+    private ItemStack controller(EntityPlayer sender) {
+        if (this.lectern != null) {
+            return sender.world.isBlockLoaded(this.lectern) && sender.world
+                .getTileEntity(this.lectern) instanceof LecternControllerBlockEntity stand
+                && stand.isUsedBy(sender) ? stand.getController() : ItemStack.EMPTY;
+        }
+        ItemStack held = sender.getHeldItem(EnumHand.MAIN_HAND);
+        return held.getItem() instanceof LinkedControllerItem
+            ? held : sender.getHeldItem(EnumHand.OFF_HAND);
     }
 }

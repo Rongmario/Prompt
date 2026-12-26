@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.redstone.link.controller.LecternControllerBlock;
 import zone.rong.prompt.content.redstone.lectern.LecternBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactItem;
 import zone.rong.prompt.content.trains.graph.EdgePointType;
@@ -1574,6 +1575,15 @@ public final class AllBlocks {
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .addLayer(() -> BlockRenderLayer.CUTOUT)
         .simpleItem()
+        .register();
+
+    /** Has no item. A lectern becomes one when a linked controller is put on it. */
+    public static final BlockEntry<LecternControllerBlock> LECTERN_CONTROLLER = Prompt.REGISTRATE
+        .block("lectern_controller", LecternControllerBlock::new)
+        .initialProperties(Material.WOOD)
+        .properties(properties -> properties.sound(SoundType.WOOD).strength(2.5F)
+            .harvestTool("axe", 0).noOcclusion())
+        .addLayer(() -> BlockRenderLayer.CUTOUT)
         .register();
 
     public static final BlockEntry<NixieTubeBlock> ORANGE_NIXIE_TUBE = Prompt.REGISTRATE

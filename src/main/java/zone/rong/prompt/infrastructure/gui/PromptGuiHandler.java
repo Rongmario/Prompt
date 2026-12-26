@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.content.redstone.link.controller.LinkedControllerContainer;
 import zone.rong.prompt.content.logistics.stockTicker.StockKeeperCategoryContainer;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortContainer;
@@ -47,11 +48,16 @@ public class PromptGuiHandler implements IGuiHandler {
 
     public static final int STOCK_KEEPER_CATEGORIES = 9;
 
+    public static final int LINKED_CONTROLLER = 10;
+
     @Nullable
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
         if (id == FILTER) {
             return AbstractFilterContainer.of(player.inventory, hand(x));
+        }
+        if (id == LINKED_CONTROLLER) {
+            return new LinkedControllerContainer(player);
         }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
         if (id == PACKAGE_PORT) {
@@ -84,6 +90,9 @@ public class PromptGuiHandler implements IGuiHandler {
     public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
         if (id == FILTER) {
             return ClientGuis.filter(player, hand(x));
+        }
+        if (id == LINKED_CONTROLLER) {
+            return ClientGuis.linkedController(player);
         }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
         if (id == PACKAGE_PORT) {

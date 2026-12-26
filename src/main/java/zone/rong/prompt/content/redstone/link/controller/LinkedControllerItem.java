@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.redstone.link.controller;
 
+import zone.rong.prompt.content.redstone.lectern.LecternBlockEntity;
+import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
+import zone.rong.prompt.Prompt;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
@@ -24,14 +27,10 @@ import net.minecraftforge.common.util.FakePlayer;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkBlockEntity;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import zone.rong.prompt.content.redstone.link.RedstoneLinkNetworkHandler.FrequencyPair;
-import zone.rong.prompt.foundation.utility.PromptLang;
 
 /**
- * The linked controller. It holds six frequency pairs, each bound by clicking a redstone link,
- * and transmits on them while the matching key is held.
- *
- * <p>Create binds and shows the slots in a screen with its own item slots. Clicking a link copies
- * that link's pair into the next slot instead, and sneak-clicking the air clears them all.
+ * Six keys, each bound to a pair of frequencies. Sneak-use opens the slots, and sneak-using a link
+ * waits for the key that should take its pair.
  */
 public class LinkedControllerItem extends Item {
 
@@ -47,16 +46,34 @@ public class LinkedControllerItem extends Item {
                                            EnumFacing side, float hitX, float hitY, float hitZ,
                                            EnumHand hand) {
         IBlockState state = world.getBlockState(pos);
-        TileEntity blockEntity = world.getTileEntity(pos);
-        if (player.isSneaking() || !(blockEntity instanceof RedstoneLinkBlockEntity link)) {
+        ItemStack stack = player.getHeldItem(hand);
+        if (!player.isAllowEdit()) {
             return EnumActionResult.PASS;
         }
-        if (!world.isRemote) {
-            ItemStack stack = player.getHeldItem(hand);
-            int slot = bindNext(stack, link.getFirstFrequency(), link.getSecondFrequency());
-            PromptLang.translate("linked_controller.key_bound", slot + 1).sendStatus(player);
+        if (player.isSneaking()) {
+            if (world.getTileEntity(pos) instanceof LecternControllerBlockEntity lectern) {
+                if (!world.isRemote) {
+                    lectern.swapControllers(stack, player, hand);
+                }
+                return EnumActionResult.SUCCESS;
+            }
+            return EnumActionResult.PASS;
         }
-        return EnumActionResult.SUCCESS;
+        if (world.getTileEntity(pos) instanceof RedstoneLinkBlockEntity) {
+            if (world.isRemote) {
+                LinkedControllerClientHandler.toggleBindMode(pos);
+            }
+            return EnumActionResult.SUCCESS;
+        }
+        if (world.getTileEntity(pos) instanceof LecternBlockEntity lectern
+            && lectern.getBook().isEmpty()) {
+            if (!world.isRemote) {
+                LecternControllerBlock.replaceLectern(world, pos, state,
+                    player.isCreative() ? stack.copy() : stack.splitStack(1));
+            }
+            return EnumActionResult.SUCCESS;
+        }
+        return EnumActionResult.PASS;
     }
 
     @Override
@@ -64,9 +81,8 @@ public class LinkedControllerItem extends Item {
                                                     EnumHand hand) {
         ItemStack stack = player.getHeldItem(hand);
         if (player.isSneaking()) {
-            if (!world.isRemote) {
-                clearBindings(stack);
-                PromptLang.translate("linked_controller.cleared").sendStatus(player);
+            if (!world.isRemote && hand == EnumHand.MAIN_HAND && player.isAllowEdit()) {
+                player.openGui(Prompt.INSTANCE, PromptGuiHandler.LINKED_CONTROLLER, world, 0, 0, 0);
             }
             return new ActionResult<>(EnumActionResult.SUCCESS, stack);
         }
@@ -80,53 +96,39 @@ public class LinkedControllerItem extends Item {
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
     }
 
-    private static void clearBindings(ItemStack stack) {
-        NBTTagCompound tag = stack.getTagCompound();
+    /** The twelve frequency items, two to a key. */
+    public static ItemStack getFrequencyItem(ItemStack controller, int index) {
+        NBTTagCompound tag = controller.getTagCompound();
         if (tag == null) {
-            return;
+            return ItemStack.EMPTY;
         }
-        tag.removeTag("Frequencies");
-        tag.removeTag("NextSlot");
-        if (tag.isEmpty()) {
-            stack.setTagCompound(null);
-        }
+        NBTTagCompound pair = tag.getTagList("Frequencies", 10).getCompoundTagAt(index / 2);
+        return new ItemStack(pair.getCompoundTag(index % 2 == 0 ? "First" : "Second"));
     }
 
-    /** Writes the pair into the next slot, wrapping round, and returns which slot that was. */
-    private static int bindNext(ItemStack stack, ItemStack first, ItemStack second) {
-        NBTTagCompound tag = stack.getTagCompound();
+    public static void setFrequencyItem(ItemStack controller, int index, ItemStack frequency) {
+        NBTTagCompound tag = controller.getTagCompound();
         if (tag == null) {
-            stack.setTagCompound(tag = new NBTTagCompound());
+            controller.setTagCompound(tag = new NBTTagCompound());
         }
-        NBTTagList slots = tag.getTagList("Frequencies", 10);
-        while (slots.tagCount() < SLOTS) {
-            slots.appendTag(new NBTTagCompound());
+        NBTTagList pairs = tag.getTagList("Frequencies", 10);
+        while (pairs.tagCount() < SLOTS) {
+            pairs.appendTag(new NBTTagCompound());
         }
-        int slot = tag.getInteger("NextSlot") % SLOTS;
-        NBTTagCompound pair = new NBTTagCompound();
-        pair.setTag("First", first.writeToNBT(new NBTTagCompound()));
-        pair.setTag("Second", second.writeToNBT(new NBTTagCompound()));
-        slots.set(slot, pair);
-        tag.setTag("Frequencies", slots);
-        tag.setInteger("NextSlot", (slot + 1) % SLOTS);
-        return slot;
+        pairs.getCompoundTagAt(index / 2).setTag(index % 2 == 0 ? "First" : "Second",
+            frequency.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Frequencies", pairs);
     }
 
     /** The pairs the given keys are bound to, skipping keys that were never bound. */
     public static List<FrequencyPair> getFrequencies(ItemStack stack, List<Integer> slots) {
         List<FrequencyPair> pairs = new ArrayList<>();
-        NBTTagCompound tag = stack.getTagCompound();
-        if (tag == null) {
-            return pairs;
-        }
-        NBTTagList list = tag.getTagList("Frequencies", 10);
         for (int slot : slots) {
-            if (slot < 0 || slot >= list.tagCount()) {
+            if (slot < 0 || slot >= SLOTS) {
                 continue;
             }
-            NBTTagCompound pair = list.getCompoundTagAt(slot);
-            ItemStack first = new ItemStack(pair.getCompoundTag("First"));
-            ItemStack second = new ItemStack(pair.getCompoundTag("Second"));
+            ItemStack first = getFrequencyItem(stack, slot * 2);
+            ItemStack second = getFrequencyItem(stack, slot * 2 + 1);
             if (first.isEmpty() && second.isEmpty()) {
                 continue;
             }
