@@ -137,6 +137,8 @@ public class Navigation {
             return;
         }
 
+        this.train.burnFuel();
+
         double topSpeed = this.train.maxSpeed();
 
         if (targetDistance < 10) {

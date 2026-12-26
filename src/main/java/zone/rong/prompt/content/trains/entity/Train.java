@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntityFurnace;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -78,6 +84,9 @@ public class Train {
 
     public double speed;
     public double targetSpeed;
+    /** Ticks of powered running left from the last piece of fuel. */
+    public int fuelTicks;
+    private int fuelSearchCooldown;
     public double throttle = 1;
 
     /** Held while a carriage is stalled, so the train picks its speed back up afterwards. */
@@ -903,16 +912,61 @@ public class Train {
             : world.getMinecraftServer().getPlayerList().getPlayerByUUID(this.owner);
     }
 
+    /** Burns one tick of fuel, taking the next item out of the cargo when the last is spent. */
+    public void burnFuel() {
+        if (this.fuelTicks > 0) {
+            this.fuelTicks--;
+            return;
+        }
+        // Reaching the cargo of an unloaded carriage rebuilds its storage, so a train without
+        // fuel does not look every tick.
+        if (this.fuelSearchCooldown-- > 0) {
+            return;
+        }
+        for (Carriage carriage : this.carriages) {
+            carriage.withCargo(this::takeFuel);
+            if (this.fuelTicks > 0) {
+                return;
+            }
+        }
+        this.fuelSearchCooldown = 20;
+    }
+
+    private void takeFuel(IItemHandlerModifiable items) {
+        if (this.fuelTicks > 0) {
+            return;
+        }
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            ItemStack found = items.extractItem(slot, 1, true);
+            int burnTime = found.isEmpty() ? 0 : ForgeEventFactory.getItemBurnTime(found);
+            if (burnTime == 0) {
+                burnTime = TileEntityFurnace.getItemBurnTime(found);
+            }
+            if (burnTime <= 0) {
+                continue;
+            }
+            ItemStack stack = items.extractItem(slot, 1, false);
+            this.fuelTicks += burnTime;
+            ItemStack container = ForgeHooks.getContainerItem(stack);
+            if (!container.isEmpty()) {
+                ItemHandlerHelper.insertItemStacked(items, container, false);
+            }
+            return;
+        }
+    }
+
     public float maxTurnSpeed() {
-        return TrainsConfig.TURNING_TOP_SPEED / 20;
+        return (this.fuelTicks > 0 ? TrainsConfig.POWERED_TURNING_TOP_SPEED
+            : TrainsConfig.TURNING_TOP_SPEED) / 20;
     }
 
     public float maxSpeed() {
-        return TrainsConfig.TOP_SPEED / 20;
+        return (this.fuelTicks > 0 ? TrainsConfig.POWERED_TOP_SPEED : TrainsConfig.TOP_SPEED) / 20;
     }
 
     public float acceleration() {
-        return TrainsConfig.ACCELERATION / 400;
+        return (this.fuelTicks > 0 ? TrainsConfig.POWERED_ACCELERATION
+            : TrainsConfig.ACCELERATION) / 400;
     }
 
     public NBTTagCompound write() {
@@ -941,6 +995,7 @@ public class Train {
         tag.setDouble("Speed", this.speed);
         tag.setDouble("TargetSpeed", this.targetSpeed);
         tag.setDouble("Throttle", this.throttle);
+        tag.setInteger("Fuel", this.fuelTicks);
         if (this.speedBeforeStall != null) {
             tag.setDouble("SpeedBeforeStall", this.speedBeforeStall);
         }
@@ -1017,6 +1072,7 @@ public class Train {
         train.speed = tag.getDouble("Speed");
         train.targetSpeed = tag.getDouble("TargetSpeed");
         train.throttle = tag.getDouble("Throttle");
+        train.fuelTicks = tag.getInteger("Fuel");
         if (tag.hasKey("SpeedBeforeStall")) {
             train.speedBeforeStall = tag.getDouble("SpeedBeforeStall");
         }

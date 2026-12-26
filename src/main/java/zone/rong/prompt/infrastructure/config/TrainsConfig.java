@@ -20,6 +20,9 @@ public final class TrainsConfig {
     public static float TOP_SPEED;
     public static float ACCELERATION;
     public static float TURNING_TOP_SPEED;
+    public static float POWERED_TOP_SPEED;
+    public static float POWERED_TURNING_TOP_SPEED;
+    public static float POWERED_ACCELERATION;
 
     // An empty configuration answers with the defaults.
     static {
@@ -40,6 +43,13 @@ public final class TrainsConfig {
             "[in Blocks/Second] The top speed of any assembled Train.");
         TURNING_TOP_SPEED = config.getFloat("trainTurningTopSpeed", TRAIN_STATS, 14.0F, 0,
             Float.MAX_VALUE, "[in Blocks/Second] The top speed of Trains during a turn.");
+        POWERED_TOP_SPEED = config.getFloat("poweredTrainTopSpeed", TRAIN_STATS, 40.0F, 0,
+            Float.MAX_VALUE, "[in Blocks/Second] The top speed of powered Trains.");
+        POWERED_TURNING_TOP_SPEED = config.getFloat("poweredTrainTurningTopSpeed", TRAIN_STATS,
+            20.0F, 0, Float.MAX_VALUE,
+            "[in Blocks/Second] The top speed of powered Trains during a turn.");
+        POWERED_ACCELERATION = config.getFloat("poweredTrainAcceleration", TRAIN_STATS, 3.0F, 0,
+            Float.MAX_VALUE, "[in Blocks/Second squared] The acceleration of powered Trains.");
         ACCELERATION = config.getFloat("trainAcceleration", TRAIN_STATS, 3.0F, 0, Float.MAX_VALUE,
             "[in Blocks/Second squared] The acceleration of any assembled Train.");
     }
