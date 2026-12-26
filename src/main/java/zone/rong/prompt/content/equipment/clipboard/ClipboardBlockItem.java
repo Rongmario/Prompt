@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.clipboard;
 
+import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -46,6 +47,10 @@ public class ClipboardBlockItem extends ItemBlock {
         // The server tells the client of a cooldown, and a deployer has no client.
         if (!(player instanceof FakePlayer)) {
             player.getCooldownTracker().setCooldown(this, 10);
+        }
+        if (!world.isRemote) {
+            // The quill shows while the window is open, and the edit sent on closing clears it.
+            stack.setTagInfo("Editing", new NBTTagByte((byte) 1));
         }
         if (world.isRemote) {
             ClipboardScreens.open(player, null);

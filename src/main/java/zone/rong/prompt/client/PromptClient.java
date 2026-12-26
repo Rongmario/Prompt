@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.equipment.clipboard.ClipboardValueSettingsHandler;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.redstone.link.controller.LecternControllerBlockEntity;
 import zone.rong.prompt.content.redstone.lectern.LecternBlockEntity;
@@ -233,7 +234,12 @@ public final class PromptClient {
 
         Item clipboard = Item.getItemFromBlock(AllBlocks.CLIPBOARD.get());
         clipboard.addPropertyOverride(new ResourceLocation(Prompt.ID, "written"),
-            (stack, world, holder) -> ClipboardEntry.isWritten(stack) ? 1.0F : 0.0F);
+            (stack, world, holder) -> ClipboardEntry.isWritten(stack)
+                || stack.hasTagCompound() && stack.getTagCompound()
+                    .hasKey(ClipboardValueSettingsHandler.COPIED) ? 1.0F : 0.0F);
+        clipboard.addPropertyOverride(new ResourceLocation(Prompt.ID, "editing"),
+            (stack, world, holder) -> stack.hasTagCompound()
+                && stack.getTagCompound().hasKey("Editing") ? 1.0F : 0.0F);
 
         ModelLoaderRegistry.registerLoader(new CreateItemModelLoader());
         AllItems.LINKED_CONTROLLER.get().setTileEntityItemStackRenderer(CONTROLLER);

@@ -5,8 +5,16 @@
   },
   "overrides": [
     {
-      "predicate": { "prompt:written": 1 },
+      "predicate": {
+        "prompt:written": 1
+      },
       "model": "prompt:item/clipboard_written"
+    },
+    {
+      "predicate": {
+        "prompt:editing": 1
+      },
+      "model": "prompt:item/clipboard_editing"
     }
   ]
 }

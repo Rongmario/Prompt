@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.equipment.clipboard.ClipboardValueSettingsHandler;
 import zone.rong.prompt.content.logistics.packager.unpacking.AllUnpackingHandlers;
 import zone.rong.prompt.api.contraption.ContraptionMovementSetting;
 import zone.rong.prompt.content.contraptions.mounted.MinecartContraptionItem;
@@ -80,6 +81,7 @@ public final class Prompt {
         MinecraftForge.EVENT_BUS.register(SuperGlueHandler.class);
         MinecraftForge.EVENT_BUS.register(ContraptionHandler.class);
         MinecraftForge.EVENT_BUS.register(LinkedControllerServerHandler.class);
+        MinecraftForge.EVENT_BUS.register(ClipboardValueSettingsHandler.class);
         MinecraftForge.EVENT_BUS.register(AllConfigs.class);
         AllDataComponents.init();
         AllFluids.HONEY.getName();

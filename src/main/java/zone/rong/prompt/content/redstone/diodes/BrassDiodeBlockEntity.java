@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.redstone.diodes;
 
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumFacing;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardCloneable;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
@@ -13,7 +16,7 @@ import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /** The count a brass diode keeps, and the interval it counts to. */
-public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
+public abstract class BrassDiodeBlockEntity extends SmartBlockEntity implements ClipboardCloneable {
 
     protected int state;
 
@@ -47,6 +50,30 @@ public abstract class BrassDiodeBlockEntity extends SmartBlockEntity {
     void setPowered(boolean powered) {
         this.powered = powered;
         this.notifyUpdate();
+    }
+
+    @Override
+    public String getClipboardKey() {
+        return "Block";
+    }
+
+    @Override
+    public boolean writeToClipboard(NBTTagCompound tag, EnumFacing side) {
+        tag.setBoolean("Inverted", this.getBlockState().getValue(BrassDiodeBlock.INVERTED));
+        return true;
+    }
+
+    @Override
+    public boolean readFromClipboard(NBTTagCompound tag, EntityPlayer player, EnumFacing side,
+                                     boolean simulate) {
+        if (!tag.hasKey("Inverted")) {
+            return false;
+        }
+        if (!simulate) {
+            this.world.setBlockState(this.pos, this.getBlockState()
+                .withProperty(BrassDiodeBlock.INVERTED, tag.getBoolean("Inverted")));
+        }
+        return true;
     }
 
     /** Older worlds have no input saved, so the diode looks for itself once it loads. */

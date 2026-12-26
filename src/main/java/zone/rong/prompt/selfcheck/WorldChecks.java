@@ -8,6 +8,7 @@ package zone.rong.prompt.selfcheck;
 import zone.rong.prompt.selfcheck.world.DisplayLinkCheck;
 import zone.rong.prompt.selfcheck.world.LecternControllerCheck;
 import zone.rong.prompt.selfcheck.world.NixieCheck;
+import zone.rong.prompt.selfcheck.world.ClipboardCheck;
 import zone.rong.prompt.selfcheck.world.CurvedTrackCheck;
 import zone.rong.prompt.selfcheck.world.VaultChuteCheck;
 import zone.rong.prompt.selfcheck.world.TableClothShopCheck;
@@ -70,7 +71,7 @@ final class WorldChecks {
     private static final int SPACING = 32;
 
     /** Every row stays inside the player's view distance and clear of the builds at the origin. */
-    private static final int[] ROWS = { 48, 80, -56, -88, 112, -120, 144, -152, 176, -184 };
+    private static final int[] ROWS = { 48, 80, -56, -88, 112, -120, 144, -152, 176, -184, 208 };
 
     private static final List<WorldCheck> CHECKS = List.of(
         new BlockEntityLifecycleCheck(),
@@ -121,7 +122,8 @@ final class WorldChecks {
         new ToolUseCheck(),
         new DisplayLinkCheck(),
         new LecternControllerCheck(),
-        new NixieCheck());
+        new NixieCheck(),
+        new ClipboardCheck());
 
     private WorldChecks() {}
 

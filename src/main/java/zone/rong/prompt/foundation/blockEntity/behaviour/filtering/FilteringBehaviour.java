@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.foundation.blockEntity.behaviour.filtering;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraftforge.fluids.FluidStack;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -224,6 +225,78 @@ public class FilteringBehaviour extends BlockEntityBehaviour implements ValueSet
         }
         this.getWorld().playSound(null, this.getPos(), SoundEvents.ENTITY_ITEMFRAME_ADD_ITEM,
             SoundCategory.BLOCKS, 0.25F, 0.1F);
+    }
+
+    @Override
+    public String getClipboardKey() {
+        return "Filtering";
+    }
+
+    @Override
+    public boolean writeToClipboard(NBTTagCompound tag, EnumFacing side) {
+        if (!this.isActive()) {
+            return false;
+        }
+        ValueSettingsBehaviour.super.writeToClipboard(tag, side);
+        tag.setTag("Filter", this.getFilter(side).writeToNBT(new NBTTagCompound()));
+        return true;
+    }
+
+    /** A copied filter item has to come out of the player's inventory, and the old one goes back. */
+    @Override
+    public boolean readFromClipboard(NBTTagCompound tag, EntityPlayer player, EnumFacing side,
+                                     boolean simulate) {
+        if (!this.isActive() || !this.mayInteract(player)) {
+            return false;
+        }
+        boolean settings = ValueSettingsBehaviour.super.readFromClipboard(tag, player, side,
+            simulate);
+        if (!tag.hasKey("Filter")) {
+            return settings;
+        }
+        if (simulate) {
+            return true;
+        }
+        ItemStack copied = new ItemStack(tag.getCompoundTag("Filter"));
+        ItemStack previous = !player.isCreative() && FilterItem.isFilter(this.getFilter())
+            ? this.getFilter().copy() : ItemStack.EMPTY;
+        int payment = -1;
+        if (!player.isCreative() && FilterItem.isFilter(copied)
+            && previous.getItem() != copied.getItem()) {
+            payment = this.findFilterItem(player, copied);
+            if (payment < 0) {
+                PromptLang.translate("logistics.filter.requires_item_in_inventory",
+                        copied.getDisplayName())
+                    .sendStatus(player);
+                return false;
+            }
+        }
+        if (!this.setFilter(copied)) {
+            return false;
+        }
+        if (payment >= 0) {
+            player.inventory.decrStackSize(payment, 1);
+        }
+        if (!previous.isEmpty() && previous.getItem() != copied.getItem()) {
+            ItemHandlerHelper.giveItemToPlayer(player, previous);
+        }
+        return true;
+    }
+
+    /** A plain filter of the right kind before a configured one, or -1. */
+    private int findFilterItem(EntityPlayer player, ItemStack wanted) {
+        int configured = -1;
+        for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
+            ItemStack stack = player.inventory.getStackInSlot(slot);
+            if (stack.getItem() != wanted.getItem()) {
+                continue;
+            }
+            if (!stack.hasTagCompound()) {
+                return slot;
+            }
+            configured = slot;
+        }
+        return configured;
     }
 
     @Override

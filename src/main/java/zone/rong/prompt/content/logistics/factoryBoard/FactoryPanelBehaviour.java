@@ -129,6 +129,18 @@ public class FactoryPanelBehaviour extends FilteringBehaviour {
         return (FactoryPanelBlockEntity) this.blockEntity;
     }
 
+    /** A gauge holds four panels, which one copied value could not tell apart. */
+    @Override
+    public boolean writeToClipboard(NBTTagCompound tag, EnumFacing side) {
+        return false;
+    }
+
+    @Override
+    public boolean readFromClipboard(NBTTagCompound tag, EntityPlayer player, EnumFacing side,
+                                     boolean simulate) {
+        return false;
+    }
+
     @Override
     public BehaviourType<?> getType() {
         return TYPES.get(this.slot.ordinal());

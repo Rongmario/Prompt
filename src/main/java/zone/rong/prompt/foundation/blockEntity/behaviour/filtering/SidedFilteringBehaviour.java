@@ -54,6 +54,19 @@ public class SidedFilteringBehaviour extends FilteringBehaviour {
     }
 
     @Override
+    public boolean writeToClipboard(NBTTagCompound tag, EnumFacing side) {
+        FilteringBehaviour filter = this.filters.get(side);
+        return filter != null && filter.writeToClipboard(tag, side);
+    }
+
+    @Override
+    public boolean readFromClipboard(NBTTagCompound tag, EntityPlayer player, EnumFacing side,
+                                     boolean simulate) {
+        FilteringBehaviour filter = this.filters.get(side);
+        return filter != null && filter.readFromClipboard(tag, player, side, simulate);
+    }
+
+    @Override
     public void destroy() {
         this.filters.values().forEach(FilteringBehaviour::destroy);
     }

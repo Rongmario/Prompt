@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.redstone.link;
 
+import net.minecraft.util.EnumFacing;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardCloneable;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelSupportBehaviour;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
@@ -22,7 +24,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  * A link's own end of the wireless connection. A transmitter reads the redstone beside it and
  * hands that strength to the network; a receiver takes the strongest strength on the network.
  */
-public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedstoneLinkable {
+public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedstoneLinkable, ClipboardCloneable {
 
     private ItemStack firstFrequency = ItemStack.EMPTY;
 
@@ -147,6 +149,31 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
         this.sendData();
         PromptLang.labelled(second ? "logistics.secondFrequency" : "logistics.firstFrequency",
             tuned.isEmpty() ? PromptLang.translate("generic.none") : PromptLang.itemName(tuned)).sendStatus(player);
+        return true;
+    }
+
+    @Override
+    public String getClipboardKey() {
+        return "Frequencies";
+    }
+
+    @Override
+    public boolean writeToClipboard(NBTTagCompound tag, EnumFacing side) {
+        tag.setTag("First", this.firstFrequency.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Last", this.secondFrequency.writeToNBT(new NBTTagCompound()));
+        return true;
+    }
+
+    @Override
+    public boolean readFromClipboard(NBTTagCompound tag, EntityPlayer player, EnumFacing side,
+                                     boolean simulate) {
+        if (!tag.hasKey("First") || !tag.hasKey("Last")) {
+            return false;
+        }
+        if (!simulate) {
+            this.tuneTo(player, new ItemStack(tag.getCompoundTag("First")), false);
+            this.tuneTo(player, new ItemStack(tag.getCompoundTag("Last")), true);
+        }
         return true;
     }
 

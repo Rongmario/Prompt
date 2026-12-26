@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.foundation.blockEntity.behaviour;
 
+import net.minecraft.nbt.NBTTagCompound;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardCloneable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
@@ -14,7 +16,7 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.Vec3d;
 
 /** A behaviour set through a value box on the face of its block. */
-public interface ValueSettingsBehaviour {
+public interface ValueSettingsBehaviour extends ClipboardCloneable {
 
     ValueBoxTransform getSlotPositioning();
 
@@ -68,5 +70,35 @@ public interface ValueSettingsBehaviour {
             SoundCategory.BLOCKS, 0.25F, 2.0F);
         self.getWorld().playSound(null, self.getPos(), SoundEvents.BLOCK_NOTE_XYLOPHONE,
             SoundCategory.BLOCKS, 0.03F, 1.125F);
+    }
+
+    @Override
+    default String getClipboardKey() {
+        return "Settings";
+    }
+
+    @Override
+    default boolean writeToClipboard(NBTTagCompound tag, EnumFacing side) {
+        if (!this.isActive() || !this.acceptsValueSettings()) {
+            return false;
+        }
+        ValueSettings settings = this.getValueSettings();
+        tag.setInteger("Value", settings.value());
+        tag.setInteger("Row", settings.row());
+        return true;
+    }
+
+    @Override
+    default boolean readFromClipboard(NBTTagCompound tag, EntityPlayer player, EnumFacing side,
+                                      boolean simulate) {
+        if (!this.isActive() || !this.acceptsValueSettings() || !this.mayInteract(player)
+            || !tag.hasKey("Value")) {
+            return false;
+        }
+        if (!simulate) {
+            this.setValueSettings(player,
+                new ValueSettings(tag.getInteger("Row"), tag.getInteger("Value")), false);
+        }
+        return true;
     }
 }

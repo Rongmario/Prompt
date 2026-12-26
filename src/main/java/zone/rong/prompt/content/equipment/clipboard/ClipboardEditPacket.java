@@ -97,6 +97,10 @@ public class ClipboardEditPacket extends PromptPacket {
         } else {
             ClipboardEntry.writePages(tag, pages);
         }
+        if (this.data.hasKey("Page")) {
+            tag.setInteger("Page", this.data.getInteger("Page"));
+        }
+        tag.removeTag("Editing");
         return tag;
     }
 }
