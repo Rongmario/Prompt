@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 import net.minecraft.util.math.MathHelper;
 import java.util.List;
@@ -197,6 +198,10 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
     /** Whatever no block of the carriage has a use for is a click on its train. */
     @Override
     public boolean handlePlayerInteraction(EntityPlayer player, EnumHand hand, BlockPos localPos) {
+        if (player.getHeldItem(hand).getItem() == AllItems.WRENCH.get() && this.carriage != null) {
+            TrainRelocator.start(player, this.carriage.train);
+            return true;
+        }
         return super.handlePlayerInteraction(player, hand, localPos)
             || ScheduleHandler.interact(player, hand, this);
     }

@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.content.trains.graph.TrackGraphHelper;
+import zone.rong.prompt.content.trains.track.ITrackBlock;
+import net.minecraft.util.EnumFacing.AxisDirection;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
 import net.minecraftforge.fluids.FluidStack;
@@ -959,6 +963,122 @@ public class Train {
             station.reserveFor(this);
         }
         this.updateSignalBlocks = true;
+    }
+
+    /**
+     * Puts the whole train down on another stretch of track, its rear at the clicked block and the
+     * rest running on the way the player looks. Refused where the track ends too soon or another
+     * train is in the way.
+     */
+    public boolean relocate(World world, BlockPos pos, Vec3d look, boolean simulate) {
+        IBlockState state = world.getBlockState(pos);
+        if (!(state.getBlock() instanceof ITrackBlock track)) {
+            return false;
+        }
+        Vec3d axis = null;
+        double best = -1;
+        for (Vec3d candidate : track.getTrackAxes(world, pos, state)) {
+            double alignment = Math.abs(candidate.normalize().dotProduct(look));
+            if (alignment > best) {
+                best = alignment;
+                axis = candidate;
+            }
+        }
+        if (axis == null) {
+            return false;
+        }
+        TrackGraphLocation location = TrackGraphHelper.getGraphLocationAt(world, pos,
+            axis.dotProduct(look) < 0 ? AxisDirection.NEGATIVE : AxisDirection.POSITIVE, axis);
+        if (location == null) {
+            return false;
+        }
+        TrackGraph target = location.graph;
+        TrackNode node1 = target.locateNode(location.node1);
+        TrackNode node2 = target.locateNode(location.node2);
+        if (node1 == null || node2 == null) {
+            return false;
+        }
+        TrackEdge edge = target.getConnectionsFrom(node1).get(node2);
+        if (edge == null) {
+            return false;
+        }
+
+        // The distance from each wheel point to the one in front of it, front to back.
+        List<TravellingPoint> wheels = new ArrayList<>();
+        List<Double> gaps = new ArrayList<>();
+        double half = 0;
+        for (int i = 0; i < this.carriages.size(); i++) {
+            Carriage carriage = this.carriages.get(i);
+            for (int b = 0; b < (carriage.isOnTwoBogeys() ? 2 : 1); b++) {
+                CarriageBogey bogey =
+                    b == 0 ? carriage.leadingBogey() : carriage.trailingBogey();
+                double spacing = bogey.getType().getWheelPointSpacing();
+                int apart = b == 1 ? carriage.bogeySpacing
+                    : i == 0 ? 0 : this.carriageSpacing.get(i - 1);
+                wheels.add(bogey.leading());
+                gaps.add(apart - half - spacing / 2);
+                wheels.add(bogey.trailing());
+                gaps.add(spacing);
+                half = spacing / 2;
+            }
+        }
+
+        TravellingPoint probe = new TravellingPoint(node1, node2, edge, location.position);
+        TravellingPoint.ITrackSelector straight =
+            probe.steer(TravellingPoint.SteerDirection.NONE, track.getUpNormal(world, pos, state));
+        TravellingPoint[] places = new TravellingPoint[wheels.size()];
+        int dimension = world.provider.getDimension();
+        Vec3d previous = null;
+        for (int i = wheels.size() - 1; i >= 0; i--) {
+            if (i < wheels.size() - 1) {
+                probe.travel(target, gaps.get(i + 1), straight);
+                if (probe.blocked) {
+                    return false;
+                }
+            }
+            places[i] = new TravellingPoint(probe.node1, probe.node2, probe.edge, probe.position);
+            Vec3d here = places[i].getPosition();
+            if (previous != null) {
+                for (Train other : GlobalRailwayManager.get().getTrains()) {
+                    if (other != this && (other.graph == null || other.graph == target)
+                        && other.findCollisionWith(previous, here, dimension) != null) {
+                        return false;
+                    }
+                }
+            }
+            previous = here;
+        }
+        if (simulate) {
+            return true;
+        }
+
+        this.leaveStation();
+        this.navigation.cancelNavigation();
+        this.navigation.waitingForSignal = null;
+        this.graph = target;
+        this.speed = 0;
+        this.speedBeforeStall = null;
+        this.migratingPoints.clear();
+        for (int i = 0; i < wheels.size(); i++) {
+            TravellingPoint wheel = wheels.get(i);
+            wheel.node1 = places[i].node1;
+            wheel.node2 = places[i].node2;
+            wheel.edge = places[i].edge;
+            wheel.position = places[i].position;
+        }
+        this.carriages.forEach(carriage -> {
+            carriage.stalled = false;
+            carriage.updateContraptionAnchors();
+            carriage.manageEntity();
+        });
+        if (this.derailed) {
+            this.derailed = false;
+            this.status.successfulMigration();
+        }
+        this.occupiedSignalBlocks.clear();
+        this.collectInitiallyOccupiedSignalBlocks();
+        GlobalRailwayManager.get().markTracksDirty();
+        return true;
     }
 
     public void forEachTravellingPoint(Consumer<TravellingPoint> callback) {

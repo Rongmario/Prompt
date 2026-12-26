@@ -187,6 +187,8 @@ public final class TrainsCheck implements WorldCheck {
             what -> checkWait(world, origin, what, failures));
         attempt(world, track, "condition columns", failures,
             what -> checkColumns(world, origin.add(1200, 0, 0), what, failures));
+        attempt(world, track, "relocating a wreck", failures,
+            what -> checkRelocation(world, origin.add(2000, 0, 0), what, failures));
         attempt(world, track, "a client's copy", failures,
             what -> checkSync(origin.add(1600, 0, 0), what, failures));
         attempt(world, track, "a driverless train", failures,
@@ -777,6 +779,28 @@ public final class TrainsCheck implements WorldCheck {
             line.tick(1);
         }
         expect(line.train.speed == 0, what + ", rolls on with nobody driving", failures);
+    }
+
+    /** A wreck goes back on a free line, and nowhere it does not fit. */
+    private static void checkRelocation(WorldServer world, Vec3d origin, String what,
+                                        List<String> failures) {
+        BlockPos track = new BlockPos(origin);
+        lay(world, track, 24);
+        BlockPos stub = track.add(8, 0, 0);
+        lay(world, stub, 3);
+        Line line = Line.build(world, track.add(4, 0, 0));
+        line.train.crash();
+        Vec3d south = new Vec3d(0, 0, 1);
+        expect(!line.train.relocate(world, stub.add(0, 0, 1), south, false),
+            what + ", fitted on a stub", failures);
+        expect(line.train.derailed, what + ", a refusal still moved it", failures);
+        expect(line.train.relocate(world, track.add(0, 0, 8), south, false),
+            what + ", was refused on a free line", failures);
+        expect(!line.train.derailed && line.train.graph != null,
+            what + ", is still derailed", failures);
+        line.tick(2);
+        expect(!line.train.derailed && line.entity().posX < track.getX() + 1,
+            what + ", did not arrive on the new line", failures);
     }
 
     private static void checkWreck(WorldServer world, Vec3d origin, String what,
