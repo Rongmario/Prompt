@@ -141,6 +141,7 @@ public class TrackGraph {
             }
         }
 
+        GlobalRailwayManager.get().trackChanged();
         Map<TrackNode, TrackEdge> connections = this.connectionsByNode.remove(removed);
         if (connections == null) {
             return true;
@@ -241,6 +242,7 @@ public class TrackGraph {
     }
 
     public void disconnectNodes(TrackNode node1, TrackNode node2) {
+        GlobalRailwayManager.get().trackChanged();
         Map<TrackNode, TrackEdge> from1 = this.connectionsByNode.get(node1);
         Map<TrackNode, TrackEdge> from2 = this.connectionsByNode.get(node2);
         if (from1 != null) {
@@ -252,6 +254,7 @@ public class TrackGraph {
     }
 
     public boolean putConnection(TrackNode node1, TrackNode node2, TrackEdge edge) {
+        GlobalRailwayManager.get().trackChanged();
         Map<TrackNode, TrackEdge> connections =
             this.connectionsByNode.computeIfAbsent(node1, node -> new IdentityHashMap<>());
         return connections.put(node2, edge) == null;

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.content.trains.signal.TrackCrossings;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -164,6 +166,32 @@ public final class TrainsSelfCheck {
         assert graph.getNodes().size() == 1 && other.getNodes().size() == 1;
 
         roundTrip();
+        crossing();
+    }
+
+    /** Two lines crossing in plan find each other, unless one passes well over the other. */
+    private static void crossing() {
+        TrackGraph along = straight(location(0.5D, 1.0D, 0.5D), location(0.5D, 1.0D, 8.5D));
+        TrackGraph across = straight(location(-3.5D, 1.0D, 4.5D), location(4.5D, 1.0D, 4.5D));
+        TrackGraph above = straight(location(-3.5D, 5.0D, 2.5D), location(4.5D, 5.0D, 2.5D));
+        List<TrackCrossings.Crossing> found =
+            TrackCrossings.find(List.of(along, across, above));
+        assert found.size() == 1 : found.size();
+        assert Math.abs(found.get(0).position() - 4) < 1.0E-6D;
+
+        SignalEdgeGroup first = new SignalEdgeGroup(along.id);
+        SignalEdgeGroup second = new SignalEdgeGroup(across.id);
+        first.crossing.add(second);
+        second.reserved = new SignalBoundary();
+        assert first.isOccupiedUnless(new SignalBoundary());
+    }
+
+    private static TrackGraph straight(DiscoveredLocation from, DiscoveredLocation to) {
+        TrackGraph graph = new TrackGraph();
+        graph.createNodeIfAbsent(from);
+        graph.createNodeIfAbsent(to);
+        graph.connectNodes(from, to);
+        return graph;
     }
 
     private static void roundTrip() {

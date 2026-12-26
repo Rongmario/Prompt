@@ -34,6 +34,9 @@ public class SignalEdgeGroup {
     /** The groups on the other side of each boundary, which is what a chain signal would read. */
     public final Set<UUID> adjacent = new HashSet<>();
 
+    /** Groups whose track crosses this one's, filled in again every tick. */
+    public final Set<SignalEdgeGroup> crossing = new HashSet<>();
+
     public boolean fallbackGroup;
 
     public SignalEdgeGroup(UUID id) {
@@ -46,11 +49,21 @@ public class SignalEdgeGroup {
     }
 
     public boolean isOccupiedUnless(Train train) {
+        return this.heldAgainst(train)
+            || this.crossing.stream().anyMatch(other -> other.heldAgainst(train));
+    }
+
+    private boolean heldAgainst(Train train) {
         return this.reserved != null || this.trains.size() > 1
             || !this.trains.isEmpty() && !this.trains.contains(train);
     }
 
     public boolean isOccupiedUnless(SignalBoundary boundary) {
+        return this.heldAgainst(boundary)
+            || this.crossing.stream().anyMatch(other -> other.heldAgainst(boundary));
+    }
+
+    private boolean heldAgainst(SignalBoundary boundary) {
         return !this.trains.isEmpty() || this.reserved != null && this.reserved != boundary;
     }
 

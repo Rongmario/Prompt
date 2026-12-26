@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains;
 
+import zone.rong.prompt.content.trains.signal.TrackCrossings;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -39,6 +40,9 @@ import zone.rong.prompt.content.trains.signal.TrackEdgePoint;
  */
 @Mod.EventBusSubscriber(modid = Prompt.ID)
 public class GlobalRailwayManager {
+
+    /** Null until looked for, and again whenever track changes. */
+    private @Nullable List<TrackCrossings.Crossing> crossings;
 
     private static final GlobalRailwayManager INSTANCE = new GlobalRailwayManager();
 
@@ -116,7 +120,9 @@ public class GlobalRailwayManager {
         for (SignalEdgeGroup group : this.signalEdgeGroups.values()) {
             group.trains.clear();
             group.reserved = null;
+            group.crossing.clear();
         }
+        this.linkCrossingBlocks();
 
         for (TrackGraph graph : this.trackNetworks.values()) {
             graph.tickPoints(true);
@@ -127,6 +133,27 @@ public class GlobalRailwayManager {
         for (TrackGraph graph : this.trackNetworks.values()) {
             graph.tickPoints(false);
         }
+    }
+
+    private void linkCrossingBlocks() {
+        if (this.crossings == null) {
+            this.crossings = TrackCrossings.find(this.trackNetworks.values());
+        }
+        for (TrackCrossings.Crossing crossing : this.crossings) {
+            SignalEdgeGroup group = this.signalEdgeGroups.get(crossing.edge().getEdgeData()
+                .getGroupAtPosition(crossing.graph(), crossing.position()));
+            SignalEdgeGroup other = this.signalEdgeGroups.get(crossing.other().getEdgeData()
+                .getGroupAtPosition(crossing.otherGraph(), crossing.otherPosition()));
+            if (group != null && other != null && group != other) {
+                group.crossing.add(other);
+                other.crossing.add(group);
+            }
+        }
+    }
+
+    /** Has crossings looked for again, once track has changed. */
+    public void trackChanged() {
+        this.crossings = null;
     }
 
     private void tickTrains(World world) {
@@ -176,6 +203,7 @@ public class GlobalRailwayManager {
     }
 
     public void cleanUp() {
+        this.crossings = null;
         RailwaySync.forget();
         this.trackNetworks = new HashMap<>();
         this.trains = new HashMap<>();
