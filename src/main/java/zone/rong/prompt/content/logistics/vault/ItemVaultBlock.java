@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.logistics.vault;
 
+import net.minecraft.block.SoundType;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.util.EnumActionResult;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 import javax.annotation.Nullable;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyEnum;
@@ -31,6 +38,10 @@ public class ItemVaultBlock extends BaseBlock implements IWrenchable {
         PropertyEnum.create("axis", EnumFacing.Axis.class, EnumFacing.Axis.X, EnumFacing.Axis.Z);
 
     public static final PropertyBool LARGE = PropertyBool.create("large");
+
+    private static final SoundType SILENCED_METAL = new SoundType(0.1F, 1.5F,
+        SoundEvents.BLOCK_METAL_BREAK, SoundEvents.BLOCK_METAL_STEP, SoundEvents.BLOCK_METAL_PLACE,
+        SoundEvents.BLOCK_METAL_HIT, SoundEvents.BLOCK_METAL_FALL);
 
     public ItemVaultBlock(BlockProperties properties) {
         super(properties);
@@ -101,6 +112,37 @@ public class ItemVaultBlock extends BaseBlock implements IWrenchable {
             ConnectivityHandler.splitMulti(vault);
         }
         super.breakBlock(world, pos, state);
+    }
+
+    /** Wrenching the top or bottom of a merged vault takes it apart before turning. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,
+                                       EnumFacing face, EntityPlayer player) {
+        if (face.getAxis() == EnumFacing.Axis.Y
+            && world.getTileEntity(pos) instanceof ItemVaultBlockEntity vault) {
+            ConnectivityHandler.splitMulti(vault);
+            vault.removeController(true);
+            state = world.getBlockState(pos);
+        }
+        return IWrenchable.super.onWrenched(state, world, pos, face, player);
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
+        TileEntity blockEntity = world.getTileEntity(pos);
+        return blockEntity == null ? 0 : ItemHandlerHelper.calcRedstoneFromInventory(
+            blockEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null));
+    }
+
+    @Override
+    public SoundType getSoundType(IBlockState state, World world, BlockPos pos, Entity entity) {
+        return entity != null && entity.getEntityData().hasKey(ItemVaultItem.SILENCED)
+            ? SILENCED_METAL : super.getSoundType(state, world, pos, entity);
     }
 
     @Override

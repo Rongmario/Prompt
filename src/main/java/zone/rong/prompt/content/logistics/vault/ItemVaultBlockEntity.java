@@ -42,6 +42,9 @@ public class ItemVaultBlockEntity extends SmartBlockEntity
             if (vault != null && vault.itemCapability instanceof VersionedInventoryWrapper versioned) {
                 versioned.incrementVersion();
             }
+            if (vault != null && vault.world != null && !vault.world.isRemote) {
+                vault.updateComparators();
+            }
         }
     };
 
@@ -66,6 +69,16 @@ public class ItemVaultBlockEntity extends SmartBlockEntity
 
     public ItemStackHandler getInventoryOfBlock() {
         return this.inventory;
+    }
+
+    /** A comparator against any part reads the whole vault. */
+    private void updateComparators() {
+        boolean alongZ = ItemVaultBlock.getVaultAxis(this.getBlockState()) == EnumFacing.Axis.Z;
+        BlockPos end = alongZ ? this.pos.add(this.radius - 1, this.radius - 1, this.length - 1)
+            : this.pos.add(this.length - 1, this.radius - 1, this.radius - 1);
+        for (BlockPos part : BlockPos.getAllInBox(this.pos, end)) {
+            this.world.updateComparatorOutputLevel(part, this.getBlockType());
+        }
     }
 
     public void queueConnectivityUpdate() {

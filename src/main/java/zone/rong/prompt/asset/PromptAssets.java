@@ -1010,7 +1010,7 @@ private static void pistons() {
 
     private static void chutesAndHatch() {
         for (String model : new String[] {"block", "block_windowed", "block_intersection",
-            "block_diagonal", "block_diagonal_intersection"}) {
+            "block_diagonal", "block_diagonal_intersection", "block_diagonal_encased"}) {
             blockModel("chute/" + model);
         }
         blockModel("smart_chute/block");

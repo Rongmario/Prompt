@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.logistics.chute.ChuteItem;
+import zone.rong.prompt.content.logistics.vault.ItemVaultItem;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockItem;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockItem;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockItem;
@@ -645,7 +647,8 @@ public final class AllBlocks {
     public static final BlockEntry<ChuteBlock> CHUTE = Prompt.REGISTRATE
         .block("chute", ChuteBlock::new)
         .transform(chute())
-        .simpleItem()
+        .item((block, properties) -> new ChuteItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<SmartChuteBlock> SMART_CHUTE = Prompt.REGISTRATE
@@ -706,7 +709,8 @@ public final class AllBlocks {
         .properties(properties -> properties.sound(SoundType.METAL).strength(3.0F, 8.0F)
             .harvestTool("pickaxe", 1))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new ItemVaultItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<CreativeCrateBlock> CREATIVE_CRATE = Prompt.REGISTRATE

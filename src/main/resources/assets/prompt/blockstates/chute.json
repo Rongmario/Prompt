@@ -53,6 +53,24 @@
     "facing=east,shape=intersection": {
       "model": "prompt:chute/block_diagonal_intersection",
       "y": 270
+    },
+    "facing=down,shape=encased": {
+      "model": "prompt:chute/block_intersection"
+    },
+    "facing=north,shape=encased": {
+      "model": "prompt:chute/block_diagonal_encased"
+    },
+    "facing=south,shape=encased": {
+      "model": "prompt:chute/block_diagonal_encased",
+      "y": 180
+    },
+    "facing=west,shape=encased": {
+      "model": "prompt:chute/block_diagonal_encased",
+      "y": 90
+    },
+    "facing=east,shape=encased": {
+      "model": "prompt:chute/block_diagonal_encased",
+      "y": 270
     }
   }
 }

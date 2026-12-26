@@ -5,6 +5,17 @@
 
 package zone.rong.prompt.content.logistics.chute;
 
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.item.Item;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.AllBlocks;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -27,10 +38,7 @@ import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
 
 /**
  * The chute. Running straight down it is a shaft; leaning on a neighbour it becomes diagonal, and
- * where chutes meet it widens into an intersection.
- *
- * <p>Create has a fourth shape for a chute wrapped in industrial iron casing. Five facings and
- * four shapes would need twenty metadata values, so the casing is left out.
+ * where chutes meet it widens into an intersection. Using industrial iron on it cases it.
  */
 public class ChuteBlock extends AbstractChuteBlock {
 
@@ -42,7 +50,10 @@ public class ChuteBlock extends AbstractChuteBlock {
     private static final AxisAlignedBB SHAFT =
         new AxisAlignedBB(2 / 16.0, 0, 2 / 16.0, 14 / 16.0, 1, 14 / 16.0);
 
-    private static final AxisAlignedBB WIDE = new AxisAlignedBB(0, 0, 0, 1, 1, 1);
+    private static final List<AxisAlignedBB> FULL = List.of(FULL_BLOCK_AABB);
+
+    private static final List<AxisAlignedBB> STRAIGHT = List.of(SHAFT,
+        new AxisAlignedBB(1 / 16.0, 8 / 16.0, 1 / 16.0, 15 / 16.0, 1, 15 / 16.0));
 
     public ChuteBlock(BlockProperties properties) {
         super(properties);
@@ -56,16 +67,29 @@ public class ChuteBlock extends AbstractChuteBlock {
         return new BlockStateContainer(this, SHAPE, FACING);
     }
 
+    /**
+     * Metadata is facing plus five times the shape. Only a straight chute has a window, so the
+     * four values left by sideways windows, and the last one, hold the cased chutes.
+     */
     @Override
     public IBlockState getStateFromMeta(int meta) {
+        Shape shape = meta == 15 || meta > 5 && meta < 10 ? Shape.ENCASED : Shape.values()[meta / 5];
         return this.getDefaultState()
-            .withProperty(FACING, FACINGS[meta % 5])
-            .withProperty(SHAPE, Shape.values()[meta / 5]);
+            .withProperty(FACING, meta == 15 ? EnumFacing.DOWN : FACINGS[meta % 5])
+            .withProperty(SHAPE, shape);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return FACING_INDEX.get(state.getValue(FACING)) + state.getValue(SHAPE).ordinal() * 5;
+        int facing = FACING_INDEX.get(state.getValue(FACING));
+        Shape shape = state.getValue(SHAPE);
+        if (shape == Shape.ENCASED) {
+            return facing == 0 ? 15 : 5 + facing;
+        }
+        if (shape == Shape.WINDOW && facing != 0) {
+            shape = Shape.NORMAL;
+        }
+        return facing + shape.ordinal() * 5;
     }
 
     private static final EnumFacing[] FACINGS = {
@@ -74,9 +98,29 @@ public class ChuteBlock extends AbstractChuteBlock {
 
     private static final Map<EnumFacing, Integer> FACING_INDEX = new EnumMap<>(EnumFacing.class);
 
+    private static final Map<EnumFacing, List<AxisAlignedBB>> SLOPES = new EnumMap<>(EnumFacing.class);
+
     static {
         for (int index = 0; index < FACINGS.length; index++) {
             FACING_INDEX.put(FACINGS[index], index);
+        }
+        for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+            List<AxisAlignedBB> steps = new ArrayList<>(16);
+            for (int step = 0; step < 16; step++) {
+                double low = Math.max(0, step - 15) / 16.0;
+                double high = (step + 4) / 16.0;
+                double near = step / 16.0;
+                double far = (step + 1) / 16.0;
+                // A chute facing south climbs towards the south.
+                if (side.getAxisDirection() == EnumFacing.AxisDirection.NEGATIVE) {
+                    near = 1 - far;
+                    far = near + 1 / 16.0;
+                }
+                steps.add(side.getAxis() == EnumFacing.Axis.Z
+                    ? new AxisAlignedBB(1 / 16.0, low, near, 15 / 16.0, high, far)
+                    : new AxisAlignedBB(near, low, 1 / 16.0, far, high, 15 / 16.0));
+            }
+            SLOPES.put(side, steps);
         }
     }
 
@@ -96,10 +140,57 @@ public class ChuteBlock extends AbstractChuteBlock {
         return state.getValue(SHAPE) == Shape.WINDOW;
     }
 
+    private static List<AxisAlignedBB> boxes(IBlockState state) {
+        Shape shape = state.getValue(SHAPE);
+        if (shape == Shape.INTERSECTION || shape == Shape.ENCASED) {
+            return FULL;
+        }
+        EnumFacing facing = state.getValue(FACING);
+        return facing == EnumFacing.DOWN ? STRAIGHT : SLOPES.get(facing);
+    }
+
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return state.getValue(SHAPE) == Shape.INTERSECTION
-            || state.getValue(FACING) != EnumFacing.DOWN ? WIDE : SHAFT;
+        List<AxisAlignedBB> boxes = boxes(state);
+        return boxes == STRAIGHT ? SHAFT : FULL_BLOCK_AABB;
+    }
+
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos,
+                                      AxisAlignedBB entityBox, List<AxisAlignedBB> boxes,
+                                      @Nullable Entity entity, boolean isActualState) {
+        boxes(state).forEach(box -> addCollisionBoxToList(pos, entityBox, boxes, box));
+    }
+
+    @Override
+    public @Nullable RayTraceResult collisionRayTrace(IBlockState state, World world,
+                                                      BlockPos pos, Vec3d start, Vec3d end) {
+        RayTraceResult nearest = null;
+        for (AxisAlignedBB box : boxes(state)) {
+            RayTraceResult hit = this.rayTrace(pos, start, end, box);
+            if (hit != null && (nearest == null
+                || hit.hitVec.squareDistanceTo(start) < nearest.hitVec.squareDistanceTo(start))) {
+                nearest = hit;
+            }
+        }
+        return nearest;
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
+                                    float hitX, float hitY, float hitZ) {
+        Shape shape = state.getValue(SHAPE);
+        if (player.getHeldItem(hand).getItem()
+            != Item.getItemFromBlock(AllBlocks.INDUSTRIAL_IRON_BLOCK.get())
+            || shape == Shape.INTERSECTION || shape == Shape.ENCASED) {
+            return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+        }
+        if (!world.isRemote) {
+            world.setBlockState(pos, state.withProperty(SHAPE, Shape.ENCASED));
+            world.playSound(null, pos, SoundEvents.BLOCK_METAL_HIT, SoundCategory.BLOCKS, 0.5F, 1.05F);
+        }
+        return true;
     }
 
     @Override
@@ -124,7 +215,11 @@ public class ChuteBlock extends AbstractChuteBlock {
         if (world.isRemote) {
             return EnumActionResult.SUCCESS;
         }
-        if (state.getValue(FACING) == EnumFacing.DOWN) {
+        if (state.getValue(SHAPE) == Shape.ENCASED) {
+            world.setBlockState(pos, state.withProperty(SHAPE, Shape.NORMAL));
+            world.playEvent(2001, pos,
+                Block.getStateId(AllBlocks.INDUSTRIAL_IRON_BLOCK.get().getDefaultState()));
+        } else if (state.getValue(FACING) == EnumFacing.DOWN) {
             world.setBlockState(pos, state.withProperty(SHAPE,
                 state.getValue(SHAPE) != Shape.NORMAL ? Shape.NORMAL : Shape.WINDOW));
         }
@@ -176,7 +271,8 @@ public class ChuteBlock extends AbstractChuteBlock {
         if (connected == 1 && connections.get(facing)
             && getChuteFacing(above) != EnumFacing.DOWN
             && AbstractFunnelBlock.getFunnelFacing(above) != EnumFacing.DOWN) {
-            return state.withProperty(SHAPE, Shape.NORMAL);
+            return state.withProperty(SHAPE,
+                state.getValue(SHAPE) == Shape.ENCASED ? Shape.ENCASED : Shape.NORMAL);
         }
         return state.withProperty(SHAPE, Shape.INTERSECTION);
     }
@@ -184,7 +280,8 @@ public class ChuteBlock extends AbstractChuteBlock {
     public enum Shape implements IStringSerializable {
         INTERSECTION,
         WINDOW,
-        NORMAL;
+        NORMAL,
+        ENCASED;
 
         @Override
         public String getName() {
