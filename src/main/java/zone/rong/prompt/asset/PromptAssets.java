@@ -2047,7 +2047,11 @@ private static void pistons() {
     private static void trackPoints() {
         blockModel("track_station/block");
         blockModel("track_station/item");
+        blockModel("track_station/flag_on");
+        blockModel("track_station/flag_off");
+        blockModel("track_station/flag_assemble");
         itemModel("track_station");
+        blockTexture("indicator/0");
         blockTexture("indicator/6");
         blockModel("track_signal/block_entry_signal");
         blockModel("track_signal/block_cross_signal");

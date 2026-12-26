@@ -31,6 +31,9 @@ public class StationScreenPacket extends PromptPacket {
     public String trainIcon = "";
     public int trainColor;
 
+    /** Whether a schedule waits here for arriving trains. */
+    public boolean autoSchedule;
+
     /** Whether to open the screen, rather than only refresh one already open. */
     public boolean open;
 
@@ -41,6 +44,7 @@ public class StationScreenPacket extends PromptPacket {
         packet.pos = station.getPos();
         packet.open = open;
         GlobalStation global = station.getStation();
+        packet.autoSchedule = !station.autoSchedule.getStackInSlot(0).isEmpty();
         packet.name = global == null ? "" : global.name;
         packet.assembling = station.isAssembling();
         if (packet.assembling) {
@@ -73,6 +77,7 @@ public class StationScreenPacket extends PromptPacket {
         buffer.writeString(this.trainName);
         buffer.writeString(this.trainIcon);
         buffer.writeVarInt(this.trainColor);
+        buffer.writeBoolean(this.autoSchedule);
     }
 
     @Override
@@ -88,6 +93,7 @@ public class StationScreenPacket extends PromptPacket {
         this.trainName = buffer.readString(256);
         this.trainIcon = buffer.readString(256);
         this.trainColor = buffer.readVarInt();
+        this.autoSchedule = buffer.readBoolean();
     }
 
     @Override

@@ -46,6 +46,7 @@ public class StationScreen extends ButtonScreen {
         boolean changed = this.state.assembling != answer.assembling
             || this.state.trainPresent != answer.trainPresent
             || !this.state.trainIcon.equals(answer.trainIcon)
+            || this.state.autoSchedule != answer.autoSchedule
             || this.state.trainColor != answer.trainColor;
         this.state = answer;
         if (changed) {
@@ -55,7 +56,7 @@ public class StationScreen extends ButtonScreen {
 
     @Override
     public void initGui() {
-        this.setWindowSize(200, 130);
+        this.setWindowSize(200, 148);
         super.initGui();
     }
 
@@ -87,7 +88,14 @@ public class StationScreen extends ButtonScreen {
             this.button(0, 88, 200, I18n.format("prompt.station.flip"),
                 () -> this.send(Action.FLIP, ""));
         }
-        this.button(0, 112, 200, I18n.format("prompt.station.close"),
+        if (!this.state.assembling) {
+            boolean waiting = this.state.autoSchedule;
+            this.button(0, 112, 200,
+                I18n.format(waiting ? "prompt.station.remove_schedule"
+                    : "prompt.station.leave_schedule"),
+                () -> this.send(waiting ? Action.TAKE_SCHEDULE : Action.LEAVE_SCHEDULE, ""));
+        }
+        this.button(0, 130, 200, I18n.format("prompt.station.close"),
             () -> this.mc.displayGuiScreen(null));
     }
 

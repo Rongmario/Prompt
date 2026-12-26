@@ -37,6 +37,7 @@ public class ScheduleRuntime {
     public @Nullable Schedule schedule;
     public boolean paused = true;
     public boolean completed;
+    public boolean isAutoSchedule;
     public int currentEntry;
     public State state = State.PRE_TRANSIT;
 
@@ -178,7 +179,13 @@ public class ScheduleRuntime {
     }
 
     public void setSchedule(Schedule schedule) {
+        this.setSchedule(schedule, false);
+    }
+
+    /** An automatic schedule comes from a station, and is thrown away rather than handed back. */
+    public void setSchedule(Schedule schedule, boolean auto) {
         this.reset();
+        this.isAutoSchedule = auto;
         this.schedule = schedule;
         this.currentEntry = schedule.entries.isEmpty() ? 0
             : Math.max(0, Math.min(schedule.savedProgress, schedule.entries.size() - 1));
@@ -198,13 +205,15 @@ public class ScheduleRuntime {
         }
         Schedule returned = this.schedule;
         returned.savedProgress = this.currentEntry;
+        boolean auto = this.isAutoSchedule;
         this.discardSchedule();
-        return returned;
+        return auto ? null : returned;
     }
 
     private void reset() {
         this.paused = true;
         this.completed = false;
+        this.isAutoSchedule = false;
         this.currentEntry = 0;
         this.schedule = null;
         this.state = State.PRE_TRANSIT;
@@ -219,6 +228,7 @@ public class ScheduleRuntime {
         tag.setInteger("CurrentEntry", this.currentEntry);
         tag.setBoolean("Paused", this.paused);
         tag.setBoolean("Completed", this.completed);
+        tag.setBoolean("AutoSchedule", this.isAutoSchedule);
         tag.setString("Title", this.currentTitle);
         if (this.schedule != null) {
             tag.setTag("Schedule", this.schedule.write());
@@ -243,6 +253,7 @@ public class ScheduleRuntime {
         this.reset();
         this.paused = tag.getBoolean("Paused");
         this.completed = tag.getBoolean("Completed");
+        this.isAutoSchedule = tag.getBoolean("AutoSchedule");
         this.currentTitle = tag.getString("Title");
         this.currentEntry = Math.max(0, tag.getInteger("CurrentEntry"));
         if (tag.hasKey("Schedule")) {

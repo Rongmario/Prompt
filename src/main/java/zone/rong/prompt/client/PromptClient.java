@@ -252,8 +252,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(RepackagerBlockEntity.class, new PackagerRenderer());
         BlockEntityRenderers.register(PostboxBlockEntity.class, new PostboxRenderer());
         BlockEntityRenderers.register(TrackBlockEntity.class, new TrackRenderer());
-        BlockEntityRenderers.register(StationBlockEntity.class,
-            new TrackTargetRenderer<>(AllPartialModels.TRACK_STATION_OVERLAY));
+        BlockEntityRenderers.register(StationBlockEntity.class, new StationRenderer());
         BlockEntityRenderers.register(SignalBlockEntity.class,
             new TrackTargetRenderer<>(AllPartialModels.TRACK_SIGNAL_OVERLAY));
         BlockEntityRenderers.register(TrackObserverBlockEntity.class,

@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.station;
 
+import zone.rong.prompt.content.trains.schedule.ScheduleItem;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraft.item.ItemStack;
 import javax.annotation.Nullable;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -27,7 +30,7 @@ public class StationActionPacket extends PromptPacket {
 
     public enum Action {
         REFRESH, RENAME, START_ASSEMBLY, STOP_ASSEMBLY, ASSEMBLE, DISASSEMBLE, FLIP,
-        NAME_TRAIN, TRAIN_ICON, TRAIN_COLOR
+        NAME_TRAIN, TRAIN_ICON, TRAIN_COLOR, LEAVE_SCHEDULE, TAKE_SCHEDULE
     }
 
     private BlockPos pos = BlockPos.ORIGIN;
@@ -117,6 +120,22 @@ public class StationActionPacket extends PromptPacket {
             case TRAIN_COLOR -> {
                 if (train != null) {
                     train.mapColorIndex = (train.mapColorIndex + 1) % 16;
+                }
+            }
+            case LEAVE_SCHEDULE -> {
+                for (ItemStack stack : player.inventory.mainInventory) {
+                    if (stack.getItem() instanceof ScheduleItem
+                        && ScheduleItem.getSchedule(stack) != null) {
+                        stack.setCount(station.autoSchedule.insertItem(0, stack.copy(), false)
+                            .getCount());
+                        break;
+                    }
+                }
+            }
+            case TAKE_SCHEDULE -> {
+                ItemStack taken = station.autoSchedule.extractItem(0, 1, false);
+                if (!taken.isEmpty()) {
+                    ItemHandlerHelper.giveItemToPlayer(player, taken);
                 }
             }
             default -> {}

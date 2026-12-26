@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.trains.station;
 
+import zone.rong.prompt.AllSoundEvents;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraft.block.Block;
+import zone.rong.prompt.backport.animation.LerpedFloat;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.relauncher.Side;
@@ -82,6 +88,30 @@ public class StationBlockEntity extends SmartBlockEntity {
 
     private @Nullable ITextComponent lastException;
 
+    /** The schedule handed to every train that arrives, which funnels and the screen reach. */
+    public final ItemStackHandler autoSchedule = new ItemStackHandler(1) {
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return stack.getItem() instanceof ScheduleItem
+                ? super.insertItem(slot, stack, simulate) : stack;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 1;
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            StationBlockEntity.this.markDirty();
+            StationBlockEntity.this.applyAutoSchedule();
+        }
+    };
+
+    /** How far the flag has risen, on the client. */
+    public final LerpedFloat flag = LerpedFloat.linear().startWithValue(0);
+
     public StationBlockEntity() {
         this.setLazyTickRate(20);
     }
@@ -125,6 +155,8 @@ public class StationBlockEntity extends SmartBlockEntity {
     public void tick() {
         super.tick();
         if (this.world.isRemote) {
+            this.flag.chase(this.trainPresent ? 1 : 0, 0.1F, LerpedFloat.Chaser.LINEAR);
+            this.flag.tickChaser();
             return;
         }
 
@@ -137,10 +169,46 @@ public class StationBlockEntity extends SmartBlockEntity {
         boolean present = imminent != null && imminent.getCurrentStation() == station;
         if (present != this.trainPresent) {
             this.trainPresent = present;
+            this.applyAutoSchedule();
             this.notifyUpdate();
             this.world.notifyNeighborsOfStateChange(this.pos, this.getBlockState().getBlock(),
                 false);
         }
+    }
+
+    private void applyAutoSchedule() {
+        if (this.world == null || this.world.isRemote) {
+            return;
+        }
+        ItemStack stack = this.autoSchedule.getStackInSlot(0);
+        Schedule schedule = stack.isEmpty() ? null : ScheduleItem.getSchedule(stack);
+        GlobalStation station = this.getStation();
+        Train train = station == null ? null : station.getPresentTrain();
+        if (schedule == null || schedule.entries.isEmpty() || train == null) {
+            return;
+        }
+        train.runtime.setSchedule(schedule, true);
+        AllSoundEvents.CONFIRM.playOnServer(this.world, this.pos);
+    }
+
+    @Override
+    public boolean hasCapability(Capability<?> capability, @Nullable EnumFacing side) {
+        return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
+            || super.hasCapability(capability, side);
+    }
+
+    @Override
+    public <T> T getCapability(Capability<T> capability, @Nullable EnumFacing side) {
+        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
+            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.autoSchedule);
+        }
+        return super.getCapability(capability, side);
+    }
+
+    @Override
+    public void destroy() {
+        super.destroy();
+        Block.spawnAsEntity(this.world, this.pos, this.autoSchedule.getStackInSlot(0));
     }
 
     public boolean isTrainPresent() {
@@ -684,6 +752,7 @@ public class StationBlockEntity extends SmartBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.trainPresent = tag.getBoolean("TrainPresent");
+        this.autoSchedule.deserializeNBT(tag.getCompoundTag("AutoSchedule"));
         this.disassembledIdentity =
             tag.hasKey("PreviousTrain") ? tag.getCompoundTag("PreviousTrain") : null;
         this.lastException = tag.hasKey("Exception")
@@ -693,6 +762,7 @@ public class StationBlockEntity extends SmartBlockEntity {
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag.setBoolean("TrainPresent", this.trainPresent);
+        tag.setTag("AutoSchedule", this.autoSchedule.serializeNBT());
         if (this.disassembledIdentity != null) {
             tag.setTag("PreviousTrain", this.disassembledIdentity);
         }

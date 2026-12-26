@@ -115,3 +115,4 @@ prompt.track.junction_start=無法從道岔開始連接
 prompt.track.not_enough_tracks=火車軌道不足
 prompt.schedule.start_at=起始站點
 prompt.station.flip=調頭
+prompt.station.leave_schedule=為進站列車留下時刻表

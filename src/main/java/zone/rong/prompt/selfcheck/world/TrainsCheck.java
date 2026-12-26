@@ -907,6 +907,17 @@ public final class TrainsCheck implements WorldCheck {
             what + ", a passenger " + (conductor ? "at" : "away from") + " the controls "
                 + (conductor ? "refused it" : "took it"), failures);
         villager.setDead();
+
+        // A schedule left at the station goes to the train standing there, and stays.
+        runtime.discardSchedule();
+        StationBlockEntity near = station(world, track.east());
+        near.autoSchedule.insertItem(0, item.copy(), false);
+        expect(runtime.getSchedule() != null && runtime.isAutoSchedule,
+            what + ", the station gave no automatic one", failures);
+        expect(!near.autoSchedule.getStackInSlot(0).isEmpty(),
+            what + ", the station used its schedule up", failures);
+        expect(runtime.returnSchedule() == null,
+            what + ", an automatic one can be taken home", failures);
     }
 
     /** Fills every field a packet sends, so a field that is not sent comes back different. */

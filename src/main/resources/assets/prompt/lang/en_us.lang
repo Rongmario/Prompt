@@ -115,3 +115,4 @@ prompt.track.junction_start=Cannot start connection from a Junction
 prompt.track.not_enough_tracks=Not holding enough tracks
 prompt.schedule.start_at=Start at stop
 prompt.station.flip=Turn Round
+prompt.station.leave_schedule=Leave a Schedule for Arriving Trains

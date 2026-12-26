@@ -143,8 +143,13 @@ public final class ScheduleHandler {
             return true;
         }
 
+        Schedule returned = runtime.returnSchedule();
+        if (returned == null) {
+            say(player, "auto_removed_from_train", TextFormatting.WHITE);
+            return true;
+        }
         ItemStack stack = new ItemStack(AllItems.SCHEDULE.get());
-        ScheduleItem.setSchedule(stack, runtime.returnSchedule());
+        ScheduleItem.setSchedule(stack, returned);
         ItemHandlerHelper.giveItemToPlayer(player, stack);
         say(player, "removed_from_train", TextFormatting.WHITE);
         return true;

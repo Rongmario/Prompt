@@ -33,6 +33,9 @@ import zone.rong.prompt.foundation.utility.DyeNames;
 @SideOnly(Side.CLIENT)
 public final class AllPartialModels {
 
+    public static final PartialModel STATION_ON = block("track_station/flag_on");
+    public static final PartialModel STATION_OFF = block("track_station/flag_off");
+    public static final PartialModel STATION_ASSEMBLE = block("track_station/flag_assemble");
     public static final PartialModel BELT_START = block("belt/start");
     public static final PartialModel BELT_MIDDLE = block("belt/middle");
     public static final PartialModel BELT_END = block("belt/end");
@@ -305,6 +308,10 @@ public final class AllPartialModels {
         texture("standard_track_mip"),
         texture("standard_track_crossing"),
         texture("track_station_indicator"),
+        texture("station"),
+        texture("indicator/0"),
+        texture("indicator/6"),
+        new ResourceLocation(Prompt.ID, "entity/blueprint_small"),
         texture("track_signal_indicator"),
         texture("observer_indicator"),
         texture("depot_top"),
