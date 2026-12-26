@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.stockTicker;
 
+import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockItem;
 import zone.rong.prompt.content.logistics.packagerLink.WiFiEffectPacket;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -91,10 +92,15 @@ public class PackageOrderRequestPacket
             if (held.getItem() instanceof RedstoneRequesterBlockItem) {
                 RedstoneRequesterBlockItem.program(held, ticker.behaviour.freqId, accepted,
                     this.address);
-                AllSoundEvents.CONFIRM.playOnServer(ticker.getWorld(), ticker.getPos());
-                if (player instanceof EntityPlayerMP sender) {
-                    sender.closeScreen();
-                }
+            } else if (held.getItem() instanceof TableClothBlockItem) {
+                TableClothBlockItem.program(held, ticker.getPos(),
+                    ticker.getWorld().provider.getDimension(), accepted, this.address);
+            } else {
+                return;
+            }
+            AllSoundEvents.CONFIRM.playOnServer(ticker.getWorld(), ticker.getPos());
+            if (player instanceof EntityPlayerMP sender) {
+                sender.closeScreen();
             }
             return;
         }

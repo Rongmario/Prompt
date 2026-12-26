@@ -86,3 +86,5 @@ prompt.toolbox.give_back=歸還
 prompt.train.status.collision.where=在 %1$s 靠近 [%2$s] 處
 
 prompt.weighted_ejector.distance=向前 %s 格，向上 %s 格
+prompt.table_cloth.price_per_order=每份價格
+prompt.table_cloth.amount=數量

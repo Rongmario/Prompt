@@ -86,3 +86,5 @@ prompt.toolbox.give_back=Give back
 prompt.train.status.collision.where=In %1$s near [%2$s]
 
 prompt.weighted_ejector.distance=%s forward, %s up
+prompt.table_cloth.price_per_order=Price per Order
+prompt.table_cloth.amount=Amount

@@ -44,6 +44,7 @@ public final class ValueSettingsInputHandler {
         for (BlockEntityBehaviour behaviour : blockEntity.getAllBehaviours()) {
             if (!(behaviour instanceof ValueSettingsBehaviour settings)
                 || settings.getSlotPositioning() == null || !settings.isActive()
+                || !settings.mayInteract(player)
                 || settings.bypassesInput(player.getHeldItemMainhand())
                 || settings.onlyVisibleWithWrench() && held.getItem() != AllItems.WRENCH.get()
                 || !settings.testHit(behaviour, hit, event.getFace())) {

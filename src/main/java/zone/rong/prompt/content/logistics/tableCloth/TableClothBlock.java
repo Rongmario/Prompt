@@ -5,20 +5,27 @@
 
 package zone.rong.prompt.content.logistics.tableCloth;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 
-/**
- * A table cloth.
- *
- * <p>Create lays goods out on it and sells them for a price, which needs its shop and its price
- * tags. Prompt keeps the cloth.
- */
-public class TableClothBlock extends BaseBlock {
+/** A cloth that shows goods off, or sells them once placed with an order written on it. */
+public class TableClothBlock extends BaseBlock implements IWrenchable {
 
     private static final AxisAlignedBB SHAPE =
         new AxisAlignedBB(0, 0, 0, 1, 1 / 16.0D, 1);
@@ -40,5 +47,72 @@ public class TableClothBlock extends BaseBlock {
     @Override
     public boolean isOpaqueCube(IBlockState state) {
         return false;
+    }
+
+    @Override
+    public boolean hasTileEntity(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new TableClothBlockEntity();
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
+                                EntityLivingBase placer, ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        if (!world.isRemote && placer instanceof EntityPlayer player
+            && world.getTileEntity(pos) instanceof TableClothBlockEntity cloth) {
+            TableClothBlockItem.load(stack, cloth, player);
+        }
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+                                    EntityPlayer player, EnumHand hand, EnumFacing facing,
+                                    float hitX, float hitY, float hitZ) {
+        if (facing == EnumFacing.DOWN || !player.isAllowEdit()
+            || !(world.getTileEntity(pos) instanceof TableClothBlockEntity cloth)) {
+            return false;
+        }
+        ItemStack held = player.getHeldItem(hand);
+        // A cloth in hand is for laying the next one.
+        if (held.getItem() instanceof TableClothBlockItem) {
+            return false;
+        }
+        if ((player.isSneaking() || held.isEmpty()) && !cloth.hasContent()) {
+            return false;
+        }
+        if (!world.isRemote) {
+            cloth.use(player, hand);
+        }
+        return true;
+    }
+
+    @Override
+    public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos,
+                         IBlockState state, int fortune) {
+        ItemStack stack = new ItemStack(Item.getItemFromBlock(this));
+        if (world.getTileEntity(pos) instanceof TableClothBlockEntity cloth && cloth.isShop()) {
+            TableClothBlockItem.program(stack, cloth.getTickerPos(),
+                cloth.getWorld().provider.getDimension(), cloth.getOrder(), cloth.getAddress());
+        }
+        drops.add(stack);
+    }
+
+    /** The drop is read off the block entity, so a harvested cloth goes only after dropping. */
+    @Override
+    public boolean removedByPlayer(IBlockState state, World world, BlockPos pos,
+                                   EntityPlayer player, boolean willHarvest) {
+        return willHarvest || super.removedByPlayer(state, world, pos, player, false);
+    }
+
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, BlockPos pos, IBlockState state,
+                             @Nullable TileEntity blockEntity, ItemStack tool) {
+        super.harvestBlock(world, player, pos, state, blockEntity, tool);
+        world.setBlockToAir(pos);
     }
 }

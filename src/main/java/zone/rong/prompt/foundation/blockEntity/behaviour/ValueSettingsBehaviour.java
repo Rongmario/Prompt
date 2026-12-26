@@ -31,6 +31,11 @@ public interface ValueSettingsBehaviour {
         return true;
     }
 
+    /** A player turned away clicks through to the block. */
+    default boolean mayInteract(EntityPlayer player) {
+        return true;
+    }
+
     default void onShortInteract(EntityPlayer player, EnumHand hand, EnumFacing side) {}
 
     /** Called on the client only. Returns true to keep the click from reaching the server. */

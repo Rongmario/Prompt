@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.item.Item;
+import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockItem;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -367,10 +369,10 @@ public class StockKeeperRequestScreen extends AbstractSimiContainerScreen<StockK
         this.sentTicks = 1;
     }
 
-    /** With a requester in hand the order is written onto it instead of being sent. */
+    /** With a requester or table cloth in hand the order is written onto it instead of sent. */
     private boolean isEncoding() {
-        return this.mc.player.getHeldItemMainhand().getItem()
-            instanceof RedstoneRequesterBlockItem;
+        Item held = this.mc.player.getHeldItemMainhand().getItem();
+        return held instanceof RedstoneRequesterBlockItem || held instanceof TableClothBlockItem;
     }
 
     private int visibleRows() {

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.selfcheck.world.TableClothShopCheck;
 import zone.rong.prompt.selfcheck.world.FactoryGaugeCheck;
 import zone.rong.prompt.selfcheck.world.StockKeeperCheck;
 import zone.rong.prompt.selfcheck.world.PackageOrderCheck;
@@ -104,6 +105,7 @@ final class WorldChecks {
         new DispenserCheck(),
         new ContraptionControlsCheck(),
         new PackageOrderCheck(),
+        new TableClothShopCheck(),
         new StockKeeperCheck(),
         new FactoryGaugeCheck());
 

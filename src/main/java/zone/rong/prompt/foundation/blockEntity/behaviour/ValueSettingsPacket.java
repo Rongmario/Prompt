@@ -75,7 +75,8 @@ public class ValueSettingsPacket extends BlockEntityConfigurationPacket<SmartBlo
     protected void applySettings(EntityPlayer player, SmartBlockEntity blockEntity) {
         for (BlockEntityBehaviour behaviour : blockEntity.getAllBehaviours()) {
             if (!(behaviour instanceof ValueSettingsBehaviour settings)
-                || settings.netId() != this.netId || !settings.isActive()) {
+                || settings.netId() != this.netId || !settings.isActive()
+                || !settings.mayInteract(player)) {
                 continue;
             }
             if (this.hand != null) {

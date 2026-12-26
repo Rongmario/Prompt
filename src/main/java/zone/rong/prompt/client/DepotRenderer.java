@@ -83,7 +83,7 @@ public final class DepotRenderer extends BlockEntityRenderer<DepotBlockEntity> {
         pose.popPose();
     }
 
-    private static void renderItem(PoseStack pose, ItemStack stack, int angle, Random jitter,
+    static void renderItem(PoseStack pose, ItemStack stack, int angle, Random jitter,
                                    int packedLight) {
         IBakedModel model = Minecraft.getMinecraft().getRenderItem()
             .getItemModelWithOverrides(stack, null, null);

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.StraightPipeBlockEntity;
@@ -634,6 +635,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<StockTickerBlockEntity> STOCK_TICKER = Prompt.REGISTRATE
         .blockEntity("stock_ticker", StockTickerBlockEntity.class, StockTickerBlockEntity::new)
         .validBlocks(AllBlocks.STOCK_TICKER)
+        .register();
+
+    public static final BlockEntityEntry<TableClothBlockEntity> TABLE_CLOTH = Prompt.REGISTRATE
+        .blockEntity("table_cloth", TableClothBlockEntity.class, TableClothBlockEntity::new)
+        .validBlocks(AllBlocks.allTableCloths().toArray(BlockEntry<?>[]::new))
         .register();
 
     public static final BlockEntityEntry<DisplayLinkBlockEntity> DISPLAY_LINK = Prompt.REGISTRATE

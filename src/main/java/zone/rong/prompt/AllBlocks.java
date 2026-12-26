@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockItem;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockItem;
 import zone.rong.prompt.content.logistics.redstoneRequester.RedstoneRequesterBlockItem;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlock;
@@ -2013,7 +2014,8 @@ public final class AllBlocks {
                 .properties(BlockProperties::noOcclusion)
                 .onRegister(block -> block.setCreativeTab(Prompt.TAB))
                 .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
-                .simpleItem()
+                .item((block, properties) -> new TableClothBlockItem(block))
+                .build()
                 .register());
         }
         return cloths;

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.logistics.tableCloth.ShoppingListItem;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
@@ -335,7 +336,10 @@ public final class AllItems {
 
     public static final ItemEntry<Item> SCHEMATIC_AND_QUILL = ingredient("schematic_and_quill");
 
-    public static final ItemEntry<Item> SHOPPING_LIST = ingredient("shopping_list");
+    public static final ItemEntry<ShoppingListItem> SHOPPING_LIST = Prompt.REGISTRATE
+        .item("shopping_list", properties -> new ShoppingListItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
 
     /** The burner you carry before a blaze moves in. Placing it leaves an unlit burner. */
     public static final ItemEntry<EmptyBlazeBurnerItem> EMPTY_BLAZE_BURNER = Prompt.REGISTRATE

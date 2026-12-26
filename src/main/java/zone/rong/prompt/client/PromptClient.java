@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockEntity;
 import zone.rong.prompt.content.logistics.packagerLink.PackagerLinkBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity;
 import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlockEntity;
@@ -233,6 +234,7 @@ public final class PromptClient {
         OBJLoader.INSTANCE.addDomain(Prompt.ID);
 
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
+        BlockEntityRenderers.register(TableClothBlockEntity.class, new TableClothRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(PumpBlockEntity.class, new PumpRenderer());
         BlockEntityRenderers.register(FluidValveBlockEntity.class, new FluidValveRenderer());
