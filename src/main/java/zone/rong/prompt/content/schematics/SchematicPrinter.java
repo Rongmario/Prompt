@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import net.minecraft.block.BlockBed;
@@ -60,8 +61,10 @@ public final class SchematicPrinter {
     private final EntityPlayer builder;
     private final List<BlockPos> order;
     private final Set<BlockPos> targets;
+    private final List<PrintedEntity> entities;
 
-    private SchematicPrinter(World world, SchematicWorld schematic) {
+    private SchematicPrinter(World world, SchematicWorld schematic, List<PrintedEntity> entities) {
+        this.entities = entities;
         this.world = world;
         this.schematic = schematic;
         this.builder = FakePlayerFactory.getMinecraft((WorldServer) world);
@@ -85,8 +88,12 @@ public final class SchematicPrinter {
             return null;
         }
         Schematic schematic = SchematicItem.load(world.getMinecraftServer(), stack);
-        return schematic == null ? null
-            : new SchematicPrinter(world, SchematicWorld.build(world, schematic, SchematicItem.placement(stack)));
+        if (schematic == null) {
+            return null;
+        }
+        SchematicItem.Placement placement = SchematicItem.placement(stack);
+        return new SchematicPrinter(world, SchematicWorld.build(world, schematic, placement), schematic.entities()
+            .stream().map(saved -> PrintedEntity.of(saved, placement)).filter(Objects::nonNull).toList());
     }
 
     /** Takes a block's cost out of an inventory, all of it or none. */
@@ -108,6 +115,11 @@ public final class SchematicPrinter {
 
     public BlockPos target(int index) {
         return this.order.get(index);
+    }
+
+    /** What goes down once every block has. */
+    public List<PrintedEntity> entities() {
+        return this.entities;
     }
 
     public boolean covers(BlockPos pos) {

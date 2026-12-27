@@ -15,7 +15,9 @@ import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
+import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.schematics.PrintedEntity;
 import zone.rong.prompt.content.schematics.SchematicPrinter;
 
 /** Blocks on their way from a schematicannon to where they go. */
@@ -25,10 +27,14 @@ public final class LaunchedItem {
     /** What the flight is shown as, empty when clearing with air. */
     public final ItemStack icon;
     public final List<StructureBlockInfo> blocks;
+    /** The entity in flight, in place of blocks. */
+    public final @Nullable NBTTagCompound entity;
     public final int totalTicks;
     public int ticksRemaining;
 
-    private LaunchedItem(BlockPos target, ItemStack icon, List<StructureBlockInfo> blocks, int total, int remaining) {
+    private LaunchedItem(BlockPos target, ItemStack icon, List<StructureBlockInfo> blocks,
+                         @Nullable NBTTagCompound entity, int total, int remaining) {
+        this.entity = entity;
         this.target = target;
         this.icon = icon;
         this.blocks = blocks;
@@ -37,7 +43,12 @@ public final class LaunchedItem {
     }
 
     public LaunchedItem(BlockPos from, BlockPos target, ItemStack icon, List<StructureBlockInfo> blocks) {
-        this(target, icon, blocks, ticksFor(from, target), ticksFor(from, target));
+        this(target, icon, blocks, null, ticksFor(from, target), ticksFor(from, target));
+    }
+
+    public LaunchedItem(BlockPos from, ItemStack icon, PrintedEntity entity) {
+        this(entity.pos(), icon, List.of(), entity.data(), ticksFor(from, entity.pos()),
+            ticksFor(from, entity.pos()));
     }
 
     private static int ticksFor(BlockPos from, BlockPos target) {
@@ -53,7 +64,11 @@ public final class LaunchedItem {
         if (world.isRemote) {
             return false;
         }
-        SchematicPrinter.place(world, this.blocks);
+        if (this.entity != null) {
+            PrintedEntity.spawn(world, this.entity);
+        } else {
+            SchematicPrinter.place(world, this.blocks);
+        }
         return true;
     }
 
@@ -74,6 +89,9 @@ public final class LaunchedItem {
             list.appendTag(block);
         }
         tag.setTag("Blocks", list);
+        if (this.entity != null) {
+            tag.setTag("Entity", this.entity);
+        }
         return tag;
     }
 
@@ -87,7 +105,8 @@ public final class LaunchedItem {
                 block.hasKey("Data") ? block.getCompoundTag("Data") : null));
         }
         return new LaunchedItem(BlockPos.fromLong(tag.getLong("Target")),
-            new ItemStack(tag.getCompoundTag("Stack")), blocks, tag.getInteger("TotalTicks"),
+            new ItemStack(tag.getCompoundTag("Stack")), blocks,
+            tag.hasKey("Entity") ? tag.getCompoundTag("Entity") : null, tag.getInteger("TotalTicks"),
             tag.getInteger("TicksLeft"));
     }
 }

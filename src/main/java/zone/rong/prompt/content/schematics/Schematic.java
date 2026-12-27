@@ -17,7 +17,9 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.util.Constants;
+import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.contraptions.StructureBlockInfo;
 
 /**
@@ -26,7 +28,8 @@ import zone.rong.prompt.content.contraptions.StructureBlockInfo;
  *
  * @param unknown the names of blocks with nothing to stand for them here, which are left out
  */
-public record Schematic(BlockPos size, List<StructureBlockInfo> blocks, Set<String> unknown) {
+public record Schematic(BlockPos size, List<StructureBlockInfo> blocks, List<SavedEntity> entities,
+                        Set<String> unknown) {
 
     /** The first data version whose block names come from after the flattening. */
     private static final int FLATTENED = 1519;
@@ -63,6 +66,32 @@ public record Schematic(BlockPos size, List<StructureBlockInfo> blocks, Set<Stri
         }
 
         NBTTagList size = root.getTagList("size", Constants.NBT.TAG_INT);
-        return new Schematic(new BlockPos(size.getIntAt(0), size.getIntAt(1), size.getIntAt(2)), blocks, unknown);
+        return new Schematic(new BlockPos(size.getIntAt(0), size.getIntAt(1), size.getIntAt(2)), blocks,
+            readEntities(root, modern), unknown);
     }
+
+    private static List<SavedEntity> readEntities(NBTTagCompound root, boolean modern) {
+        String glue = new ResourceLocation(Prompt.ID, "super_glue").toString();
+        NBTTagList list = root.getTagList("entities", Constants.NBT.TAG_COMPOUND);
+        List<SavedEntity> entities = new ArrayList<>(list.tagCount());
+        for (int i = 0; i < list.tagCount(); i++) {
+            NBTTagCompound entry = list.getCompoundTagAt(i);
+            NBTTagCompound data = entry.getCompoundTag("nbt");
+            // Of modern entity data, only glue still has this version's shape.
+            if (modern) {
+                if (!data.getString("id").equals("create:super_glue")) {
+                    continue;
+                }
+                data.setString("id", glue);
+            }
+            NBTTagList pos = entry.getTagList("pos", Constants.NBT.TAG_DOUBLE);
+            NBTTagList blockPos = entry.getTagList("blockPos", Constants.NBT.TAG_INT);
+            entities.add(new SavedEntity(new Vec3d(pos.getDoubleAt(0), pos.getDoubleAt(1), pos.getDoubleAt(2)),
+                new BlockPos(blockPos.getIntAt(0), blockPos.getIntAt(1), blockPos.getIntAt(2)), data));
+        }
+        return entities;
+    }
+
+    /** An entity as the file has it, placed from the structure's first corner. */
+    public record SavedEntity(Vec3d pos, BlockPos blockPos, NBTTagCompound data) {}
 }

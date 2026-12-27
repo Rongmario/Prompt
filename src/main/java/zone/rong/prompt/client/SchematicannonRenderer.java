@@ -88,6 +88,12 @@ public class SchematicannonRenderer extends BlockEntityRenderer<SchematicannonBl
         pose.mulPose(new Quaternionf().rotateY((float) (Math.PI * 2 * t)).rotateX((float) (Math.PI * 2 * t)));
         pose.translate(-0.125F, -0.125F, -0.125F);
         pose.scale(0.3F, 0.3F, 0.3F);
+        if (item.blocks.isEmpty()) {
+            pose.translate(0.5F, 0.5F, 0.5F);
+            DepotRenderer.drawItem(pose, item.icon, light);
+            pose.popPose();
+            return;
+        }
         IBlockState state = item.blocks.get(0).state();
         // A belt has no block model of its own.
         if (state.getBlock() instanceof BeltBlock) {

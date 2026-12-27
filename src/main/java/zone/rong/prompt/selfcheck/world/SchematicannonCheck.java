@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.contraptions.glue.SuperGlueEntity;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.entity.item.EntityItemFrame;
+import net.minecraft.entity.item.EntityArmorStand;
+import net.minecraft.entity.Entity;
 import java.io.File;
 import java.util.List;
 
@@ -32,7 +38,7 @@ import zone.rong.prompt.content.schematics.cannon.SchematicannonBlockEntity;
 import zone.rong.prompt.infrastructure.config.SchematicsConfig;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
-/** A cannon builds a saved piece of the world again, belt and all, and pays for it exactly. */
+/** A cannon builds a saved piece of the world again, belt, entities and all, and pays for it exactly. */
 public final class SchematicannonCheck implements WorldCheck {
 
     private static final String OWNER = "cannoneer";
@@ -123,7 +129,102 @@ public final class SchematicannonCheck implements WorldCheck {
         world.setBlockState(cannonPos.east(), Blocks.AIR.getDefaultState(), 2);
         world.setBlockState(cannonPos, Blocks.AIR.getDefaultState(), 2);
         file.delete();
+        printsEntities(world, plot.up(6), failures);
         file.getParentFile().delete();
+    }
+
+    /** Glue, a filled item frame and a dressed armour stand come back turned, paid for item by item. */
+    private static void printsEntities(WorldServer world, BlockPos source, List<String> failures) {
+        for (int x = 0; x < 3; x++) {
+            world.setBlockState(source.add(x, 0, 0), Blocks.STONE.getDefaultState(), 2);
+        }
+        world.setBlockState(source.add(2, 1, 0), Blocks.STONE.getDefaultState(), 2);
+        EntityArmorStand stand = new EntityArmorStand(world, source.getX() + 0.5, source.getY() + 1,
+            source.getZ() + 0.5);
+        // A new one faces a random way.
+        stand.rotationYaw = 0;
+        stand.setItemStackToSlot(EntityEquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        EntityItemFrame frame = new EntityItemFrame(world, source.add(1, 1, 0), EnumFacing.WEST);
+        ItemStack gem = new ItemStack(Items.DIAMOND).setStackDisplayName("Gem");
+        frame.setDisplayedItem(gem.copy());
+        // Reaches past the box, which is cut off.
+        SuperGlueEntity glue = new SuperGlueEntity(world, SuperGlueEntity.span(source, source.east(3)));
+        world.spawnEntity(stand);
+        world.spawnEntity(frame);
+        world.spawnEntity(glue);
+
+        BlockPos size = new BlockPos(3, 2, 1);
+        File file = SchematicExport.save(SchematicFiles.uploads(world.getMinecraftServer(), OWNER), "entities",
+            world, source, size);
+        stand.setDead();
+        frame.setDead();
+        glue.setDead();
+
+        BlockPos print = source.south(4);
+        BlockPos cannonPos = print.east(5);
+        ItemStack schematic = SchematicItem.create(AllItems.SCHEMATIC.get(), file.getName(), OWNER, size);
+        SchematicItem.deploy(schematic, new SchematicItem.Placement(print, Rotation.CLOCKWISE_90, Mirror.NONE));
+        world.setBlockState(cannonPos, AllBlocks.SCHEMATICANNON.getDefaultState(), 2);
+        world.setBlockState(cannonPos.east(), Blocks.CHEST.getDefaultState(), 2);
+        SchematicannonBlockEntity cannon = (SchematicannonBlockEntity) world.getTileEntity(cannonPos);
+        TileEntityChest chest = (TileEntityChest) world.getTileEntity(cannonPos.east());
+        ItemStack[] stock = { new ItemStack(Blocks.STONE, 4), new ItemStack(Items.ARMOR_STAND),
+            new ItemStack(Items.IRON_HELMET), new ItemStack(Items.ITEM_FRAME), new ItemStack(Items.DIAMOND),
+            AllItems.SUPER_GLUE.asStack() };
+        for (int slot = 0; slot < stock.length; slot++) {
+            chest.setInventorySlotContents(slot, stock[slot]);
+        }
+        cannon.inventory.setStackInSlot(SchematicannonBlockEntity.GUNPOWDER, new ItemStack(Items.GUNPOWDER));
+        cannon.inventory.setStackInSlot(SchematicannonBlockEntity.BLUEPRINT, schematic);
+        cannon.skipMissing = false;
+        run(cannon, 1);
+        cannon.start();
+        run(cannon, 600);
+        if (!cannon.statusMsg.equals("missingBlock") || cannon.missingItem.getItem() != Items.DIAMOND) {
+            failures.add("a plain diamond passed for a named one: " + cannon.statusMsg);
+        }
+        chest.setInventorySlotContents(6, gem);
+        run(cannon, 600);
+
+        AxisAlignedBB around = new AxisAlignedBB(print).grow(4);
+        List<EntityArmorStand> stands = world.getEntitiesWithinAABB(EntityArmorStand.class, around, e -> !e.isDead);
+        List<EntityItemFrame> frames = world.getEntitiesWithinAABB(EntityItemFrame.class, around, e -> !e.isDead);
+        List<SuperGlueEntity> glues = world.getEntitiesWithinAABB(SuperGlueEntity.class, around, e -> !e.isDead);
+        if (stands.size() != 1 || stands.get(0).rotationYaw != 90
+            || !new BlockPos(stands.get(0)).equals(print.up())
+            || stands.get(0).getItemStackFromSlot(EntityEquipmentSlot.HEAD).getItem() != Items.IRON_HELMET) {
+            failures.add("the printed armour stand is " + stands);
+        }
+        if (frames.size() != 1 || !frames.get(0).getHangingPosition().equals(print.add(0, 1, 1))
+            || frames.get(0).facingDirection != EnumFacing.NORTH
+            || !frames.get(0).getDisplayedItem().getDisplayName().equals("Gem")) {
+            failures.add("the printed item frame is " + frames + " of " + cannon.statusMsg);
+        }
+        AxisAlignedBB span = SuperGlueEntity.span(print, print.south(2));
+        if (glues.size() != 1 || !glues.get(0).getEntityBoundingBox().equals(span)) {
+            failures.add("the printed glue spans " + glues.stream().map(Entity::getEntityBoundingBox).toList()
+                + " and not " + span);
+        }
+        int glueDamage = chest.getStackInSlot(5).getItemDamage();
+        if (!cannon.statusMsg.equals("finished") || chest.getStackInSlot(4).getCount() != 1 || glueDamage != 1) {
+            failures.add("entities left the cannon " + cannon.statusMsg + " with glue worn " + glueDamage);
+        }
+
+        stands.forEach(Entity::setDead);
+        frames.forEach(Entity::setDead);
+        glues.forEach(Entity::setDead);
+        chest.clear();
+        for (BlockPos from : new BlockPos[] {source, print}) {
+            for (int x = -3; x <= 3; x++) {
+                for (int z = 0; z <= 3; z++) {
+                    world.setBlockState(from.add(x, 1, z), Blocks.AIR.getDefaultState(), 2);
+                    world.setBlockState(from.add(x, 0, z), Blocks.AIR.getDefaultState(), 2);
+                }
+            }
+        }
+        world.setBlockState(cannonPos.east(), Blocks.AIR.getDefaultState(), 2);
+        world.setBlockState(cannonPos, Blocks.AIR.getDefaultState(), 2);
+        file.delete();
     }
 
     private static void run(SchematicannonBlockEntity cannon, int ticks) {

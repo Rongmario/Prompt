@@ -23,6 +23,7 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardEntry;
 import zone.rong.prompt.foundation.utility.PromptLang;
 
@@ -35,7 +36,9 @@ public class MaterialChecklist {
     private record Kind(Item item, int meta) {
 
         static Kind of(ItemStack stack) {
-            return new Kind(stack.getItem(), stack.getMetadata());
+            // A part used bottle of glue still counts as glue.
+            return new Kind(stack.getItem(),
+                stack.getItem() == AllItems.SUPER_GLUE.get() ? 0 : stack.getMetadata());
         }
 
         ItemStack stack() {

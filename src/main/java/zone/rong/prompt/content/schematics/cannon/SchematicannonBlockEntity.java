@@ -8,6 +8,7 @@ package zone.rong.prompt.content.schematics.cannon;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Blocks;
@@ -25,6 +26,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.AllBlocks;
@@ -32,6 +34,7 @@ import zone.rong.prompt.AllItems;
 import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.content.contraptions.StructureBlockInfo;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
+import zone.rong.prompt.content.schematics.PrintedEntity;
 import zone.rong.prompt.content.schematics.SchematicItem;
 import zone.rong.prompt.content.schematics.SchematicPrinter;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
@@ -232,14 +235,20 @@ public class SchematicannonBlockEntity extends SmartBlockEntity {
                 this.state = State.RUNNING;
             }
         }
+        List<PrintedEntity> entities = this.printer.entities();
         if (this.missingItem == null && !this.positionNotLoaded) {
-            if (++this.index >= this.printer.size()) {
+            // An entity may hang on a block that is still in the air.
+            if (this.index + 1 == this.printer.size() && !entities.isEmpty() && !this.flyingBlocks.isEmpty()) {
+                return;
+            }
+            if (++this.index >= this.printer.size() + entities.size()) {
                 this.finishPrinting();
                 return;
             }
             this.sendUpdate = true;
         }
-        this.target = this.printer.target(this.index);
+        PrintedEntity entity = this.index < this.printer.size() ? null : entities.get(this.index - this.printer.size());
+        this.target = entity == null ? this.printer.target(this.index) : entity.pos();
         if (!this.world.isBlockLoaded(this.target)) {
             this.positionNotLoaded = true;
             this.statusMsg = "targetNotLoaded";
@@ -251,15 +260,15 @@ public class SchematicannonBlockEntity extends SmartBlockEntity {
             this.state = State.RUNNING;
         }
 
-        List<ItemStack> cost = this.printer.requirements(this.target);
-        if (cost == null || !this.shouldPlace(this.target)) {
+        List<ItemStack> cost = entity == null ? this.printer.requirements(this.target) : entity.cost();
+        if (cost == null || !(entity == null ? this.shouldPlace(this.target) : entity.canSpawn(this.world))) {
             this.sendUpdate = !this.statusMsg.equals("searching");
             this.statusMsg = "searching";
             this.blockSkipped = true;
             return;
         }
         for (ItemStack wanted : cost) {
-            if (!this.grab(wanted, true)) {
+            if (!this.take(entity, wanted, true)) {
                 if (this.skipMissing) {
                     this.statusMsg = "skipping";
                     this.blockSkipped = true;
@@ -276,17 +285,18 @@ public class SchematicannonBlockEntity extends SmartBlockEntity {
                 return;
             }
         }
-        cost.forEach(wanted -> this.grab(wanted, false));
+        cost.forEach(wanted -> this.take(entity, wanted, false));
 
         this.state = State.RUNNING;
-        List<StructureBlockInfo> blocks = this.printer.shot(this.target);
-        boolean air = blocks.get(0).state().getBlock() == Blocks.AIR;
+        ItemStack icon = cost.isEmpty() ? ItemStack.EMPTY : cost.get(0).copy();
+        List<StructureBlockInfo> blocks = entity == null ? this.printer.shot(this.target) : List.of();
+        boolean air = entity == null && blocks.get(0).state().getBlock() == Blocks.AIR;
         this.statusMsg = air ? "clearing" : "placing";
         if (!air) {
             this.blocksPlaced++;
         }
-        this.flyingBlocks.add(new LaunchedItem(this.pos, this.target,
-            cost.isEmpty() ? ItemStack.EMPTY : cost.get(0).copy(), blocks));
+        this.flyingBlocks.add(entity == null ? new LaunchedItem(this.pos, this.target, icon, blocks)
+            : new LaunchedItem(this.pos, icon, entity));
         AllSoundEvents.SCHEMATICANNON_LAUNCH_BLOCK.playOnServer(this.world, this.pos);
         this.printerCooldown = SchematicsConfig.SCHEMATICANNON_DELAY;
         this.remainingFuel -= 1;
@@ -324,14 +334,55 @@ public class SchematicannonBlockEntity extends SmartBlockEntity {
         };
     }
 
-    /** Takes a stack from across the attached inventories, or only says whether it is there. */
-    private boolean grab(ItemStack wanted, boolean simulate) {
+    /** Pays one line of a shot's cost, or only says whether it can be paid. */
+    private boolean take(@Nullable PrintedEntity entity, ItemStack wanted, boolean simulate) {
+        if (entity == null) {
+            return this.grab(wanted, false, simulate);
+        }
+        return entity.isGlue() ? this.useGlue(simulate) : this.grab(wanted, true, simulate);
+    }
+
+    /** Wears one use off a bottle of glue in the attached inventories. */
+    private boolean useGlue(boolean simulate) {
+        if (this.hasCreativeCrate) {
+            return true;
+        }
+        for (IItemHandler handler : this.attached) {
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                if (handler.extractItem(slot, 1, true).getItem() != AllItems.SUPER_GLUE.get()) {
+                    continue;
+                }
+                if (!simulate) {
+                    ItemStack glue = handler.extractItem(slot, 1, false);
+                    if (glue.getItemDamage() < glue.getMaxDamage()) {
+                        glue.setItemDamage(glue.getItemDamage() + 1);
+                        // Back where it was, so that it is used up before the next one.
+                        ItemStack left = ItemHandlerHelper.insertItem(handler,
+                            handler.insertItem(slot, glue, false), false);
+                        if (!left.isEmpty()) {
+                            Block.spawnAsEntity(this.world, this.pos.up(), left);
+                        }
+                    }
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Takes a stack from across the attached inventories, or only says whether it is there.
+     *
+     * @param exact whether the item's data has to match too
+     */
+    private boolean grab(ItemStack wanted, boolean exact, boolean simulate) {
         if (this.hasCreativeCrate) {
             return true;
         }
         int left = wanted.getCount();
         for (IItemHandler handler : this.attached) {
-            left -= ItemHelper.extract(handler, stack -> ItemStack.areItemsEqual(stack, wanted),
+            left -= ItemHelper.extract(handler, stack -> ItemStack.areItemsEqual(stack, wanted)
+                    && (!exact || ItemStack.areItemStackTagsEqual(stack, wanted)),
                 ExtractionCountMode.UPTO, left, simulate).getCount();
             if (left <= 0) {
                 return true;
@@ -348,7 +399,7 @@ public class SchematicannonBlockEntity extends SmartBlockEntity {
             return;
         }
         SchematicPrinter loaded = SchematicPrinter.load(this.world, blueprint);
-        if (loaded == null || loaded.size() == 0) {
+        if (loaded == null || loaded.size() == 0 && loaded.entities().isEmpty()) {
             this.state = State.STOPPED;
             this.statusMsg = loaded == null ? "schematicErrored" : "schematicExpired";
             this.inventory.setStackInSlot(BLUEPRINT, ItemStack.EMPTY);
@@ -479,6 +530,23 @@ public class SchematicannonBlockEntity extends SmartBlockEntity {
                 }
                 cost.forEach(this.checklist::require);
                 this.blocksToPlace++;
+            }
+            int glued = 0;
+            for (PrintedEntity entity : this.printer.entities()) {
+                if (!this.world.isBlockLoaded(entity.pos()) || !entity.canSpawn(this.world)) {
+                    continue;
+                }
+                if (entity.isGlue()) {
+                    glued++;
+                } else {
+                    entity.cost().forEach(this.checklist::require);
+                }
+                this.blocksToPlace++;
+            }
+            if (glued > 0) {
+                ItemStack glue = AllItems.SUPER_GLUE.asStack();
+                glue.setCount((glued + glue.getMaxDamage()) / (glue.getMaxDamage() + 1));
+                this.checklist.require(glue);
             }
         }
         for (IItemHandler handler : this.attached) {

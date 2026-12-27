@@ -48,5 +48,10 @@ public class SchematicPlacePacket extends PromptPacket {
                 printer.place(pos);
             }
         }
+        for (PrintedEntity entity : printer.entities()) {
+            if (sender.world.isBlockLoaded(entity.pos()) && entity.canSpawn(sender.world)) {
+                PrintedEntity.spawn(sender.world, entity.data());
+            }
+        }
     }
 }

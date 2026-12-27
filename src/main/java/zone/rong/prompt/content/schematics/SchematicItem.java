@@ -19,6 +19,7 @@ import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.structure.template.PlacementSettings;
@@ -107,6 +108,17 @@ public class SchematicItem extends Item {
         public BlockPos toWorld(BlockPos local) {
             return this.anchor.add(Template.transformedBlockPos(
                 new PlacementSettings().setMirror(this.mirror).setRotation(this.rotation), local));
+        }
+
+        /** Where a point of the structure lands. */
+        public Vec3d toWorld(Vec3d local) {
+            return this.transform().applyWithoutOffset(local)
+                .add(this.anchor.getX(), this.anchor.getY(), this.anchor.getZ());
+        }
+
+        /** Which way something of the structure's faces once placed. */
+        public EnumFacing turn(EnumFacing facing) {
+            return this.rotation.rotate(this.mirror.toRotation(facing).rotate(facing));
         }
 
         /** How the structure's block states and block entities are turned. */
