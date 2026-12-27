@@ -35,6 +35,7 @@ import zone.rong.prompt.selfcheck.world.CartAndContactCheck;
 import zone.rong.prompt.selfcheck.world.ContraptionCoreCheck;
 import zone.rong.prompt.selfcheck.world.ContraptionMoversCheck;
 import zone.rong.prompt.selfcheck.world.DecorationCheck;
+import zone.rong.prompt.selfcheck.world.SchematicCheck;
 import zone.rong.prompt.selfcheck.world.EquipmentCheck;
 import zone.rong.prompt.selfcheck.world.FiltersCheck;
 import zone.rong.prompt.selfcheck.world.GlueSelectionCheck;
@@ -97,6 +98,7 @@ final class WorldChecks {
         new BurnersAndFluidsCheck(),
         new TrainsCheck(),
         new DecorationCheck(),
+        new SchematicCheck(),
         new ClientBaseCheck(),
         new RelayRenderingCheck(),
         new SurvivalCheck(),
