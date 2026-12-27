@@ -102,6 +102,11 @@ public class ScrollValueBehaviour extends BlockEntityBehaviour implements ValueS
     }
 
     @Override
+    public void writeSafe(NBTTagCompound tag) {
+        this.write(tag, false);
+    }
+
+    @Override
     public void read(NBTTagCompound tag, boolean clientPacket) {
         this.value = tag.getInteger("ScrollValue");
     }

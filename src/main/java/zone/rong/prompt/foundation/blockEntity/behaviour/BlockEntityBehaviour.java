@@ -56,6 +56,9 @@ public abstract class BlockEntityBehaviour {
 
     public void write(NBTTagCompound tag, boolean clientPacket) {}
 
+    /** Writes what a printed copy may take over. Nothing that holds or stands for items belongs here. */
+    public void writeSafe(NBTTagCompound tag) {}
+
     public void onBlockChanged(IBlockState oldState) {}
 
     public void onNeighborChanged(BlockPos neighborPos) {}

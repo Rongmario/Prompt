@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.schematics.SchematicPlacePacket;
 import zone.rong.prompt.content.schematics.SchematicSyncPacket;
 import zone.rong.prompt.content.schematics.SchematicUploadPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxSyncPacket;
@@ -206,7 +207,8 @@ public final class PromptNetwork {
         toServer(ExtendoGripInteractionPacket.class, id++);
         toClient(RailwaySyncPacket.class, id++);
         toServer(SchematicUploadPacket.class, id++);
-        toServer(SchematicSyncPacket.class, id);
+        toServer(SchematicSyncPacket.class, id++);
+        toServer(SchematicPlacePacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

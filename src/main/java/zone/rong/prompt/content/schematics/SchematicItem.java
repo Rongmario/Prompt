@@ -5,11 +5,11 @@
 
 package zone.rong.prompt.content.schematics;
 
+import zone.rong.prompt.content.contraptions.StructureTransform;
 import net.minecraft.world.gen.structure.template.Template;
 import net.minecraft.world.gen.structure.template.PlacementSettings;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.block.state.IBlockState;
 import java.io.File;
 import java.util.List;
 
@@ -109,8 +109,9 @@ public class SchematicItem extends Item {
                 new PlacementSettings().setMirror(this.mirror).setRotation(this.rotation), local));
         }
 
-        public IBlockState turn(IBlockState state) {
-            return state.withMirror(this.mirror).withRotation(this.rotation);
+        /** How the structure's block states and block entities are turned. */
+        public StructureTransform transform() {
+            return new StructureTransform(BlockPos.ORIGIN, EnumFacing.Axis.Y, this.rotation, this.mirror);
         }
 
         /** The space a structure of this size takes up. */

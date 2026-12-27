@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.schematics.SchematicPrinter;
+import net.minecraft.util.Rotation;
+import net.minecraft.util.Mirror;
+import net.minecraft.tileentity.TileEntityChest;
+import net.minecraft.item.Item;
+import net.minecraft.init.Items;
+import java.util.Map;
+import java.util.HashMap;
 import zone.rong.prompt.infrastructure.config.SchematicsConfig;
 import zone.rong.prompt.content.schematics.SchematicTableBlockEntity;
 import zone.rong.prompt.content.schematics.SchematicItem;
@@ -47,6 +55,10 @@ public final class SchematicCheck implements WorldCheck {
     @Override
     public void read(WorldServer world, BlockPos plot, List<String> failures) {
         readUpload(world, plot.up(), failures);
+        world.setBlockState(plot.add(4, 0, 4), Blocks.STONE.getDefaultState());
+        world.setBlockState(plot.add(4, 0, 5), Blocks.STONE.getDefaultState());
+        world.setBlockState(plot.add(4, 0, 6), Blocks.STONE.getDefaultState());
+        readPrint(world, plot.add(4, 1, 4), failures);
         Schematic modern = schematic("{DataVersion:3955,size:[5,1,1],palette:["
             + "{Name:'minecraft:spruce_log',Properties:{axis:'z'}},"
             + "{Name:'minecraft:cobblestone_slab',Properties:{type:'top'}},"
@@ -117,6 +129,67 @@ public final class SchematicCheck implements WorldCheck {
         }
         table.inventory.setStackInSlot(1, ItemStack.EMPTY);
         world.setBlockToAir(pos);
+    }
+
+    /** A turned schematic prints whole, pays for itself and keeps only what is safe. */
+    private static void readPrint(WorldServer world, BlockPos pos, List<String> failures) {
+        FakePlayer player = FakePlayerFactory.getMinecraft(world);
+        try {
+            File folder = SchematicFiles.uploads(world.getMinecraftServer(), player.getName());
+            Files.createDirectories(folder.toPath());
+            File file = new File(folder, "house.nbt");
+            try (var out = Files.newOutputStream(file.toPath())) {
+                CompressedStreamTools.writeCompressed(JsonToNBT.getTagFromJson(
+                    "{DataVersion:1343,size:[3,2,1],palette:["
+                        + "{Name:\"minecraft:stone\"},"
+                        + "{Name:\"minecraft:wooden_door\",Properties:{facing:\"north\",half:\"lower\"}},"
+                        + "{Name:\"minecraft:wooden_door\",Properties:{half:\"upper\"}},"
+                        + "{Name:\"minecraft:torch\",Properties:{facing:\"up\"}},"
+                        + "{Name:\"minecraft:double_stone_slab\",Properties:{variant:\"stone\"}},"
+                        + "{Name:\"minecraft:chest\"}],"
+                        + "blocks:[{pos:[0,1,0],state:3},{pos:[0,0,0],state:0},{pos:[1,0,0],state:1},"
+                        + "{pos:[1,1,0],state:2},{pos:[2,0,0],state:4},"
+                        + "{pos:[2,1,0],state:5,nbt:{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"minecraft:diamond\",Count:64b,Damage:0s}]}}]}"),
+                    out);
+            }
+            ItemStack stack = SchematicItem.create(AllItems.SCHEMATIC.get(), "house.nbt", player.getName(),
+                new BlockPos(3, 2, 1));
+            SchematicItem.deploy(stack, new SchematicItem.Placement(pos, Rotation.CLOCKWISE_90, Mirror.NONE));
+            SchematicPrinter printer = SchematicPrinter.load(world, stack);
+            Map<Item, Integer> spent = new HashMap<>();
+            for (int i = 0; i < printer.size(); i++) {
+                BlockPos target = printer.target(i);
+                for (ItemStack item : printer.requirements(target)) {
+                    spent.merge(item.getItem(), item.getCount(), Integer::sum);
+                }
+                printer.place(target);
+            }
+            Map<Item, Integer> expected = Map.of(Item.getItemFromBlock(Blocks.STONE), 1, Items.OAK_DOOR, 1,
+                Item.getItemFromBlock(Blocks.TORCH), 1, Item.getItemFromBlock(Blocks.STONE_SLAB), 2,
+                Item.getItemFromBlock(Blocks.CHEST), 1);
+            if (!spent.equals(expected)) {
+                failures.add("printing a house cost " + spent);
+            }
+            // Turned a quarter, the row runs along Z.
+            if (world.getBlockState(pos).getBlock() != Blocks.STONE
+                || world.getBlockState(pos.south()).getBlock() != Blocks.OAK_DOOR
+                || world.getBlockState(pos.south().up()).getBlock() != Blocks.OAK_DOOR
+                || world.getBlockState(pos.up()).getBlock() != Blocks.TORCH
+                || world.getBlockState(pos.south(2)).getBlock() != Blocks.DOUBLE_STONE_SLAB) {
+                failures.add("a printed house is wrong: " + world.getBlockState(pos) + " "
+                    + world.getBlockState(pos.south()) + " " + world.getBlockState(pos.up()));
+            }
+            if (world.getTileEntity(pos.south(2).up()) instanceof TileEntityChest chest && !chest.isEmpty()) {
+                failures.add("a printed chest came with its contents");
+            }
+            for (BlockPos printed : new BlockPos[] {pos.up(), pos.south(2).up(), pos.south().up(), pos.south(),
+                pos, pos.south(2)}) {
+                world.setBlockState(printed, Blocks.AIR.getDefaultState(), 2);
+            }
+            Files.delete(file.toPath());
+        } catch (IOException | NBTException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Schematic schematic(String json) {

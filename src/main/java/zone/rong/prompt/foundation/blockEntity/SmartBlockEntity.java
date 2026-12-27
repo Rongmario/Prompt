@@ -103,6 +103,11 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
         this.forEachBehaviour(behaviour -> behaviour.read(tag, clientPacket));
     }
 
+    /** Writes what a printed copy may take over. Nothing that holds items for free belongs here. */
+    public void writeSafe(NBTTagCompound tag) {
+        this.forEachBehaviour(behaviour -> behaviour.writeSafe(tag));
+    }
+
     /**
      * Hook this rather than {@code writeToNBT}.
      */

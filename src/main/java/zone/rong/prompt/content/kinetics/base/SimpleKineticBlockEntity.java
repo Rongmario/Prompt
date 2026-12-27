@@ -54,6 +54,14 @@ public class SimpleKineticBlockEntity extends KineticBlockEntity implements Tran
     }
 
     @Override
+    public void writeSafe(NBTTagCompound tag) {
+        super.writeSafe(tag);
+        if (this.bracket != null) {
+            tag.setTag("Bracket", NBTUtil.writeBlockState(new NBTTagCompound(), this.bracket));
+        }
+    }
+
+    @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         this.bracket = tag.hasKey("Bracket") ? NBTUtil.readBlockState(tag.getCompoundTag("Bracket")) : null;
         super.read(tag, clientPacket);

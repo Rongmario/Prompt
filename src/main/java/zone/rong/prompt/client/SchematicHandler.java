@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.schematics.SchematicPlacePacket;
+import java.util.List;
 import java.io.File;
 
 import net.minecraft.client.Minecraft;
@@ -53,7 +55,8 @@ public final class SchematicHandler {
         MOVE("move"),
         MOVE_Y("movey"),
         ROTATE("rotate"),
-        FLIP("flip");
+        FLIP("flip"),
+        PRINT("print");
 
         private final String key;
 
@@ -149,6 +152,12 @@ public final class SchematicHandler {
         BlockPos size = schematic.size();
         EntityPlayerSP player = Minecraft.getMinecraft().player;
         Placement placement = SchematicItem.placement(stack);
+        if (tool == Tool.PRINT && player.isCreative() && SchematicItem.isDeployed(stack)) {
+            if (wheel == 0) {
+                PromptNetwork.sendToServer(new SchematicPlacePacket(player.inventory.currentItem));
+            }
+            return;
+        }
         if (!SchematicItem.isDeployed(stack) || wheel == 0 && (tool == Tool.DEPLOY || tool == Tool.MOVE)) {
             place(placement.centredOn(target(), size));
             return;
@@ -164,7 +173,14 @@ public final class SchematicHandler {
             case ROTATE -> place(placement.reshaped(placement.rotation().add(
                 step > 0 ? Rotation.CLOCKWISE_90 : Rotation.COUNTERCLOCKWISE_90), placement.mirror(), size));
             case FLIP -> place(placement.flipped(player.getHorizontalFacing().rotateY().getAxis(), size));
+            case PRINT -> {}
         }
+    }
+
+    /** Printing is for creative players alone. */
+    private static List<Tool> tools() {
+        return Minecraft.getMinecraft().player.isCreative() ? List.of(Tool.values())
+            : List.of(Tool.DEPLOY, Tool.MOVE, Tool.MOVE_Y, Tool.ROTATE, Tool.FLIP);
     }
 
     @SubscribeEvent
@@ -185,8 +201,8 @@ public final class SchematicHandler {
             event.setCanceled(true);
         } else if (event.getDwheel() != 0) {
             if (PromptClient.TOOL_MENU.isKeyDown()) {
-                Tool[] tools = Tool.values();
-                tool = tools[Math.floorMod(tool.ordinal() - Integer.signum(event.getDwheel()), tools.length)];
+                List<Tool> tools = tools();
+                tool = tools.get(Math.floorMod(tools.indexOf(tool) - Integer.signum(event.getDwheel()), tools.size()));
             } else if (GuiScreen.isCtrlKeyDown() && SchematicItem.isDeployed(stack)) {
                 use(event.getDwheel());
             } else {
@@ -211,7 +227,7 @@ public final class SchematicHandler {
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
         StringBuilder line = new StringBuilder();
         if (PromptClient.TOOL_MENU.isKeyDown()) {
-            for (Tool each : Tool.values()) {
+            for (Tool each : tools()) {
                 line.append(each == tool ? TextFormatting.WHITE : TextFormatting.GRAY).append(each.label())
                     .append("  ");
             }

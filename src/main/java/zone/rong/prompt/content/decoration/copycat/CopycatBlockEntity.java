@@ -127,6 +127,14 @@ public class CopycatBlockEntity extends SmartBlockEntity implements Transformabl
         return super.write(tag, clientPacket);
     }
 
+    /** The material is paid for by the schematic's requirements. */
+    @Override
+    public void writeSafe(NBTTagCompound tag) {
+        super.writeSafe(tag);
+        tag.setTag("Item", this.consumedItem.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Material", NBTUtil.writeBlockState(new NBTTagCompound(), this.material));
+    }
+
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);

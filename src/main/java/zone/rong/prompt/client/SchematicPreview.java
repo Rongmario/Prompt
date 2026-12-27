@@ -5,17 +5,15 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.schematics.SchematicWorld;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
-import net.minecraft.init.Blocks;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.math.BlockPos;
@@ -24,9 +22,6 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import zone.rong.level.LightSource;
-import zone.rong.level.MapBlockStore;
-import zone.rong.level.ReadThrough;
 import zone.rong.level.VirtualWorld;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
@@ -35,7 +30,6 @@ import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.OverlayTexture;
 import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.backport.render.StructureBuffer;
-import zone.rong.prompt.content.contraptions.StructureBlockInfo;
 import zone.rong.prompt.content.schematics.Schematic;
 import zone.rong.prompt.content.schematics.SchematicItem.Placement;
 
@@ -48,48 +42,15 @@ final class SchematicPreview {
     private final BlockPos anchor;
     private final StructureBuffer opaque;
     private final StructureBuffer translucent;
-    private final List<TileEntity> blockEntities = new ArrayList<>();
+    private final List<TileEntity> blockEntities;
 
     SchematicPreview(World world, Schematic schematic, Placement placement) {
         this.anchor = placement.anchor();
-        VirtualWorld structure = new VirtualWorld(world, new MapBlockStore(), ReadThrough.AIR,
-            LightSource.constant(FULL_BRIGHT));
-        List<BlockPos> positions = new ArrayList<>();
-        for (StructureBlockInfo info : schematic.blocks()) {
-            if (info.state().getBlock() == Blocks.AIR) {
-                continue;
-            }
-            BlockPos local = placement.toWorld(info.pos()).subtract(this.anchor);
-            structure.setBlockState(local, placement.turn(info.state()), 2);
-            positions.add(local);
-        }
-        // Block entities are read once every block is down, since some look at their neighbours.
-        for (StructureBlockInfo info : schematic.blocks()) {
-            BlockPos local = placement.toWorld(info.pos()).subtract(this.anchor);
-            IBlockState state = structure.getBlockState(local);
-            if (!state.getBlock().hasTileEntity(state)) {
-                continue;
-            }
-            try {
-                TileEntity blockEntity = state.getBlock().createTileEntity(world, state);
-                if (blockEntity == null) {
-                    continue;
-                }
-                blockEntity.setWorld(structure);
-                blockEntity.setPos(local);
-                if (info.nbt() != null) {
-                    NBTTagCompound tag = info.nbt().copy();
-                    tag.setInteger("x", local.getX());
-                    tag.setInteger("y", local.getY());
-                    tag.setInteger("z", local.getZ());
-                    blockEntity.readFromNBT(tag);
-                }
-                structure.setTileEntity(local, blockEntity);
-                this.blockEntities.add(blockEntity);
-            } catch (RuntimeException e) {
-                Prompt.LOGGER.warn("Could not preview {}", state, e);
-            }
-        }
+        SchematicWorld built = SchematicWorld.build(world, schematic,
+            new Placement(BlockPos.ORIGIN, placement.rotation(), placement.mirror()));
+        VirtualWorld structure = built.world();
+        List<BlockPos> positions = built.positions();
+        this.blockEntities = new ArrayList<>(built.blockEntities());
         this.opaque = StructureBuffer.bake(structure, positions, BlockRenderLayer.SOLID,
             BlockRenderLayer.CUTOUT_MIPPED, BlockRenderLayer.CUTOUT);
         this.translucent = StructureBuffer.bake(structure, positions, BlockRenderLayer.TRANSLUCENT);
