@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.math.BlockPos;
@@ -14,9 +17,6 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.SuperByteBufferCache;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /** Translucent previews of blocks that are not there yet. */
 @SideOnly(Side.CLIENT)

@@ -5,16 +5,16 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
-import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
-import zone.rong.prompt.content.contraptions.StructureTransform;
-import net.minecraft.tileentity.TileEntity;
-import org.jetbrains.annotations.Nullable;
-import net.minecraft.nbt.NBTUtil;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.item.ItemStack;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTUtil;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.AxisAlignedBB;
+import org.jetbrains.annotations.Nullable;
+import zone.rong.prompt.content.contraptions.StructureTransform;
+import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
 
 /**
  * The block entity for a component that only passes rotation along and holds nothing else.

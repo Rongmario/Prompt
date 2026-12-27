@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.decoration.palettes;
 
+import java.util.List;
+
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -18,8 +20,6 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
-
-import java.util.List;
 
 /**
  * Scaffolding. A player walks into it, climbs with jump, sinks with sneak and can stand on top.

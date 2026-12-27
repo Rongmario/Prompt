@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.materials;
 
 import java.util.Random;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.BlockPos;

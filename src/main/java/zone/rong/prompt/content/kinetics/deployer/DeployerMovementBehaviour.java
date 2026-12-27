@@ -5,21 +5,33 @@
 
 package zone.rong.prompt.content.kinetics.deployer;
 
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
+import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity.Mode;
+import zone.rong.prompt.content.schematics.SchematicItem;
+import zone.rong.prompt.content.schematics.SchematicPrinter;
 import zone.rong.prompt.foundation.item.ExtractionCountMode;
 import zone.rong.prompt.foundation.item.ItemHelper;
 
@@ -34,6 +46,9 @@ import zone.rong.prompt.foundation.item.ItemHelper;
  * schematics, so that mode is absent.
  */
 public class DeployerMovementBehaviour implements MovementBehaviour {
+
+    /** Reading a schematic's file is too slow to repeat at every block passed. */
+    private final Map<MovementContext, SchematicPrinter> printers = new WeakHashMap<>();
 
     @Override
     public Vec3d getActiveAreaOffset(MovementContext context) {
@@ -50,6 +65,12 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
             return;
         }
 
+        ItemStack filter = context.getFilterFromBE().item();
+        if (filter.getItem() instanceof SchematicItem) {
+            this.print(context, player, filter, pos);
+            return;
+        }
+
         this.disposeOfExcess(context, player);
         this.refill(context, player);
 
@@ -62,6 +83,38 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
 
         this.activate(context, pos, player, mode);
         context.stall = player.breakingPos != null;
+    }
+
+    /** A deployer filtered by a schematic builds what it passes over, out of what the structure carries. */
+    private void print(MovementContext context, DeployerFakePlayer player, ItemStack schematic, BlockPos pos) {
+        World world = context.world;
+        if (!world.getBlockState(pos).getBlock().isReplaceable(world, pos)) {
+            return;
+        }
+        SchematicPrinter printer = this.printers.computeIfAbsent(context,
+            key -> SchematicPrinter.load(world, schematic));
+        // Belts need both ends at once, which only a cannon can manage.
+        if (printer == null || !printer.covers(pos) || !printer.canPlace(pos)
+            || printer.state(pos).getBlock() instanceof BeltBlock) {
+            return;
+        }
+        List<ItemStack> cost = printer.requirements(pos);
+        if (cost == null || cost.isEmpty() || !hasCreativeSupply(context.contraption)
+            && !SchematicPrinter.pay(context.contraption.getStorage().getItems(), cost)) {
+            return;
+        }
+        BlockSnapshot before = BlockSnapshot.getBlockSnapshot(world, pos);
+        printer.place(pos);
+        if (ForgeEventFactory.onPlayerBlockPlace(player, before, EnumFacing.UP, EnumHand.MAIN_HAND).isCanceled()) {
+            before.restore(true, true);
+        }
+    }
+
+    /** A creative crate that has been given an item makes everything on its structure free to print. */
+    private static boolean hasCreativeSupply(Contraption contraption) {
+        return contraption.getBlocks().values().stream()
+            .anyMatch(block -> block.state().getBlock() == AllBlocks.CREATIVE_CRATE.get() && block.nbt() != null
+                && !new ItemStack(block.nbt().getCompoundTag("Filter")).isEmpty());
     }
 
     /** A hand that ran empty takes the next item the filter lets through off the structure. */

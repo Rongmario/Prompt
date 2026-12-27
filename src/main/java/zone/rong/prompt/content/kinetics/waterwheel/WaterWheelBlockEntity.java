@@ -5,20 +5,19 @@
 
 package zone.rong.prompt.content.kinetics.waterwheel;
 
-import net.minecraftforge.oredict.OreDictionary;
-import net.minecraft.nbt.NBTUtil;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemBlock;
-import net.minecraft.init.Blocks;
-import net.minecraft.block.BlockPlanks;
-import net.minecraft.block.Block;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockPlanks;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -26,6 +25,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.oredict.OreDictionary;
 import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.base.IRotate;
 import zone.rong.prompt.foundation.utility.VecHelper;

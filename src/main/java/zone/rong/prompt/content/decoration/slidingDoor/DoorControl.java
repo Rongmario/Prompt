@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.decoration.slidingDoor;
 
 import java.util.Locale;
+
 import net.minecraft.util.EnumFacing;
 
 /** Which doors of a stopped train or elevator open, by the side of the structure they are on. */

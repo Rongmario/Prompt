@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.legacy;
 
 import java.util.List;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Blocks;

@@ -18,7 +18,6 @@ import net.minecraft.client.resources.I18n;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.Nullable;
-
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.text.Component;
 import zone.rong.prompt.content.schematics.SchematicFiles;

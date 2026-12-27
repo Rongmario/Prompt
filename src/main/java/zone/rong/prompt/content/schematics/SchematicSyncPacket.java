@@ -12,7 +12,6 @@ import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
-
 import zone.rong.prompt.infrastructure.network.PromptPacket;
 
 /** Writes where the player put a held schematic onto the item. */

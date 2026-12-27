@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.decoration.girder;
 
+import java.util.List;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockWall;
 import net.minecraft.block.properties.PropertyBool;
@@ -38,8 +40,6 @@ import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlock;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlock;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackShape;
-
-import java.util.List;
 
 /**
  * A metal girder. It runs along the axis it was set on, joins whatever runs into it from the side and

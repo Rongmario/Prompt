@@ -5,11 +5,6 @@
 
 package zone.rong.prompt.content.schematics;
 
-import zone.rong.prompt.content.contraptions.StructureTransform;
-import net.minecraft.world.gen.structure.template.Template;
-import net.minecraft.world.gen.structure.template.PlacementSettings;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.EnumFacing;
 import java.io.File;
 import java.util.List;
 
@@ -19,14 +14,19 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
+import net.minecraft.world.gen.structure.template.PlacementSettings;
+import net.minecraft.world.gen.structure.template.Template;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.Nullable;
+import zone.rong.prompt.content.contraptions.StructureTransform;
 
 /** A written schematic. It names a file and says where and which way round to build it. */
 public class SchematicItem extends Item {

@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.foundation.placement;
 
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.properties.IProperty;
@@ -23,19 +27,15 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.AllPlacementHelpers;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import zone.rong.prompt.infrastructure.config.EquipmentConfig;
-
-import java.util.List;
-import java.util.function.Function;
-import java.util.function.Predicate;
 
 /** Runs the placement helpers on a right click, ahead of the clicked block and the held item. */
 @Mod.EventBusSubscriber(modid = Prompt.ID)

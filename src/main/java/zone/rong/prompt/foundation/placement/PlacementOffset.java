@@ -5,11 +5,11 @@
 
 package zone.rong.prompt.foundation.placement;
 
+import java.util.function.Consumer;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import java.util.function.Consumer;
 
 /** Where a helper would put the held block, and what runs once it is there. */
 public record PlacementOffset(BlockPos pos, IBlockState state, Consumer<World> after) {

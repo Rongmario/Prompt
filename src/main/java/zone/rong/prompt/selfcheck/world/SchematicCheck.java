@@ -5,30 +5,14 @@
 
 package zone.rong.prompt.selfcheck.world;
 
-import zone.rong.prompt.content.schematics.SchematicPrinter;
-import net.minecraft.util.Rotation;
-import net.minecraft.util.Mirror;
-import net.minecraft.tileentity.TileEntityChest;
-import net.minecraft.item.Item;
-import net.minecraft.init.Items;
-import java.util.Map;
-import java.util.HashMap;
-import zone.rong.prompt.infrastructure.config.SchematicsConfig;
-import zone.rong.prompt.content.schematics.SchematicTableBlockEntity;
-import zone.rong.prompt.content.schematics.SchematicItem;
-import zone.rong.prompt.content.schematics.SchematicFiles;
-import zone.rong.prompt.AllItems;
-import zone.rong.prompt.AllBlocks;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.item.ItemStack;
-import java.util.Arrays;
-import java.nio.file.Files;
-import java.io.IOException;
-import java.io.File;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLever;
@@ -37,13 +21,33 @@ import net.minecraft.block.BlockSlab;
 import net.minecraft.block.BlockStoneSlab;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTException;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.Mirror;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
-
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.kinetics.deployer.DeployerMovementBehaviour;
 import zone.rong.prompt.content.schematics.Schematic;
+import zone.rong.prompt.content.schematics.SchematicFiles;
+import zone.rong.prompt.content.schematics.SchematicItem;
+import zone.rong.prompt.content.schematics.SchematicPrinter;
+import zone.rong.prompt.content.schematics.SchematicTableBlockEntity;
+import zone.rong.prompt.infrastructure.config.SchematicsConfig;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 /** Saved structures, read from both versions' block names. */
@@ -186,10 +190,33 @@ public final class SchematicCheck implements WorldCheck {
                 pos, pos.south(2)}) {
                 world.setBlockState(printed, Blocks.AIR.getDefaultState(), 2);
             }
+            checkDeployerPrint(world, pos, stack, failures);
             Files.delete(file.toPath());
         } catch (IOException | NBTException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** A carried deployer builds from the schematic in its filter, and only with a supply. */
+    private static void checkDeployerPrint(WorldServer world, BlockPos pos, ItemStack schematic, List<String> failures) {
+        NBTTagCompound data = new NBTTagCompound();
+        data.setTag("Filter", schematic.writeToNBT(new NBTTagCompound()));
+        StructureBlockInfo deployer = new StructureBlockInfo(BlockPos.ORIGIN, AllBlocks.DEPLOYER.getDefaultState(), data);
+        BearingContraption contraption = new BearingContraption();
+        DeployerMovementBehaviour behaviour = new DeployerMovementBehaviour();
+        behaviour.visitNewPosition(new MovementContext(world, deployer, contraption), pos);
+        if (!world.isAirBlock(pos)) {
+            failures.add("a deployer printed with nothing to print with");
+        }
+        NBTTagCompound crate = new NBTTagCompound();
+        crate.setTag("Filter", new ItemStack(Blocks.STONE).writeToNBT(new NBTTagCompound()));
+        contraption.getBlocks().put(BlockPos.ORIGIN.up(),
+            new StructureBlockInfo(BlockPos.ORIGIN.up(), AllBlocks.CREATIVE_CRATE.getDefaultState(), crate));
+        behaviour.visitNewPosition(new MovementContext(world, deployer, contraption), pos);
+        if (world.getBlockState(pos).getBlock() != Blocks.STONE) {
+            failures.add("a supplied deployer did not print: " + world.getBlockState(pos));
+        }
+        world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2);
     }
 
     private static Schematic schematic(String json) {

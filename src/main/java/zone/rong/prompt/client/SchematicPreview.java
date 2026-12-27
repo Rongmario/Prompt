@@ -5,7 +5,6 @@
 
 package zone.rong.prompt.client;
 
-import zone.rong.prompt.content.schematics.SchematicWorld;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,7 +20,6 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import zone.rong.level.VirtualWorld;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
@@ -32,6 +30,7 @@ import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.backport.render.StructureBuffer;
 import zone.rong.prompt.content.schematics.Schematic;
 import zone.rong.prompt.content.schematics.SchematicItem.Placement;
+import zone.rong.prompt.content.schematics.SchematicWorld;
 
 /** A schematic standing in the world where its item says, as it will be built. */
 @SideOnly(Side.CLIENT)

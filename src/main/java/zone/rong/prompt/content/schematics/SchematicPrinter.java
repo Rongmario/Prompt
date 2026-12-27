@@ -26,9 +26,11 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
-
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
+import zone.rong.prompt.foundation.item.ExtractionCountMode;
+import zone.rong.prompt.foundation.item.ItemHelper;
 
 /**
  * Builds a deployed schematic into the world, one block at a time. The order is fixed by the
@@ -65,6 +67,19 @@ public final class SchematicPrinter {
         Schematic schematic = SchematicItem.load(world.getMinecraftServer(), stack);
         return schematic == null ? null
             : new SchematicPrinter(world, SchematicWorld.build(world, schematic, SchematicItem.placement(stack)));
+    }
+
+    /** Takes a block's cost out of an inventory, all of it or none. */
+    public static boolean pay(IItemHandler source, List<ItemStack> cost) {
+        for (boolean simulate : new boolean[] {true, false}) {
+            for (ItemStack wanted : cost) {
+                if (ItemHelper.extract(source, stack -> ItemStack.areItemsEqual(stack, wanted),
+                    ExtractionCountMode.EXACTLY, wanted.getCount(), simulate).isEmpty()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     public int size() {

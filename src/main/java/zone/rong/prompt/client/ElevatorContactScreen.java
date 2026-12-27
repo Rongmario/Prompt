@@ -5,14 +5,8 @@
 
 package zone.rong.prompt.client;
 
-import zone.rong.prompt.foundation.utility.PromptLang;
-import zone.rong.prompt.foundation.gui.widget.SelectionScrollInput;
-import zone.rong.prompt.foundation.gui.widget.ScrollInput;
-import zone.rong.prompt.foundation.gui.widget.Label;
-import zone.rong.prompt.content.decoration.slidingDoor.DoorControl;
-import zone.rong.prompt.backport.text.MutableComponent;
-import java.util.stream.Stream;
 import java.io.IOException;
+import java.util.stream.Stream;
 
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.GlStateManager;
@@ -24,12 +18,18 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.backport.text.MutableComponent;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactBlockEntity;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContactEditPacket;
+import zone.rong.prompt.content.decoration.slidingDoor.DoorControl;
 import zone.rong.prompt.foundation.gui.AbstractSimiScreen;
 import zone.rong.prompt.foundation.gui.AllGuiTextures;
 import zone.rong.prompt.foundation.gui.AllIcons;
 import zone.rong.prompt.foundation.gui.widget.IconButton;
+import zone.rong.prompt.foundation.gui.widget.Label;
+import zone.rong.prompt.foundation.gui.widget.ScrollInput;
+import zone.rong.prompt.foundation.gui.widget.SelectionScrollInput;
+import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /** Names one floor, with a short name for the console and a longer one under it. */

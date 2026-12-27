@@ -10,7 +10,6 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
-
 import zone.rong.prompt.infrastructure.network.PromptPacket;
 
 /** Builds the held schematic at once, which only a creative player may ask for. */

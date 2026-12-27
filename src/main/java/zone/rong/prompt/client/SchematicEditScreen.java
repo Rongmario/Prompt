@@ -11,7 +11,6 @@ import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import zone.rong.prompt.content.schematics.SchematicItem.Placement;
 
 /** Sets a held schematic's position, rotation and mirroring by number. */

@@ -5,8 +5,6 @@
 
 package zone.rong.prompt.client;
 
-import zone.rong.prompt.backport.render.VertexConsumer;
-import zone.rong.prompt.backport.render.PartialModel;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
@@ -15,8 +13,10 @@ import org.joml.Quaternionf;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
+import zone.rong.prompt.backport.render.PartialModel;
 import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.backport.render.SuperByteBufferCache;
+import zone.rong.prompt.backport.render.VertexConsumer;
 import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
 import zone.rong.prompt.content.kinetics.clock.CuckooClockBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;

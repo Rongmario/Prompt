@@ -9,7 +9,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
-
 import zone.rong.prompt.infrastructure.network.PromptPacket;
 
 /** One piece of a schematic file on its way to a table. */

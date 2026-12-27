@@ -5,28 +5,28 @@
 
 package zone.rong.prompt.content.decoration.palettes;
 
-import zone.rong.prompt.content.contraptions.ContraptionWorld;
-import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorShapes;
-import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
-import org.jetbrains.annotations.Nullable;
-import net.minecraft.world.IBlockAccess;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.block.state.BlockStateContainer;
-import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
+import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.translation.I18n;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.contraptions.ContraptionWorld;
+import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
+import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorShapes;
 
 /**
  * One of Create's doors. It slides into its frame or folds against it, and the other half of a

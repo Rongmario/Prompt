@@ -5,14 +5,14 @@
 
 package zone.rong.prompt.content.kinetics.clock;
 
-import zone.rong.prompt.backport.animation.LerpedFloat;
-import zone.rong.prompt.backport.animation.AnimationTickHolder;
-import zone.rong.prompt.AllBlocks;
-import net.minecraft.util.SoundEvent;
-import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
+import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 
 /**

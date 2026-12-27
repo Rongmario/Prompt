@@ -8,6 +8,7 @@ package zone.rong.prompt.content.schematics;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;

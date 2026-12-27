@@ -5,9 +5,8 @@
 
 package zone.rong.prompt.client;
 
-import zone.rong.prompt.content.schematics.SchematicPlacePacket;
-import java.util.List;
 import java.io.File;
+import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -28,13 +27,13 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.Nullable;
-
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.schematics.Schematic;
 import zone.rong.prompt.content.schematics.SchematicFiles;
 import zone.rong.prompt.content.schematics.SchematicItem;
 import zone.rong.prompt.content.schematics.SchematicItem.Placement;
+import zone.rong.prompt.content.schematics.SchematicPlacePacket;
 import zone.rong.prompt.content.schematics.SchematicSyncPacket;
 import zone.rong.prompt.foundation.outliner.Outliner;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;

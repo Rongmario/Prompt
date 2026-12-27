@@ -19,7 +19,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
-
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;

@@ -5,20 +5,21 @@
 
 package zone.rong.prompt.content.decoration.girder;
 
-import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
-import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import java.util.Locale;
-import org.jetbrains.annotations.Nullable;
-import net.minecraft.util.IStringSerializable;
-import net.minecraft.block.state.BlockStateContainer;
+
 import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
+import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
+import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
+import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 
 /**
  * A bracket. Fitted to a shaft or cogwheel it is part of that block, held by its block entity. Set

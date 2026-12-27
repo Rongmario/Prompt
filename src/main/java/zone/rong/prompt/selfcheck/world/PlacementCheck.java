@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import java.util.List;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLadder;
 import net.minecraft.block.state.IBlockState;
@@ -30,8 +32,6 @@ import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
 import zone.rong.prompt.selfcheck.WorldCheck;
-
-import java.util.List;
 
 /** Clicking a block with its own kind, through the placement helpers. */
 public class PlacementCheck implements WorldCheck {

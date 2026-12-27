@@ -5,11 +5,11 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
-import zone.rong.prompt.content.decoration.slidingDoor.DoorControl;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
+import zone.rong.prompt.content.decoration.slidingDoor.DoorControl;
 import zone.rong.prompt.infrastructure.network.PromptPacket;
 
 public class ElevatorContactEditPacket extends PromptPacket {

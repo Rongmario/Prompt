@@ -13,7 +13,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import zone.rong.level.LightSource;
 import zone.rong.level.MapBlockStore;
 import zone.rong.level.ReadThrough;

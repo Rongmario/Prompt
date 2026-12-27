@@ -5,6 +5,10 @@
 
 package zone.rong.prompt;
 
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.BlockHorizontal;
@@ -41,12 +45,8 @@ import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlock;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlock;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlock;
 import zone.rong.prompt.foundation.placement.PlacementHelper;
-import zone.rong.prompt.foundation.placement.PlacementOffset;
 import zone.rong.prompt.foundation.placement.PlacementHelpers;
-
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
+import zone.rong.prompt.foundation.placement.PlacementOffset;
 
 /** Every placement helper, in the order a click tries them. */
 public final class AllPlacementHelpers {
