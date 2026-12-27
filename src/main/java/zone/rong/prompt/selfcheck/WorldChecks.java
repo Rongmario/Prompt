@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.selfcheck.world.SchematicannonCheck;
 import zone.rong.prompt.selfcheck.world.DisplayLinkCheck;
 import zone.rong.prompt.selfcheck.world.LecternControllerCheck;
 import zone.rong.prompt.selfcheck.world.NixieCheck;
@@ -99,6 +100,7 @@ final class WorldChecks {
         new TrainsCheck(),
         new DecorationCheck(),
         new SchematicCheck(),
+        new SchematicannonCheck(),
         new ClientBaseCheck(),
         new RelayRenderingCheck(),
         new SurvivalCheck(),

@@ -16,6 +16,10 @@ public final class SchematicsConfig {
     /** In kilobytes. */
     public static int MAX_TOTAL_SCHEMATIC_SIZE;
 
+    /** Ticks between two shots of a schematicannon. */
+    public static int SCHEMATICANNON_DELAY;
+    public static int SHOTS_PER_GUNPOWDER;
+
     // An empty configuration answers with the defaults.
     static {
         load(new Configuration());
@@ -28,5 +32,9 @@ public final class SchematicsConfig {
             "The amount of Schematics a player can upload until previous ones are overwritten.");
         MAX_TOTAL_SCHEMATIC_SIZE = config.getInt("maxTotalSchematicSize", SCHEMATICS, 256, 16, Integer.MAX_VALUE,
             "The maximum allowed file size of uploaded Schematics, in KiloBytes.");
+        SCHEMATICANNON_DELAY = config.getInt("schematicannonDelay", SCHEMATICS, 10, 1, Integer.MAX_VALUE,
+            "The delay between Block placements of a Schematicannon, in ticks.");
+        SHOTS_PER_GUNPOWDER = config.getInt("schematicannonShotsPerGunpowder", SCHEMATICS, 400, 1, Integer.MAX_VALUE,
+            "The amount of Blocks a Schematicannon can place with one Gunpowder.");
     }
 }

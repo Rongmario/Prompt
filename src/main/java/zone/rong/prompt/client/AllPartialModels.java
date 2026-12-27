@@ -46,6 +46,8 @@ public final class AllPartialModels {
     public static final PartialModel BELT_DIAGONAL_MIDDLE = block("belt/diagonal_middle");
     public static final PartialModel BELT_DIAGONAL_END = block("belt/diagonal_end");
     public static final PartialModel BELT_PULLEY = block("belt_pulley");
+    public static final PartialModel SCHEMATICANNON_CONNECTOR = block("schematicannon/connector");
+    public static final PartialModel SCHEMATICANNON_PIPE = block("schematicannon/pipe");
 
     public static final PartialModel CONTRAPTION_CONTROLS_BUTTON = block("contraption_controls/button");
     public static final PartialModel[] CONTRAPTION_CONTROLS_INDICATORS = IntStream.range(0, 8)

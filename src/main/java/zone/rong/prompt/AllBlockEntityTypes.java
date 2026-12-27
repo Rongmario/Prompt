@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.schematics.cannon.SchematicannonBlockEntity;
 import zone.rong.prompt.content.schematics.SchematicTableBlockEntity;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
 import zone.rong.prompt.content.redstone.link.controller.LecternControllerBlockEntity;
@@ -519,6 +520,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<SchematicTableBlockEntity> SCHEMATIC_TABLE = Prompt.REGISTRATE
         .blockEntity("schematic_table", SchematicTableBlockEntity.class, SchematicTableBlockEntity::new)
         .validBlocks(AllBlocks.SCHEMATIC_TABLE)
+        .register();
+
+    public static final BlockEntityEntry<SchematicannonBlockEntity> SCHEMATICANNON = Prompt.REGISTRATE
+        .blockEntity("schematicannon", SchematicannonBlockEntity.class, SchematicannonBlockEntity::new)
+        .validBlocks(AllBlocks.SCHEMATICANNON)
         .register();
 
     public static final BlockEntityEntry<SlidingDoorBlockEntity> SLIDING_DOOR = Prompt.REGISTRATE

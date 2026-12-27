@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.schematics.cannon.ConfigureSchematicannonPacket;
 import zone.rong.prompt.content.schematics.SchematicInstantPacket;
 import zone.rong.prompt.content.schematics.SchematicPlacePacket;
 import zone.rong.prompt.content.schematics.SchematicSyncPacket;
@@ -210,7 +211,8 @@ public final class PromptNetwork {
         toServer(SchematicUploadPacket.class, id++);
         toServer(SchematicSyncPacket.class, id++);
         toServer(SchematicPlacePacket.class, id++);
-        toServer(SchematicInstantPacket.class, id);
+        toServer(SchematicInstantPacket.class, id++);
+        toServer(ConfigureSchematicannonPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

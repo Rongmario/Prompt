@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.content.schematics.cannon.SchematicannonContainer;
+import zone.rong.prompt.content.schematics.cannon.SchematicannonBlockEntity;
 import zone.rong.prompt.content.schematics.SchematicTableContainer;
 import zone.rong.prompt.content.schematics.SchematicTableBlockEntity;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintContainer;
@@ -59,6 +61,8 @@ public class PromptGuiHandler implements IGuiHandler {
 
     public static final int SCHEMATIC_TABLE = 12;
 
+    public static final int SCHEMATICANNON = 13;
+
     @Nullable
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
@@ -73,6 +77,10 @@ public class PromptGuiHandler implements IGuiHandler {
                 ? new BlueprintContainer(player, blueprint, y) : null;
         }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
+        if (id == SCHEMATICANNON) {
+            return blockEntity instanceof SchematicannonBlockEntity cannon
+                ? new SchematicannonContainer(player, cannon) : null;
+        }
         if (id == SCHEMATIC_TABLE) {
             return blockEntity instanceof SchematicTableBlockEntity table
                 ? new SchematicTableContainer(player, table) : null;
@@ -116,6 +124,10 @@ public class PromptGuiHandler implements IGuiHandler {
                 ? ClientGuis.blueprint(player, blueprint, y) : null;
         }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
+        if (id == SCHEMATICANNON) {
+            return blockEntity instanceof SchematicannonBlockEntity cannon
+                ? ClientGuis.schematicannon(player, cannon) : null;
+        }
         if (id == SCHEMATIC_TABLE) {
             return blockEntity instanceof SchematicTableBlockEntity table
                 ? ClientGuis.schematicTable(player, table) : null;

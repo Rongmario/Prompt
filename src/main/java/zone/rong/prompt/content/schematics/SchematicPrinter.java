@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.schematics;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -20,6 +22,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySign;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
@@ -28,15 +31,29 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.api.contraption.BlockMovementChecks;
+import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
+import zone.rong.prompt.content.kinetics.base.HorizontalKineticBlock;
+import zone.rong.prompt.content.kinetics.belt.BeltBlock;
+import zone.rong.prompt.content.kinetics.belt.BeltPart;
+import zone.rong.prompt.content.kinetics.belt.BeltSlope;
 import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.item.ExtractionCountMode;
 import zone.rong.prompt.foundation.item.ItemHelper;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * Builds a deployed schematic into the world, one block at a time. The order is fixed by the
  * schematic and its placement, so an index into it is all a builder has to remember.
  */
 public final class SchematicPrinter {
+
+    /** Upstream prints in layers, running east, then south. */
+    private static final Comparator<BlockPos> ORDER = Comparator.<BlockPos>comparingInt(BlockPos::getY)
+        .thenComparingInt(BlockPos::getZ)
+        .thenComparingInt(BlockPos::getX);
 
     private final World world;
     private final SchematicWorld schematic;
@@ -48,15 +65,18 @@ public final class SchematicPrinter {
         this.world = world;
         this.schematic = schematic;
         this.builder = FakePlayerFactory.getMinecraft((WorldServer) world);
-        // Whole blocks go first, bottom up, so that whatever hangs on them has something to hold.
+        // Whatever hangs on other blocks goes last, so it has something to hold.
         this.order = schematic.positions().stream()
-            .filter(pos -> !ItemRequirement.isSecondHalf(schematic.world().getBlockState(pos)))
-            .sorted(Comparator.<BlockPos>comparingInt(pos -> schematic.world().getBlockState(pos).isFullCube() ? 0 : 1)
-                .thenComparingInt(BlockPos::getY)
-                .thenComparingInt(BlockPos::getZ)
-                .thenComparingInt(BlockPos::getX))
+            .filter(pos -> !this.shot(pos).isEmpty())
+            .sorted(Comparator.<BlockPos>comparingInt(pos -> this.isDeferred(pos) ? 1 : 0).thenComparing(ORDER))
             .toList();
         this.targets = new HashSet<>(this.order);
+    }
+
+    private boolean isDeferred(BlockPos pos) {
+        IBlockState state = this.state(pos);
+        return state.getBlock() == AllBlocks.GANTRY_CARRIAGE.get() || state.getBlock() == AllBlocks.MECHANICAL_ARM.get()
+            || BlockMovementChecks.isBrittle(state);
     }
 
     /** Null when the item is not a deployed schematic whose file can be read. */
@@ -129,33 +149,79 @@ public final class SchematicPrinter {
         return data.isEmpty() ? null : data;
     }
 
-    /** Places a block, and the other half of one that has two. */
-    public void place(BlockPos pos) {
+    /**
+     * What one shot at a position puts down. A door, a bed or a belt goes down whole, so the shot
+     * is empty where another one brings the block along.
+     */
+    public List<StructureBlockInfo> shot(BlockPos pos) {
         IBlockState state = this.state(pos);
-        this.set(pos, state);
+        if (ItemRequirement.isSecondHalf(state)) {
+            return List.of();
+        }
+        if (state.getBlock() instanceof BeltBlock) {
+            return this.beltShot(pos, state);
+        }
         BlockPos other = state.getBlock() instanceof BlockDoor || state.getBlock() instanceof BlockDoublePlant
             ? pos.up() : state.getBlock() instanceof BlockBed
             ? pos.offset(state.getValue(BlockBed.FACING)) : null;
-        boolean paired = other != null && ItemRequirement.isSecondHalf(this.state(other));
-        if (paired) {
-            this.set(other, this.state(other));
-        }
-        this.world.notifyNeighborsOfStateChange(pos, state.getBlock(), false);
-        if (paired) {
-            this.world.notifyNeighborsOfStateChange(other, state.getBlock(), false);
-        }
+        return other != null && ItemRequirement.isSecondHalf(this.state(other))
+            ? List.of(this.info(pos), this.info(other)) : List.of(this.info(pos));
     }
 
-    private void set(BlockPos pos, IBlockState state) {
-        this.world.setBlockState(pos, state, 2);
-        NBTTagCompound data = this.safeData(pos);
-        TileEntity placed = data == null ? null : this.world.getTileEntity(pos);
-        if (placed != null) {
-            NBTTagCompound tag = placed.writeToNBT(new NBTTagCompound());
-            tag.merge(data);
-            placed.readFromNBT(tag);
-            placed.markDirty();
-            this.world.notifyBlockUpdate(pos, state, state, 3);
+    /** The last segment of a run brings the belt. The segments before it only need their shafts. */
+    private List<StructureBlockInfo> beltShot(BlockPos pos, IBlockState state) {
+        BlockPos start = pos;
+        IBlockState startState = state;
+        // Bounded, so a broken belt in a file cannot loop.
+        for (int i = 0; i < KineticsConfig.MAX_BELT_LENGTH && startState.getValue(BeltBlock.PART) != BeltPart.START; i++) {
+            BlockPos previous = BeltBlock.nextSegmentPosition(startState, start, false);
+            if (previous == null || !(this.state(previous).getBlock() instanceof BeltBlock)) {
+                break;
+            }
+            start = previous;
+            startState = this.state(previous);
+        }
+        List<BlockPos> chain = new ArrayList<>();
+        for (BlockPos current = start; current != null && chain.size() <= KineticsConfig.MAX_BELT_LENGTH
+            && this.state(current).getBlock() instanceof BeltBlock;
+             current = BeltBlock.nextSegmentPosition(this.state(current), current, true)) {
+            chain.add(current);
+        }
+        if (pos.equals(Collections.max(chain, ORDER))) {
+            return chain.stream().map(this::info).toList();
+        }
+        if (state.getValue(BeltBlock.PART) == BeltPart.MIDDLE) {
+            return List.of();
+        }
+        EnumFacing.Axis axis = BeltBlock.getSlope(state) == BeltSlope.SIDEWAYS ? EnumFacing.Axis.Y
+            : state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING).rotateY().getAxis();
+        return List.of(new StructureBlockInfo(pos,
+            AllBlocks.SHAFT.getDefaultState().withProperty(AbstractSimpleShaftBlock.AXIS, axis), null));
+    }
+
+    private StructureBlockInfo info(BlockPos pos) {
+        return new StructureBlockInfo(pos, this.state(pos), this.safeData(pos));
+    }
+
+    public void place(BlockPos pos) {
+        place(this.world, this.shot(pos));
+    }
+
+    /** Puts a shot's blocks down, and only then lets them see each other. */
+    public static void place(World world, List<StructureBlockInfo> blocks) {
+        for (StructureBlockInfo info : blocks) {
+            world.setBlockState(info.pos(), info.state(), 2);
+            TileEntity placed = info.nbt() == null ? null : world.getTileEntity(info.pos());
+            if (placed != null) {
+                NBTTagCompound tag = placed.writeToNBT(new NBTTagCompound());
+                tag.merge(info.nbt());
+                placed.readFromNBT(tag);
+                placed.markDirty();
+                world.notifyBlockUpdate(info.pos(), info.state(), info.state(), 3);
+            }
+        }
+        for (StructureBlockInfo info : blocks) {
+            world.notifyNeighborsOfStateChange(info.pos(), info.state().getBlock(), false);
         }
     }
 }

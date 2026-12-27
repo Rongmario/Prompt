@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.schematics.cannon.SchematicannonBlockEntity;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
 import net.minecraftforge.client.event.ColorHandlerEvent;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardValueSettingsHandler;
@@ -267,6 +268,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(TableClothBlockEntity.class, new TableClothRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(PumpBlockEntity.class, new PumpRenderer());
+        BlockEntityRenderers.register(SchematicannonBlockEntity.class, new SchematicannonRenderer());
         BlockEntityRenderers.register(FluidValveBlockEntity.class, new FluidValveRenderer());
         BlockEntityRenderers.register(FlapDisplayBlockEntity.class, new FlapDisplayRenderer());
         BlockEntityRenderers.register(PlacardBlockEntity.class, new PlacardRenderer());

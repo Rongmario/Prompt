@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.schematics.cannon.SchematicannonBlock;
 import zone.rong.prompt.content.materials.ExperienceBlock;
 import zone.rong.prompt.content.decoration.CardboardBlock;
 import zone.rong.prompt.content.redstone.link.controller.LecternControllerBlock;
@@ -1316,8 +1317,8 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
-    public static final BlockEntry<BaseBlock> SCHEMATICANNON = Prompt.REGISTRATE
-        .block("schematicannon", BaseBlock::new)
+    public static final BlockEntry<SchematicannonBlock> SCHEMATICANNON = Prompt.REGISTRATE
+        .block("schematicannon", SchematicannonBlock::new)
         .transform(metal())
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
