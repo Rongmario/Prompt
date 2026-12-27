@@ -199,10 +199,13 @@ public class ThresholdSwitchBlockEntity extends SmartBlockEntity {
             int max = 0;
             if (inventory != null) {
                 this.versions.awaitNewVersion(inventory);
+                // Storage Drawers holds far more than a stack in a slot, and its first slot only takes items in.
+                boolean drawers = "storagedrawers".equals(this.world.getBlockState(this.getTargetPos())
+                    .getBlock().getRegistryName().getNamespace());
                 for (int slot = 0; slot < inventory.getSlots(); slot++) {
                     ItemStack stack = inventory.getStackInSlot(slot);
-                    int space = Math.min(stack.isEmpty() ? 64 : stack.getMaxStackSize(),
-                        inventory.getSlotLimit(slot));
+                    int space = drawers ? slot == 0 ? 0 : inventory.getSlotLimit(slot)
+                        : Math.min(stack.isEmpty() ? 64 : stack.getMaxStackSize(), inventory.getSlotLimit(slot));
                     if (space == 0) {
                         continue;
                     }
