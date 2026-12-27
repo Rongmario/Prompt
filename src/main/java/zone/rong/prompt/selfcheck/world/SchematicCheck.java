@@ -43,6 +43,7 @@ import zone.rong.prompt.content.contraptions.StructureBlockInfo;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.equipment.clipboard.ClipboardBlock;
 import zone.rong.prompt.content.kinetics.deployer.DeployerMovementBehaviour;
 import zone.rong.prompt.content.schematics.Schematic;
 import zone.rong.prompt.content.schematics.SchematicExport;
@@ -68,6 +69,16 @@ public final class SchematicCheck implements WorldCheck {
             failures.add("a registered transformer was not used");
         }
         MovedBlockTransformerRegistries.BLOCK_TRANSFORMERS.remove(Blocks.SPONGE);
+        IBlockState lever = vertical.apply(Blocks.LEVER.getDefaultState()
+            .withProperty(BlockLever.FACING, BlockLever.EnumOrientation.UP_X));
+        IBlockState clipboard = vertical.apply(AllBlocks.CLIPBOARD.getDefaultState()
+            .withProperty(ClipboardBlock.FACE, ClipboardBlock.Face.WALL)
+            .withProperty(ClipboardBlock.FACING, EnumFacing.NORTH));
+        if (lever.getValue(BlockLever.FACING) != BlockLever.EnumOrientation.SOUTH
+            || clipboard.getValue(ClipboardBlock.FACE) != ClipboardBlock.Face.FLOOR
+            || clipboard.getValue(ClipboardBlock.FACING) != EnumFacing.SOUTH) {
+            failures.add("tipped over, a lever is " + lever + " and a clipboard " + clipboard);
+        }
         readUpload(world, plot.up(), failures);
         world.setBlockState(plot.add(4, 0, 4), Blocks.STONE.getDefaultState());
         world.setBlockState(plot.add(4, 0, 5), Blocks.STONE.getDefaultState());

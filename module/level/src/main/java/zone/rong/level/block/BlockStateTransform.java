@@ -8,6 +8,7 @@ package zone.rong.level.block;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLever;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.BlockStairs;
 import net.minecraft.block.properties.IProperty;
@@ -55,6 +56,15 @@ public class BlockStateTransform {
 
         if (state.getBlock() instanceof BlockStairs) {
             return this.transformStairs(state, halfTurn);
+        }
+
+        if (state.getBlock() instanceof BlockLever) {
+            return this.transformLever(state);
+        }
+
+        IBlockState mounted = this.transformMounted(state);
+        if (mounted != null) {
+            return mounted;
         }
 
         PropertyDirection facing = PropertyLookup.direction(state, "facing");
@@ -108,6 +118,45 @@ public class BlockStateTransform {
             facing = facing.rotateAround(this.axis);
         }
         return facing;
+    }
+
+    private IBlockState transformLever(IBlockState state) {
+        BlockLever.EnumOrientation orientation = state.getValue(BlockLever.FACING);
+        EnumFacing top = switch (orientation) {
+            case UP_X, DOWN_X -> EnumFacing.EAST;
+            case UP_Z, DOWN_Z -> EnumFacing.SOUTH;
+            default -> EnumFacing.UP;
+        };
+        return state.withProperty(BlockLever.FACING, BlockLever.EnumOrientation
+            .forFacings(this.rotateFacing(orientation.getFacing()), this.rotateFacing(top)));
+    }
+
+    /**
+     * Turns a block that says which of floor, wall or ceiling it is on by a {@code face} property.
+     * On a wall {@code facing} points out of the wall. Otherwise it points the way the block's top
+     * does. Null for any other block.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private @Nullable IBlockState transformMounted(IBlockState state) {
+        IProperty face = PropertyLookup.find(state, "face");
+        PropertyDirection facing = PropertyLookup.direction(state, "facing");
+        if (face == null || facing == null || face.getAllowedValues().size() != 3
+            || !face.parseValue("floor").isPresent() || !face.parseValue("wall").isPresent()
+            || !face.parseValue("ceiling").isPresent()) {
+            return null;
+        }
+        String mount = face.getName(state.getValue(face));
+        EnumFacing out = switch (mount) {
+            case "floor" -> EnumFacing.UP;
+            case "ceiling" -> EnumFacing.DOWN;
+            default -> state.getValue(facing);
+        };
+        EnumFacing top = mount.equals("wall") ? EnumFacing.UP : state.getValue(facing);
+        out = this.rotateFacing(out);
+        boolean wall = out.getAxis().isHorizontal();
+        Comparable turned = (Comparable) face.parseValue(wall ? "wall" : out == EnumFacing.UP ? "floor" : "ceiling")
+            .get();
+        return state.withProperty(face, turned).withProperty(facing, wall ? out : this.rotateFacing(top));
     }
 
     /**
