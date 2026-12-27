@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.contraptions.Contraption;
+import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import net.minecraft.world.World;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.block.BlockDoor;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockPortal;
 import zone.rong.prompt.content.trains.track.TrackPortalBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
@@ -501,6 +509,8 @@ public final class TrainWorldSelfCheck {
                 return;
             }
 
+            checkCarriageDoor(server.getWorld(0), train);
+
             if (server.getWorld(0).getTileEntity(POSTBOX_BETA)
                 instanceof PostboxBlockEntity postbox) {
                 ItemStack parcel =
@@ -515,6 +525,28 @@ public final class TrainWorldSelfCheck {
             train.runtime.setSchedule(schedule);
             LOGGER.info("handed the train a two-stop schedule, paused {}", train.runtime.paused);
         });
+    }
+
+    /** A door on a train standing at a station opens. */
+    private static void checkCarriageDoor(World world, Train train) {
+        CarriageContraptionEntity entity = train.carriages.get(0).getEntity();
+        if (entity == null) {
+            FAILURES.add("the train standing at its station has no carriage entity");
+            return;
+        }
+        Contraption contraption = entity.getContraption();
+        BlockPos local = new BlockPos(0, 40, 0);
+        StructureBlockInfo door = new StructureBlockInfo(local,
+            Block.getBlockFromName("prompt:train_door").getDefaultState(), null);
+        contraption.getBlocks().put(local, door);
+        MovementContext context = new MovementContext(world, door, contraption);
+        context.position = new Vec3d(STATION_A).add(0, 0, 8);
+        context.firstMovement = false;
+        MovementBehaviour.get(door.state()).tick(context);
+        if (!contraption.getBlocks().get(local).state().getValue(BlockDoor.OPEN)) {
+            FAILURES.add("a train door stayed shut at a station");
+        }
+        contraption.getBlocks().remove(local);
     }
 
     private static ScheduleEntry stop(String station) {
