@@ -10,6 +10,8 @@ import java.io.DataInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.zip.GZIPInputStream;
 
 import net.minecraft.nbt.CompressedStreamTools;
@@ -17,6 +19,7 @@ import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.Prompt;
+import zone.rong.prompt.infrastructure.config.SchematicsConfig;
 
 /**
  * Where schematic files live. A client keeps its own in {@code schematics}, and a server keeps what
@@ -41,6 +44,15 @@ public final class SchematicFiles {
 
     public static @Nullable File uploads(MinecraftServer server, String owner) {
         return isPlain(owner) ? server.getFile(DIRECTORY + "/uploaded/" + owner) : null;
+    }
+
+    /** Drops a player's oldest upload where one more would be too many. */
+    public static void makeRoom(File file) throws IOException {
+        File[] stored = file.getParentFile().listFiles(File::isFile);
+        if (!file.exists() && stored != null && stored.length >= SchematicsConfig.MAX_SCHEMATICS) {
+            Files.delete(Arrays.stream(stored).min(Comparator.comparingLong(File::lastModified))
+                .orElseThrow().toPath());
+        }
     }
 
     /** Null when the file is missing or is not a structure. */

@@ -9,8 +9,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -90,11 +88,7 @@ public class SchematicTableBlockEntity extends SmartBlockEntity {
         File file = new File(folder, this.uploadName);
         try {
             Files.createDirectories(folder.toPath());
-            File[] stored = folder.listFiles(File::isFile);
-            if (!file.exists() && stored != null && stored.length >= SchematicsConfig.MAX_SCHEMATICS) {
-                Files.delete(Arrays.stream(stored).min(Comparator.comparingLong(File::lastModified))
-                    .orElseThrow().toPath());
-            }
+            SchematicFiles.makeRoom(file);
             Files.write(file.toPath(), data);
             Schematic schematic = SchematicFiles.load(file);
             if (schematic == null) {

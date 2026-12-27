@@ -567,6 +567,7 @@ public final class PromptClient {
             Outliner.getInstance().clear();
             GhostBlocks.clear();
             SchematicHandler.clear();
+            SchematicQuillHandler.clear();
         }
     }
 
@@ -597,6 +598,7 @@ public final class PromptClient {
                 GhostBlocks.tick();
                 PlacementClient.tick();
                 SchematicHandler.tick();
+                SchematicQuillHandler.tick();
             }
         }
         // Only wired when a world self-check is asked for, so a normal launch pays nothing.

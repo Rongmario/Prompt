@@ -346,7 +346,10 @@ public final class AllItems {
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
-    public static final ItemEntry<Item> SCHEMATIC_AND_QUILL = ingredient("schematic_and_quill");
+    public static final ItemEntry<Item> SCHEMATIC_AND_QUILL = Prompt.REGISTRATE
+        .item("schematic_and_quill", properties -> new Item().setMaxStackSize(1))
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
 
     public static final ItemEntry<ShoppingListItem> SHOPPING_LIST = Prompt.REGISTRATE
         .item("shopping_list", properties -> new ShoppingListItem())

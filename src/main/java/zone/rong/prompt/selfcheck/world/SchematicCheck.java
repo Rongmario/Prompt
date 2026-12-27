@@ -43,6 +43,7 @@ import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.deployer.DeployerMovementBehaviour;
 import zone.rong.prompt.content.schematics.Schematic;
+import zone.rong.prompt.content.schematics.SchematicExport;
 import zone.rong.prompt.content.schematics.SchematicFiles;
 import zone.rong.prompt.content.schematics.SchematicItem;
 import zone.rong.prompt.content.schematics.SchematicPrinter;
@@ -63,6 +64,7 @@ public final class SchematicCheck implements WorldCheck {
         world.setBlockState(plot.add(4, 0, 5), Blocks.STONE.getDefaultState());
         world.setBlockState(plot.add(4, 0, 6), Blocks.STONE.getDefaultState());
         readPrint(world, plot.add(4, 1, 4), failures);
+        readExport(world, plot.add(4, 1, 4), failures);
         Schematic modern = schematic("{DataVersion:3955,size:[5,1,1],palette:["
             + "{Name:'minecraft:spruce_log',Properties:{axis:'z'}},"
             + "{Name:'minecraft:cobblestone_slab',Properties:{type:'top'}},"
@@ -133,6 +135,33 @@ public final class SchematicCheck implements WorldCheck {
         }
         table.inventory.setStackInSlot(1, ItemStack.EMPTY);
         world.setBlockToAir(pos);
+    }
+
+    /** A saved box reads back as what stood there, chests and all, with voids turned to air. */
+    private static void readExport(WorldServer world, BlockPos pos, List<String> failures) {
+        world.setBlockState(pos, Blocks.STONE.getDefaultState(), 2);
+        world.setBlockState(pos.east(), Blocks.CHEST.getDefaultState(), 2);
+        world.setBlockState(pos.east(2), Blocks.STRUCTURE_VOID.getDefaultState(), 2);
+        File folder = SchematicFiles.uploads(world.getMinecraftServer(), "exporter");
+        File file = SchematicExport.save(folder, "a/box", world, pos, new BlockPos(4, 1, 1));
+        File again = SchematicExport.save(folder, "a/box", world, pos, new BlockPos(1, 1, 1));
+        if (file == null || again == null || !file.getName().equals("a_box.nbt") || !again.getName().equals("a_box_1.nbt")) {
+            failures.add("saved schematics got the names " + file + " and " + again);
+            return;
+        }
+        Schematic saved = SchematicFiles.load(file);
+        if (saved == null || !saved.size().equals(new BlockPos(4, 1, 1)) || saved.blocks().size() != 3
+            || saved.blocks().stream().noneMatch(info -> info.state().getBlock() == Blocks.CHEST && info.nbt() != null)
+            || saved.blocks().stream().noneMatch(info -> info.state().getBlock() == Blocks.AIR
+                && info.pos().equals(new BlockPos(2, 0, 0)))) {
+            failures.add("a saved schematic read back as " + saved);
+        }
+        file.delete();
+        again.delete();
+        folder.delete();
+        for (int i = 0; i < 3; i++) {
+            world.setBlockState(pos.east(i), Blocks.AIR.getDefaultState(), 2);
+        }
     }
 
     /** A turned schematic prints whole, pays for itself and keeps only what is safe. */
