@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.schematics;
 
+import net.minecraft.world.gen.structure.template.Template;
+import net.minecraft.world.gen.structure.template.PlacementSettings;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.block.state.IBlockState;
 import java.io.File;
 import java.util.List;
 
@@ -96,5 +101,49 @@ public class SchematicItem extends Item {
     }
 
     /** Where a structure's first corner goes, and which way round it is built. */
-    public record Placement(BlockPos anchor, Rotation rotation, Mirror mirror) {}
+    public record Placement(BlockPos anchor, Rotation rotation, Mirror mirror) {
+
+        /** Where one of the structure's blocks lands. */
+        public BlockPos toWorld(BlockPos local) {
+            return this.anchor.add(Template.transformedBlockPos(
+                new PlacementSettings().setMirror(this.mirror).setRotation(this.rotation), local));
+        }
+
+        public IBlockState turn(IBlockState state) {
+            return state.withMirror(this.mirror).withRotation(this.rotation);
+        }
+
+        /** The space a structure of this size takes up. */
+        public AxisAlignedBB box(BlockPos size) {
+            return new AxisAlignedBB(this.anchor).union(new AxisAlignedBB(this.toWorld(size.add(-1, -1, -1))));
+        }
+
+        /** The same placement with the middle of its footprint where {@code target} is. */
+        public Placement centredOn(BlockPos target, BlockPos size) {
+            AxisAlignedBB box = this.box(size);
+            return new Placement(this.anchor.add(target.getX() - (int) box.minX - (int) (box.maxX - box.minX) / 2,
+                target.getY() - (int) box.minY,
+                target.getZ() - (int) box.minZ - (int) (box.maxZ - box.minZ) / 2), this.rotation, this.mirror);
+        }
+
+        /** Turned or mirrored in place, keeping the footprint's middle where it was. */
+        public Placement reshaped(Rotation rotation, Mirror mirror, BlockPos size) {
+            AxisAlignedBB box = this.box(size);
+            BlockPos middle = new BlockPos((int) box.minX + (int) (box.maxX - box.minX) / 2, (int) box.minY,
+                (int) box.minZ + (int) (box.maxZ - box.minZ) / 2);
+            return new Placement(this.anchor, rotation, mirror).centredOn(middle, size);
+        }
+
+        /** Mirrored across the world's X or Z axis. */
+        public Placement flipped(EnumFacing.Axis across, BlockPos size) {
+            boolean turned = this.rotation == Rotation.CLOCKWISE_90 || this.rotation == Rotation.COUNTERCLOCKWISE_90;
+            Mirror wanted = (across == EnumFacing.Axis.X) != turned ? Mirror.FRONT_BACK : Mirror.LEFT_RIGHT;
+            if (this.mirror == Mirror.NONE) {
+                return this.reshaped(this.rotation, wanted, size);
+            }
+            // Mirroring both ways is half a turn.
+            return this.reshaped(this.mirror == wanted ? this.rotation : this.rotation.add(Rotation.CLOCKWISE_180),
+                Mirror.NONE, size);
+        }
+    }
 }

@@ -509,6 +509,7 @@ public final class PromptClient {
     public static void onRenderWorldLast(RenderWorldLastEvent event) {
         renderOutlines(event.getPartialTicks());
         GhostBlocks.render(cameraPosition());
+        SchematicHandler.render(cameraPosition(), event.getPartialTicks());
         BlockEntityRenderers.flush(0.0D, 0.0D, 0.0D);
         ValueBoxRenderer.render(cameraPosition());
     }
@@ -555,6 +556,7 @@ public final class PromptClient {
             ValueSettingsClient.renderOverlay(event.getResolution());
             PlacementClient.renderOverlay(event.getResolution(), event.getPartialTicks());
             ToolboxHotbarOverlay.render(event.getResolution());
+            SchematicHandler.renderOverlay(event.getResolution());
         }
     }
 
@@ -564,6 +566,7 @@ public final class PromptClient {
             AnimationTickHolder.reset();
             Outliner.getInstance().clear();
             GhostBlocks.clear();
+            SchematicHandler.clear();
         }
     }
 
@@ -593,6 +596,7 @@ public final class PromptClient {
                 Outliner.getInstance().tick();
                 GhostBlocks.tick();
                 PlacementClient.tick();
+                SchematicHandler.tick();
             }
         }
         // Only wired when a world self-check is asked for, so a normal launch pays nothing.
