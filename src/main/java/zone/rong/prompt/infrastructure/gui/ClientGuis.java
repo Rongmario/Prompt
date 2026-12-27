@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.content.schematics.SchematicTableContainer;
+import zone.rong.prompt.content.schematics.SchematicTableBlockEntity;
+import zone.rong.prompt.client.SchematicTableScreen;
 import zone.rong.prompt.client.BlueprintScreen;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintContainer;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
@@ -70,6 +73,10 @@ final class ClientGuis {
 
     static Object requester(EntityPlayer player, RedstoneRequesterBlockEntity requester) {
         return new RedstoneRequesterScreen(new RedstoneRequesterContainer(player, requester));
+    }
+
+    static Object schematicTable(EntityPlayer player, SchematicTableBlockEntity table) {
+        return new SchematicTableScreen(new SchematicTableContainer(player, table));
     }
 
     static Object packagePort(EntityPlayer player, PackagePortBlockEntity port) {

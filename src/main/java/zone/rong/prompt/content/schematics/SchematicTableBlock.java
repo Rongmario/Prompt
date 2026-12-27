@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.schematics;
 
+import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
+import zone.rong.prompt.Prompt;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
@@ -22,8 +26,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
 /**
  * A schematic table.
  *
- * <p>Create writes a schematic file onto an empty schematic here, and the cannon reads it back.
- * Prompt has no schematic files, so the table and the cannon are furniture.
+ * <p>A schematic file is written onto an empty schematic here, and the cannon reads it back.
  */
 public class SchematicTableBlock extends BaseBlock {
 
@@ -36,6 +39,26 @@ public class SchematicTableBlock extends BaseBlock {
         super(properties);
         this.setDefaultState(this.blockState.getBaseState()
             .withProperty(FACING, EnumFacing.NORTH));
+    }
+
+    @Override
+    public boolean hasTileEntity(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new SchematicTableBlockEntity();
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (!world.isRemote) {
+            player.openGui(Prompt.INSTANCE, PromptGuiHandler.SCHEMATIC_TABLE, world,
+                pos.getX(), pos.getY(), pos.getZ());
+        }
+        return true;
     }
 
     @Override

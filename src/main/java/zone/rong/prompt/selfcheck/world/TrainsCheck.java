@@ -31,6 +31,7 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -963,6 +964,9 @@ public final class TrainsCheck implements WorldCheck {
         if (value instanceof PackageOrderWithCrafts order) {
             return order.write();
         }
+        if (value instanceof byte[] bytes) {
+            return Arrays.toString(bytes);
+        }
         if (value instanceof List<?> list) {
             return list.stream().map(TrainsCheck::comparable).toList();
         }
@@ -995,6 +999,9 @@ public final class TrainsCheck implements WorldCheck {
         }
         if (type == boolean.class) {
             return true;
+        }
+        if (type == byte[].class) {
+            return new byte[] { (byte) seed, 1 };
         }
         if (type == BlockPos.class) {
             return new BlockPos(seed, seed + 1, -seed);

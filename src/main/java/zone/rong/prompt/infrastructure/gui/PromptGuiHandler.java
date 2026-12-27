@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.gui;
 
+import zone.rong.prompt.content.schematics.SchematicTableContainer;
+import zone.rong.prompt.content.schematics.SchematicTableBlockEntity;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintContainer;
 import zone.rong.prompt.content.equipment.blueprint.BlueprintEntity;
 import zone.rong.prompt.content.redstone.link.controller.LinkedControllerContainer;
@@ -55,6 +57,8 @@ public class PromptGuiHandler implements IGuiHandler {
     /** Takes the sheet's entity id and the section in place of a position. */
     public static final int BLUEPRINT = 11;
 
+    public static final int SCHEMATIC_TABLE = 12;
+
     @Nullable
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
@@ -69,6 +73,10 @@ public class PromptGuiHandler implements IGuiHandler {
                 ? new BlueprintContainer(player, blueprint, y) : null;
         }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
+        if (id == SCHEMATIC_TABLE) {
+            return blockEntity instanceof SchematicTableBlockEntity table
+                ? new SchematicTableContainer(player, table) : null;
+        }
         if (id == PACKAGE_PORT) {
             return blockEntity instanceof PackagePortBlockEntity port
                 ? new PackagePortContainer(player, port) : null;
@@ -108,6 +116,10 @@ public class PromptGuiHandler implements IGuiHandler {
                 ? ClientGuis.blueprint(player, blueprint, y) : null;
         }
         TileEntity blockEntity = world.getTileEntity(new BlockPos(x, y, z));
+        if (id == SCHEMATIC_TABLE) {
+            return blockEntity instanceof SchematicTableBlockEntity table
+                ? ClientGuis.schematicTable(player, table) : null;
+        }
         if (id == PACKAGE_PORT) {
             return blockEntity instanceof PackagePortBlockEntity port
                 ? ClientGuis.packagePort(player, port) : null;

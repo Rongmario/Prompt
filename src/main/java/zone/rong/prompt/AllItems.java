@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.schematics.SchematicItem;
 import zone.rong.prompt.content.legacy.ShadowSteelItem;
 import zone.rong.prompt.content.legacy.RefinedRadianceItem;
 import zone.rong.prompt.content.logistics.tableCloth.ShoppingListItem;
@@ -340,7 +341,10 @@ public final class AllItems {
         .onRegister(item -> item.setCreativeTab(Prompt.TAB))
         .register();
 
-    public static final ItemEntry<Item> SCHEMATIC = ingredient("schematic");
+    public static final ItemEntry<SchematicItem> SCHEMATIC = Prompt.REGISTRATE
+        .item("schematic", properties -> new SchematicItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
 
     public static final ItemEntry<Item> SCHEMATIC_AND_QUILL = ingredient("schematic_and_quill");
 

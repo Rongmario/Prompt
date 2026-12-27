@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.schematics.SchematicUploadPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxSyncPacket;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxDisposeAllPacket;
 import zone.rong.prompt.content.redstone.link.controller.LecternControllerStopPacket;
@@ -202,7 +203,8 @@ public final class PromptNetwork {
         toClient(StationScreenPacket.class, id++);
         toServer(StationActionPacket.class, id++);
         toServer(ExtendoGripInteractionPacket.class, id++);
-        toClient(RailwaySyncPacket.class, id);
+        toClient(RailwaySyncPacket.class, id++);
+        toServer(SchematicUploadPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

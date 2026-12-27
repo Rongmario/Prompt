@@ -49,6 +49,7 @@ public final class AllConfigs {
         StressConfig.load(config);
         FluidsConfig.load(config);
         LogisticsConfig.load(config);
+        SchematicsConfig.load(config);
         EquipmentConfig.load(config);
         RecipesConfig.load(config);
         TrainsConfig.load(config);
