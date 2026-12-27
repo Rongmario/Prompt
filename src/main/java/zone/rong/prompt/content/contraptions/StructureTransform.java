@@ -16,6 +16,7 @@ import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import zone.rong.level.block.BlockStateTransform;
+import zone.rong.prompt.api.contraption.MovedBlockTransformerRegistries;
 import zone.rong.prompt.content.equipment.bell.AbstractBellBlock;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
@@ -145,13 +146,20 @@ public class StructureTransform {
     }
 
     public void apply(TileEntity blockEntity) {
-        if (blockEntity instanceof TransformableBlockEntity transformable) {
+        var transformer = MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.get(blockEntity.getClass());
+        if (transformer != null) {
+            transformer.transform(blockEntity, this);
+        } else if (blockEntity instanceof TransformableBlockEntity transformable) {
             transformable.transform(blockEntity, this);
         }
     }
 
     public IBlockState apply(IBlockState state) {
         Block block = state.getBlock();
+        var transformer = MovedBlockTransformerRegistries.BLOCK_TRANSFORMERS.get(block);
+        if (transformer != null) {
+            return transformer.transform(state, this);
+        }
         if (block instanceof TransformableBlock transformable) {
             return transformable.transform(state, this);
         }

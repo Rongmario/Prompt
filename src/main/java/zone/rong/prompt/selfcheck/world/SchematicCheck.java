@@ -38,7 +38,9 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllItems;
+import zone.rong.prompt.api.contraption.MovedBlockTransformerRegistries;
 import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.deployer.DeployerMovementBehaviour;
@@ -59,6 +61,13 @@ public final class SchematicCheck implements WorldCheck {
 
     @Override
     public void read(WorldServer world, BlockPos plot, List<String> failures) {
+        MovedBlockTransformerRegistries.BLOCK_TRANSFORMERS.put(Blocks.SPONGE,
+            (state, transform) -> Blocks.GLASS.getDefaultState());
+        StructureTransform vertical = new StructureTransform(BlockPos.ORIGIN, 90, 0, 0);
+        if (vertical.apply(Blocks.SPONGE.getDefaultState()).getBlock() != Blocks.GLASS) {
+            failures.add("a registered transformer was not used");
+        }
+        MovedBlockTransformerRegistries.BLOCK_TRANSFORMERS.remove(Blocks.SPONGE);
         readUpload(world, plot.up(), failures);
         world.setBlockState(plot.add(4, 0, 4), Blocks.STONE.getDefaultState());
         world.setBlockState(plot.add(4, 0, 5), Blocks.STONE.getDefaultState());
