@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import zone.rong.prompt.AllOreDictionary;
 import net.minecraft.nbt.NBTUtil;
 import zone.rong.prompt.AllBlocks;
 import javax.annotation.Nullable;
@@ -101,7 +102,8 @@ public class BearingContraption extends Contraption {
         if (state.getBlock() == AllBlocks.COPYCAT_PANEL.get() && captured.nbt() != null) {
             state = NBTUtil.readBlockState(captured.nbt().getCompoundTag("Material"));
         }
-        return state.getBlock() instanceof SailBlock || state.getBlock() == Blocks.WOOL;
+        return state.getBlock() instanceof SailBlock || state.getBlock() == Blocks.WOOL
+            || AllOreDictionary.WINDMILL_SAILS.matches(state);
     }
 
     @Override

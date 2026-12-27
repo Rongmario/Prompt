@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.wrench;
 
+import zone.rong.prompt.AllOreDictionary;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBasePressurePlate;
 import net.minecraft.block.BlockButton;
@@ -58,7 +59,8 @@ public class WrenchItem extends Item {
 
         IBlockState state = world.getBlockState(pos);
         if (!(state.getBlock() instanceof IWrenchable wrenchable)) {
-            return player.isSneaking() && isRedstonePart(state.getBlock())
+            return player.isSneaking()
+                && (isRedstonePart(state.getBlock()) || AllOreDictionary.WRENCH_PICKUP.matches(state))
                 ? PICKUP.onSneakWrenched(state, world, pos, player) : EnumActionResult.PASS;
         }
 

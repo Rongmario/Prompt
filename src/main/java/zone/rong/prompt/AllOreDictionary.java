@@ -49,7 +49,13 @@ public enum AllOreDictionary {
     MOVABLE_EMPTY_COLLIDER("promptMovableEmptyCollider"),
 
     /** Stops any contraption that would take it. */
-    NON_MOVABLE("promptNonMovable");
+    NON_MOVABLE("promptNonMovable"),
+
+    /** Counts as a sail on a windmill, as sails and wool do. */
+    WINDMILL_SAILS("promptWindmillSails"),
+
+    /** Picked up by a wrench while sneaking, as redstone parts and rails are. */
+    WRENCH_PICKUP("promptWrenchPickup");
 
     private static final Random RANDOM = new Random();
 
