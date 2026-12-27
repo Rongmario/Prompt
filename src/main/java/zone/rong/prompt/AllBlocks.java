@@ -71,6 +71,7 @@ import zone.rong.prompt.content.decoration.copycat.CopycatBarsBlock;
 import zone.rong.prompt.content.decoration.copycat.CopycatPanelBlock;
 import zone.rong.prompt.content.decoration.copycat.CopycatStepBlock;
 import zone.rong.prompt.content.decoration.girder.BracketBlock;
+import zone.rong.prompt.content.decoration.girder.BracketBlockItem;
 import zone.rong.prompt.content.decoration.girder.GirderBlock;
 import zone.rong.prompt.content.decoration.girder.GirderEncasedShaftBlock;
 import zone.rong.prompt.content.decoration.palettes.GlassBlock;
@@ -1056,7 +1057,8 @@ public final class AllBlocks {
         .transform(metal())
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
-        .simpleItem()
+        .item((block, properties) -> new BracketBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<BracketBlock> WOODEN_BRACKET = Prompt.REGISTRATE
@@ -1067,7 +1069,8 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
-        .simpleItem()
+        .item((block, properties) -> new BracketBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<PlacardBlock> PLACARD = Prompt.REGISTRATE

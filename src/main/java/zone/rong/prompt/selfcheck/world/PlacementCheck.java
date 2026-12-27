@@ -10,6 +10,7 @@ import net.minecraft.block.BlockLadder;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
@@ -25,7 +26,9 @@ import zone.rong.prompt.Prompt;
 import zone.rong.prompt.content.decoration.girder.GirderBlock;
 import zone.rong.prompt.content.decoration.palettes.ScaffoldBlock;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
+import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
+import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 import java.util.List;
@@ -110,6 +113,23 @@ public class PlacementCheck implements WorldCheck {
         player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
         if (world.getBlockState(beam).getBlock() != AllBlocks.METAL_GIRDER_ENCASED_SHAFT.get()) {
             failures.add("a shaft did not run into a girder");
+        }
+
+        BlockPos relay = plot.add(14, 1, 2);
+        world.setBlockState(relay, AllBlocks.SHAFT.getDefaultState());
+        ItemStack bracket = new ItemStack(AllBlocks.METAL_BRACKET.get(), 2);
+        player.setHeldItem(EnumHand.MAIN_HAND, bracket);
+        bracket.onItemUse(player, world, relay, EnumHand.MAIN_HAND, EnumFacing.WEST, 0.0F, 0.5F, 0.5F);
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        SimpleKineticBlockEntity bracketed = (SimpleKineticBlockEntity) world.getTileEntity(relay);
+        if (bracketed.getBracket() == null
+            || !bracketed.writeToNBT(new NBTTagCompound()).hasKey("Bracket") || bracket.getCount() != 1) {
+            failures.add("a bracket did not go onto a shaft");
+        }
+        ((ShaftBlock) AllBlocks.SHAFT.get()).onWrenched(world.getBlockState(relay), world, relay, EnumFacing.UP,
+            player);
+        if (bracketed.getBracket() != null || world.getBlockState(relay).getBlock() != AllBlocks.SHAFT.get()) {
+            failures.add("a wrench did not take the bracket off a shaft");
         }
 
         Block ladder = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(Prompt.ID, "brass_ladder"));

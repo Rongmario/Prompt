@@ -1382,11 +1382,15 @@ private static void pistons() {
 
 
         blockModel("bracket/item");
-        blockModel("bracket/cog/ground");
-        blockModel("bracket/cog/wall");
+        for (String type : new String[] { "cog", "shaft" }) {
+            blockModel("bracket/" + type + "/ground");
+            blockModel("bracket/" + type + "/wall");
+        }
         for (String material : new String[] { "metal", "wooden" }) {
             blockModel("bracket/cog/ground_" + material);
             blockModel("bracket/cog/wall_" + material);
+            blockModel("bracket/shaft/ground_" + material);
+            blockModel("bracket/shaft/wall_" + material);
             blockTexture("bracket_" + material);
             blockTexture("bracket_plate_" + material);
         }

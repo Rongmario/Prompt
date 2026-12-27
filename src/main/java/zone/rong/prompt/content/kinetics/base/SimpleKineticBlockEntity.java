@@ -5,12 +5,68 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
+import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
+import zone.rong.prompt.content.contraptions.StructureTransform;
+import net.minecraft.tileentity.TileEntity;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.nbt.NBTUtil;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.item.ItemStack;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.Block;
 import net.minecraft.util.math.AxisAlignedBB;
 
 /**
  * The block entity for a component that only passes rotation along and holds nothing else.
  */
-public class SimpleKineticBlockEntity extends KineticBlockEntity {
+public class SimpleKineticBlockEntity extends KineticBlockEntity implements TransformableBlockEntity {
+
+    private IBlockState bracket;
+
+    /** A bare shaft or cogwheel takes one. A casing leaves no room for it. */
+    public boolean canHaveBracket() {
+        return this.getBlockState().getBlock() instanceof AbstractSimpleShaftBlock;
+    }
+
+    public @Nullable IBlockState getBracket() {
+        return this.bracket;
+    }
+
+    public void setBracket(@Nullable IBlockState bracket) {
+        this.bracket = bracket;
+        this.markDirty();
+        this.sendData();
+    }
+
+    @Override
+    public void transform(TileEntity blockEntity, StructureTransform transform) {
+        if (this.bracket != null) {
+            this.setBracket(transform.apply(this.bracket));
+        }
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        if (this.bracket != null) {
+            tag.setTag("Bracket", NBTUtil.writeBlockState(new NBTTagCompound(), this.bracket));
+        }
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        this.bracket = tag.hasKey("Bracket") ? NBTUtil.readBlockState(tag.getCompoundTag("Bracket")) : null;
+        super.read(tag, clientPacket);
+    }
+
+    @Override
+    public void destroy() {
+        super.destroy();
+        if (this.bracket != null) {
+            Block.spawnAsEntity(this.world, this.pos, new ItemStack(this.bracket.getBlock()));
+            this.bracket = null;
+        }
+    }
 
     /** A large cogwheel reaches half a block past its own. */
     @Override

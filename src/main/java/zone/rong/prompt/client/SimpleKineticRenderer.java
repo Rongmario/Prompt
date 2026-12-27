@@ -29,6 +29,11 @@ public final class SimpleKineticRenderer extends ShaftRenderer<SimpleKineticBloc
     protected void renderSafe(SimpleKineticBlockEntity blockEntity, IBlockState state,
                               float partialTick, PoseStack pose, VertexConsumer consumer,
                               int packedLight) {
+        if (blockEntity.getBracket() != null) {
+            SuperByteBufferCache.block(blockEntity.getBracket())
+                .light(packedLight)
+                .renderInto(pose, consumer);
+        }
         if (!(state.getBlock() instanceof ICogWheel cog)) {
             super.renderSafe(blockEntity, state, partialTick, pose, consumer, packedLight);
             return;

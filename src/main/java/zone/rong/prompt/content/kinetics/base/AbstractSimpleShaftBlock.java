@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
+import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.item.ItemStack;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.entity.player.EntityPlayer;
@@ -37,6 +41,23 @@ public abstract class AbstractSimpleShaftBlock extends RotatedPillarKineticBlock
     @Override
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new SimpleKineticBlockEntity();
+    }
+
+    /** The wrench takes a bracket off before it turns anything. */
+    @Override
+    public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
+                                       EntityPlayer player) {
+        if (!(world.getTileEntity(pos) instanceof SimpleKineticBlockEntity relay) || relay.getBracket() == null) {
+            return super.onWrenched(state, world, pos, face, player);
+        }
+        if (!world.isRemote) {
+            if (!player.isCreative()) {
+                ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(relay.getBracket().getBlock()));
+            }
+            relay.setBracket(null);
+            IWrenchable.playRemoveSound(world, pos);
+        }
+        return EnumActionResult.SUCCESS;
     }
 
     /** Casing closes a shaft or cogwheel in without being used up. */

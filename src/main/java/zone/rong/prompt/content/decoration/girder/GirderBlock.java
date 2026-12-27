@@ -33,6 +33,7 @@ import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlock;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlock;
 import zone.rong.prompt.content.trains.track.TrackBlock;
@@ -142,6 +143,9 @@ public class GirderBlock extends BaseBlock implements IWrenchable {
         if (block instanceof PlacardBlock && PlacardBlock.getConnectedDirection(neighbour) == side) {
             return true;
         }
+        if (facesBracket(world, beside, side)) {
+            return true;
+        }
         // A track running the same way above and beside the girder rests on it.
         for (EnumFacing aside : EnumFacing.HORIZONTALS) {
             if (aside.getAxis() == side.getAxis()) {
@@ -168,7 +172,14 @@ public class GirderBlock extends BaseBlock implements IWrenchable {
             || block instanceof FlapDisplayBlock
             || block instanceof BlockWall && neighbour.getActualState(world, beside).getValue(BlockWall.UP)
             || block instanceof PlacardBlock && PlacardBlock.getConnectedDirection(neighbour) == side
+            || facesBracket(world, beside, side)
             || neighbour.getBlockFaceShape(world, beside, side.getOpposite()) == BlockFaceShape.CENTER_SMALL;
+    }
+
+    /** A relay whose bracket stands on the girder's side of it. */
+    private static boolean facesBracket(IBlockAccess world, BlockPos beside, EnumFacing side) {
+        return world.getTileEntity(beside) instanceof SimpleKineticBlockEntity relay && relay.getBracket() != null
+            && relay.getBracket().getValue(BracketBlock.FACING) == side;
     }
 
     /** A girder as it is set down, braced to whatever is already there. */
