@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
+import zone.rong.prompt.content.decoration.slidingDoor.DoorControl;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.BlockPos;
@@ -19,13 +20,16 @@ public class ElevatorContactEditPacket extends PromptPacket {
     private BlockPos pos;
     private String shortName;
     private String longName;
+    private DoorControl doorControl;
 
     public ElevatorContactEditPacket() {}
 
-    public ElevatorContactEditPacket(BlockPos pos, String shortName, String longName) {
+    public ElevatorContactEditPacket(BlockPos pos, String shortName, String longName,
+                                     DoorControl doorControl) {
         this.pos = pos;
         this.shortName = shortName;
         this.longName = longName;
+        this.doorControl = doorControl;
     }
 
     @Override
@@ -33,6 +37,7 @@ public class ElevatorContactEditPacket extends PromptPacket {
         buffer.writeBlockPos(this.pos);
         buffer.writeString(this.shortName);
         buffer.writeString(this.longName);
+        buffer.writeEnumValue(this.doorControl);
     }
 
     @Override
@@ -40,6 +45,7 @@ public class ElevatorContactEditPacket extends PromptPacket {
         this.pos = buffer.readBlockPos();
         this.shortName = buffer.readString(SHORT_LENGTH);
         this.longName = buffer.readString(LONG_LENGTH);
+        this.doorControl = buffer.readEnumValue(DoorControl.class);
     }
 
     @Override
@@ -50,6 +56,7 @@ public class ElevatorContactEditPacket extends PromptPacket {
         }
         if (sender.world.getTileEntity(this.pos) instanceof ElevatorContactBlockEntity contact) {
             contact.updateName(this.shortName, this.longName);
+            contact.doorControls.set(this.doorControl);
         }
     }
 }

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.station;
 
+import zone.rong.prompt.content.decoration.slidingDoor.DoorControl;
 import zone.rong.prompt.content.trains.schedule.ScheduleItem;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraft.item.ItemStack;
@@ -30,7 +31,8 @@ public class StationActionPacket extends PromptPacket {
 
     public enum Action {
         REFRESH, RENAME, START_ASSEMBLY, STOP_ASSEMBLY, ASSEMBLE, DISASSEMBLE, FLIP,
-        NAME_TRAIN, TRAIN_ICON, TRAIN_COLOR, LEAVE_SCHEDULE, TAKE_SCHEDULE
+        NAME_TRAIN, TRAIN_ICON, TRAIN_COLOR, LEAVE_SCHEDULE, TAKE_SCHEDULE,
+        DOOR_CONTROL
     }
 
     private BlockPos pos = BlockPos.ORIGIN;
@@ -137,6 +139,10 @@ public class StationActionPacket extends PromptPacket {
                 if (!taken.isEmpty()) {
                     ItemHandlerHelper.giveItemToPlayer(player, taken);
                 }
+            }
+            case DOOR_CONTROL -> {
+                DoorControl[] modes = DoorControl.values();
+                station.doorControls.set(modes[(station.doorControls.mode.ordinal() + 1) % modes.length]);
             }
             default -> {}
         }

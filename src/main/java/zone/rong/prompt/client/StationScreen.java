@@ -47,7 +47,8 @@ public class StationScreen extends ButtonScreen {
             || this.state.trainPresent != answer.trainPresent
             || !this.state.trainIcon.equals(answer.trainIcon)
             || this.state.autoSchedule != answer.autoSchedule
-            || this.state.trainColor != answer.trainColor;
+            || this.state.trainColor != answer.trainColor
+            || this.state.doorControl != answer.doorControl;
         this.state = answer;
         if (changed) {
             this.initGui();
@@ -95,7 +96,10 @@ public class StationScreen extends ButtonScreen {
                     : "prompt.station.leave_schedule"),
                 () -> this.send(waiting ? Action.TAKE_SCHEDULE : Action.LEAVE_SCHEDULE, ""));
         }
-        this.button(0, 130, 200, I18n.format("prompt.station.close"),
+        this.button(0, 130, 120, I18n.format("prompt.contraption.door_control") + ": "
+                + I18n.format("prompt." + this.state.doorControl.translationKey() + ".short"),
+            () -> this.send(Action.DOOR_CONTROL, ""));
+        this.button(124, 130, 76, I18n.format("prompt.station.close"),
             () -> this.mc.displayGuiScreen(null));
     }
 

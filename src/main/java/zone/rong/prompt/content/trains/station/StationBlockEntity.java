@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.station;
 
+import zone.rong.prompt.content.decoration.slidingDoor.DoorControlBehaviour;
 import zone.rong.prompt.AllSoundEvents;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -116,10 +117,13 @@ public class StationBlockEntity extends SmartBlockEntity {
         this.setLazyTickRate(20);
     }
 
+    public DoorControlBehaviour doorControls;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         this.edgePoint = new TrackTargetingBehaviour<>(this, EdgePointType.STATION);
         behaviours.add(this.edgePoint);
+        behaviours.add(this.doorControls = new DoorControlBehaviour(this));
     }
 
     public @Nullable GlobalStation getStation() {

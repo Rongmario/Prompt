@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorMovementBehaviour;
+import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.contraptions.behaviour.BellMovementBehaviour;
 import zone.rong.prompt.content.equipment.bell.HauntedBellMovementBehaviour;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerMovementBehaviour;
@@ -63,6 +65,12 @@ public final class AllMovementBehaviours {
         MovementBehaviour.register(AllBlocks.DESK_BELL.get(), bell);
         MovementBehaviour.register(AllBlocks.PECULIAR_BELL.get(), bell);
         MovementBehaviour.register(AllBlocks.HAUNTED_BELL.get(), new HauntedBellMovementBehaviour());
+        SlidingDoorMovementBehaviour doors = new SlidingDoorMovementBehaviour();
+        for (BlockEntry<?> entry : AllBlocks.allMetalworkBlocks()) {
+            if (entry.getName().endsWith("_door")) {
+                MovementBehaviour.register(entry.get(), doors);
+            }
+        }
         MovementBehaviour.register(Blocks.DISPENSER, new DispenserMovementBehaviour());
         MovementBehaviour.register(Blocks.DROPPER, new DropperMovementBehaviour());
     }

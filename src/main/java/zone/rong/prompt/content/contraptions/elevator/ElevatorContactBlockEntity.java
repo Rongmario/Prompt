@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
+import zone.rong.prompt.content.decoration.slidingDoor.DoorControlBehaviour;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import java.util.List;
 
@@ -74,8 +75,12 @@ public class ElevatorContactBlockEntity extends SmartBlockEntity {
         }
     }
 
+    public DoorControlBehaviour doorControls;
+
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(this.doorControls = new DoorControlBehaviour(this));
+    }
 
     public boolean isPowered() {
         return this.powered;

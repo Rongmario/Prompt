@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.station;
 
+import zone.rong.prompt.content.decoration.slidingDoor.DoorControl;
 import javax.annotation.Nullable;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -34,6 +35,8 @@ public class StationScreenPacket extends PromptPacket {
     /** Whether a schedule waits here for arriving trains. */
     public boolean autoSchedule;
 
+    public DoorControl doorControl = DoorControl.ALL;
+
     /** Whether to open the screen, rather than only refresh one already open. */
     public boolean open;
 
@@ -45,6 +48,7 @@ public class StationScreenPacket extends PromptPacket {
         packet.open = open;
         GlobalStation global = station.getStation();
         packet.autoSchedule = !station.autoSchedule.getStackInSlot(0).isEmpty();
+        packet.doorControl = station.doorControls.mode;
         packet.name = global == null ? "" : global.name;
         packet.assembling = station.isAssembling();
         if (packet.assembling) {
@@ -67,6 +71,7 @@ public class StationScreenPacket extends PromptPacket {
     @Override
     public void write(PacketBuffer buffer) {
         buffer.writeBlockPos(this.pos);
+        buffer.writeEnumValue(this.doorControl);
         buffer.writeBoolean(this.open);
         buffer.writeString(this.name);
         buffer.writeBoolean(this.assembling);
@@ -83,6 +88,7 @@ public class StationScreenPacket extends PromptPacket {
     @Override
     public void read(PacketBuffer buffer) {
         this.pos = buffer.readBlockPos();
+        this.doorControl = buffer.readEnumValue(DoorControl.class);
         this.open = buffer.readBoolean();
         this.name = buffer.readString(256);
         this.assembling = buffer.readBoolean();

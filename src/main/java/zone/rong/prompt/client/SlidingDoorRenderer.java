@@ -30,14 +30,18 @@ public final class SlidingDoorRenderer extends BlockEntityRenderer<SlidingDoorBl
     public void render(SlidingDoorBlockEntity blockEntity, float partialTick, PoseStack pose,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
         IBlockState state = blockEntity.getBlockState();
-        if (!(state.getBlock() instanceof MetalDoorBlock) || !blockEntity.drawsItself()) {
-            return;
+        if (state.getBlock() instanceof MetalDoorBlock && blockEntity.drawsItself()) {
+            draw(state.getActualState(blockEntity.getWorld(), blockEntity.getPos()),
+                blockEntity.animation.getValue(partialTick), pose, buffer, packedLight);
         }
-        state = state.getActualState(blockEntity.getWorld(), blockEntity.getPos());
+    }
+
+    /** Both halves of a door, {@code value} of the way open. The state is the lower half's actual one. */
+    public static void draw(IBlockState state, float value, PoseStack pose, MultiBufferSource buffer,
+                            int packedLight) {
         VertexConsumer consumer = buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT);
         EnumFacing facing = state.getValue(BlockDoor.FACING);
         boolean rightHinge = state.getValue(BlockDoor.HINGE) == BlockDoor.EnumHingePosition.RIGHT;
-        float value = blockEntity.animation.getValue(partialTick);
         // The leaf first steps out of the frame's plane, then runs along it.
         float step = MathHelper.clamp(value * 10, 0, 1) / 32;
 

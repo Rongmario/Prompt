@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.foundation.gui.widget.SelectionScrollInput;
+import zone.rong.prompt.foundation.gui.widget.ScrollInput;
+import zone.rong.prompt.foundation.gui.widget.Label;
+import zone.rong.prompt.content.decoration.slidingDoor.DoorControl;
+import zone.rong.prompt.backport.text.MutableComponent;
+import java.util.stream.Stream;
 import java.io.IOException;
 
 import net.minecraft.client.gui.GuiTextField;
@@ -32,6 +39,7 @@ public class ElevatorContactScreen extends AbstractSimiScreen {
     private final BlockPos pos;
     private String shortName;
     private String longName;
+    private DoorControl doorControl;
 
     private GuiTextField shortInput;
     private GuiTextField longInput;
@@ -40,6 +48,7 @@ public class ElevatorContactScreen extends AbstractSimiScreen {
         this.pos = contact.getPos();
         this.shortName = contact.getShortName();
         this.longName = contact.getLongName();
+        this.doorControl = contact.doorControls.mode;
     }
 
     @Override
@@ -57,6 +66,31 @@ public class ElevatorContactScreen extends AbstractSimiScreen {
         IconButton confirm = new IconButton(this.guiLeft + 200, this.guiTop + 58, AllIcons.I_CONFIRM);
         confirm.withCallback(this::confirm);
         this.buttonList.add(confirm);
+        this.addDoorControl();
+    }
+
+    private void addDoorControl() {
+        DoorControl[] modes = DoorControl.values();
+        int x = this.guiLeft + 58;
+        int y = this.guiTop + 57;
+        Label label = new Label(x + 4, y + 6, this.shortModeName()).withShadow();
+        ScrollInput input = new SelectionScrollInput(x, y, 53, 16)
+            .forOptions(Stream.of(modes).map(mode -> PromptLang.translateDirect(mode.translationKey())).toList())
+            .titled(PromptLang.translateDirect("contraption.door_control"))
+            .calling(state -> {
+                this.doorControl = modes[state];
+                label.text = this.shortModeName();
+            })
+            .addHint(PromptLang.translateDirect("contraption.door_control.player_facing",
+                PromptLang.translateDirect("contraption.door_control."
+                    + this.mc.player.getHorizontalFacing().getName() + ".short")))
+            .setState(this.doorControl.ordinal());
+        this.buttonList.add(input);
+        this.buttonList.add(label);
+    }
+
+    private MutableComponent shortModeName() {
+        return PromptLang.translateDirect(this.doorControl.translationKey() + ".short");
     }
 
     private GuiTextField input(int id, int x, int width, int length, String value) {
@@ -128,7 +162,7 @@ public class ElevatorContactScreen extends AbstractSimiScreen {
 
     private void confirm() {
         PromptNetwork.sendToServer(new ElevatorContactEditPacket(this.pos, this.shortInput.getText(),
-            this.longInput.getText()));
+            this.longInput.getText(), this.doorControl));
         this.mc.displayGuiScreen(null);
     }
 }

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.decoration.palettes;
 
+import zone.rong.prompt.content.contraptions.ContraptionWorld;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorShapes;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +57,8 @@ public class MetalDoorBlock extends BlockDoor {
         state = super.getActualState(state, world, pos);
         BlockPos lower = state.getValue(HALF) == EnumDoorHalf.LOWER ? pos : pos.down();
         boolean moving = world.getTileEntity(lower) instanceof SlidingDoorBlockEntity door && door.hidesModel();
-        return state.withProperty(VISIBLE, !(state.getValue(OPEN) || moving));
+        // A carried door is drawn by its movement behaviour.
+        return state.withProperty(VISIBLE, !(world instanceof ContraptionWorld || state.getValue(OPEN) || moving));
     }
 
     @Override

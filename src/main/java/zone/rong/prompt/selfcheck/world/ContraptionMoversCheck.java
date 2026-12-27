@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.decoration.slidingDoor.DoorControl;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.block.BlockDoor;
 import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
@@ -440,6 +446,31 @@ public final class ContraptionMoversCheck implements WorldCheck {
                     + upper.getCurrentFloor() + "'");
             }
         }
+        checkCabinDoor(world, pulley, elevator, upper, failures);
+    }
+
+    /** A door in the cabin follows what the floor it waits at says. */
+    private static void checkCabinDoor(WorldServer world, ElevatorPulleyBlockEntity pulley,
+                                       ElevatorContraption elevator, ElevatorContactBlockEntity floor,
+                                       List<String> failures) {
+        BlockPos local = new BlockPos(0, 40, 0);
+        StructureBlockInfo info = new StructureBlockInfo(local,
+            Block.getBlockFromName("prompt:brass_door").getDefaultState(), null);
+        elevator.getBlocks().put(local, info);
+        MovementContext context = new MovementContext(world, info, elevator);
+        context.position = new Vec3d(floor.getPos()).add(0, 0, 8);
+        context.firstMovement = false;
+
+        for (DoorControl mode : new DoorControl[] { DoorControl.NONE, DoorControl.ALL }) {
+            floor.doorControls.set(mode);
+            context.temporaryData = null;
+            MovementBehaviour.get(info.state()).tick(context);
+            boolean open = elevator.getBlocks().get(local).state().getValue(BlockDoor.OPEN);
+            if (open != (mode == DoorControl.ALL)) {
+                failures.add("a cabin door at a floor set to " + mode + " was open: " + open);
+            }
+        }
+        elevator.getBlocks().remove(local);
     }
 
     private static void checkGantry(WorldServer world, BlockPos pos, String what, List<String> failures) {
