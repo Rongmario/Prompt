@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.crank;
 
+import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import java.util.List;
 import java.util.Map;
 
@@ -54,7 +55,9 @@ public class HandCrankBlock extends DirectionalKineticBlock {
         if (world.getTileEntity(pos) instanceof HandCrankBlockEntity crank) {
             crank.turn(player.isSneaking());
         }
-        player.addExhaustion(this.getRotationSpeed() * KineticsConfig.CRANK_HUNGER_MULTIPLIER);
+        if (!(player.getHeldItem(hand).getItem() instanceof ExtendoGripItem)) {
+            player.addExhaustion(this.getRotationSpeed() * KineticsConfig.CRANK_HUNGER_MULTIPLIER);
+        }
         return true;
     }
 
@@ -64,7 +67,7 @@ public class HandCrankBlock extends DirectionalKineticBlock {
     public boolean canSurvive(IBlockAccess world, BlockPos pos, IBlockState state) {
         BlockPos behind = pos.offset(state.getValue(FACING).getOpposite());
         IBlockState neighbour = world.getBlockState(behind);
-        return neighbour.getBlock().isSideSolid(neighbour, world, behind, state.getValue(FACING));
+        return neighbour.getCollisionBoundingBox(world, behind) != NULL_AABB;
     }
 
     @Override

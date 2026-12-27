@@ -83,6 +83,14 @@ public class ValveHandleBlock extends HandCrankBlock {
     }
 
     @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        // Dyeing swaps one handle for another around the same block entity.
+        if (!(world.getBlockState(pos).getBlock() instanceof ValveHandleBlock)) {
+            super.breakBlock(world, pos, state);
+        }
+    }
+
+    @Override
     public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area,
                                       List<AxisAlignedBB> boxes, Entity entity, boolean isActualState) {
         SHAPES.get(state.getValue(FACING)).addBoxesTo(pos, area, boxes);

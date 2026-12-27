@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
@@ -90,6 +92,15 @@ public final class ControlsCheck implements WorldCheck {
         }
         if (Math.abs(turned - 45) > 0.01F) {
             failures.add("a valve handle set to 45 degrees turned a bearing by " + turned);
+        }
+
+        FakePlayer dyer = player(world, at);
+        dyer.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Items.DYE, 1, EnumDyeColor.RED.getDyeDamage()));
+        world.getBlockState(at).getBlock().onBlockActivated(world, at, world.getBlockState(at), dyer,
+            EnumHand.MAIN_HAND, EnumFacing.DOWN, 0.5F, 0, 0.5F);
+        if (world.getBlockState(at).getBlock() != AllBlocks.dyedValveHandle(EnumDyeColor.RED).get()
+            || world.getTileEntity(at) != handle) {
+            failures.add("dyeing a valve handle did not keep its block entity");
         }
 
         this.checkGearshift(world, plot.add(16, 2, 3), failures);

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.crank;
 
+import net.minecraft.world.World;
+import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
 import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.SignedScrollValueBehaviour;
@@ -94,6 +96,12 @@ public class ValveHandleBlockEntity extends HandCrankBlockEntity {
                 * Math.min(this.totalUseTicks, this.totalUseTicks - this.inUse + partialTicks) / this.totalUseTicks
             : this.targetAngle;
         return angle * (this.backwards ? -1 : 1) * step;
+    }
+
+    @Override
+    public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState, IBlockState newState) {
+        return !(newState.getBlock() instanceof ValveHandleBlock)
+            && super.shouldRefresh(world, pos, oldState, newState);
     }
 
     public boolean activate(boolean sneak) {
