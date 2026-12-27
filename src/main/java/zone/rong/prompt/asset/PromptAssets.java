@@ -1420,9 +1420,11 @@ private static void pistons() {
             blockModel(metal + "_ladder");
             blockModel(metal + "_scaffolding");
             blockModel(metal + "_scaffolding_horizontal");
-            for (String part : new String[] {
-                "block_bottom", "block_top", "fold_left", "fold_right" }) {
-                blockModel(metal + "_door/" + part);
+            blockModel(metal + "_door/block_bottom");
+            blockModel(metal + "_door/block_top");
+            if (!metal.equals("brass")) {
+                blockModel(metal + "_door/fold_left");
+                blockModel(metal + "_door/fold_right");
             }
             itemModel(metal + "_bars");
             itemModel(metal + "_ladder");
@@ -1446,8 +1448,6 @@ private static void pistons() {
             blockModel("framed_glass_door/" + part);
             blockModel("train_door/" + part);
         }
-        blockModel("train_door/fold_left");
-        blockModel("train_door/fold_right");
         for (String name : new String[] { "framed_glass_trapdoor", "train_trapdoor" }) {
             for (String part : new String[] { "block_bottom", "block_top", "block_open" }) {
                 blockModel(name + "/" + part);

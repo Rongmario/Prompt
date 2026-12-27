@@ -2081,7 +2081,7 @@ public final class AllBlocks {
     /** A door needs the item that places it, which is not an ordinary block item. */
     private static BlockEntry<MetalDoorBlock> door(String name) {
         return Prompt.REGISTRATE
-            .block(name, MetalDoorBlock::new)
+            .block(name, p -> new MetalDoorBlock(p, name.equals("andesite_door") || name.equals("copper_door")))
             .transform(metal())
             .properties(BlockProperties::noOcclusion)
             .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)

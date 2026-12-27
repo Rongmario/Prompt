@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
 import net.minecraftforge.client.event.ColorHandlerEvent;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardValueSettingsHandler;
 import zone.rong.prompt.AllItems;
@@ -281,6 +282,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(TrackObserverBlockEntity.class,
             new TrackTargetRenderer<>(AllPartialModels.TRACK_OBSERVER_OVERLAY));
         BlockEntityRenderers.register(CuckooClockBlockEntity.class, new CuckooClockRenderer());
+        BlockEntityRenderers.register(SlidingDoorBlockEntity.class, new SlidingDoorRenderer());
         BlockEntityRenderers.register(SpeedGaugeBlockEntity.class,
             new GaugeRenderer(AllPartialModels.GAUGE_HEAD_SPEED));
         BlockEntityRenderers.register(StressGaugeBlockEntity.class,

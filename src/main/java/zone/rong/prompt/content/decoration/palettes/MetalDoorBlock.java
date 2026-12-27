@@ -5,6 +5,15 @@
 
 package zone.rong.prompt.content.decoration.palettes;
 
+import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorShapes;
+import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -19,17 +28,121 @@ import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
- * One of Create's doors. It swings like a vanilla door.
- *
- * <p>Create's own doors slide into their frame and fold as they open, drawn by a renderer and a
- * {@code visible} state Prompt has no equivalent of.
+ * One of Create's doors. It slides into its frame or folds against it, and the other half of a
+ * double door goes with it.
  */
 public class MetalDoorBlock extends BlockDoor {
 
-    public MetalDoorBlock(BlockProperties properties) {
+    /** False while the renderer draws the door. Worked out on the client, never stored. */
+    public static final PropertyBool VISIBLE = PropertyBool.create("visible");
+
+    private final boolean folds;
+
+    public MetalDoorBlock(BlockProperties properties, boolean folds) {
         super(properties.material());
+        this.folds = folds;
+        this.setDefaultState(this.getDefaultState().withProperty(VISIBLE, true));
         this.setSoundType(properties.soundValue());
         properties.applyTo(this);
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new BlockStateContainer(this, HALF, FACING, OPEN, HINGE, POWERED, VISIBLE);
+    }
+
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        state = super.getActualState(state, world, pos);
+        BlockPos lower = state.getValue(HALF) == EnumDoorHalf.LOWER ? pos : pos.down();
+        boolean moving = world.getTileEntity(lower) instanceof SlidingDoorBlockEntity door && door.hidesModel();
+        return state.withProperty(VISIBLE, !(state.getValue(OPEN) || moving));
+    }
+
+    @Override
+    public boolean hasTileEntity(IBlockState state) {
+        return state.getValue(HALF) == EnumDoorHalf.LOWER;
+    }
+
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new SlidingDoorBlockEntity();
+    }
+
+    @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        IBlockState actual = state.getActualState(world, pos);
+        return actual.getValue(OPEN)
+            ? SlidingDoorShapes.get(actual.getValue(FACING), actual.getValue(HINGE) == EnumHingePosition.RIGHT,
+                this.folds)
+            : super.getBoundingBox(state, world, pos);
+    }
+
+    @Override
+    public void toggleDoor(World world, BlockPos pos, boolean open) {
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() != this) {
+            return;
+        }
+        BlockPos lower = state.getValue(HALF) == EnumDoorHalf.LOWER ? pos : pos.down();
+        if (this.setOpen(world, lower, open)) {
+            BlockPos partner = this.partnerOf(world, lower);
+            if (partner != null) {
+                this.setOpen(world, partner, open);
+            }
+        }
+    }
+
+    private boolean setOpen(World world, BlockPos lower, boolean open) {
+        IBlockState state = world.getBlockState(lower);
+        if (state.getValue(OPEN) == open) {
+            return false;
+        }
+        world.setBlockState(lower, state.withProperty(OPEN, open), 10);
+        world.markBlockRangeForRenderUpdate(lower, lower.up());
+        world.playEvent(open ? 1005 : 1011, lower, 0);
+        return true;
+    }
+
+    /** The lower half of the door that makes a pair with this one, or null. */
+    private @Nullable BlockPos partnerOf(IBlockAccess world, BlockPos lower) {
+        IBlockState state = world.getBlockState(lower).getActualState(world, lower);
+        EnumFacing facing = state.getValue(FACING);
+        BlockPos beside = lower.offset(state.getValue(HINGE) == EnumHingePosition.LEFT
+            ? facing.rotateY() : facing.rotateYCCW());
+        IBlockState other = world.getBlockState(beside);
+        if (other.getBlock() != this) {
+            return null;
+        }
+        other = other.getActualState(world, beside);
+        return other.getValue(HALF) == EnumDoorHalf.LOWER && other.getValue(FACING) == facing
+            && other.getValue(HINGE) != state.getValue(HINGE) ? beside : null;
+    }
+
+    /** A signal at either leaf of a double door moves both. */
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos) {
+        if (state.getValue(HALF) != EnumDoorHalf.LOWER || block == this
+            || world.getBlockState(pos.up()).getBlock() != this
+            || !world.getBlockState(pos.down()).isSideSolid(world, pos.down(), EnumFacing.UP)) {
+            super.neighborChanged(state, world, pos, block, fromPos);
+            return;
+        }
+        BlockPos partner = this.partnerOf(world, pos);
+        boolean powered = world.isBlockPowered(pos) || world.isBlockPowered(pos.up())
+            || partner != null && (world.isBlockPowered(partner) || world.isBlockPowered(partner.up()));
+        if (powered == world.getBlockState(pos.up()).getValue(POWERED)) {
+            return;
+        }
+        this.setPowered(world, pos, powered);
+        if (partner != null) {
+            this.setPowered(world, partner, powered);
+        }
+        this.toggleDoor(world, pos, powered);
+    }
+
+    private void setPowered(World world, BlockPos lower, boolean powered) {
+        world.setBlockState(lower.up(), world.getBlockState(lower.up()).withProperty(POWERED, powered), 2);
     }
 
     /** {@link BlockDoor} asks for the name of a door item. */

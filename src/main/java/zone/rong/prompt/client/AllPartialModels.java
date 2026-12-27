@@ -139,6 +139,11 @@ public final class AllPartialModels {
     public static final PartialModel GAUGE_HEAD_SPEED = block("gauge/speedometer/head");
     public static final PartialModel GAUGE_HEAD_STRESS = block("gauge/stressometer/head");
 
+    /** The two leaves of each folding door, by the door's name. */
+    public static final Map<String, PartialModel[]> FOLDING_DOORS = Map.of(
+        "andesite_door", new PartialModel[] { block("andesite_door/fold_left"), block("andesite_door/fold_right") },
+        "copper_door", new PartialModel[] { block("copper_door/fold_left"), block("copper_door/fold_right") });
+
     public static final PartialModel CUCKOO_HOUR_HAND = block("cuckoo_clock/hour_hand");
     public static final PartialModel CUCKOO_MINUTE_HAND = block("cuckoo_clock/minute_hand");
     public static final PartialModel CUCKOO_LEFT_DOOR = block("cuckoo_clock/left_door");

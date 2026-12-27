@@ -39,6 +39,7 @@ import zone.rong.prompt.api.contraption.BlockMovementChecks;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.decoration.copycat.CopycatBlockEntity;
 import zone.rong.prompt.content.decoration.copycat.CopycatPanelBlock;
+import zone.rong.prompt.content.decoration.palettes.MetalDoorBlock;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.decoration.placard.PlacardBlockEntity;
 import zone.rong.prompt.content.equipment.zapper.terrainzapper.PlacementOption;
@@ -119,6 +120,18 @@ public final class DecorationCheck implements WorldCheck {
                 false);
             this.expectPick(failures, name, pos, new ItemStack(item(name)));
         }
+        BlockPos left = this.at(x, 0, 4);
+        x += 3;
+        ItemDoor.placeDoor(this.world, left, EnumFacing.NORTH, block("brass_door"), false);
+        ItemDoor.placeDoor(this.world, left.east(), EnumFacing.NORTH, block("brass_door"), true);
+        this.world.setBlockState(left.west(), Blocks.REDSTONE_BLOCK.getDefaultState());
+        expect(failures, "a powered door opened", BlockDoor.isOpen(this.world, left), true);
+        expect(failures, "its other leaf opened with it", BlockDoor.isOpen(this.world, left.east()), true);
+        expect(failures, "an open door's block model shows", this.world.getBlockState(left.east())
+            .getActualState(this.world, left.east()).getValue(MetalDoorBlock.VISIBLE), false);
+        this.world.setBlockToAir(left.west());
+        expect(failures, "both leaves shut without power",
+            BlockDoor.isOpen(this.world, left) || BlockDoor.isOpen(this.world, left.east()), false);
         for (String name : new String[] {"framed_glass_trapdoor", "train_trapdoor"}) {
             BlockPos pos = this.at(x, 0, 4);
             x += 2;

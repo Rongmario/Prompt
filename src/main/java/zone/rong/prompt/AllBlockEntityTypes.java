@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
 import zone.rong.prompt.content.redstone.link.controller.LecternControllerBlockEntity;
 import zone.rong.prompt.content.redstone.lectern.LecternBlockEntity;
 import zone.rong.prompt.content.trains.track.TrackBlockEntity;
@@ -512,6 +513,13 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<CuckooClockBlockEntity> CUCKOO_CLOCK = Prompt.REGISTRATE
         .blockEntity("cuckoo_clock", CuckooClockBlockEntity.class, CuckooClockBlockEntity::new)
         .validBlocks(AllBlocks.CUCKOO_CLOCK, AllBlocks.MYSTERIOUS_CUCKOO_CLOCK)
+        .register();
+
+    public static final BlockEntityEntry<SlidingDoorBlockEntity> SLIDING_DOOR = Prompt.REGISTRATE
+        .blockEntity("sliding_door", SlidingDoorBlockEntity.class, SlidingDoorBlockEntity::new)
+        .validBlocks(AllBlocks.allMetalworkBlocks().stream()
+            .filter(entry -> entry.getName().endsWith("_door"))
+            .toArray(BlockEntry<?>[]::new))
         .register();
 
     public static final BlockEntityEntry<FlywheelBlockEntity> FLYWHEEL = Prompt.REGISTRATE
