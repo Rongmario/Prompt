@@ -141,6 +141,10 @@ public final class AllPartialModels {
 
     public static final PartialModel CUCKOO_HOUR_HAND = block("cuckoo_clock/hour_hand");
     public static final PartialModel CUCKOO_MINUTE_HAND = block("cuckoo_clock/minute_hand");
+    public static final PartialModel CUCKOO_LEFT_DOOR = block("cuckoo_clock/left_door");
+    public static final PartialModel CUCKOO_RIGHT_DOOR = block("cuckoo_clock/right_door");
+    public static final PartialModel CUCKOO_PIG = block("cuckoo_clock/pig");
+    public static final PartialModel CUCKOO_CREEPER = block("cuckoo_clock/creeper");
 
     public static final PartialModel MILLSTONE_COG = block("millstone/inner");
 

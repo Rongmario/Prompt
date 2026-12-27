@@ -233,6 +233,9 @@ public final class MachinesWorldSelfCheck {
         if (clock.getHours() != 12) {
             failures.add("the clock read " + clock.getHours() + " o'clock at midday");
         }
+        if (clock.animationType != CuckooClockBlockEntity.Animation.PIG) {
+            failures.add("no pig looked out of the clock at midday");
+        }
     }
 
     /** A girder run along X with a pole beside it, which the run should pull into the beam. */

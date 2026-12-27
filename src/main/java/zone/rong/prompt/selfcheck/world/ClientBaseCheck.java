@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.kinetics.clock.CuckooClockBlockEntity;
+import zone.rong.prompt.client.CuckooClockRenderer;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.client.WaterWheelRenderer;
 import net.minecraft.block.BlockPlanks;
@@ -166,6 +168,7 @@ public final class ClientBaseCheck implements WorldCheck {
                 spinning(this.clientFailures);
                 clock(this.clientFailures);
                 waterWheelWood(this.clientFailures);
+                cuckooFigure(this.clientFailures);
                 names(this.clientFailures);
                 creativeTab(this.clientFailures);
                 german(this.clientFailures);
@@ -602,6 +605,25 @@ public final class ClientBaseCheck implements WorldCheck {
         }
         if (drawn.getFirst().length == 0 || Arrays.deepEquals(drawn.getFirst(), drawn.getLast())) {
             failures.add("a jungle water wheel is drawn like a spruce one");
+        }
+    }
+
+    private static void cuckooFigure(List<String> failures) {
+        CuckooClockBlockEntity clock = new CuckooClockBlockEntity() {
+
+            @Override
+            public IBlockState getBlockState() {
+                return AllBlocks.CUCKOO_CLOCK.getDefaultState();
+            }
+        };
+        Vertices shut = new Vertices();
+        new CuckooClockRenderer().render(clock, 0, new PoseStack(), type -> shut, 0xF000F0, 0);
+        clock.animationType = CuckooClockBlockEntity.Animation.PIG;
+        clock.animationProgress.startWithValue(32);
+        Vertices open = new Vertices();
+        new CuckooClockRenderer().render(clock, 0, new PoseStack(), type -> open, 0xF000F0, 0);
+        if (shut.all.isEmpty() || open.all.size() <= shut.all.size()) {
+            failures.add("an open cuckoo clock shows no figure");
         }
     }
 
