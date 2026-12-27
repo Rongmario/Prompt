@@ -1,0 +1,7 @@
+{
+  "parent": "prompt:block/connected_glass_pane/post",
+  "textures": {
+    "pane": "prompt:block/palettes/warped_window",
+    "edge": "minecraft:block/warped_planks"
+  }
+}

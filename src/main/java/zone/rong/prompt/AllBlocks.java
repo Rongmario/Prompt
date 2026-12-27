@@ -1927,8 +1927,8 @@ public final class AllBlocks {
 
     /** The woods and metals Create cuts a window from, by the name its textures use. */
     public static final String[] WINDOWS = {
-        "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "industrial_iron",
-        "ornate_iron", "weathered_iron" };
+        "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo",
+        "crimson", "warped", "industrial_iron", "ornate_iron", "weathered_iron" };
 
     /** The copper roofing, by how far it has weathered. Create's waxed copies are left out. */
     public static final String[] COPPER_AGES = {

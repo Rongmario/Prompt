@@ -1,0 +1,7 @@
+{
+  "parent": "prompt:block/connected_glass_pane/post",
+  "textures": {
+    "pane": "prompt:block/palettes/bamboo_window",
+    "edge": "minecraft:block/bamboo_planks"
+  }
+}

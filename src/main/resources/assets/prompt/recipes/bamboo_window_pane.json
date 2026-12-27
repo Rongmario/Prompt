@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "prompt:bamboo_window"
+    }
+  },
+  "result": {
+    "item": "prompt:bamboo_window_pane",
+    "count": 16
+  }
+}

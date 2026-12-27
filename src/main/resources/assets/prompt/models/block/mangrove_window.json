@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_column",
+  "textures": {
+    "end": "minecraft:block/mangrove_planks",
+    "side": "prompt:block/palettes/mangrove_window"
+  }
+}

@@ -1484,8 +1484,13 @@ private static void pistons() {
             blockModel("connected_glass_pane/" + part);
         }
         for (String wood : new String[] {
-            "oak", "spruce", "birch", "jungle", "acacia", "dark_oak" }) {
+            "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo",
+            "crimson", "warped" }) {
             blockTexture("palettes/" + wood + "_window");
+        }
+        // Woods 1.12.2 lacks, whose planks frame their windows.
+        for (String wood : new String[] { "mangrove", "cherry", "bamboo", "crimson", "warped" }) {
+            vanillaTexture("1.21.1", "block/" + wood + "_planks");
         }
         for (String metal : new String[] { "industrial_iron", "ornate_iron", "weathered_iron" }) {
             blockTexture("palettes/" + metal + "_window");

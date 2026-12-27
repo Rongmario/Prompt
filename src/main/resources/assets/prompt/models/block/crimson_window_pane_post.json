@@ -1,0 +1,7 @@
+{
+  "parent": "prompt:block/connected_glass_pane/post",
+  "textures": {
+    "pane": "prompt:block/palettes/crimson_window",
+    "edge": "minecraft:block/crimson_planks"
+  }
+}

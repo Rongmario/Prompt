@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " D ",
+    "#X#"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:planks",
+      "data": 1
+    },
+    "X": {
+      "type": "forge:ore_dict",
+      "ore": "blockGlassColorless"
+    },
+    "D": {
+      "type": "forge:ore_dict",
+      "ore": "dyeCyan"
+    }
+  },
+  "result": {
+    "item": "prompt:warped_window",
+    "count": 2
+  }
+}
