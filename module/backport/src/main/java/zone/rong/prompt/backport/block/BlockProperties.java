@@ -41,6 +41,7 @@ public final class BlockProperties {
     private float explosionResistance = 1.0F;
     private ToIntFunction<IBlockState> lightEmission = state -> 0;
     private int lightOpacity = 255;
+    private boolean beaconBase;
     private boolean occludes = true;
     private boolean randomTicks;
     private boolean requiresCorrectToolForDrops;
@@ -151,6 +152,15 @@ public final class BlockProperties {
     public BlockProperties lightOpacity(int lightOpacity) {
         this.lightOpacity = lightOpacity;
         return this;
+    }
+
+    public BlockProperties beaconBase() {
+        this.beaconBase = true;
+        return this;
+    }
+
+    public boolean beaconBaseValue() {
+        return this.beaconBase;
     }
 
     /**

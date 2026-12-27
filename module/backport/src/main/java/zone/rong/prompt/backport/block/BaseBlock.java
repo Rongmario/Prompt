@@ -136,4 +136,9 @@ public class BaseBlock extends Block {
     public int getLightValue(IBlockState state, IBlockAccess world, BlockPos pos) {
         return this.properties == null ? 0 : this.properties.lightEmissionFor(state);
     }
+
+    @Override
+    public boolean isBeaconBase(IBlockAccess world, BlockPos pos, BlockPos beacon) {
+        return this.properties != null && this.properties.beaconBaseValue();
+    }
 }

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.materials.ExperienceBlock;
+import zone.rong.prompt.content.decoration.CardboardBlock;
 import zone.rong.prompt.content.redstone.link.controller.LecternControllerBlock;
 import zone.rong.prompt.content.redstone.lectern.LecternBlock;
 import zone.rong.prompt.content.redstone.contact.RedstoneContactItem;
@@ -291,6 +293,7 @@ public final class AllBlocks {
         .block("andesite_encased_shaft", p -> new EncasedShaftBlock(p, ANDESITE_CASING::get))
         .transform(encased())
         .properties(properties -> properties.drops(only(() -> List.of(SHAFT.asStack()))))
+        .onRegister(block -> block.setCreativeTab(null))
         .simpleItem()
         .register();
 
@@ -298,6 +301,7 @@ public final class AllBlocks {
         .block("brass_encased_shaft", p -> new EncasedShaftBlock(p, BRASS_CASING::get))
         .transform(encased())
         .properties(properties -> properties.drops(only(() -> List.of(SHAFT.asStack()))))
+        .onRegister(block -> block.setCreativeTab(null))
         .simpleItem()
         .register();
 
@@ -305,6 +309,7 @@ public final class AllBlocks {
         .block("andesite_encased_cogwheel", p -> new EncasedCogwheelBlock(p, false, ANDESITE_CASING::get))
         .transform(encasedCogwheel())
         .properties(properties -> properties.drops(only(() -> List.of(COGWHEEL.asStack()))))
+        .onRegister(block -> block.setCreativeTab(null))
         .simpleItem()
         .register();
 
@@ -312,6 +317,7 @@ public final class AllBlocks {
         .block("brass_encased_cogwheel", p -> new EncasedCogwheelBlock(p, false, BRASS_CASING::get))
         .transform(encasedCogwheel())
         .properties(properties -> properties.drops(only(() -> List.of(COGWHEEL.asStack()))))
+        .onRegister(block -> block.setCreativeTab(null))
         .simpleItem()
         .register();
 
@@ -319,6 +325,7 @@ public final class AllBlocks {
         .block("andesite_encased_large_cogwheel", p -> new EncasedCogwheelBlock(p, true, ANDESITE_CASING::get))
         .transform(encasedCogwheel())
         .properties(properties -> properties.drops(only(() -> List.of(LARGE_COGWHEEL.asStack()))))
+        .onRegister(block -> block.setCreativeTab(null))
         .simpleItem()
         .register();
 
@@ -326,6 +333,7 @@ public final class AllBlocks {
         .block("brass_encased_large_cogwheel", p -> new EncasedCogwheelBlock(p, true, BRASS_CASING::get))
         .transform(encasedCogwheel())
         .properties(properties -> properties.drops(only(() -> List.of(LARGE_COGWHEEL.asStack()))))
+        .onRegister(block -> block.setCreativeTab(null))
         .simpleItem()
         .register();
 
@@ -988,6 +996,7 @@ public final class AllBlocks {
         .properties(BlockProperties::noOcclusion)
         .properties(properties -> properties.drops(only(List::of)))
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
+        .onRegister(block -> block.setCreativeTab(null))
         .simpleItem()
         .register();
 
@@ -1049,6 +1058,7 @@ public final class AllBlocks {
             .properties(BlockProperties::noOcclusion)
             .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
             .properties(properties -> properties.drops(only(() -> List.of(METAL_GIRDER.asStack(), SHAFT.asStack()))))
+            .onRegister(block -> block.setCreativeTab(null))
             .simpleItem()
             .register();
 
@@ -1090,6 +1100,7 @@ public final class AllBlocks {
     public static final BlockEntry<CasingBlock> REFINED_RADIANCE_CASING = Prompt.REGISTRATE
         .block("refined_radiance_casing", CasingBlock::new)
         .transform(casing())
+        .properties(p -> p.lightLevel(12))
         .simpleItem()
         .register();
 
@@ -1153,12 +1164,14 @@ public final class AllBlocks {
     public static final BlockEntry<BaseBlock> ZINC_BLOCK = Prompt.REGISTRATE
         .block("zinc_block", BaseBlock::new)
         .transform(metal())
+        .properties(BlockProperties::beaconBase)
         .simpleItem()
         .register();
 
     public static final BlockEntry<BaseBlock> BRASS_BLOCK = Prompt.REGISTRATE
         .block("brass_block", BaseBlock::new)
         .transform(metal())
+        .properties(BlockProperties::beaconBase)
         .simpleItem()
         .register();
 
@@ -1186,9 +1199,10 @@ public final class AllBlocks {
         .simpleItem()
         .register();
 
-    public static final BlockEntry<BaseBlock> EXPERIENCE_BLOCK = Prompt.REGISTRATE
-        .block("experience_block", BaseBlock::new)
+    public static final BlockEntry<ExperienceBlock> EXPERIENCE_BLOCK = Prompt.REGISTRATE
+        .block("experience_block", ExperienceBlock::new)
         .transform(stone(3.0F, 3.0F, 1))
+        .properties(p -> p.sound(SoundType.GLASS).lightLevel(15).beaconBase())
         .simpleItem()
         .register();
 
@@ -1279,6 +1293,7 @@ public final class AllBlocks {
         .transform(pipe())
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .properties(properties -> properties.drops(only(() -> List.of(FLUID_PIPE.asStack()))))
+        .onRegister(block -> block.setCreativeTab(null))
         .simpleItem()
         .register();
 
@@ -1286,6 +1301,7 @@ public final class AllBlocks {
         .block("encased_fluid_pipe", EncasedFluidPipeBlock::new)
         .transform(casing())
         .properties(properties -> properties.drops(only(() -> List.of(FLUID_PIPE.asStack()))))
+        .onRegister(block -> block.setCreativeTab(null))
         .simpleItem()
         .register();
 
@@ -1315,16 +1331,16 @@ public final class AllBlocks {
         .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
         .register();
 
-    public static final BlockEntry<LayeredBlock> CARDBOARD_BLOCK = Prompt.REGISTRATE
-        .block("cardboard_block", LayeredBlock::new)
+    public static final BlockEntry<CardboardBlock> CARDBOARD_BLOCK = Prompt.REGISTRATE
+        .block("cardboard_block", CardboardBlock::new)
         .initialProperties(() -> Blocks.WOOL)
         .properties(properties -> properties.sound(SoundType.CLOTH).strength(0.8F))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
 
-    public static final BlockEntry<LayeredBlock> BOUND_CARDBOARD_BLOCK = Prompt.REGISTRATE
-        .block("bound_cardboard_block", LayeredBlock::new)
+    public static final BlockEntry<CardboardBlock> BOUND_CARDBOARD_BLOCK = Prompt.REGISTRATE
+        .block("bound_cardboard_block", CardboardBlock::new)
         .initialProperties(() -> Blocks.WOOL)
         .properties(properties -> properties.sound(SoundType.CLOTH).strength(1.2F))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
@@ -1404,6 +1420,7 @@ public final class AllBlocks {
             .properties(BlockProperties::noOcclusion)
             .addLayer(() -> BlockRenderLayer.CUTOUT_MIPPED)
             .properties(properties -> properties.drops(only(List::of)))
+            .onRegister(block -> block.setCreativeTab(null))
             .simpleItem()
             .register();
 
@@ -1652,6 +1669,7 @@ public final class AllBlocks {
         .block("rose_quartz_lamp", RoseQuartzLampBlock::new)
         .properties(properties -> properties.sound(SoundType.STONE).strength(1.0F)
             .harvestTool("pickaxe", 0))
+        .properties(p -> p.lightLevel(state -> state.getValue(RoseQuartzLampBlock.POWERING) ? 15 : 0))
         .onRegister(block -> block.setCreativeTab(Prompt.TAB))
         .simpleItem()
         .register();
@@ -1689,6 +1707,7 @@ public final class AllBlocks {
         .block("elevator_contact", ElevatorContactBlock::new)
         .properties(properties -> properties.sound(SoundType.STONE).strength(1.5F)
             .harvestTool("pickaxe", 0))
+        .properties(p -> p.lightLevel(state -> state.getValue(ElevatorContactBlock.POWERING) ? 10 : 0))
         .register();
 
     public static final BlockEntry<ElevatorPulleyBlock> ELEVATOR_PULLEY = Prompt.REGISTRATE

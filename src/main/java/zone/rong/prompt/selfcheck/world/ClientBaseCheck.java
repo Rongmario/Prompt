@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -613,9 +615,17 @@ public final class ClientBaseCheck implements WorldCheck {
     }
 
     private static void creativeTab(List<String> failures) {
+        // Create gives these no item. Prompt keeps one for worlds that hold it, outside the tab.
+        Set<Item> hidden = Stream.of(AllBlocks.ANDESITE_ENCASED_SHAFT, AllBlocks.BRASS_ENCASED_SHAFT,
+                AllBlocks.ANDESITE_ENCASED_COGWHEEL, AllBlocks.BRASS_ENCASED_COGWHEEL,
+                AllBlocks.ANDESITE_ENCASED_LARGE_COGWHEEL, AllBlocks.BRASS_ENCASED_LARGE_COGWHEEL,
+                AllBlocks.GLASS_FLUID_PIPE, AllBlocks.ENCASED_FLUID_PIPE, AllBlocks.METAL_GIRDER_ENCASED_SHAFT,
+                AllBlocks.STEAM_WHISTLE_EXTENSION, AllBlocks.COPYCAT_BASE)
+            .map(entry -> Item.getItemFromBlock(entry.get()))
+            .collect(Collectors.toSet());
         for (Item item : ForgeRegistries.ITEMS) {
             if (isOurs(item.getRegistryName().getNamespace()) && item.getCreativeTab() != Prompt.TAB
-                && !(item instanceof SequencedAssemblyItem)) {
+                && !(item instanceof SequencedAssemblyItem) && !hidden.contains(item)) {
                 failures.add(item.getRegistryName() + " is not in Prompt's creative tab");
             }
         }
