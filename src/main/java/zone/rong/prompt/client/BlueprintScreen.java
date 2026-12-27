@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.GlStateManager;
@@ -115,5 +116,10 @@ public class BlueprintScreen extends AbstractSimiContainerScreen<BlueprintContai
 
     private void describe(List<String> lines, TextFormatting colour, String key) {
         lines.add(colour + PromptLang.translateDirect(key).getString());
+    }
+
+    @Override
+    public List<Rectangle> getExtraAreas() {
+        return List.of(new Rectangle(this.guiLeft + this.xSize + 4, this.guiTop + AllGuiTextures.BLUEPRINT.getHeight() - 48, 48, 48));
     }
 }

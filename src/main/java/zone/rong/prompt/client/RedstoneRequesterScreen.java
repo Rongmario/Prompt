@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import java.awt.Rectangle;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -194,5 +195,10 @@ public class RedstoneRequesterScreen
         if (!this.address.click(mouseX, mouseY, button)) {
             super.mouseClicked(mouseX, mouseY, button);
         }
+    }
+
+    @Override
+    public List<Rectangle> getExtraAreas() {
+        return List.of(new Rectangle(this.guiLeft + 245, this.guiTop + 80, 48, 48));
     }
 }

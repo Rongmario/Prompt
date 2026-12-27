@@ -8,30 +8,21 @@ package zone.rong.prompt.compat.jei;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
+
 import mezz.jei.api.IModRegistry;
-import mezz.jei.api.gui.IAdvancedGuiHandler;
 import mezz.jei.api.gui.IGhostIngredientHandler;
+import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
-import zone.rong.prompt.client.AbstractFilterScreen;
 import zone.rong.prompt.foundation.gui.menu.GhostItemContainer;
 import zone.rong.prompt.foundation.gui.menu.GhostItemSubmitPacket;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
-/** Lets an item be dragged from HEI into a filter, and keeps HEI's list off the large item. */
-final class FilterGhosts<T extends AbstractFilterScreen<?>>
-    implements IGhostIngredientHandler<T>, IAdvancedGuiHandler<T> {
+/** Lets an item be dragged from HEI into a screen's ghost slots. */
+final class GhostTargets<T extends GuiContainer> implements IGhostIngredientHandler<T> {
 
-    private final Class<T> screen;
-
-    private FilterGhosts(Class<T> screen) {
-        this.screen = screen;
-    }
-
-    static <T extends AbstractFilterScreen<?>> void register(IModRegistry registry, Class<T> screen) {
-        FilterGhosts<T> handler = new FilterGhosts<>(screen);
-        registry.addGhostIngredientHandler(screen, handler);
-        registry.addAdvancedGuiHandlers(handler);
+    static <T extends GuiContainer> void register(IModRegistry registry, Class<T> screen) {
+        registry.addGhostIngredientHandler(screen, new GhostTargets<>());
     }
 
     @Override
@@ -40,14 +31,13 @@ final class FilterGhosts<T extends AbstractFilterScreen<?>>
         if (!(ingredient instanceof ItemStack stack)) {
             return targets;
         }
+        GhostItemContainer menu = (GhostItemContainer) gui.inventorySlots;
         for (Slot slot : gui.inventorySlots.inventorySlots) {
             int index = slot.slotNumber;
-            var menu = (GhostItemContainer) gui.inventorySlots;
             if (index >= menu.ghostSlots() || !menu.isEditable(index)) {
                 continue;
             }
-            Rectangle area = new Rectangle(gui.getGuiLeft() + slot.xPos, gui.getGuiTop() + slot.yPos,
-                16, 16);
+            Rectangle area = new Rectangle(gui.getGuiLeft() + slot.xPos, gui.getGuiTop() + slot.yPos, 16, 16);
             targets.add(new Target<>() {
                 @Override
                 public Rectangle getArea() {
@@ -66,14 +56,4 @@ final class FilterGhosts<T extends AbstractFilterScreen<?>>
 
     @Override
     public void onComplete() {}
-
-    @Override
-    public Class<T> getGuiContainerClass() {
-        return this.screen;
-    }
-
-    @Override
-    public List<Rectangle> getGuiExtraAreas(T gui) {
-        return List.of(gui.itemArea());
-    }
 }

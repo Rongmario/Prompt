@@ -5,6 +5,15 @@
 
 package zone.rong.prompt.compat.jei;
 
+import zone.rong.prompt.backport.registrate.BlockEntry;
+import net.minecraftforge.oredict.ShapelessOreRecipe;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.EnumDyeColor;
+import zone.rong.prompt.client.RedstoneRequesterScreen;
+import zone.rong.prompt.client.LinkedControllerScreen;
+import zone.rong.prompt.client.FactoryPanelSetItemScreen;
+import zone.rong.prompt.client.BlueprintScreen;
 import mezz.jei.api.recipe.VanillaRecipeCategoryUid;
 import zone.rong.prompt.client.AttributeFilterScreen;
 import zone.rong.prompt.client.FilterScreen;
@@ -144,18 +153,44 @@ public final class PromptJei implements IModPlugin {
     @Override
     public void register(IModRegistry registry) {
         this.pages.forEach(page -> page.register(registry));
-        FilterGhosts.register(registry, FilterScreen.class);
-        FilterGhosts.register(registry, AttributeFilterScreen.class);
+        GhostTargets.register(registry, FilterScreen.class);
+        GhostTargets.register(registry, AttributeFilterScreen.class);
+        GhostTargets.register(registry, BlueprintScreen.class);
+        GhostTargets.register(registry, LinkedControllerScreen.class);
+        GhostTargets.register(registry, RedstoneRequesterScreen.class);
+        GhostTargets.register(registry, FactoryPanelSetItemScreen.class);
+        registry.addAdvancedGuiHandlers(new ScreenAreas());
+        registry.getRecipeTransferRegistry().addRecipeTransferHandler(new BlueprintTransferHandler(),
+            VanillaRecipeCategoryUid.CRAFTING);
         registry.getRecipeTransferRegistry().addRecipeTransferHandler(
             new StockKeeperTransferHandler(
                 registry.getJeiHelpers().recipeTransferHandlerHelper()),
             VanillaRecipeCategoryUid.CRAFTING);
+        registry.addRecipes(toolboxDyeing(), VanillaRecipeCategoryUid.CRAFTING);
         hide(registry.getJeiHelpers().getIngredientBlacklist());
     }
 
     @Override
     public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
+    }
+
+    /** The dyeing recipe reads the grid for its result, so HEI is handed one case for each colour. */
+    private static List<IRecipe> toolboxDyeing() {
+        String[] dyes = { "dyeWhite", "dyeOrange", "dyeMagenta", "dyeLightBlue", "dyeYellow", "dyeLime", "dyePink",
+            "dyeGray", "dyeLightGray", "dyeCyan", "dyePurple", "dyeBlue", "dyeBrown", "dyeGreen", "dyeRed",
+            "dyeBlack" };
+        List<IRecipe> recipes = new ArrayList<>();
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            ItemStack dyed = AllBlocks.toolbox(color).asStack();
+            Ingredient others = Ingredient.fromStacks(AllBlocks.allToolboxes().stream()
+                .map(BlockEntry::asStack)
+                .filter(stack -> stack.getItem() != dyed.getItem())
+                .toArray(ItemStack[]::new));
+            recipes.add(new ShapelessOreRecipe(null, dyed, others, dyes[color.ordinal()])
+                .setRegistryName(Prompt.ID, "toolbox_dyeing_" + color.getName()));
+        }
+        return recipes;
     }
 
     /** What Create leaves out of its creative tab. */

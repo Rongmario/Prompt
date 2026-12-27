@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -240,5 +241,10 @@ public class SchematicannonScreen extends AbstractSimiContainerScreen<Schematica
                 TextFormatting.BLUE + String.valueOf(backed) + TextFormatting.GRAY));
         }
         return tooltip;
+    }
+
+    @Override
+    public List<Rectangle> getExtraAreas() {
+        return List.of(new Rectangle(this.guiLeft + TOP.getWidth(), this.guiTop + TOP.getHeight() + BOTTOM.getHeight() - 62, 84, 92));
     }
 }

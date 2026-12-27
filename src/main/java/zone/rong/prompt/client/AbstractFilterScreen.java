@@ -112,4 +112,9 @@ public abstract class AbstractFilterScreen<T extends AbstractFilterContainer>
         return new Rectangle(this.guiLeft + this.background.getWidth() + 8,
             this.guiTop + this.background.getHeight() - 52, 64, 64);
     }
+
+    @Override
+    public List<Rectangle> getExtraAreas() {
+        return List.of(this.itemArea());
+    }
 }

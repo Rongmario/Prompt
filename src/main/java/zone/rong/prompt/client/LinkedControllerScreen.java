@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.RenderHelper;
@@ -92,5 +93,10 @@ public class LinkedControllerScreen extends AbstractSimiContainerScreen<LinkedCo
         KeyBinding key = LinkedControllerClientHandler.keys()[slot.slotNumber / 2];
         lines.add(PromptLang.translateDirect("linked_controller.frequency_slot_"
             + (slot.slotNumber % 2 + 1), key.getDisplayName()).getString());
+    }
+
+    @Override
+    public List<Rectangle> getExtraAreas() {
+        return List.of(new Rectangle(this.guiLeft + this.xSize - 4, this.guiTop + AllGuiTextures.LINKED_CONTROLLER.getHeight() - 56, 80, 80));
     }
 }

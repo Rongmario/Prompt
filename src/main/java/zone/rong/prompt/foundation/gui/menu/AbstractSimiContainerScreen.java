@@ -5,7 +5,9 @@
 
 package zone.rong.prompt.foundation.gui.menu;
 
+import java.awt.Rectangle;
 import java.io.IOException;
+import java.util.List;
 
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -68,6 +70,11 @@ public abstract class AbstractSimiContainerScreen<T extends Container> extends G
     protected void renderForeground(int mouseX, int mouseY, float partialTicks) {
         this.renderHoveredToolTip(mouseX, mouseY);
         AbstractSimiWidget.renderTooltips(this.buttonList, mouseX, mouseY, this.width, this.height);
+    }
+
+    /** Where the screen draws outside its window. */
+    public List<Rectangle> getExtraAreas() {
+        return List.of();
     }
 
     public int getLeftOfCentered(int textureWidth) {
