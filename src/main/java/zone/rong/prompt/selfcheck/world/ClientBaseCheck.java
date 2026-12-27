@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
+import zone.rong.prompt.client.WaterWheelRenderer;
+import net.minecraft.block.BlockPlanks;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.awt.image.BufferedImage;
@@ -162,6 +165,7 @@ public final class ClientBaseCheck implements WorldCheck {
                 buffers(this.clientFailures);
                 spinning(this.clientFailures);
                 clock(this.clientFailures);
+                waterWheelWood(this.clientFailures);
                 names(this.clientFailures);
                 creativeTab(this.clientFailures);
                 german(this.clientFailures);
@@ -577,6 +581,27 @@ public final class ClientBaseCheck implements WorldCheck {
         AnimationTickHolder.tick();
         if (AnimationTickHolder.getTicks() != 0) {
             failures.add("the animation clock does not wrap");
+        }
+    }
+
+    private static void waterWheelWood(List<String> failures) {
+        WaterWheelBlockEntity wheel = new WaterWheelBlockEntity() {
+
+            @Override
+            public IBlockState getBlockState() {
+                return AllBlocks.WATER_WHEEL.getDefaultState();
+            }
+        };
+        List<float[][]> drawn = new ArrayList<>();
+        for (BlockPlanks.EnumType wood : new BlockPlanks.EnumType[] { BlockPlanks.EnumType.SPRUCE,
+            BlockPlanks.EnumType.JUNGLE }) {
+            wheel.material = Blocks.PLANKS.getDefaultState().withProperty(BlockPlanks.VARIANT, wood);
+            Vertices vertices = new Vertices();
+            new WaterWheelRenderer().render(wheel, 0, new PoseStack(), type -> vertices, 0xF000F0, 0);
+            drawn.add(vertices.all.toArray(new float[0][]));
+        }
+        if (drawn.getFirst().length == 0 || Arrays.deepEquals(drawn.getFirst(), drawn.getLast())) {
+            failures.add("a jungle water wheel is drawn like a spruce one");
         }
     }
 

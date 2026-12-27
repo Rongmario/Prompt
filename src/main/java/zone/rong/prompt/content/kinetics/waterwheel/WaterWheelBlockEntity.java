@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.kinetics.waterwheel;
 
+import net.minecraftforge.oredict.OreDictionary;
+import net.minecraft.nbt.NBTUtil;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.init.Blocks;
+import net.minecraft.block.BlockPlanks;
+import net.minecraft.block.Block;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -70,10 +77,43 @@ public class WaterWheelBlockEntity extends GeneratingKineticBlockEntity {
 
     public int flowScore;
 
+    /** The planks the wheel is drawn in. */
+    public IBlockState material = defaultMaterial();
+
     public WaterWheelBlockEntity() {
         // Water can change flow direction without telling its neighbours, so the score is also
         // re-read on a slow timer rather than only on a block update.
         this.setLazyTickRate(60);
+    }
+
+    private static IBlockState defaultMaterial() {
+        return Blocks.PLANKS.getDefaultState().withProperty(BlockPlanks.VARIANT, BlockPlanks.EnumType.SPRUCE);
+    }
+
+    /** Rebuilds the wheel in whatever planks the stack holds. */
+    public boolean applyMaterialIfValid(ItemStack stack) {
+        if (!(stack.getItem() instanceof ItemBlock item) || !isPlanks(stack)) {
+            return false;
+        }
+        IBlockState planks = item.getBlock().getStateFromMeta(item.getMetadata(stack.getMetadata()));
+        if (planks == this.material) {
+            return false;
+        }
+        if (!this.world.isRemote) {
+            this.material = planks;
+            this.notifyUpdate();
+            this.world.playEvent(2001, this.pos, Block.getStateId(planks));
+        }
+        return true;
+    }
+
+    private static boolean isPlanks(ItemStack stack) {
+        for (int id : OreDictionary.getOreIDs(stack)) {
+            if (OreDictionary.getOreName(id).equals("plankWood")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     protected int getSize() {
@@ -152,12 +192,15 @@ public class WaterWheelBlockEntity extends GeneratingKineticBlockEntity {
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.flowScore = tag.getInteger("FlowScore");
+        this.material = tag.hasKey("Material")
+            ? NBTUtil.readBlockState(tag.getCompoundTag("Material")) : defaultMaterial();
     }
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         tag = super.write(tag, clientPacket);
         tag.setInteger("FlowScore", this.flowScore);
+        tag.setTag("Material", NBTUtil.writeBlockState(new NBTTagCompound(), this.material));
         return tag;
     }
 

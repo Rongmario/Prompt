@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.waterwheel;
 
+import net.minecraft.util.EnumHand;
+import net.minecraft.entity.player.EntityPlayer;
 import zone.rong.prompt.content.equipment.goggles.IProxyHoveringInformation;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyDirection;
@@ -70,6 +72,13 @@ public class WaterWheelStructuralBlock extends BaseBlock implements IProxyHoveri
         }
         return targetedState.getBlock() instanceof LargeWaterWheelBlock
             && targetedState.getValue(LargeWaterWheelBlock.AXIS) != direction.getAxis();
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        return world.getTileEntity(getMaster(world, pos, state)) instanceof WaterWheelBlockEntity wheel
+            && wheel.applyMaterialIfValid(player.getHeldItem(hand));
     }
 
     @Override

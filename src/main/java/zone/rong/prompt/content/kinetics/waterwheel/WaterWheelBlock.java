@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.waterwheel;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.tileentity.TileEntity;
@@ -52,6 +53,13 @@ public class WaterWheelBlock extends DirectionalKineticBlock {
      * the positive one. Otherwise two wheels on the same shaft could disagree about their facing
      * and refuse to sit next to each other.
      */
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        return world.getTileEntity(pos) instanceof WaterWheelBlockEntity wheel
+            && wheel.applyMaterialIfValid(player.getHeldItem(hand));
+    }
+
     @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
                                             float hitY, float hitZ, int meta, EntityLivingBase placer,

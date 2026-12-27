@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.waterwheel;
 
+import net.minecraft.util.EnumHand;
+import net.minecraft.entity.player.EntityPlayer;
 import java.util.Random;
 
 import net.minecraft.block.Block;
@@ -38,6 +40,13 @@ public class LargeWaterWheelBlock extends RotatedPillarKineticBlock {
     public LargeWaterWheelBlock(BlockProperties properties) {
         super(properties);
         this.setDefaultState(this.getDefaultState().withProperty(EXTENSION, false));
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        return world.getTileEntity(pos) instanceof WaterWheelBlockEntity wheel
+            && wheel.applyMaterialIfValid(player.getHeldItem(hand));
     }
 
     @Override

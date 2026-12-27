@@ -5,6 +5,23 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraftforge.oredict.OreDictionary;
+import net.minecraftforge.client.model.BakedModelWrapper;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.init.Blocks;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.client.renderer.block.model.BakedQuadRetextured;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.Minecraft;
+import java.util.Map;
+import java.util.List;
+import java.util.HashMap;
+import java.util.ArrayList;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -24,12 +41,14 @@ import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
  * chunk renderer handles, so only the wheel itself comes from here; the large wheel has no chunk
  * geometry at all.
  *
- * <p>Create swaps the wheel's plank and log textures for the material it was built from. Prompt
- * bakes one wheel in oak, because the material needs a block tag and tags are Cleanroom's to
- * own.
+ * <p>The wheel is modelled in oak. Its oak textures are swapped for those of the planks it was
+ * given and of the log those planks are sawn from.
  */
 @SideOnly(Side.CLIENT)
 public final class WaterWheelRenderer extends BlockEntityRenderer<WaterWheelBlockEntity> {
+
+    /** Keyed by the baked oak wheel, so a resource reload starts over. */
+    private static final Map<IBakedModel, Map<IBlockState, IBakedModel>> RETEXTURED = new HashMap<>();
 
     @Override
     public void render(WaterWheelBlockEntity blockEntity, float partialTick, PoseStack pose,
@@ -53,10 +72,59 @@ public final class WaterWheelRenderer extends BlockEntityRenderer<WaterWheelBloc
         pose.mulPose(faceVertical(axis).rotateY(radians(angle)));
         pose.translate(-0.5F, -0.5F, -0.5F);
 
-        ModelBuffer.emit(model.get(), pose,
+        ModelBuffer.emit(RETEXTURED.computeIfAbsent(model.get(), oak -> new HashMap<>())
+                .computeIfAbsent(blockEntity.material, planks -> retexture(model.get(), planks)), pose,
             buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight, packedOverlay);
 
         pose.popPose();
+    }
+
+    private static IBakedModel retexture(IBakedModel oak, IBlockState planks) {
+        IBlockState log = logOf(planks);
+        Map<String, TextureAtlasSprite> swaps = Map.of(
+            "minecraft:block/oak_planks", sprite(planks, EnumFacing.UP),
+            "minecraft:block/oak_log", sprite(log, EnumFacing.NORTH),
+            "minecraft:block/oak_log_top", sprite(log, EnumFacing.UP));
+        List<BakedQuad> quads = new ArrayList<>(oak.getQuads(null, null, 0L));
+        for (EnumFacing side : EnumFacing.values()) {
+            quads.addAll(oak.getQuads(null, side, 0L));
+        }
+        quads.replaceAll(quad -> {
+            TextureAtlasSprite swap = swaps.get(quad.getSprite().getIconName());
+            return swap == null ? quad : new BakedQuadRetextured(quad, swap);
+        });
+        return new BakedModelWrapper<>(oak) {
+            @Override
+            public List<BakedQuad> getQuads(IBlockState state, EnumFacing side, long rand) {
+                return side == null ? quads : List.of();
+            }
+        };
+    }
+
+    /** The log that a recipe saws into these planks, or oak where none does. */
+    private static IBlockState logOf(IBlockState planks) {
+        ItemStack wanted = new ItemStack(planks.getBlock(), 1, planks.getBlock().damageDropped(planks));
+        for (IRecipe recipe : CraftingManager.REGISTRY) {
+            List<Ingredient> ingredients = recipe.getIngredients().stream()
+                .filter(ingredient -> ingredient != Ingredient.EMPTY)
+                .toList();
+            if (ingredients.size() != 1 || !ItemStack.areItemsEqual(recipe.getRecipeOutput(), wanted)) {
+                continue;
+            }
+            for (ItemStack stack : ingredients.getFirst().getMatchingStacks()) {
+                if (stack.getItem() instanceof ItemBlock item) {
+                    int meta = stack.getMetadata() == OreDictionary.WILDCARD_VALUE ? 0 : stack.getMetadata();
+                    return item.getBlock().getStateFromMeta(item.getMetadata(meta));
+                }
+            }
+        }
+        return Blocks.LOG.getDefaultState();
+    }
+
+    private static TextureAtlasSprite sprite(IBlockState state, EnumFacing side) {
+        IBakedModel model = Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(state);
+        List<BakedQuad> quads = model.getQuads(state, side, 0L);
+        return quads.isEmpty() ? model.getParticleTexture() : quads.getFirst().getSprite();
     }
 
     private static Quaternionf faceVertical(EnumFacing.Axis axis) {
