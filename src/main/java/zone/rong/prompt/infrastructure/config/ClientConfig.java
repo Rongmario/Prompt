@@ -55,6 +55,30 @@ public final class ClientConfig {
         file.save();
     }
 
+    public static void saveOverlayOffset() {
+        overlayOffsetX(file).set(OVERLAY_OFFSET_X);
+        overlayOffsetY(file).set(OVERLAY_OFFSET_Y);
+        file.save();
+    }
+
+    public static void resetOverlayOffset() {
+        OVERLAY_OFFSET_X = overlayOffsetX(file).setToDefault().getInt();
+        OVERLAY_OFFSET_Y = overlayOffsetY(file).setToDefault().getInt();
+        file.save();
+    }
+
+    private static Property overlayOffsetX(Configuration config) {
+        return config.get(OVERLAY, "overlayOffsetX", 20,
+            "Offset the overlay from goggle information by this many pixels on the X axis.",
+            Integer.MIN_VALUE, Integer.MAX_VALUE);
+    }
+
+    private static Property overlayOffsetY(Configuration config) {
+        return config.get(OVERLAY, "overlayOffsetY", 0,
+            "Offset the overlay from goggle information by this many pixels on the Y axis.",
+            Integer.MIN_VALUE, Integer.MAX_VALUE);
+    }
+
     private static Property searchSync(Configuration config) {
         return config.get(CLIENT, "syncRecipeViewerSearch", SearchSync.SYNC_BOTH.name(),
             "SYNC_BOTH, SYNC_FROM_JEI, SYNC_FROM_STOCK_KEEPER or NONE.",
@@ -74,12 +98,8 @@ public final class ClientConfig {
         ROTATE_WHEN_SEATED = config.getBoolean("rotateWhenSeated", CLIENT, true,
             "Turn the view with the structure you sit on.");
 
-        OVERLAY_OFFSET_X = config.getInt("overlayOffsetX", OVERLAY,
-            20, Integer.MIN_VALUE, Integer.MAX_VALUE,
-            "Offset the overlay from goggle information by this many pixels on the X axis.");
-        OVERLAY_OFFSET_Y = config.getInt("overlayOffsetY", OVERLAY,
-            0, Integer.MIN_VALUE, Integer.MAX_VALUE,
-            "Offset the overlay from goggle information by this many pixels on the Y axis.");
+        OVERLAY_OFFSET_X = overlayOffsetX(config).getInt();
+        OVERLAY_OFFSET_Y = overlayOffsetY(config).getInt();
         OVERLAY_CUSTOM_COLOR = config.getBoolean("customColorsOverlay", OVERLAY, false,
             "Colour the overlay with the three colours below.");
         OVERLAY_BACKGROUND_COLOR = config.getInt("customBackgroundOverlay", OVERLAY,

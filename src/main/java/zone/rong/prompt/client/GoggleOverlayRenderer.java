@@ -50,6 +50,11 @@ public final class GoggleOverlayRenderer {
 
     private GoggleOverlayRenderer() {}
 
+    /** The overlay at full strength, for placing it. */
+    static void preview(Minecraft mc, List<ITextComponent> tooltip) {
+        draw(mc, tooltip, AllItems.GOGGLES.asStack(), FADE_FRAMES);
+    }
+
     public static void render(RenderGameOverlayEvent.Post event) {
         if (event.getType() != RenderGameOverlayEvent.ElementType.ALL) {
             return;

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.infrastructure.command.PromptCommand;
+import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardValueSettingsHandler;
 import zone.rong.prompt.content.logistics.packager.unpacking.AllUnpackingHandlers;
 import zone.rong.prompt.api.contraption.ContraptionMovementSetting;
@@ -125,6 +127,11 @@ public final class Prompt {
     @Mod.EventHandler
     public void serverAboutToStart(FMLServerAboutToStartEvent event) {
         AllConfigs.load();
+    }
+
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent event) {
+        event.registerServerCommand(new PromptCommand());
     }
 
     @SubscribeEvent
