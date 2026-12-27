@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import net.minecraft.util.math.MathHelper;
 import java.util.List;
 import java.util.UUID;
 
@@ -160,6 +161,20 @@ public class TrackTargetingBehaviour<T extends TrackEdgePoint> extends BlockEnti
 
     public BlockPos getGlobalPosition() {
         return this.targetTrack.add(this.getPos());
+    }
+
+    /** The point on the track itself, which may lie along a curve away from the targeted block. */
+    public BlockPos getPositionForMapMarker() {
+        BlockPos target = this.getGlobalPosition();
+        BezierTrackPointLocation curve = this.getTargetCurve();
+        if (curve != null && this.getWorld().getTileEntity(target) instanceof TrackBlockEntity track) {
+            BezierConnection connection = track.getConnections().get(curve.curveTarget());
+            if (connection != null) {
+                int length = MathHelper.floor(connection.getLength() * 2);
+                return new BlockPos(connection.getPosition((curve.segment() + 1) / (double) length));
+            }
+        }
+        return target;
     }
 
     public @Nullable TrackGraphLocation determineGraphLocation() {

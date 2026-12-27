@@ -87,6 +87,11 @@ public class StationBlock extends BaseBlock {
             return true;
         }
 
+        if (held.getItem() == Items.FILLED_MAP) {
+            StationMapData.get(world.getMinecraftServer()).toggle(world, held, station);
+            return true;
+        }
+
         if (held.getItem() instanceof ScheduleItem) {
             GlobalStation global = station.getStation();
             if (global == null) {

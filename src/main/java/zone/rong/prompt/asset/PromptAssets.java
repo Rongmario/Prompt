@@ -2157,6 +2157,7 @@ private static void pistons() {
             "value_settings", "widgets" }) {
             VERBATIM.add("assets/create/textures/gui/" + sheet + ".png");
         }
+        VERBATIM.add("assets/create/textures/map/decorations/station.png");
     }
 
     /** The recordings alone. Prompt's own {@code sounds.json} names them. */

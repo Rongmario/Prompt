@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.trains.station.StationMapPacket;
+import zone.rong.prompt.content.trains.station.StationMapData;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.item.ItemMap;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.common.MinecraftForge;
 import zone.rong.prompt.content.trains.RailwaySyncPacket;
@@ -148,6 +152,8 @@ public final class TrainsCheck implements WorldCheck {
             what -> checkParkedTrackWork(world, track, what, failures));
         attempt(world, track, "track work under a moving train", failures,
             what -> checkMovingTrackWork(world, track, what, failures));
+        attempt(world, track, "a station marked on a map", failures,
+            what -> checkMapMarker(world, track, what, failures));
         attempt(world, track, "a station on one piece of track", failures,
             what -> checkLonePiece(world, track, what, failures));
         attempt(world, track, "a carriage in a saved chunk", failures,
@@ -249,6 +255,30 @@ public final class TrainsCheck implements WorldCheck {
         expect(line.train.graph == line.graph(), what + ", stayed on the old graph", failures);
         expect(line.runUntil(1000, line::arrived), what + ", never reached the far station",
             failures);
+    }
+
+    private static void checkMapMarker(WorldServer world, BlockPos track, String what,
+                                       List<String> failures) {
+        lay(world, track, 1);
+        world.setBlockState(track.east(), AllBlocks.TRACK_STATION.getDefaultState());
+        StationBlockEntity station = station(world, track.east());
+        station.tick();
+        station.updateName(NEAR);
+        MinecraftServer server = world.getMinecraftServer();
+        StationMapData marks = StationMapData.get(server);
+        ItemStack map = ItemMap.setupNewMap(world, track.getX(), track.getZ(), (byte) 0, true, false);
+        expect(marks.toggle(world, map, station), what + ", put no mark on it", failures);
+        List<StationMapPacket.Entry> entries = marks.packet(server).entries;
+        expect(entries.size() == 1 && NEAR.equals(entries.get(0).name()),
+            what + ", sent " + entries + " to the clients", failures);
+
+        StationMapData saved = new StationMapData();
+        saved.readFromNBT(marks.writeToNBT(new NBTTagCompound()));
+        expect(saved.packet(server).entries.equals(entries), what + ", lost its mark in the save", failures);
+
+        world.setBlockToAir(track.east());
+        marks.verify(server);
+        expect(marks.packet(server).entries.isEmpty(), what + ", kept the mark of a broken station", failures);
     }
 
     /** A line this short loses its whole graph with its track. */
