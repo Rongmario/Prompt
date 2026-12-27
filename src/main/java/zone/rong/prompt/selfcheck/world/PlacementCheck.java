@@ -6,18 +6,24 @@
 package zone.rong.prompt.selfcheck.world;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLadder;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.decoration.girder.GirderBlock;
+import zone.rong.prompt.content.decoration.palettes.ScaffoldBlock;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 import zone.rong.prompt.selfcheck.WorldCheck;
@@ -84,13 +90,61 @@ public class PlacementCheck implements WorldCheck {
         if (world.getBlockState(plot.add(7, 1, 8)) != sail) {
             failures.add("a sail did not go beside the one clicked");
         }
+
+        decoration(world, plot, player, failures);
+    }
+
+    /** The girder, the hanging ladder and the scaffold. */
+    private static void decoration(WorldServer world, BlockPos plot, FakePlayer player, List<String> failures) {
+        GirderBlock girder = AllBlocks.METAL_GIRDER.get();
+        BlockPos beam = plot.add(10, 1, 8);
+        world.setBlockState(beam, girder.placed(world, beam, EnumFacing.Axis.X));
+        click(world, player, girder, beam, 0.9, 1.0, 0.5);
+        IBlockState extended = world.getBlockState(beam.east()).getActualState(world, beam.east());
+        if (extended.getBlock() != girder || !extended.getValue(GirderBlock.X)) {
+            failures.add("clicking a beam with a girder did not extend it");
+        }
+        player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(AllBlocks.SHAFT.get()));
+        girder.onBlockActivated(world, beam, world.getBlockState(beam), player, EnumHand.MAIN_HAND, EnumFacing.UP,
+            0.5F, 1.0F, 0.5F);
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        if (world.getBlockState(beam).getBlock() != AllBlocks.METAL_GIRDER_ENCASED_SHAFT.get()) {
+            failures.add("a shaft did not run into a girder");
+        }
+
+        Block ladder = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(Prompt.ID, "brass_ladder"));
+        BlockPos wall = plot.add(12, 2, 11);
+        world.setBlockState(wall, Blocks.STONE.getDefaultState());
+        world.setBlockState(wall.south(), ladder.getDefaultState()
+            .withProperty(BlockLadder.FACING, EnumFacing.SOUTH));
+        player.rotationPitch = 45;
+        world.setBlockToAir(wall.south().down());
+        click(world, player, ladder, wall.south(), 0.5, 0.5, 0.5);
+        world.notifyNeighborsOfStateChange(wall.south().down(), Blocks.AIR, false);
+        if (world.getBlockState(wall.south().down()).getBlock() != ladder) {
+            failures.add("a ladder did not hang from the one above");
+        }
+
+        Block scaffold = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(Prompt.ID, "brass_scaffolding"));
+        BlockPos column = plot.add(3, 1, 12);
+        world.setBlockState(column, scaffold.getDefaultState());
+        click(world, player, scaffold, column, 0.5, 0.5, 0.5, EnumFacing.NORTH);
+        if (world.getBlockState(column.up()).getBlock() != scaffold
+            || world.getBlockState(column.up()).getActualState(world, column.up()).getValue(ScaffoldBlock.BOTTOM)) {
+            failures.add("scaffolding did not grow a supported block on top");
+        }
     }
 
     private static ItemStack click(WorldServer world, FakePlayer player, Block block, BlockPos pos, double x,
                                    double y, double z) {
+        return click(world, player, block, pos, x, y, z, EnumFacing.UP);
+    }
+
+    private static ItemStack click(WorldServer world, FakePlayer player, Block block, BlockPos pos, double x,
+                                   double y, double z, EnumFacing face) {
         ItemStack held = new ItemStack(block, 4);
         player.setHeldItem(EnumHand.MAIN_HAND, held);
-        ForgeHooks.onRightClickBlock(player, EnumHand.MAIN_HAND, pos, EnumFacing.UP,
+        ForgeHooks.onRightClickBlock(player, EnumHand.MAIN_HAND, pos, face,
             new Vec3d(pos).add(x, y, z));
         player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
         return held;

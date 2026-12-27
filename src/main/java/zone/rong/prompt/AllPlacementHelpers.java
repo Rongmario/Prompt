@@ -8,17 +8,23 @@ package zone.rong.prompt;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.BlockHorizontal;
+import net.minecraft.block.BlockLadder;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.IBlockAccess;
 import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.bearing.SailBlock;
 import zone.rong.prompt.content.contraptions.piston.MechanicalPistonBlock;
 import zone.rong.prompt.content.contraptions.piston.PistonExtensionPoleBlock;
 import zone.rong.prompt.content.decoration.copycat.CopycatStepBlock;
+import zone.rong.prompt.content.decoration.girder.GirderBlock;
+import zone.rong.prompt.content.decoration.girder.GirderEncasedShaftBlock;
+import zone.rong.prompt.content.decoration.palettes.MetalLadderBlock;
+import zone.rong.prompt.content.decoration.palettes.ScaffoldBlock;
 import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
@@ -89,7 +95,19 @@ public final class AllPlacementHelpers {
             held -> held instanceof TableClothBlock,
             state -> state.getBlock() instanceof TableClothBlock,
             PlacementHelpers.beside(state -> EnumFacing.Axis.Y)),
-        same(AllBlocks.DISPLAY_BOARD::get, AllPlacementHelpers::displayBoard));
+        same(AllBlocks.DISPLAY_BOARD::get, AllPlacementHelpers::displayBoard),
+        new PlacementHelper(
+            held -> held instanceof GirderBlock,
+            state -> state.getBlock() instanceof GirderBlock || state.getBlock() instanceof GirderEncasedShaftBlock,
+            AllPlacementHelpers::girder),
+        new PlacementHelper(
+            held -> held instanceof ScaffoldBlock,
+            state -> state.getBlock() instanceof ScaffoldBlock,
+            AllPlacementHelpers::scaffold),
+        new PlacementHelper(
+            held -> held instanceof MetalLadderBlock,
+            state -> state.getBlock() instanceof BlockLadder,
+            AllPlacementHelpers::ladder));
 
     private AllPlacementHelpers() {}
 
@@ -232,6 +250,74 @@ public final class AllPlacementHelpers {
                 saw.setFlipped(flipped);
             }
         });
+    }
+
+    /** Extends a girder the way it runs. A pole grows up and down, a crossing whichever way was clicked. */
+    private static @Nullable PlacementOffset girder(PlacementHelper.Click click, Block held) {
+        for (EnumFacing side : click.sides(side -> runsTowards(click.world(), click.pos(), side))) {
+            BlockPos end = click.pos().offset(side);
+            int length = 0;
+            while (runsTowards(click.world(), end, side)) {
+                length++;
+                end = end.offset(side);
+            }
+            if (length < PlacementHelpers.range(click.player()) && click.isFree(end)) {
+                return new PlacementOffset(end,
+                    ((GirderBlock) held).placed(click.world(), end, side.getAxis()));
+            }
+        }
+        return null;
+    }
+
+    private static boolean runsTowards(IBlockAccess world, BlockPos pos, EnumFacing side) {
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof GirderEncasedShaftBlock) {
+            return side.getAxis().isHorizontal()
+                && side.getAxis() != state.getValue(GirderEncasedShaftBlock.AXIS);
+        }
+        if (!(state.getBlock() instanceof GirderBlock)) {
+            return false;
+        }
+        IBlockState actual = state.getActualState(world, pos);
+        boolean x = actual.getValue(GirderBlock.X);
+        boolean z = actual.getValue(GirderBlock.Z);
+        return switch (side.getAxis()) {
+            case X -> x;
+            case Y -> x == z;
+            case Z -> z;
+        };
+    }
+
+    /** The end of the column above, or, from the top of one, the end of the walkway ahead. */
+    private static @Nullable PlacementOffset scaffold(PlacementHelper.Click click, Block held) {
+        if (click.state().getBlock() != held) {
+            return null;
+        }
+        EnumFacing side = click.face() == EnumFacing.UP ? click.player().getHorizontalFacing() : EnumFacing.UP;
+        BlockPos end = click.pos().offset(side);
+        for (int length = 0; click.world().getBlockState(end).getBlock() == held; length++) {
+            if (length >= PlacementHelpers.range(click.player())) {
+                return null;
+            }
+            end = end.offset(side);
+        }
+        return click.isFree(end) ? new PlacementOffset(end, held.getDefaultState()) : null;
+    }
+
+    /** The end of the ladder above or below, whichever way the player looks. */
+    private static @Nullable PlacementOffset ladder(PlacementHelper.Click click, Block held) {
+        EnumFacing side = click.player().rotationPitch < 0 ? EnumFacing.UP : EnumFacing.DOWN;
+        EnumFacing facing = click.state().getValue(BlockLadder.FACING);
+        BlockPos end = click.pos().offset(side);
+        for (int length = 0; click.world().getBlockState(end).getBlock() instanceof BlockLadder; length++) {
+            if (length >= PlacementHelpers.range(click.player())) {
+                return null;
+            }
+            end = end.offset(side);
+        }
+        MetalLadderBlock ladder = (MetalLadderBlock) held;
+        return click.isFree(end) && ladder.isSupported(click.world(), end, facing)
+            ? new PlacementOffset(end, ladder.getDefaultState().withProperty(BlockLadder.FACING, facing)) : null;
     }
 
     private static @Nullable PlacementOffset displayBoard(PlacementHelper.Click click, Block held) {

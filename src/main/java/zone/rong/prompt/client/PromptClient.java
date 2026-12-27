@@ -56,6 +56,10 @@ import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraftforge.client.event.InputUpdateEvent;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.content.decoration.palettes.ScaffoldBlock;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.ModelLoaderRegistry;
@@ -514,6 +518,17 @@ public final class PromptClient {
         }
         Outliner.getInstance().render(BlockEntityRenderers.pose(), BlockEntityRenderers.buffers(),
             cameraPosition(), viewer.getPositionEyes(partialTicks), partialTicks);
+    }
+
+    /** Jump climbs scaffolding, which has nothing to walk into the way a ladder has. */
+    @SubscribeEvent
+    public static void onInput(InputUpdateEvent event) {
+        EntityPlayer player = event.getEntityPlayer();
+        if (event.getMovementInput().jump && player.isOnLadder()
+            && player.world.getBlockState(new BlockPos(player.posX, player.getEntityBoundingBox().minY,
+                player.posZ)).getBlock() instanceof ScaffoldBlock) {
+            player.motionY = 0.2D;
+        }
     }
 
     @SubscribeEvent

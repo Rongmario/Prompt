@@ -8,10 +8,11 @@ package zone.rong.prompt.content.decoration.girder;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
@@ -43,24 +44,31 @@ public class GirderEncasedShaftBlock extends AbstractSimpleShaftBlock {
     @Override
     public IBlockState getStateFromMeta(int meta) {
         return this.getDefaultState()
-            .withProperty(AXIS, EnumFacing.Axis.values()[Math.min(meta & 3, 2)]);
+            .withProperty(AXIS, EnumFacing.Axis.values()[Math.min(meta & 3, 2)])
+            .withProperty(TOP, (meta & 4) != 0)
+            .withProperty(BOTTOM, (meta & 8) != 0);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return state.getValue(AXIS).ordinal();
+        return state.getValue(AXIS).ordinal() | (state.getValue(TOP) ? 4 : 0) | (state.getValue(BOTTOM) ? 8 : 0);
     }
 
     @Override
-    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return state
-            .withProperty(TOP, !isGirder(world, pos.up()))
-            .withProperty(BOTTOM, !isGirder(world, pos.down()));
+    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
+                                            float hitY, float hitZ, int meta, EntityLivingBase placer,
+                                            EnumHand hand) {
+        EnumFacing.Axis along = facing.getAxis().isHorizontal() ? facing.getAxis()
+            : placer == null ? EnumFacing.Axis.X : placer.getHorizontalFacing().getAxis();
+        return this.getDefaultState()
+            .withProperty(AXIS, along == EnumFacing.Axis.X ? EnumFacing.Axis.Z : EnumFacing.Axis.X);
     }
 
-    private static boolean isGirder(IBlockAccess world, BlockPos pos) {
-        net.minecraft.block.Block block = world.getBlockState(pos).getBlock();
-        return block instanceof GirderBlock || block instanceof GirderEncasedShaftBlock;
+    /** The shaft stays level, so the wrench only swaps which way it runs. */
+    @Override
+    public IBlockState getRotatedBlockState(IBlockState state, EnumFacing face) {
+        return face.getAxis() != EnumFacing.Axis.Y ? state : state.withProperty(AXIS,
+            state.getValue(AXIS) == EnumFacing.Axis.X ? EnumFacing.Axis.Z : EnumFacing.Axis.X);
     }
 
     @Override

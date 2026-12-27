@@ -5,19 +5,41 @@
 
 package zone.rong.prompt.content.decoration.palettes;
 
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
+import net.minecraft.block.state.BlockFaceShape;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockLadder;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.BlockRenderLayer;
 import zone.rong.prompt.backport.block.BlockProperties;
 
 /**
- * A ladder of one of Create's metals.
+ * A ladder of one of Create's metals. It stays on a wall, or hanging from another of itself.
  */
 public class MetalLadderBlock extends BlockLadder {
 
     public MetalLadderBlock(BlockProperties properties) {
         this.setSoundType(properties.soundValue());
         properties.applyTo(this);
+    }
+
+    public boolean isSupported(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+        BlockPos wall = pos.offset(facing.getOpposite());
+        IBlockState above = world.getBlockState(pos.up());
+        return world.getBlockState(wall).getBlockFaceShape(world, wall, facing) == BlockFaceShape.SOLID
+            || above.getBlock() == this && above.getValue(FACING) == facing;
+    }
+
+    /** Vanilla's would fall as soon as the wall went, hanging or not. */
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos) {
+        if (!this.isSupported(world, pos, state.getValue(FACING))) {
+            this.dropBlockAsItem(world, pos, state, 0);
+            world.setBlockToAir(pos);
+        }
     }
 
     @Override

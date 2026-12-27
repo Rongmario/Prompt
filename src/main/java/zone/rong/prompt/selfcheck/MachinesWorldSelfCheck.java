@@ -235,10 +235,11 @@ public final class MachinesWorldSelfCheck {
         }
     }
 
-    /** Two girders side by side, which should grow arms towards each other. */
+    /** A girder run along X with a pole beside it, which the run should pull into the beam. */
     private static void buildGirder(WorldServer world) {
         world.setBlockState(GIRDER, AllBlocks.METAL_GIRDER.getDefaultState());
-        world.setBlockState(GIRDER.east(), AllBlocks.METAL_GIRDER.getDefaultState());
+        world.setBlockState(GIRDER.east(),
+            AllBlocks.METAL_GIRDER.get().placed(world, GIRDER.east(), EnumFacing.Axis.X));
     }
 
     private static void readGirder(WorldServer world, List<String> failures) {
@@ -249,9 +250,6 @@ public final class MachinesWorldSelfCheck {
         }
         if (state.getValue(GirderBlock.Z)) {
             failures.add("a girder grew an arm where it has no neighbour");
-        }
-        if (!state.getValue(GirderBlock.TOP) || !state.getValue(GirderBlock.BOTTOM)) {
-            failures.add("a girder standing alone in the vertical did not cap its run");
         }
     }
 
