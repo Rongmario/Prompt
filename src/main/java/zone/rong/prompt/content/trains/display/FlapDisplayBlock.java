@@ -93,7 +93,7 @@ public class FlapDisplayBlock extends HorizontalKineticBlock implements ICogWhee
     }
 
     /** A board joins the ones above and below that face the same way. */
-    private IBlockState withNeighbours(World world, BlockPos pos, IBlockState state) {
+    public IBlockState withNeighbours(World world, BlockPos pos, IBlockState state) {
         EnumFacing facing = state.getValue(HORIZONTAL_FACING);
         return state
             .withProperty(UP, this.isBoard(world, pos.up(), facing))

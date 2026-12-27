@@ -6,18 +6,23 @@
 package zone.rong.prompt.content.kinetics.simpleRelays;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
+import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
+import zone.rong.prompt.content.kinetics.base.IRotate;
 
 /**
  * A cogwheel. Carries rotation along its own axis like a shaft, and also meshes sideways with
@@ -56,6 +61,48 @@ public class CogWheelBlock extends AbstractSimpleShaftBlock implements ICogWheel
     @Override
     public boolean isLargeCog() {
         return this.large;
+    }
+
+    /**
+     * Whether a cogwheel could turn here. A large one has no room beside another cogwheel in its own
+     * plane, and a small one has none beside a large one.
+     */
+    public static boolean isValidPosition(boolean large, IBlockAccess world, BlockPos pos, EnumFacing.Axis axis) {
+        for (EnumFacing side : EnumFacing.VALUES) {
+            if (side.getAxis() == axis) {
+                continue;
+            }
+            IBlockState neighbour = world.getBlockState(pos.offset(side));
+            // One that turns about the line between the two shows its face, not its teeth.
+            if (neighbour.getPropertyKeys().contains(AXIS) && side.getAxis() == neighbour.getValue(AXIS)) {
+                continue;
+            }
+            if (ICogWheel.isLargeCog(neighbour) || large && ICogWheel.isSmallCog(neighbour)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A cogwheel lines up with what it is set against, unless the placer sneaks. */
+    @Override
+    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
+                                            float hitY, float hitZ, int meta, EntityLivingBase placer,
+                                            EnumHand hand) {
+        if (placer == null || !placer.isSneaking()) {
+            IBlockState below = world.getBlockState(pos.down());
+            if (this.large && AllBlocks.ROTATION_SPEED_CONTROLLER.has(below)) {
+                return this.getDefaultState().withProperty(AXIS,
+                    below.getValue(HorizontalAxisKineticBlock.HORIZONTAL_AXIS) == EnumFacing.Axis.X
+                        ? EnumFacing.Axis.Z : EnumFacing.Axis.X);
+            }
+            IBlockState against = world.getBlockState(pos.offset(facing.getOpposite()));
+            if (ICogWheel.isSmallCog(against)) {
+                return this.getDefaultState().withProperty(AXIS,
+                    ((IRotate) against.getBlock()).getRotationAxis(against));
+            }
+        }
+        return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer, hand);
     }
 
     public VoxelShape shapeFor(EnumFacing.Axis axis) {

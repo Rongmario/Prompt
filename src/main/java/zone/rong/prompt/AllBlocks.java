@@ -195,6 +195,7 @@ import zone.rong.prompt.content.processing.basin.BasinBlock;
 import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlock;
 import zone.rong.prompt.content.kinetics.press.MechanicalPressBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
+import zone.rong.prompt.content.kinetics.simpleRelays.CogwheelBlockItem;
 import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedShaftBlock;
@@ -226,7 +227,8 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.WOOD, 0.5F))
         .transform(seeThrough())
         .transform(noStressImpact())
-        .simpleItem()
+        .item((block, properties) -> new CogwheelBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<CogWheelBlock> LARGE_COGWHEEL = Prompt.REGISTRATE
@@ -234,7 +236,8 @@ public final class AllBlocks {
         .transform(kinetic(SoundType.WOOD, 0.5F))
         .transform(seeThrough())
         .transform(noStressImpact())
-        .simpleItem()
+        .item((block, properties) -> new CogwheelBlockItem(block))
+        .build()
         .register();
 
     public static final BlockEntry<CreativeMotorBlock> CREATIVE_MOTOR = Prompt.REGISTRATE

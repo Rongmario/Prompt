@@ -8,6 +8,7 @@ package zone.rong.prompt.selfcheck;
 import zone.rong.prompt.selfcheck.world.DisplayLinkCheck;
 import zone.rong.prompt.selfcheck.world.LecternControllerCheck;
 import zone.rong.prompt.selfcheck.world.NixieCheck;
+import zone.rong.prompt.selfcheck.world.PlacementCheck;
 import zone.rong.prompt.selfcheck.world.ClipboardCheck;
 import zone.rong.prompt.selfcheck.world.WorldshaperCheck;
 import zone.rong.prompt.selfcheck.world.CurvedTrackCheck;
@@ -125,7 +126,8 @@ final class WorldChecks {
         new LecternControllerCheck(),
         new NixieCheck(),
         new ClipboardCheck(),
-        new WorldshaperCheck());
+        new WorldshaperCheck(),
+        new PlacementCheck());
 
     private WorldChecks() {}
 

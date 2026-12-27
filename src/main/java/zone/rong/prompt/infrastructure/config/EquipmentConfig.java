@@ -18,6 +18,7 @@ public final class EquipmentConfig {
     public static int ENCHANTED_BACKTANK_CAPACITY;
     public static int MAX_EXTENDO_GRIP_ACTIONS;
     public static int MAX_POTATO_CANNON_SHOTS;
+    public static int PLACEMENT_ASSIST_RANGE;
 
     // An empty configuration answers with the defaults.
     static {
@@ -46,5 +47,8 @@ public final class EquipmentConfig {
             200, 0, Integer.MAX_VALUE,
             "Amount of free Potato Cannon shots provided by one filled Copper Backtank. Set to 0 "
                 + "makes Potato Cannons unbreakable.");
+        PLACEMENT_ASSIST_RANGE = config.getInt("placementAssistRange", EQUIPMENT, 12, 3, 64,
+            "The Maximum Distance a block placed by Prompt's placement assist will have to its "
+                + "interaction point.");
     }
 }

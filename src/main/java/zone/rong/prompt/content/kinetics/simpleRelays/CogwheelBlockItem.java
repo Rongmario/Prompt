@@ -1,0 +1,30 @@
+/*
+ * Copyright (c) 2026 Claude Fable 5.2 / Opus 5.5/5.6, Rongmario
+ * SPDX-License-Identifier: MIT
+ */
+
+package zone.rong.prompt.content.kinetics.simpleRelays;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+/** A cogwheel is not set down where its teeth would foul another's. */
+public class CogwheelBlockItem extends ItemBlock {
+
+    public CogwheelBlockItem(CogWheelBlock block) {
+        super(block);
+    }
+
+    @Override
+    public boolean placeBlockAt(ItemStack stack, EntityPlayer player, World world, BlockPos pos, EnumFacing side,
+                                float hitX, float hitY, float hitZ, IBlockState state) {
+        return CogWheelBlock.isValidPosition(((CogWheelBlock) this.block).isLargeCog(), world, pos,
+            state.getValue(CogWheelBlock.AXIS))
+            && super.placeBlockAt(stack, player, world, pos, side, hitX, hitY, hitZ, state);
+    }
+}

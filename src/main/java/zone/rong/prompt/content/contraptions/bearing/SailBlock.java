@@ -7,7 +7,6 @@ package zone.rong.prompt.content.contraptions.bearing;
 
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import java.util.Comparator;
-import net.minecraft.block.SoundType;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -16,7 +15,6 @@ import java.util.Set;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -98,10 +96,6 @@ public class SailBlock extends BaseBlock implements IWrenchable {
         ItemStack held = player.getHeldItem(hand);
         Vec3d hit = new Vec3d(pos).add(hitX, hitY, hitZ);
 
-        if (!player.isSneaking() && this.extend(state, world, pos, player, held, hit)) {
-            return true;
-        }
-
         if (held.getItem() instanceof ItemShears) {
             if (!world.isRemote) {
                 world.playSound(null, pos, SoundEvents.ENTITY_SHEEP_SHEAR, SoundCategory.BLOCKS, 1.0F, 1.0F);
@@ -124,34 +118,6 @@ public class SailBlock extends BaseBlock implements IWrenchable {
             this.applyDye(state, world, pos, hit, dye);
         }
         return true;
-    }
-
-    /** A held sail goes beside this one, on the side nearest the click that has room. */
-    private boolean extend(IBlockState state, World world, BlockPos pos, EntityPlayer player, ItemStack held,
-                           Vec3d hit) {
-        Block placing = Block.getBlockFromItem(held.getItem());
-        if (placing != AllBlocks.SAIL.get() && placing != AllBlocks.SAIL_FRAME.get()) {
-            return false;
-        }
-        EnumFacing facing = state.getValue(FACING);
-        for (EnumFacing side : nearestSides(pos, hit, facing.getAxis())) {
-            BlockPos beside = pos.offset(side);
-            if (!world.getBlockState(beside).getBlock().isReplaceable(world, beside)
-                || !player.canPlayerEdit(beside, side, held)) {
-                continue;
-            }
-            if (!world.isRemote) {
-                world.setBlockState(beside, placing.getDefaultState().withProperty(FACING, facing));
-                SoundType sound = placing.getSoundType();
-                world.playSound(null, beside, sound.getPlaceSound(), SoundCategory.BLOCKS,
-                    (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
-                if (!player.isCreative()) {
-                    held.shrink(1);
-                }
-            }
-            return true;
-        }
-        return false;
     }
 
     /** The four sides across the sail's face, the one the click was nearest to first. */
