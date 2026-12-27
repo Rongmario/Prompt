@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraft.entity.item.EntityXPOrb;
+import net.minecraft.entity.Entity;
 import com.mojang.authlib.GameProfile;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -209,10 +211,66 @@ public final class KineticMachinesCheck implements WorldCheck {
         this.readBrass(failures);
         readOreNames(failures);
         this.readBlockNames(failures);
+        this.readCompound(failures);
+        this.readNuggets(failures);
 
         this.breakBelt(0, BELT_LENGTH - 1, failures);
         this.breakBelt(1, 2, failures);
         this.breakBelt(2, 0, failures);
+    }
+
+    private void readCompound(List<String> failures) {
+        BlockPos at = this.at(8, 12, 8);
+        EntityItem lying = new EntityItem(this.world, at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D,
+            new ItemStack(AllItems.CHROMATIC_COMPOUND.get(), 16));
+        for (int tick = 0; tick < 500; tick++) {
+            lying.getItem().getItem().onEntityItemUpdate(lying);
+        }
+        expect(failures, "compounds left after lying in daylight", 16, lying.getItem().getCount());
+
+        List<BlockPos> lights = new ArrayList<>();
+        for (int x = -2; x <= 2; x += 2) {
+            for (int z = -2; z <= 2; z += 2) {
+                if (x != 0 || z != 0) {
+                    lights.add(at.add(x, 0, z));
+                }
+            }
+        }
+        lights.add(at.up(2));
+        lights.add(at.down(2));
+        lights.forEach(light -> this.world.setBlockState(light, Blocks.GLOWSTONE.getDefaultState()));
+        AxisAlignedBB around = new AxisAlignedBB(at).grow(1);
+        lying.setDead();
+        this.world.spawnEntity(new EntityItem(this.world, at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D,
+            new ItemStack(AllItems.CHROMATIC_COMPOUND.get())));
+        List<EntityItem> made = this.world.getEntitiesWithinAABB(EntityItem.class, around);
+        for (int tick = 0; tick < 20000 && made.stream()
+            .noneMatch(entity -> entity.getItem().getItem() == AllItems.REFINED_RADIANCE.get()); tick++) {
+            for (EntityItem entity : made) {
+                if (entity.getItem().getItem() == AllItems.CHROMATIC_COMPOUND.get() && entity.isEntityAlive()) {
+                    entity.getItem().getItem().onEntityItemUpdate(entity);
+                }
+            }
+            made = this.world.getEntitiesWithinAABB(EntityItem.class, around);
+        }
+        if (made.stream().noneMatch(entity -> entity.getItem().getItem() == AllItems.REFINED_RADIANCE.get())
+            || lights.stream().anyMatch(light -> !this.world.isAirBlock(light))) {
+            failures.add("ten lights did not turn a compound into refined radiance");
+        }
+        made.forEach(Entity::setDead);
+    }
+
+    private void readNuggets(List<String> failures) {
+        FakePlayer player = this.player();
+        ItemStack nuggets = new ItemStack(AllItems.EXPERIENCE_NUGGET.get(), 4);
+        player.setHeldItem(EnumHand.MAIN_HAND, nuggets);
+        nuggets.getItem().onItemRightClick(this.world, player, EnumHand.MAIN_HAND);
+        AxisAlignedBB around = new AxisAlignedBB(player.getPosition()).grow(4);
+        List<EntityXPOrb> orbs = this.world.getEntitiesWithinAABB(EntityXPOrb.class, around);
+        expect(failures, "experience out of four nuggets", 12,
+            orbs.stream().mapToInt(EntityXPOrb::getXpValue).sum());
+        orbs.forEach(Entity::setDead);
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
     private void readCrafters(List<String> failures) {

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.foundation.utility;
 
+import java.util.Random;
 import javax.annotation.Nullable;
 
 import net.minecraft.util.EnumFacing;
@@ -82,6 +83,12 @@ public final class VecHelper {
     public static Vec3d project(Vec3d vec, Vec3d onto) {
         double lengthSquared = onto.lengthSquared();
         return lengthSquared == 0 ? Vec3d.ZERO : onto.scale(vec.dotProduct(onto) / lengthSquared);
+    }
+
+    /** A point up to the radius away along each axis. */
+    public static Vec3d offsetRandomly(Vec3d vec, Random random, float radius) {
+        return vec.add((random.nextFloat() - 0.5F) * 2 * radius, (random.nextFloat() - 0.5F) * 2 * radius,
+            (random.nextFloat() - 0.5F) * 2 * radius);
     }
 
     public static Vec3d rotate(Vec3d vec, double degrees, EnumFacing.Axis axis) {

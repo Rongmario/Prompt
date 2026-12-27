@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraftforge.client.event.ColorHandlerEvent;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardValueSettingsHandler;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.redstone.link.controller.LecternControllerBlockEntity;
@@ -421,6 +422,12 @@ public final class PromptClient {
     /**
      * Bakes the partial models. Runs after the stitch, which is what their texture lookups need.
      */
+    @SubscribeEvent
+    public static void onItemColors(ColorHandlerEvent.Item event) {
+        event.getItemColors().registerItemColorHandler(new ChromaticCompoundColor(),
+            AllItems.CHROMATIC_COMPOUND.get());
+    }
+
     @SubscribeEvent
     public static void onModelBake(ModelBakeEvent event) {
         PartialModel.bakeAll();

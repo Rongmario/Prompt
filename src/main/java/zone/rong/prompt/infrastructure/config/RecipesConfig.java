@@ -17,6 +17,10 @@ public final class RecipesConfig {
     public static boolean ALLOW_REGULAR_CRAFTING_IN_CRAFTER;
     public static int LIGHT_SOURCE_COUNT_FOR_REFINED_RADIANCE;
 
+    public static boolean REFINED_RADIANCE_RECIPE;
+
+    public static boolean SHADOW_STEEL_RECIPE;
+
     // An empty configuration answers with the defaults.
     static {
         load(new Configuration());
@@ -36,5 +40,9 @@ public final class RecipesConfig {
         LIGHT_SOURCE_COUNT_FOR_REFINED_RADIANCE = config.getInt("lightSourceCountForRefinedRadiance", RECIPES,
             10, 1, Integer.MAX_VALUE,
             "The amount of Light sources destroyed before Chromatic Compound turns into Refined Radiance.");
+        REFINED_RADIANCE_RECIPE = config.getBoolean("enableRefinedRadianceRecipe", RECIPES, true,
+            "Allow the standard in-world Refined Radiance recipes.");
+        SHADOW_STEEL_RECIPE = config.getBoolean("enableShadowSteelRecipe", RECIPES, true,
+            "Allow the standard in-world Shadow Steel recipes.");
     }
 }

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.legacy.ShadowSteelItem;
+import zone.rong.prompt.content.legacy.RefinedRadianceItem;
 import zone.rong.prompt.content.logistics.tableCloth.ShoppingListItem;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.item.Item;
@@ -297,11 +299,17 @@ public final class AllItems {
 
     public static final ItemEntry<Item> RAW_ZINC = ingredient("raw_zinc");
 
-    public static final ItemEntry<Item> REFINED_RADIANCE = ingredient("refined_radiance");
+    public static final ItemEntry<RefinedRadianceItem> REFINED_RADIANCE = Prompt.REGISTRATE
+        .item("refined_radiance", properties -> new RefinedRadianceItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
 
     public static final ItemEntry<Item> ROSE_QUARTZ = ingredient("rose_quartz");
 
-    public static final ItemEntry<Item> SHADOW_STEEL = ingredient("shadow_steel");
+    public static final ItemEntry<ShadowSteelItem> SHADOW_STEEL = Prompt.REGISTRATE
+        .item("shadow_steel", properties -> new ShadowSteelItem())
+        .onRegister(item -> item.setCreativeTab(Prompt.TAB))
+        .register();
 
     public static final ItemEntry<Item> STURDY_SHEET = ingredient("sturdy_sheet");
 
