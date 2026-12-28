@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.link;
 
+import org.jspecify.annotations.Nullable;
 import java.util.Map;
 import java.util.Random;
 import net.minecraft.block.Block;
@@ -48,6 +49,9 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
 
     public static final PropertyBool RECEIVER = PropertyBool.create("receiver");
 
+    /** Lights the antenna. The block entity holds the signal, so no metadata goes on it. */
+    public static final PropertyBool POWERED = PropertyBool.create("powered");
+
     private static final Map<EnumFacing, VoxelShape> WALL_SHAPES =
         Shapes.forHorizontal(Shapes.boxPixels(3, 1, 0, 13, 15, 3));
 
@@ -61,12 +65,13 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
         super(properties);
         this.setDefaultState(this.blockState.getBaseState()
             .withProperty(FACING, EnumFacing.UP)
-            .withProperty(RECEIVER, false));
+            .withProperty(RECEIVER, false)
+            .withProperty(POWERED, false));
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, RECEIVER);
+        return new BlockStateContainer(this, FACING, RECEIVER, POWERED);
     }
 
     @Override
@@ -79,6 +84,19 @@ public class RedstoneLinkBlock extends BaseBlock implements IWrenchable {
     @Override
     public int getMetaFromState(IBlockState state) {
         return state.getValue(FACING).getIndex() | (state.getValue(RECEIVER) ? 8 : 0);
+    }
+
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof RedstoneLinkBlockEntity link
+            ? state.withProperty(POWERED, link.isLit()) : state;
+    }
+
+    /** Dust runs up to a link from every side, as Create's does. */
+    @Override
+    public boolean canConnectRedstone(IBlockState state, IBlockAccess world, BlockPos pos,
+                                      @Nullable EnumFacing side) {
+        return side != null;
     }
 
     @Override

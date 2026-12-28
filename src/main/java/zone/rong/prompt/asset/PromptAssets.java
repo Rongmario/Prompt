@@ -922,6 +922,7 @@ private static void pistons() {
         for (String model : new String[] {"receiver", "transmitter", "receiver_vertical",
             "transmitter_vertical"}) {
             blockModel("redstone_link/" + model);
+            blockModel("redstone_link/" + model + "_powered");
         }
         itemModel("redstone_link");
         blockTexture("redstone_antenna");

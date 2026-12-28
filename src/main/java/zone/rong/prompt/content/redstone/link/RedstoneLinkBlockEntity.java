@@ -117,12 +117,17 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
         }
     }
 
+    public boolean isLit() {
+        return (this.isTransmitter() ? this.transmittedSignal : this.receivedSignal) > 0;
+    }
+
     public void transmit(int strength) {
         if (this.transmittedSignal == strength) {
             return;
         }
         this.transmittedSignal = strength;
         this.markDirty();
+        this.sendData();
         RedstoneLinkNetworkHandler.updateNetworkOf(this.world, this);
     }
 
@@ -205,10 +210,14 @@ public class RedstoneLinkBlockEntity extends SmartBlockEntity implements IRedsto
 
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
+        boolean wasLit = clientPacket && this.world != null && this.isLit();
         super.read(tag, clientPacket);
         this.firstFrequency = new ItemStack(tag.getCompoundTag("FrequencyFirst"));
         this.secondFrequency = new ItemStack(tag.getCompoundTag("FrequencySecond"));
         this.receivedSignal = tag.getInteger("Receive");
         this.transmittedSignal = tag.getInteger("Transmit");
+        if (clientPacket && wasLit != this.isLit() && this.world != null) {
+            this.world.markBlockRangeForRenderUpdate(this.pos, this.pos);
+        }
     }
 }

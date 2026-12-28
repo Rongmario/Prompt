@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
+import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
 import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlockEntity;
 import zone.rong.prompt.content.schematics.cannon.SchematicannonBlockEntity;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
@@ -268,6 +270,8 @@ public final class PromptClient {
         ClientRegistry.bindTileEntitySpecialRenderer(LecternBlockEntity.class, new LecternRenderer());
         BlockEntityRenderers.register(TableClothBlockEntity.class, new TableClothRenderer());
         BlockEntityRenderers.register(WhistleBlockEntity.class, new WhistleRenderer());
+        BlockEntityRenderers.register(AnalogLeverBlockEntity.class, new AnalogLeverRenderer());
+        BlockEntityRenderers.register(DeskBellBlockEntity.class, new DeskBellRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(PumpBlockEntity.class, new PumpRenderer());
         BlockEntityRenderers.register(SchematicannonBlockEntity.class, new SchematicannonRenderer());
