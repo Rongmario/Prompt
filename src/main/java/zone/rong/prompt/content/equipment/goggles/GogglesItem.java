@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.goggles;
 
+import zone.rong.prompt.compat.baubles.BaublesCompat;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -29,7 +30,9 @@ public class GogglesItem extends Item {
 
     public static boolean isWearingGoggles(@Nullable EntityPlayer player) {
         return player != null
-            && player.getItemStackFromSlot(EntityEquipmentSlot.HEAD).getItem() == AllItems.GOGGLES.get();
+            && (player.getItemStackFromSlot(EntityEquipmentSlot.HEAD).getItem() == AllItems.GOGGLES.get()
+            || BaublesCompat.worn(player).stream()
+                .anyMatch(stack -> stack.getItem() == AllItems.GOGGLES.get()));
     }
 
     @Override

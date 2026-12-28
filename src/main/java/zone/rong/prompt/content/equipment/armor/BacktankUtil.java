@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.armor;
 
+import zone.rong.prompt.compat.baubles.BaublesCompat;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -61,6 +62,11 @@ public final class BacktankUtil {
                 continue;
             }
             ItemStack stack = entity.getItemStackFromSlot(slot);
+            if (stack.getItem() instanceof BacktankItem && hasAirRemaining(stack)) {
+                tanks.add(stack);
+            }
+        }
+        for (ItemStack stack : BaublesCompat.worn(entity)) {
             if (stack.getItem() instanceof BacktankItem && hasAirRemaining(stack)) {
                 tanks.add(stack);
             }
