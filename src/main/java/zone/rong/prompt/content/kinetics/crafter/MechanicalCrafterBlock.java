@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.crafter;
 
+import zone.rong.prompt.backport.block.Surroundings;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.SoundCategory;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -52,7 +53,7 @@ public class MechanicalCrafterBlock extends HorizontalKineticBlock implements IC
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, HORIZONTAL_FACING, POINTING);
+        return Surroundings.container(this, HORIZONTAL_FACING, POINTING);
     }
 
     @Override

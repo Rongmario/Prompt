@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.crafter;
 
+import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.tileentity.TileEntity;
 import zone.rong.prompt.content.contraptions.StructureTransform;
@@ -377,7 +378,13 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
+        BlockPos controllerBefore = this.input.controllerOf(this.pos);
         this.input.read(tag.getCompoundTag("ConnectedInput"));
+        if (clientPacket && this.world != null
+            && !controllerBefore.equals(this.input.controllerOf(this.pos))) {
+            // The textures of joined crafters run on into each other.
+            this.world.markBlockRangeForRenderUpdate(this.pos, this.pos);
+        }
         this.covered = tag.getBoolean("Cover");
         this.groupedItems = GroupedItems.read(tag.getCompoundTag("GroupedItems"));
         this.phase = Phase.IDLE;

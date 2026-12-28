@@ -37,21 +37,22 @@ public class CTModel extends BakedModelWrapper<IBakedModel> {
             return this.originalModel.getQuads(state, side, rand);
         }
         // A multipart model keeps what it has worked out for each state instance it is handed.
-        List<BakedQuad> quads = this.originalModel.getQuads(extended.getClean(), side, rand);
+        IBlockState listed = extended.getClean();
+        List<BakedQuad> quads = this.originalModel.getQuads(listed, side, rand);
         Surroundings around = extended.getValue(Surroundings.PROPERTY);
         if (around == null) {
             return quads;
         }
         List<BakedQuad> result = new ArrayList<>(quads.size());
         for (BakedQuad quad : quads) {
-            CTShift shift = this.behaviour.getShift(state, quad.getFace());
+            CTShift shift = this.behaviour.getShift(listed, quad.getFace());
             if (shift == null || quad.getSprite() != shift.originalSprite()) {
                 result.add(quad);
                 continue;
             }
             int size = shift.type().sheetSize();
             int index = shift.type()
-                .index(this.behaviour.joined(around.world(), around.pos(), state, quad.getFace()));
+                .index(this.behaviour.joined(around.world(), around.pos(), listed, quad.getFace()));
             result.add(CopycatModel.swapSprite(quad, shift.connectedSprite(), index % size,
                 index / size, size));
         }

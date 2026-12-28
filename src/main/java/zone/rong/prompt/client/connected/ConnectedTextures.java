@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiPredicate;
+import java.util.stream.Stream;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -56,6 +57,13 @@ public final class ConnectedTextures {
         casing(AllBlocks.REFINED_RADIANCE_CASING.get(), REFINED_RADIANCE);
         BEHAVIOURS.put(AllBlocks.RAILWAY_CASING.get(), new HorizontalCTBehaviour(RAILWAY_SIDE, RAILWAY));
         wears(AllBlocks.RAILWAY_CASING.get(), RAILWAY_SIDE, (state, face) -> true);
+
+        BEHAVIOURS.put(AllBlocks.MECHANICAL_CRAFTER.get(), new CrafterCTBehaviour(BRASS,
+            shift(CTType.VERTICAL, "crafter_side"), shift(CTType.HORIZONTAL, "crafter_side")));
+        BEHAVIOURS.put(AllBlocks.BRASS_TUNNEL.get(),
+            new BrassTunnelCTBehaviour(shift(CTType.VERTICAL, "tunnel/brass_tunnel_top")));
+        BEHAVIOURS.put(AllBlocks.ITEM_VAULT.get(),
+            new ItemVaultCTBehaviour(vaultSheets("medium"), vaultSheets("large")));
 
         encasedShaft(AllBlocks.ANDESITE_ENCASED_SHAFT.get(), ANDESITE);
         encasedShaft(AllBlocks.BRASS_ENCASED_SHAFT.get(), BRASS);
@@ -104,6 +112,15 @@ public final class ConnectedTextures {
         Casing there = CASINGS.get(other.getBlock());
         return here != null && there != null && here.shift == there.shift
             && here.sides.test(state, face) && there.sides.test(other, face);
+    }
+
+    private static CTShift[] vaultSheets(String size) {
+        return Stream.of("front", "top", "bottom", "side").map(face -> {
+            CTShift sheet = new CTShift(CTType.RECTANGLE, "vault/vault_" + face + "_small",
+                "vault/vault_" + face + "_" + size);
+            SHIFTS.add(sheet);
+            return sheet;
+        }).toArray(CTShift[]::new);
     }
 
     private static void casing(Block block, CTShift shift) {

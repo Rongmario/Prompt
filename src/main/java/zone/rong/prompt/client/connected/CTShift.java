@@ -24,9 +24,13 @@ public final class CTShift {
     private TextureAtlasSprite connectedSprite;
 
     CTShift(CTType type, String name) {
+        this(type, name, name + "_connected");
+    }
+
+    CTShift(CTType type, String original, String connected) {
         this.type = type;
-        this.original = new ResourceLocation(Prompt.ID, "block/" + name);
-        this.connected = new ResourceLocation(Prompt.ID, "block/" + name + "_connected");
+        this.original = new ResourceLocation(Prompt.ID, "block/" + original);
+        this.connected = new ResourceLocation(Prompt.ID, "block/" + connected);
     }
 
     void stitch(TextureMap map) {

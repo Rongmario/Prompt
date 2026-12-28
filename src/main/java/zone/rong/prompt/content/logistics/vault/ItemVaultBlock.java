@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.vault;
 
+import zone.rong.prompt.backport.block.Surroundings;
 import net.minecraft.block.SoundType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -52,7 +53,7 @@ public class ItemVaultBlock extends BaseBlock implements IWrenchable {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, HORIZONTAL_AXIS, LARGE);
+        return Surroundings.container(this, HORIZONTAL_AXIS, LARGE);
     }
 
     @Override

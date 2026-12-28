@@ -16,6 +16,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.wrapper.CombinedInvWrapper;
@@ -28,6 +29,14 @@ public class ConnectedInput {
 
     boolean controller = true;
     final List<BlockPos> data = new ArrayList<>(List.of(BlockPos.ORIGIN));
+
+    /** Whether the crafters at both places feed one grid. */
+    public static boolean areConnected(IBlockAccess world, BlockPos pos, BlockPos otherPos) {
+        return world.getTileEntity(pos) instanceof MechanicalCrafterBlockEntity first
+            && world.getTileEntity(otherPos) instanceof MechanicalCrafterBlockEntity second
+            && first.getConnectedInput().controllerOf(pos)
+                .equals(second.getConnectedInput().controllerOf(otherPos));
+    }
 
     BlockPos controllerOf(BlockPos pos) {
         return this.controller ? pos : pos.add(this.data.get(0));

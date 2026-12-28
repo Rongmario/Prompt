@@ -668,8 +668,14 @@ public class BrassTunnelBlockEntity extends BeltTunnelBlockEntity
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
         this.syncedOutputActive = tag.getBoolean("SyncedOutput");
-        this.connectedLeft = tag.getBoolean("ConnectedLeft");
-        this.connectedRight = tag.getBoolean("ConnectedRight");
+        boolean left = tag.getBoolean("ConnectedLeft");
+        boolean right = tag.getBoolean("ConnectedRight");
+        boolean joined = left != this.connectedLeft || right != this.connectedRight;
+        this.connectedLeft = left;
+        this.connectedRight = right;
+        if (clientPacket && this.world != null && joined) {
+            this.world.markBlockRangeForRenderUpdate(this.pos, this.pos);
+        }
         this.stackToDistribute = new ItemStack(tag.getCompoundTag("StackToDistribute"));
         this.stackEnteredFrom = tag.hasKey("StackEnteredFrom")
             ? EnumFacing.byIndex(tag.getInteger("StackEnteredFrom")) : null;

@@ -56,23 +56,31 @@ public abstract class CTBehaviour {
         return this.reverseUVs(state, face);
     }
 
-    /** The {@link CTType} bits of the neighbours a face joins. */
-    public final int joined(IBlockAccess world, BlockPos pos, IBlockState state, EnumFacing face) {
+    /** The way the sheet's right runs in the world on that face. */
+    protected EnumFacing right(IBlockState state, EnumFacing face) {
         EnumFacing right = face.getAxis() == EnumFacing.Axis.X ? EnumFacing.SOUTH : EnumFacing.WEST;
-        EnumFacing up = face.getAxis().isHorizontal() ? EnumFacing.UP : EnumFacing.NORTH;
         if (face.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE) {
             right = right.getOpposite();
         }
         if (face == EnumFacing.DOWN) {
             right = right.getOpposite();
+        }
+        return this.reverseUVsHorizontally(state, face) ? right.getOpposite() : right;
+    }
+
+    /** The way the sheet's top points in the world on that face. */
+    protected EnumFacing up(IBlockState state, EnumFacing face) {
+        EnumFacing up = face.getAxis().isHorizontal() ? EnumFacing.UP : EnumFacing.NORTH;
+        if (face == EnumFacing.DOWN) {
             up = up.getOpposite();
         }
-        if (this.reverseUVsHorizontally(state, face)) {
-            right = right.getOpposite();
-        }
-        if (this.reverseUVsVertically(state, face)) {
-            up = up.getOpposite();
-        }
+        return this.reverseUVsVertically(state, face) ? up.getOpposite() : up;
+    }
+
+    /** The {@link CTType} bits of the neighbours a face joins. */
+    public final int joined(IBlockAccess world, BlockPos pos, IBlockState state, EnumFacing face) {
+        EnumFacing right = this.right(state, face);
+        EnumFacing up = this.up(state, face);
 
         int joined = 0;
         EnumFacing left = right.getOpposite();

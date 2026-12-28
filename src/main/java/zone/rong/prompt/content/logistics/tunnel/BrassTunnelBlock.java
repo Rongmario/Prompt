@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.logistics.tunnel;
 
+import zone.rong.prompt.backport.block.Surroundings;
+import net.minecraft.block.state.BlockStateContainer;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
@@ -28,6 +30,11 @@ public class BrassTunnelBlock extends BeltTunnelBlock {
 
     public BrassTunnelBlock(BlockProperties properties) {
         super(properties);
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return Surroundings.container(this, SHAPE, HORIZONTAL_AXIS);
     }
 
     @Override

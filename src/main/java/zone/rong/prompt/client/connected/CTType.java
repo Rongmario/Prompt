@@ -26,6 +26,19 @@ public enum CTType {
         }
     },
 
+    RECTANGLE(4) {
+        @Override
+        public int index(int joined) {
+            int up = bit(joined, UP);
+            int down = bit(joined, DOWN);
+            int left = bit(joined, LEFT);
+            int right = bit(joined, RIGHT);
+            int x = left + right == 2 ? 2 : left == 1 ? 3 : right;
+            int y = up + down == 2 ? 1 : up == 1 ? 2 : down == 1 ? 0 : 3;
+            return x + 4 * y;
+        }
+    },
+
     OMNIDIRECTIONAL(8) {
         @Override
         public int index(int joined) {
