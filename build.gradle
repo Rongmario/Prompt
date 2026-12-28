@@ -251,3 +251,8 @@ tasks.matching { it.name in ['clearSkiesCheck', 'formatJavaCheck'] }.configureEa
 tasks.withType(JavaExec).configureEach {
     systemProperty 'foundation.loadsall', 'true'
 }
+
+// CC: Tweaked's jar carries API sources, which javadoc would otherwise read and reject.
+tasks.withType(Javadoc).configureEach {
+    options.addStringOption('sourcepath', sourceSets.main.java.srcDirs.join(File.pathSeparator))
+}
