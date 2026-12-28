@@ -30,6 +30,7 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.block.Surroundings;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
@@ -76,7 +77,7 @@ public class GirderBlock extends BaseBlock implements IWrenchable {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, X, Z, TOP, BOTTOM, AXIS);
+        return Surroundings.container(this, X, Z, TOP, BOTTOM, AXIS);
     }
 
     @Override

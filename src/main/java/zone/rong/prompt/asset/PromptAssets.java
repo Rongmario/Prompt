@@ -1408,6 +1408,7 @@ private static void pistons() {
         blockTexture("girder");
         blockTexture("girder_pole");
         blockTexture("girder_pole_side");
+        blockTexture("girder_pole_side_connected");
 
         for (String part : new String[] { "block", "block_top", "block_bottom" }) {
             blockModel("metal_girder_encased_shaft/" + part);

@@ -6,6 +6,7 @@
 package zone.rong.prompt.content.decoration.palettes;
 
 import net.minecraft.block.BlockTrapDoor;
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.BlockRenderLayer;
@@ -17,6 +18,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.block.Surroundings;
 
 /**
  * One of Create's trapdoors.
@@ -49,7 +51,7 @@ public class MetalTrapDoorBlock extends BlockTrapDoor {
             && super.shouldSideBeRendered(state, world, pos, side);
     }
 
-    private static boolean isConnected(IBlockState state, IBlockState other, EnumFacing side) {
+    public static boolean isConnected(IBlockState state, IBlockState other, EnumFacing side) {
         boolean open = state.getValue(OPEN);
         DoorHalf half = state.getValue(HALF);
         EnumFacing facing = state.getValue(FACING);
@@ -62,6 +64,16 @@ public class MetalTrapDoorBlock extends BlockTrapDoor {
         }
         return facing.getOpposite() == other.getValue(FACING) && side.getAxis() == facing.getAxis()
             || facing == other.getValue(FACING) && side.getAxis() != facing.getAxis();
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return Surroundings.container(this, FACING, OPEN, HALF);
+    }
+
+    @Override
+    public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return Surroundings.fill(state, world, pos);
     }
 
     @Override

@@ -61,6 +61,8 @@ public final class ConnectedTextures {
         casing(AllBlocks.REFINED_RADIANCE_CASING.get(), REFINED_RADIANCE);
         glass();
         stones();
+        BEHAVIOURS.put(AllBlocks.METAL_GIRDER.get(),
+            new GirderCTBehaviour(shift(CTType.VERTICAL, "girder_pole_side")));
         scaffolding();
         roofing();
 
@@ -142,6 +144,7 @@ public final class ConnectedTextures {
         BEHAVIOURS.put(block("horizontal_framed_glass_pane"), new GlassPaneCTBehaviour(horizontal));
         BEHAVIOURS.put(block("vertical_framed_glass_pane"), new GlassPaneCTBehaviour(vertical));
 
+        BEHAVIOURS.put(block("framed_glass_trapdoor"), new TrapdoorCTBehaviour(framed));
         for (String window : AllBlocks.WINDOWS) {
             if (window.equals("weathered_iron")) {
                 CTShift[] weathered = IntStream.rangeClosed(1, 4)
