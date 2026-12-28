@@ -58,6 +58,12 @@ public final class ConnectedTextures {
         BEHAVIOURS.put(AllBlocks.RAILWAY_CASING.get(), new HorizontalCTBehaviour(RAILWAY_SIDE, RAILWAY));
         wears(AllBlocks.RAILWAY_CASING.get(), RAILWAY_SIDE, (state, face) -> true);
 
+        CTShift chassisEnd = shift(CTType.OMNIDIRECTIONAL, "linear_chassis_end");
+        CTShift stickyChassisEnd = shift(CTType.OMNIDIRECTIONAL, "linear_chassis_end_sticky");
+        BEHAVIOURS.put(AllBlocks.LINEAR_CHASSIS.get(), new ChassisCTBehaviour(
+            shift(CTType.OMNIDIRECTIONAL, "linear_chassis_side"), chassisEnd, stickyChassisEnd));
+        BEHAVIOURS.put(AllBlocks.SECONDARY_LINEAR_CHASSIS.get(), new ChassisCTBehaviour(
+            shift(CTType.OMNIDIRECTIONAL, "secondary_linear_chassis_side"), chassisEnd, stickyChassisEnd));
         BEHAVIOURS.put(AllBlocks.MECHANICAL_CRAFTER.get(), new CrafterCTBehaviour(BRASS,
             shift(CTType.VERTICAL, "crafter_side"), shift(CTType.HORIZONTAL, "crafter_side")));
         BEHAVIOURS.put(AllBlocks.BRASS_TUNNEL.get(),

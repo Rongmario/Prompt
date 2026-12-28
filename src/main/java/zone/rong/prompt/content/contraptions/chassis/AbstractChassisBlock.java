@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.chassis;
 
+import zone.rong.prompt.backport.block.Surroundings;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import javax.annotation.Nullable;
 
@@ -186,7 +187,7 @@ public abstract class AbstractChassisBlock extends BaseBlock implements Transfor
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, this.stateProperties());
+        return Surroundings.container(this, this.stateProperties());
     }
 
     /**

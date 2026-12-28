@@ -475,6 +475,10 @@ public final class PromptAssets {
         blockTexture("linear_chassis_end_sticky");
         blockTexture("linear_chassis_side");
         blockTexture("secondary_linear_chassis_side");
+        for (String chassis : new String[] {"linear_chassis_end", "linear_chassis_end_sticky",
+            "linear_chassis_side", "secondary_linear_chassis_side"}) {
+            blockTexture(chassis + "_connected");
+        }
         blockTexture("radial_chassis_end");
         blockTexture("radial_chassis_side");
         blockTexture("radial_chassis_side_sticky");
