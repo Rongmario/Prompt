@@ -45,6 +45,8 @@ public class PipeConnection {
         public boolean complete;
         /** How far along the half block it has crept, from 0 to 1. */
         public float progress;
+        /** The progress a tick earlier, to draw between the two. */
+        public float previousProgress;
 
         private Flow(boolean inbound, FluidStack fluid) {
             this.inbound = inbound;
@@ -168,6 +170,7 @@ public class PipeConnection {
         }
         float speed = 1 / 32f
             + MathHelper.clamp(this.pressure(this.flow.inbound) / 128f, 0, 1) * 31 / 32f;
+        this.flow.previousProgress = this.flow.progress;
         this.flow.progress = Math.min(this.flow.progress + speed, 1);
         if (this.flow.progress >= 1) {
             this.flow.complete = true;
@@ -209,6 +212,7 @@ public class PipeConnection {
         this.flow = new Flow(data.getBoolean("In"), fluid);
         this.flow.complete = data.getBoolean("Complete");
         this.flow.progress = data.getFloat("Progress");
+        this.flow.previousProgress = this.flow.progress;
     }
 
     /** Positive when the pressure out of this side is the greater. */

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.fluids.pipes.StraightPipeBlockEntity;
 import zone.rong.prompt.client.connected.ConnectedTextures;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlockEntity;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
@@ -301,6 +302,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(CreativeFluidTankBlockEntity.class, new FluidTankRenderer());
         BlockEntityRenderers.register(SpoutBlockEntity.class, new SpoutRenderer());
         BlockEntityRenderers.register(ItemDrainBlockEntity.class, new ItemDrainRenderer());
+        BlockEntityRenderers.register(StraightPipeBlockEntity.class, new GlassPipeRenderer());
         BlockEntityRenderers.register(MechanicalCrafterBlockEntity.class,
             new MechanicalCrafterRenderer());
         BlockEntityRenderers.register(DepotBlockEntity.class, new DepotRenderer());

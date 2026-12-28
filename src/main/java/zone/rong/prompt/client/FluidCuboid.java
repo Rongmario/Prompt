@@ -14,9 +14,11 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.joml.Quaternionf;
 import org.lwjgl.BufferUtils;
 import zone.rong.prompt.backport.render.PoseStack;
 
@@ -54,6 +56,73 @@ public final class FluidCuboid {
         box(builder, sprite, colour, packedLight, minX, minY, minZ, maxX, maxY, maxZ);
         Tessellator.getInstance().draw();
 
+        GlStateManager.disableBlend();
+        GlStateManager.enableLighting();
+        GlStateManager.popMatrix();
+    }
+
+    /**
+     * Draws the half of a pipe's run between its centre and one side, as far as the fluid has
+     * crept. Inbound fluid comes from the side, outbound fluid heads for it.
+     *
+     * @param cap whether to close off the leading end
+     */
+    public static void stream(PoseStack pose, FluidStack fluid, int packedLight, EnumFacing side,
+                              float radius, float progress, boolean inbound, boolean cap) {
+        EnumFacing flowing = inbound ? side.getOpposite() : side;
+        float yMax = inbound ? 0.5F : 0;
+        float yMin = yMax - progress * 0.5F;
+
+        TextureMap atlas = Minecraft.getMinecraft().getTextureMapBlocks();
+        TextureAtlasSprite flow = atlas.getAtlasSprite(fluid.getFluid().getFlowing(fluid).toString());
+        TextureAtlasSprite still = atlas.getAtlasSprite(fluid.getFluid().getStill(fluid).toString());
+        int colour = fluid.getFluid().getColor(fluid);
+        int red = (colour >> 16) & 0xFF;
+        int green = (colour >> 8) & 0xFF;
+        int blue = colour & 0xFF;
+        int alpha = (colour >>> 24) == 0 ? 0xFF : (colour >>> 24);
+        // A glowing fluid lights itself.
+        int sky = packedLight >>> 16;
+        int block = Math.max(packedLight & 0xFFFF, fluid.getFluid().getLuminosity(fluid) << 4);
+
+        pose.pushPose();
+        pose.translate(0.5F, 0.5F, 0.5F);
+        pose.mulPose(new Quaternionf().rotationTo(0, -1, 0,
+            flowing.getXOffset(), flowing.getYOffset(), flowing.getZOffset()));
+        MATRIX.clear();
+        pose.last().pose().get(MATRIX);
+        pose.popPose();
+
+        GlStateManager.pushMatrix();
+        GlStateManager.multMatrix(MATRIX);
+        GlStateManager.disableLighting();
+        GlStateManager.enableBlend();
+        Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
+        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        builder.begin(7, DefaultVertexFormats.BLOCK);
+
+        // A flowing sprite covers two blocks each way.
+        float u0 = flow.getInterpolatedU(4 - radius * 8);
+        float u1 = flow.getInterpolatedU(4 + radius * 8);
+        float v0 = flow.getInterpolatedV((0.5F - yMax) * 8);
+        float v1 = flow.getInterpolatedV((0.5F - yMin) * 8);
+        float r = radius;
+        quad(builder, red, green, blue, alpha, sky, block, u0, v1, u1, v0,
+            -r, yMin, -r, -r, yMax, -r, r, yMax, -r, r, yMin, -r);
+        quad(builder, red, green, blue, alpha, sky, block, u0, v1, u1, v0,
+            r, yMin, r, r, yMax, r, -r, yMax, r, -r, yMin, r);
+        quad(builder, red, green, blue, alpha, sky, block, u0, v1, u1, v0,
+            -r, yMin, r, -r, yMax, r, -r, yMax, -r, -r, yMin, -r);
+        quad(builder, red, green, blue, alpha, sky, block, u0, v1, u1, v0,
+            r, yMin, -r, r, yMax, -r, r, yMax, r, r, yMin, r);
+        if (cap) {
+            quad(builder, red, green, blue, alpha, sky, block,
+                still.getInterpolatedU(8 - radius * 16), still.getInterpolatedV(8 - radius * 16),
+                still.getInterpolatedU(8 + radius * 16), still.getInterpolatedV(8 + radius * 16),
+                -r, yMin, -r, r, yMin, -r, r, yMin, r, -r, yMin, r);
+        }
+
+        Tessellator.getInstance().draw();
         GlStateManager.disableBlend();
         GlStateManager.enableLighting();
         GlStateManager.popMatrix();
