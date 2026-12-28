@@ -1,0 +1,19 @@
+{
+  "type": "prompt:deploying",
+  "ingredients": [
+    {
+      "item": "prompt:exposed_copper_shingle_slab",
+      "data": 0
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "honeycomb"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:waxed_exposed_copper_shingle_slab",
+      "data": 0
+    }
+  ]
+}

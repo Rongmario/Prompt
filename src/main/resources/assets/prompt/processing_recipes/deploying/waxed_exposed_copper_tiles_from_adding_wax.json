@@ -1,0 +1,17 @@
+{
+  "type": "prompt:deploying",
+  "ingredients": [
+    {
+      "item": "prompt:exposed_copper_tiles"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "honeycomb"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:waxed_exposed_copper_tiles"
+    }
+  ]
+}

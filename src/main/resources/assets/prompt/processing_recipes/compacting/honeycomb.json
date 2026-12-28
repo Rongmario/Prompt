@@ -1,0 +1,14 @@
+{
+  "type": "prompt:compacting",
+  "ingredients": [
+    {
+      "fluid": "honey",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:honeycomb"
+    }
+  ]
+}

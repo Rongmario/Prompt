@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.decoration.copper.CopperWeathering;
 import zone.rong.prompt.content.schematics.cannon.SchematicannonBlock;
 import zone.rong.prompt.content.materials.ExperienceBlock;
 import zone.rong.prompt.content.decoration.CardboardBlock;
@@ -1931,7 +1932,7 @@ public final class AllBlocks {
         "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo",
         "crimson", "warped", "industrial_iron", "ornate_iron", "weathered_iron" };
 
-    /** The copper roofing, by how far it has weathered. Create's waxed copies are left out. */
+    /** The copper roofing, by how far it has weathered. Each stage also has a waxed copy. */
     public static final String[] COPPER_AGES = {
         "copper", "exposed_copper", "weathered_copper", "oxidized_copper" };
 
@@ -1953,28 +1954,34 @@ public final class AllBlocks {
     private static List<BlockEntry<? extends net.minecraft.block.Block>> roofing() {
         List<BlockEntry<? extends net.minecraft.block.Block>> blocks = new ArrayList<>();
         for (String age : COPPER_AGES) {
-            for (String cover : new String[] { "shingle", "tile" }) {
+            for (String cover : new String[] { "shingle", "tile", "waxed_shingle", "waxed_tile" }) {
+                boolean waxed = cover.startsWith("waxed_");
+                String name = waxed ? "waxed_" + age + "_" + cover.substring(6) : age + "_" + cover;
+                boolean weathers = !waxed && !age.equals("oxidized_copper");
                 BlockEntry<LayeredBlock> full = Prompt.REGISTRATE
-                    .block(age + "_" + cover + "s", LayeredBlock::new)
+                    .block(name + "s", p -> weathers ? new CopperWeathering.Full(p) : new LayeredBlock(p))
                     .transform(metal())
                     .simpleItem()
                     .register();
                 blocks.add(full);
                 BlockEntry<PaletteSlabBlock.Half> slab = Prompt.REGISTRATE
-                    .block(age + "_" + cover + "_slab", PaletteSlabBlock.Half::new)
+                    .block(name + "_slab",
+                        p -> weathers ? new CopperWeathering.Slab(p) : new PaletteSlabBlock.Half(p))
                     .transform(metal())
                     .register();
                 blocks.add(slab);
                 BlockEntry<PaletteSlabBlock.Double> doubleSlab = Prompt.REGISTRATE
-                    .block(age + "_" + cover + "_slab_double",
-                        p -> new PaletteSlabBlock.Double(p, slab.get()))
+                    .block(name + "_slab_double", p -> weathers
+                        ? new CopperWeathering.DoubleSlab(p, slab.get())
+                        : new PaletteSlabBlock.Double(p, slab.get()))
                     .transform(metal())
                     .register();
                 blocks.add(doubleSlab);
-                slabItem(age + "_" + cover + "_slab", slab, doubleSlab);
+                slabItem(name + "_slab", slab, doubleSlab);
                 blocks.add(Prompt.REGISTRATE
-                    .block(age + "_" + cover + "_stairs",
-                        p -> new PaletteStairsBlock(p, full.get().getDefaultState()))
+                    .block(name + "_stairs", p -> weathers
+                        ? new CopperWeathering.Stairs(p, full.get().getDefaultState())
+                        : new PaletteStairsBlock(p, full.get().getDefaultState()))
                     .transform(metal())
                     .simpleItem()
                     .register());

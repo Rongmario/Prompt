@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "variant=default": {
+      "model": "prompt:exposed_copper_tiles"
+    }
+  }
+}

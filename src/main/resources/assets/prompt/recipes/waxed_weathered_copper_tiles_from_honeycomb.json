@@ -1,0 +1,16 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:weathered_copper_tiles"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "honeycomb"
+    }
+  ],
+  "result": {
+    "item": "prompt:waxed_weathered_copper_tiles",
+    "data": 0
+  }
+}

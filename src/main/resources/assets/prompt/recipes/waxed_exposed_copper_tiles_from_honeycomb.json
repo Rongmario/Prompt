@@ -1,0 +1,16 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:exposed_copper_tiles"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "honeycomb"
+    }
+  ],
+  "result": {
+    "item": "prompt:waxed_exposed_copper_tiles",
+    "data": 0
+  }
+}

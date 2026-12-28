@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "variant=default": {
+      "model": "prompt:oxidized_copper_shingles"
+    }
+  }
+}

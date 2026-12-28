@@ -15,6 +15,7 @@ fluid.prompt.milk=Milk
 item.prompt.copper_ingot.name=Copper Ingot
 item.prompt.chain.name=Chain
 item.prompt.raw_copper.name=Raw Copper
+item.prompt.honeycomb.name=Honeycomb
 
 tile.prompt.belt_downward.name=Belt
 tile.prompt.belt_sideways.name=Belt

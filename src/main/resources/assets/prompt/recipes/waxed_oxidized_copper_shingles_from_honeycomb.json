@@ -1,0 +1,16 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:oxidized_copper_shingles"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "honeycomb"
+    }
+  ],
+  "result": {
+    "item": "prompt:waxed_oxidized_copper_shingles",
+    "data": 0
+  }
+}

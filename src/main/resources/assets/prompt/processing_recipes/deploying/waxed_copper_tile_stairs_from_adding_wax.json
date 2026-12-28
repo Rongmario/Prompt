@@ -1,0 +1,17 @@
+{
+  "type": "prompt:deploying",
+  "ingredients": [
+    {
+      "item": "prompt:copper_tile_stairs"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "honeycomb"
+    }
+  ],
+  "results": [
+    {
+      "item": "prompt:waxed_copper_tile_stairs"
+    }
+  ]
+}

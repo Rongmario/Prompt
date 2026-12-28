@@ -147,6 +147,8 @@ public enum AllOreDictionary {
         ore(new ItemStack(Blocks.DISPENSER), CONTRAPTION_CONTROLLED.oreName);
         ore(new ItemStack(Blocks.DROPPER), CONTRAPTION_CONTROLLED.oreName);
 
+        ore(AllItems.HONEYCOMB.asStack(), "honeycomb");
+
         BlockMovementChecks.registerBrittleCheck(
             state -> BRITTLE.matches(state) ? CheckResult.SUCCESS : CheckResult.PASS);
         BlockMovementChecks.registerMovementNecessaryCheck((state, world, pos) ->

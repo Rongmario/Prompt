@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraft.block.BlockStairs;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Objects;
@@ -84,6 +85,52 @@ public final class DecorationCheck implements WorldCheck {
         this.readCopycats(failures);
         this.readWornProperties(failures);
         this.readDeployerCooldowns(failures);
+        this.readRoofing(failures);
+    }
+
+    private void readRoofing(List<String> failures) {
+        BlockPos pos = this.at(20, 2, 1);
+        this.world.setBlockState(pos, block("exposed_copper_shingle_stairs").getDefaultState()
+            .withProperty(BlockStairs.FACING, EnumFacing.WEST));
+
+        ItemStack comb = new ItemStack(AllItems.HONEYCOMB.get(), 2);
+        this.use(comb, pos, EnumFacing.UP, 1);
+        this.use(comb, pos, EnumFacing.UP, 1);
+        expect(failures, "waxed by honeycomb", this.world.getBlockState(pos).getBlock(),
+            block("waxed_exposed_copper_shingle_stairs"));
+        expect(failures, "honeycomb left after waxing once", comb.getCount(), 1);
+
+        ItemStack axe = new ItemStack(Items.IRON_AXE);
+        this.use(axe, pos, EnumFacing.UP, 1);
+        expect(failures, "wax taken off by an axe", this.world.getBlockState(pos).getBlock(),
+            block("exposed_copper_shingle_stairs"));
+        this.use(axe, pos, EnumFacing.UP, 1);
+        this.use(axe, pos, EnumFacing.UP, 1);
+        expect(failures, "green scraped off by an axe", this.world.getBlockState(pos).getBlock(),
+            block("copper_shingle_stairs"));
+        expect(failures, "facing kept through waxing and scraping",
+            this.world.getBlockState(pos).getValue(BlockStairs.FACING), EnumFacing.WEST);
+        expect(failures, "uses taken off the axe", axe.getItemDamage(), 2);
+
+        expect(failures, "copper greened to the last stage", this.greened(pos, "copper_shingles"),
+            block("oxidized_copper_shingles"));
+        expect(failures, "waxed copper greened", this.greened(pos, "waxed_copper_shingles"),
+            block("waxed_copper_shingles"));
+        this.world.setBlockState(pos.east(), block("copper_tiles").getDefaultState());
+        expect(failures, "copper greened beside younger copper", this.greened(pos, "exposed_copper_shingles"),
+            block("exposed_copper_shingles"));
+        this.world.setBlockToAir(pos);
+        this.world.setBlockToAir(pos.east());
+    }
+
+    /** What a block of roofing has become after a great many random ticks. */
+    private Block greened(BlockPos pos, String name) {
+        this.world.setBlockState(pos, block(name).getDefaultState());
+        for (int i = 0; i < 2000; i++) {
+            IBlockState state = this.world.getBlockState(pos);
+            state.getBlock().updateTick(this.world, pos, state, this.world.rand);
+        }
+        return this.world.getBlockState(pos).getBlock();
     }
 
     private void readSlabs(List<String> failures) {

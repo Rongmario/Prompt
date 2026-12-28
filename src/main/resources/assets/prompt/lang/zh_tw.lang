@@ -15,6 +15,7 @@ fluid.prompt.milk=牛奶
 item.prompt.chain.name=鎖鏈
 item.prompt.copper_ingot.name=銅錠
 item.prompt.raw_copper.name=銅原礦
+item.prompt.honeycomb.name=蜂巢片
 
 tile.prompt.belt_downward.name=輸送帶
 tile.prompt.belt_sideways.name=輸送帶

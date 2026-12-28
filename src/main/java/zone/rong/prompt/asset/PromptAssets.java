@@ -714,6 +714,7 @@ private static void pistons() {
         ingredient("sturdy_sheet");
         ingredient("unprocessed_obsidian_sheet");
         ingredient("wheat_flour");
+        vanillaTexture("1.21.1", "item/honeycomb");
         ingredient("whisk");
         ingredient("zinc_ingot");
         ingredient("zinc_nugget");

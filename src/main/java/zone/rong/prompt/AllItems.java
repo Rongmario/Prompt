@@ -318,6 +318,7 @@ public final class AllItems {
         assembly("unprocessed_obsidian_sheet");
 
     public static final ItemEntry<Item> WHEAT_FLOUR = ingredient("wheat_flour");
+    public static final ItemEntry<Item> HONEYCOMB = ingredient("honeycomb");
 
     public static final ItemEntry<Item> WHISK = ingredient("whisk");
 

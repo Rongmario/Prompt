@@ -1,0 +1,17 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "prompt:copper_tile_slab",
+      "data": 0
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "honeycomb"
+    }
+  ],
+  "result": {
+    "item": "prompt:waxed_copper_tile_slab",
+    "data": 0
+  }
+}
