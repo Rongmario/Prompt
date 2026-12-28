@@ -20,6 +20,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorRidingPacket;
+import zone.rong.prompt.foundation.utility.ServerSpeedProvider;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -123,7 +124,7 @@ public final class ChainConveyorRidingHandler {
     }
 
     private static void advance(Minecraft mc, ChainConveyorBlockEntity conveyor) {
-        float speed = conveyor.getSpeed() / 360.0F;
+        float speed = conveyor.getSpeed() / 360.0F * ServerSpeedProvider.get();
         if (onChain()) {
             ChainConveyorBlockEntity.ConnectionStats stats = conveyor.getStats(connection);
             if (stats == null) {

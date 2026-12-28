@@ -39,6 +39,7 @@ public final class KineticsConfig {
     public static int MAX_CHASSIS_RANGE;
     public static int MAX_PISTON_POLES;
     public static int MAX_ROPE_LENGTH;
+    public static int TICKRATE_SYNC_TIMER;
     public static int ROLLER_FILL_DEPTH;
     public static int MAX_CART_COUPLING_LENGTH;
     public static boolean SURVIVAL_CONTRAPTION_PICKUP;
@@ -101,6 +102,8 @@ public final class KineticsConfig {
 
         MAX_BLOCKS_MOVED = config.getInt("maxBlocksMoved", CONTRAPTIONS, 2048, 1, Integer.MAX_VALUE,
             "Maximum amount of blocks in a structure movable by Pistons, Bearings or other means.");
+        TICKRATE_SYNC_TIMER = config.getInt("tickrateSyncTimer", CONTRAPTIONS, 20, 5, Integer.MAX_VALUE,
+            "Ticks between the signals that tell clients how fast the server is running.");
         MAX_CHASSIS_RANGE = config.getInt("maxChassisRange", CONTRAPTIONS, 16, 1, Integer.MAX_VALUE,
             "Maximum value of a chassis attachment range.");
         MAX_PISTON_POLES = config.getInt("maxPistonPoles", CONTRAPTIONS, 64, 1, Integer.MAX_VALUE,

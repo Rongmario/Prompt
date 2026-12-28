@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
+import zone.rong.prompt.foundation.utility.ServerSpeedProvider;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -334,8 +335,11 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
     }
 
     public float getMovementSpeed() {
-        float speed = MathHelper.clamp(convertToLinear(this.getSpeed()), -0.49F, 0.49F)
-            + this.clientOffsetDiff / 2.0F;
+        float speed = MathHelper.clamp(convertToLinear(this.getSpeed()), -0.49F, 0.49F);
+        if (this.world.isRemote) {
+            speed *= ServerSpeedProvider.get();
+        }
+        speed += this.clientOffsetDiff / 2.0F;
         if (this.sequencedOffsetLimit >= 0) {
             float limit = (float) this.sequencedOffsetLimit;
             speed = MathHelper.clamp(speed, -limit, limit);

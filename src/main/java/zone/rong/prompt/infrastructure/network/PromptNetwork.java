@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.foundation.utility.ServerSpeedPacket;
 import zone.rong.prompt.content.trains.TrainHonkEffectPacket;
 import zone.rong.prompt.content.trains.TrainHonkPacket;
 import zone.rong.prompt.content.logistics.depot.EjectorAwardPacket;
@@ -228,7 +229,8 @@ public final class PromptNetwork {
         toServer(GaugeObservedPacket.class, id++);
         toServer(EjectorAwardPacket.class, id++);
         toServer(TrainHonkPacket.class, id++);
-        toClient(TrainHonkEffectPacket.class, id);
+        toClient(TrainHonkEffectPacket.class, id++);
+        toClient(ServerSpeedPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

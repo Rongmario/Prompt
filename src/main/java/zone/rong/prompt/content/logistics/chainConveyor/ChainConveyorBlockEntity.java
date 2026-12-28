@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.chainConveyor;
 
+import zone.rong.prompt.foundation.utility.ServerSpeedProvider;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -247,7 +248,7 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity {
             this.removeInvalidConnections();
         }
 
-        float speed = this.getSpeed() / 360.0F;
+        float speed = this.getSpeed() / 360.0F * (this.world.isRemote ? ServerSpeedProvider.get() : 1);
         float distancePerTick = Math.abs(speed);
         float degreesPerTick = speed / ((float) Math.PI * 1.5F) * 360.0F;
         boolean reversedPreviously = this.reversed;

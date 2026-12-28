@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import zone.rong.prompt.foundation.utility.ServerSpeedProvider;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
@@ -132,7 +133,7 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         }
         float speed = convertToAngular(this.isWindmill() ? this.getGeneratedSpeed()
             : this.getSpeed());
-        return this.world.isRemote ? speed + this.clientAngleDiff / 3.0F : speed;
+        return this.world.isRemote ? speed * ServerSpeedProvider.get() + this.clientAngleDiff / 3.0F : speed;
     }
 
     @Override

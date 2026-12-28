@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import zone.rong.prompt.foundation.utility.ServerSpeedProvider;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -127,7 +128,8 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
 
     /** Negative, because a clock's hands run the other way round from the bearing's own angle. */
     public float getAngularSpeed() {
-        return -Math.abs(this.getSpeed() * 3 / 10.0F);
+        float speed = -Math.abs(this.getSpeed() * 3 / 10.0F);
+        return this.world.isRemote ? speed * ServerSpeedProvider.get() : speed;
     }
 
     public float getHourArmSpeed() {

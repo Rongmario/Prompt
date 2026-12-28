@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.belt.transport;
 
+import zone.rong.prompt.foundation.utility.ServerSpeedProvider;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -110,7 +111,7 @@ public class BeltInventory {
                 continue;
             }
 
-            float movement = beltSpeed;
+            float movement = onClient ? beltSpeed * ServerSpeedProvider.get() : beltSpeed;
             boolean noMovement = false;
             float currentPos = currentItem.beltPosition;
 

@@ -20,6 +20,7 @@ import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.sync.GantryContraptionUpdatePacket;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlock;
 import zone.rong.prompt.content.kinetics.gantry.GantryShaftBlockEntity;
+import zone.rong.prompt.foundation.utility.ServerSpeedProvider;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -168,7 +169,7 @@ public class GantryContraptionEntity extends AbstractContraptionEntity {
         }
         float modifier = this.movementAxis.getAxisDirection().getOffset();
         Vec3d motion = new Vec3d(this.movementAxis.getDirectionVec())
-            .scale(this.axisMotion + this.clientOffsetDiff * modifier / 2.0D);
+            .scale((this.axisMotion + this.clientOffsetDiff * modifier / 2.0D) * ServerSpeedProvider.get());
         if (this.sequencedOffsetLimit >= 0) {
             motion = clampComponentWise(motion, (float) this.sequencedOffsetLimit);
         }
