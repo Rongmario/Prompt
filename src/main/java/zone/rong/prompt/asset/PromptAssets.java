@@ -825,6 +825,7 @@ private static void pistons() {
         }
         VERBATIM.add("assets/create/textures/block/copper_backtank.png");
         VERBATIM.add("assets/create/textures/block/netherite_backtank.png");
+        VERBATIM.add("assets/create/textures/models/armor/netherite_diving_arm.png");
         for (String layer : new String[] { "copper_diving_layer_1", "netherite_diving_layer_1",
             "netherite_diving_layer_2", "cardboard_layer_1", "cardboard_layer_2" }) {
             VERBATIM.add("assets/create/textures/models/armor/" + layer + ".png");

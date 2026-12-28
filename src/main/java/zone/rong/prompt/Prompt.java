@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.client.BacktankArmorLayer;
 import zone.rong.prompt.compat.computercraft.ComputerCraftCompat;
 import net.minecraftforge.fml.common.Loader;
 import zone.rong.prompt.infrastructure.command.PromptCommand;
@@ -127,6 +128,9 @@ public final class Prompt {
         AllRecipes.registerSmelting();
         AllInteractionBehaviours.registerDoors();
         ProcessingRecipeLoader.loadAll();
+        if (event.getSide().isClient()) {
+            BacktankArmorLayer.registerOnAll();
+        }
     }
 
     @Mod.EventHandler

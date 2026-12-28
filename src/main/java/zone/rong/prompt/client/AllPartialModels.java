@@ -77,6 +77,14 @@ public final class AllPartialModels {
 
     public static final PartialModel FLUID_PIPE_CASING = block("fluid_pipe/casing");
 
+    public static final PartialModel COPPER_BACKTANK_SHAFT = block("copper_backtank/block_shaft_input");
+
+    public static final PartialModel COPPER_BACKTANK_COGS = block("copper_backtank/block_cogs");
+
+    public static final PartialModel NETHERITE_BACKTANK_SHAFT = block("netherite_backtank/block_shaft_input");
+
+    public static final PartialModel NETHERITE_BACKTANK_COGS = block("netherite_backtank/block_cogs");
+
     public static final PartialModel FLUID_VALVE_POINTER = block("fluid_valve/pointer");
 
     public static final PartialModel MECHANICAL_CRAFTER_LID = block("mechanical_crafter/lid");

@@ -95,7 +95,7 @@ public class DivingHelmetItem extends ItemArmor {
         }
     }
 
-    private static boolean canBreathe(EntityLivingBase entity) {
+    public static boolean canBreathe(EntityLivingBase entity) {
         return !entity.isInsideOfMaterial(Material.WATER)
             || entity.canBreatheUnderwater()
             || entity.isPotionActive(MobEffects.WATER_BREATHING)
@@ -128,7 +128,7 @@ public class DivingHelmetItem extends ItemArmor {
         return helmet.getItem() instanceof DivingHelmetItem item && item.fireResistant;
     }
 
-    private static boolean hasFireResistantTank(List<ItemStack> tanks) {
+    public static boolean hasFireResistantTank(List<ItemStack> tanks) {
         return tanks.stream().anyMatch(tank -> ((BacktankItem) tank.getItem()).isFireResistant());
     }
 }

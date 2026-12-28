@@ -17,11 +17,11 @@ import zone.rong.prompt.Prompt;
 public final class AllArmorMaterials {
 
     public static final ArmorMaterial COPPER = EnumHelper.addArmorMaterial("PROMPT_COPPER",
-        Prompt.ID + ":copper", 11, new int[] { 1, 2, 3, 1 }, 9,
+        Prompt.ID + ":copper_diving", 11, new int[] { 1, 2, 3, 1 }, 9,
         AllSoundEvents.COPPER_ARMOR_EQUIP.getMainEvent(), 0.0F);
 
     public static final ArmorMaterial NETHERITE = EnumHelper.addArmorMaterial("PROMPT_NETHERITE",
-        Prompt.ID + ":netherite", 37, new int[] { 3, 6, 8, 3 }, 15,
+        Prompt.ID + ":netherite_diving", 37, new int[] { 3, 6, 8, 3 }, 15,
         SoundEvents.ITEM_ARMOR_EQUIP_IRON, 3.0F);
 
     public static final ArmorMaterial CARDBOARD = EnumHelper.addArmorMaterial("PROMPT_CARDBOARD",

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.equipment.armor.BacktankBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.StraightPipeBlockEntity;
 import zone.rong.prompt.client.connected.ConnectedTextures;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlockEntity;
@@ -273,6 +274,7 @@ public final class PromptClient {
         ClientRegistry.bindTileEntitySpecialRenderer(LecternBlockEntity.class, new LecternRenderer());
         BlockEntityRenderers.register(TableClothBlockEntity.class, new TableClothRenderer());
         BlockEntityRenderers.register(WhistleBlockEntity.class, new WhistleRenderer());
+        BlockEntityRenderers.register(BacktankBlockEntity.class, new BacktankRenderer());
         BlockEntityRenderers.register(AnalogLeverBlockEntity.class, new AnalogLeverRenderer());
         BlockEntityRenderers.register(DeskBellBlockEntity.class, new DeskBellRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
@@ -575,6 +577,7 @@ public final class PromptClient {
         TableClothOverlayRenderer.render(event);
         if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) {
             ValueSettingsClient.renderOverlay(event.getResolution());
+            RemainingAirOverlay.render(event.getResolution());
             PlacementClient.renderOverlay(event.getResolution(), event.getPartialTicks());
             ToolboxHotbarOverlay.render(event.getResolution());
             SchematicHandler.renderOverlay(event.getResolution());
