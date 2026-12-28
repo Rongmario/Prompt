@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:stock_ticker",
+  "display": {
+    "icon": {
+      "item": "prompt:package_frogport"
+    },
+    "title": {
+      "translate": "advancement.prompt.frogport"
+    },
+    "description": {
+      "translate": "advancement.prompt.frogport.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

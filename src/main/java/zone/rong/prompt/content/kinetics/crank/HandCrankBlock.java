@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.crank;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.content.equipment.extendoGrip.ExtendoGripItem;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +58,9 @@ public class HandCrankBlock extends DirectionalKineticBlock {
         }
         if (!(player.getHeldItem(hand).getItem() instanceof ExtendoGripItem)) {
             player.addExhaustion(this.getRotationSpeed() * KineticsConfig.CRANK_HUNGER_MULTIPLIER);
+        }
+        if (player.getFoodStats().getFoodLevel() == 0) {
+            AllAdvancements.HAND_CRANK.awardTo(player);
         }
         return true;
     }

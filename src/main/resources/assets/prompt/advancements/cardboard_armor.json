@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:factory_gauge",
+  "display": {
+    "icon": {
+      "item": "prompt:cardboard_chestplate"
+    },
+    "title": {
+      "translate": "advancement.prompt.cardboard_armor"
+    },
+    "description": {
+      "translate": "advancement.prompt.cardboard_armor.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

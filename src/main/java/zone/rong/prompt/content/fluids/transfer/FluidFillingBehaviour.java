@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.transfer;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -133,6 +134,8 @@ public class FluidFillingBehaviour extends FluidManipulationBehaviour {
             FluidBlocks.playSound(world, root, fluid, false);
             if (evaporates) {
                 FluidBlocks.fizz(world, root);
+            } else if (!places) {
+                this.blockEntity.award(AllAdvancements.HOSE_PULLEY);
             }
             return true;
         }
@@ -189,6 +192,9 @@ public class FluidFillingBehaviour extends FluidManipulationBehaviour {
                     this.queue.add(new Entry(next, entry.distance() + 1));
                 }
             }
+        }
+        if (!simulate && success) {
+            this.blockEntity.award(AllAdvancements.HOSE_PULLEY);
         }
         return success;
     }

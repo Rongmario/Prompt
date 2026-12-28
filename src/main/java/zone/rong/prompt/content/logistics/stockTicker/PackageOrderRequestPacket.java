@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.stockTicker;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.content.logistics.tableCloth.TableClothBlockItem;
 import zone.rong.prompt.content.logistics.packagerLink.WiFiEffectPacket;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -105,6 +106,7 @@ public class PackageOrderRequestPacket
             return;
         }
         AllSoundEvents.STOCK_TICKER_REQUEST.playOnServer(ticker.getWorld(), ticker.getPos());
+        AllAdvancements.STOCK_TICKER.awardTo(player);
         ticker.broadcastPackageRequest(RequestType.PLAYER, accepted, this.address);
         WiFiEffectPacket.send(ticker.getWorld(), ticker.getPos());
     }

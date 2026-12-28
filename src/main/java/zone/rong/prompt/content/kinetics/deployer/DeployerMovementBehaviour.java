@@ -28,10 +28,14 @@ import zone.rong.prompt.api.behaviour.MovementBehaviour;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.Contraption;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
+import zone.rong.prompt.content.contraptions.mounted.MountedContraption;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.deployer.DeployerBlockEntity.Mode;
 import zone.rong.prompt.content.schematics.SchematicItem;
 import zone.rong.prompt.content.schematics.SchematicPrinter;
+import zone.rong.prompt.content.trains.entity.CarriageContraption;
+import zone.rong.prompt.content.trains.track.ITrackBlock;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.item.ExtractionCountMode;
 import zone.rong.prompt.foundation.item.ItemHelper;
 
@@ -155,7 +159,14 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
         player.rotationYaw = AbstractContraptionEntity.yawFromVector(facing);
         player.rotationPitch = AbstractContraptionEntity.pitchFromVector(facing) - 90;
 
+        boolean laidTrack = context.world.getBlockState(pos).getBlock() instanceof ITrackBlock;
         DeployerHandler.activate(player, center, pos, facing, mode);
+        laidTrack = !laidTrack && context.world.getBlockState(pos).getBlock() instanceof ITrackBlock;
+        NBTTagCompound data = context.blockEntityData;
+        if (laidTrack && data != null && data.hasUniqueId("Owner")
+            && (context.contraption instanceof MountedContraption || context.contraption instanceof CarriageContraption)) {
+            AllAdvancements.SELF_DEPLOYING.awardTo(context.world.getPlayerEntityByUUID(data.getUniqueId("Owner")));
+        }
         this.disposeOfExcess(context, player);
     }
 

@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:crusher_maxed_0000",
+  "display": {
+    "icon": {
+      "item": "prompt:mechanical_arm"
+    },
+    "title": {
+      "translate": "advancement.prompt.arm_many_targets"
+    },
+    "description": {
+      "translate": "advancement.prompt.arm_many_targets.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

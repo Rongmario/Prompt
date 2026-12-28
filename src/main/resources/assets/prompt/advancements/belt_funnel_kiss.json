@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:mechanical_mixer",
+  "display": {
+    "icon": {
+      "item": "prompt:brass_funnel"
+    },
+    "title": {
+      "translate": "advancement.prompt.belt_funnel_kiss"
+    },
+    "description": {
+      "translate": "advancement.prompt.belt_funnel_kiss.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

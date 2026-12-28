@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.elevator;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 import java.util.List;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -255,6 +256,9 @@ public class ElevatorPulleyBlockEntity extends PulleyBlockEntity {
         this.mirrorOtherPulleys(contraption, anchor);
         this.needsContraption = true;
         AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
+        if (contraption.containsBlockBreakers()) {
+            this.award(AllAdvancements.CONTRAPTION_ACTORS);
+        }
 
         ColumnCoords coords = contraption.getGlobalColumn();
         if (coords == null) {

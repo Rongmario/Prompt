@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:brass",
+  "display": {
+    "icon": {
+      "item": "prompt:brass_casing"
+    },
+    "title": {
+      "translate": "advancement.prompt.brass_casing"
+    },
+    "description": {
+      "translate": "advancement.prompt.brass_casing.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

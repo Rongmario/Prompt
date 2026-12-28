@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.armor;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -90,6 +91,9 @@ public class CardboardArmorItem extends ItemArmor {
             player.setEntityBoundingBox(box.setMaxY(box.minY + BOX_HEIGHT));
             // The game takes 0.08 off a sneaking player's eyes.
             player.eyeHeight = 0.6F + 0.08F;
+            if (!player.world.isRemote) {
+                AllAdvancements.CARDBOARD_ARMOR.awardTo(player);
+            }
         } else if (player.eyeHeight == 0.6F + 0.08F) {
             player.eyeHeight = player.getDefaultEyeHeight();
         }

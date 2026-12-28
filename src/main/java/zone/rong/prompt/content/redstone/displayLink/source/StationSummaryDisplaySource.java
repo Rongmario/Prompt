@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.displayLink.source;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -75,6 +76,9 @@ public class StationSummaryDisplaySource extends DisplaySource {
                 line += " " + platform.replace("*", "?").trim();
             }
             lines.add(line);
+        }
+        if (!lines.isEmpty()) {
+            context.link().award(AllAdvancements.DISPLAY_BOARD);
         }
         return lines;
     }

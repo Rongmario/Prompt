@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.chute;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.math.Vec3d;
 import zone.rong.prompt.content.logistics.box.PackageEntity;
 import javax.annotation.Nullable;
@@ -104,6 +105,9 @@ public abstract class AbstractChuteBlock extends BaseBlock implements IWrenchabl
         ItemStack remainder = input.handleInsertion(stack, EnumFacing.UP, false);
         if (remainder.isEmpty()) {
             entity.setDead();
+            if (entity instanceof PackageEntity box && box.tossedBy != null) {
+                AllAdvancements.PACKAGE_CHUTE_THROW.awardTo(box.tossedBy);
+            }
         } else if (entity instanceof EntityItem item && remainder.getCount() < stack.getCount()) {
             item.setItem(remainder);
         }

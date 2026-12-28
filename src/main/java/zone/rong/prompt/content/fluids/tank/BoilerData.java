@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.tank;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -76,6 +77,9 @@ public class BoilerData {
         }
         if (controller instanceof CreativeFluidTankBlockEntity) {
             this.waterSupply = WATER_PER_LEVEL * 20;
+        }
+        if (this.level(controller.getWidth() * controller.getWidth() * controller.getHeight()) == MAX_LEVEL) {
+            controller.award(AllAdvancements.STEAM_ENGINE_MAXED);
         }
         if (heatChanged || previousSupply != this.waterSupply) {
             controller.notifyUpdate();

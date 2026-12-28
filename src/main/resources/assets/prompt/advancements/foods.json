@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:steam_engine_maxed",
+  "display": {
+    "icon": {
+      "item": "prompt:chocolate_glazed_berries"
+    },
+    "title": {
+      "translate": "advancement.prompt.foods"
+    },
+    "description": {
+      "translate": "advancement.prompt.foods.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

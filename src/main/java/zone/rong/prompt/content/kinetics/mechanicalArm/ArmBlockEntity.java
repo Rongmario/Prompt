@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.kinetics.mechanicalArm;
 
+import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
+import net.minecraft.init.Blocks;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.foundation.item.TooltipHelper;
 import net.minecraft.init.SoundEvents;
@@ -125,6 +128,8 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours,
+            AllAdvancements.ARM_BLAZE_BURNER, AllAdvancements.ARM_MANY_TARGETS, AllAdvancements.MECHANICAL_ARM, AllAdvancements.MUSICAL_ARM);
         behaviours.add(this.selectionMode = new ScrollOptionBehaviour<>(SelectionMode.class,
             "prompt.logistics.when_multiple_outputs_available", this,
             new ValueBoxTransform.Sided(8, 3, 15.5) {
@@ -159,6 +164,14 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         this.lastOutputIndex = -1;
         this.markDirty();
         this.sendData();
+
+        if (this.outputs.size() >= 10) {
+            this.award(AllAdvancements.ARM_MANY_TARGETS);
+        }
+        if (Stream.concat(this.inputs.stream(), this.outputs.stream())
+            .anyMatch(point -> this.world.getTileEntity(point.pos) instanceof BlazeBurnerBlockEntity)) {
+            this.award(AllAdvancements.ARM_BLAZE_BURNER);
+        }
     }
 
     public static boolean inRange(BlockPos arm, BlockPos target) {
@@ -445,6 +458,10 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         ArmInteractionPoint point = this.getTargetedInteractionPoint();
         if (point != null && point.isValid(this.world)) {
             this.heldItem = point.insert(this.world, this.heldItem.copy(), false);
+            if (this.heldItem.isEmpty() && this.world.getBlockState(point.pos).getBlock() == Blocks.JUKEBOX) {
+                this.award(AllAdvancements.MUSICAL_ARM);
+            }
+            this.award(AllAdvancements.MECHANICAL_ARM);
         }
         this.phase = this.heldItem.isEmpty() ? Phase.SEARCH_INPUTS : Phase.SEARCH_OUTPUTS;
         this.chasedPointProgress = 0;

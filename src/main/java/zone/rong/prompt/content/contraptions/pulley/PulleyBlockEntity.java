@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.contraptions.pulley;
 
+import zone.rong.prompt.content.contraptions.elevator.ElevatorPulleyBlockEntity;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.backport.text.MutableComponent;
 import zone.rong.prompt.content.redstone.thresholdSwitch.ThresholdSwitchObservable;
@@ -56,6 +59,23 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity
     private @Nullable BlockPos mirrorParent;
 
     private final List<BlockPos> mirrorChildren = new ArrayList<>();
+
+    @Override
+    public void tick() {
+        float previousOffset = this.offset;
+        super.tick();
+        // Upstream leaves elevators out of this one.
+        if (previousOffset < 200 && this.offset >= 200 && !(this instanceof ElevatorPulleyBlockEntity)) {
+            this.award(AllAdvancements.PULLEY_MAXED);
+        }
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours,
+            AllAdvancements.PULLEY_MAXED, AllAdvancements.CONTRAPTION_ACTORS);
+    }
 
     @Override
     protected boolean isPassive() {
@@ -152,6 +172,9 @@ public class PulleyBlockEntity extends LinearActuatorBlockEntity
                 this.forceMove = true;
                 this.needsContraption = true;
                 AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
+                if (contraption.containsBlockBreakers()) {
+                    this.award(AllAdvancements.CONTRAPTION_ACTORS);
+                }
             }
         }
 

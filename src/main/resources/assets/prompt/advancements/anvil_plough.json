@@ -1,0 +1,30 @@
+{
+  "parent": "prompt:cart_pickup",
+  "display": {
+    "icon": {
+      "item": "minecraft:anvil",
+      "data": 1
+    },
+    "title": {
+      "translate": "advancement.prompt.anvil_plough"
+    },
+    "description": {
+      "translate": "advancement.prompt.anvil_plough.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids.transfer;
 
+import net.minecraftforge.fluids.FluidRegistry;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -78,6 +80,10 @@ public class FluidDrainingBehaviour extends FluidManipulationBehaviour {
 
         World world = this.getWorld();
         if (this.infinite) {
+            this.blockEntity.award(AllAdvancements.HOSE_PULLEY);
+            if (this.fluid == FluidRegistry.LAVA) {
+                this.blockEntity.award(AllAdvancements.HOSE_PULLEY_LAVA);
+            }
             FluidBlocks.playSound(world, root, this.fluid, true);
             return true;
         }

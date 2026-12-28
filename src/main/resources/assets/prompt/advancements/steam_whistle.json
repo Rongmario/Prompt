@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:steam_engine",
+  "display": {
+    "icon": {
+      "item": "prompt:steam_whistle"
+    },
+    "title": {
+      "translate": "advancement.prompt.steam_whistle"
+    },
+    "description": {
+      "translate": "advancement.prompt.steam_whistle.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

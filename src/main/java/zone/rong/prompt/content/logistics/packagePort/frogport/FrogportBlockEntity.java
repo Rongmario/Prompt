@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.packagePort.frogport;
 
+import java.util.List;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
@@ -29,6 +30,8 @@ import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.content.logistics.box.PackageStyles;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
 import zone.rong.prompt.content.logistics.packager.PackagerItemHandler;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.item.ExtractionCountMode;
 import zone.rong.prompt.foundation.item.ItemHelper;
 
@@ -67,6 +70,12 @@ public class FrogportBlockEntity extends PackagePortBlockEntity {
 
     public boolean isBlocked() {
         return this.failedLastExport;
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.FROGPORT);
     }
 
     @Override
@@ -169,6 +178,9 @@ public class FrogportBlockEntity extends PackagePortBlockEntity {
         this.currentlyDepositing = deposit;
 
         if (!this.world.isRemote) {
+            if (!deposit) {
+                this.award(AllAdvancements.FROGPORT);
+            }
             this.notifyUpdate();
             return;
         }

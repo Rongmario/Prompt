@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:mechanical_crafter",
+  "display": {
+    "icon": {
+      "item": "prompt:deployer"
+    },
+    "title": {
+      "translate": "advancement.prompt.fist_bump"
+    },
+    "description": {
+      "translate": "advancement.prompt.fist_bump.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

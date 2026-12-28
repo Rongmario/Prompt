@@ -1,0 +1,36 @@
+{
+  "parent": "prompt:hose_pulley",
+  "display": {
+    "icon": {
+      "item": "prompt:chocolate_bucket"
+    },
+    "title": {
+      "translate": "advancement.prompt.chocolate_bucket"
+    },
+    "description": {
+      "translate": "advancement.prompt.chocolate_bucket.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "prompt:chocolate_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

@@ -31,8 +31,10 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.item.ItemHelper;
 import zone.rong.prompt.foundation.utility.AxisHelper;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * The gap between two crushing wheels. Placed and removed by the wheels themselves, never by a
@@ -116,6 +118,10 @@ public class CrushingWheelControllerBlock extends BaseBlock {
             }
             controller.crushingspeed = Math.abs(wheel.getSpeed() / 50.0F);
             controller.sendData();
+            wheel.award(AllAdvancements.CRUSHING_WHEEL);
+            if (Math.abs(wheel.getSpeed()) > KineticsConfig.MAX_ROTATION_SPEED - 1) {
+                wheel.award(AllAdvancements.CRUSHER_MAXED);
+            }
             return;
         }
     }

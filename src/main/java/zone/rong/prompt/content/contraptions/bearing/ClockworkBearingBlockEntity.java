@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
@@ -67,6 +68,8 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours,
+            AllAdvancements.CLOCKWORK_BEARING, AllAdvancements.CONTRAPTION_ACTORS);
         behaviours.add(this.operationMode = new ScrollOptionBehaviour<>(ClockHands.class,
             "prompt.contraptions.clockwork.clock_hands", this,
             MoverValueBox.behind(BearingBlock.FACING, (state, side) -> true)));
@@ -203,6 +206,12 @@ public class ClockworkBearingBlockEntity extends KineticBlockEntity
         this.hourAngle = 0;
         this.minuteAngle = 0;
         this.sendData();
+
+        this.award(AllAdvancements.CLOCKWORK_BEARING);
+        if (hands.hourHand().containsBlockBreakers()
+            || hands.minuteHand() != null && hands.minuteHand().containsBlockBreakers()) {
+            this.award(AllAdvancements.CONTRAPTION_ACTORS);
+        }
     }
 
     private ControlledContraptionEntity spawnHand(ClockworkContraption hand, EnumFacing direction,

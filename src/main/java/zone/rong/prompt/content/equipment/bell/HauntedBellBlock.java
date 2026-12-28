@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.equipment.bell;
 
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.entity.player.EntityPlayer;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.AllSoundEvents;
 import net.minecraft.util.math.BlockPos;
 import javax.annotation.Nullable;
@@ -18,6 +22,16 @@ public class HauntedBellBlock extends AbstractBellBlock {
 
     public HauntedBellBlock(BlockProperties properties) {
         super(properties);
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        boolean rung = super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+        if (rung && !world.isRemote) {
+            AllAdvancements.HAUNTED_BELL.awardTo(player);
+        }
+        return rung;
     }
 
     @Override

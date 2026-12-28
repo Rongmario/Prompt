@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.saw;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +67,7 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.SAW_PROCESSING);
         behaviours.add(this.filtering = new FilteringBehaviour(this, FilterSlots.saw()).forRecipes());
         behaviours.add(new DirectBeltInputBehaviour(this).onlyInsertWhen(side -> this.canProcess()));
     }
@@ -278,6 +280,7 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
         for (int slot = 0; slot < results.size() && slot + 1 < this.inventory.getSlots(); slot++) {
             this.inventory.setStackInSlot(slot + 1, results.get(slot));
         }
+        this.award(AllAdvancements.SAW_PROCESSING);
     }
 
     private void spawnParticles(ItemStack stack) {

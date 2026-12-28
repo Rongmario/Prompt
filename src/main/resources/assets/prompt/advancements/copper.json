@@ -1,0 +1,37 @@
+{
+  "parent": "prompt:burner",
+  "display": {
+    "icon": {
+      "item": "prompt:copper_ingot"
+    },
+    "title": {
+      "translate": "advancement.prompt.copper"
+    },
+    "description": {
+      "translate": "advancement.prompt.copper.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "type": "forge:ore_dict",
+            "ore": "ingotCopper"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

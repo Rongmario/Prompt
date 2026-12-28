@@ -5,9 +5,13 @@
 
 package zone.rong.prompt.content.equipment.armor;
 
+import java.util.List;
+
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /**
  * Pumps air while it is turned. The air goes with the tank when it is picked up.
@@ -38,6 +42,20 @@ public class BacktankBlockEntity extends KineticBlockEntity {
 
     private int maxAir() {
         return BacktankUtil.maxAir(this.item);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.BACKTANK);
+    }
+
+    @Override
+    public void onSpeedChanged(float previousSpeed) {
+        super.onSpeedChanged(previousSpeed);
+        if (this.getSpeed() != 0) {
+            this.award(AllAdvancements.BACKTANK);
+        }
     }
 
     @Override

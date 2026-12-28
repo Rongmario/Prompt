@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:display_link",
+  "display": {
+    "icon": {
+      "item": "prompt:potato_cannon"
+    },
+    "title": {
+      "translate": "advancement.prompt.potato_cannon"
+    },
+    "description": {
+      "translate": "advancement.prompt.potato_cannon.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

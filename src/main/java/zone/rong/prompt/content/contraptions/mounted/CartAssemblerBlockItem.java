@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import zone.rong.prompt.foundation.advancement.AdvancementBehaviour;
 import zone.rong.prompt.content.redstone.rail.ControllerRailBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockRailBase;
@@ -55,6 +56,7 @@ public class CartAssemblerBlockItem extends ItemBlock {
                 state.getValue(ControllerRailBlock.BACKWARDS));
         }
         world.setBlockState(pos, assembler, 11);
+        AdvancementBehaviour.setPlacedBy(world, pos, player);
         world.playSound(player, pos, SoundEvents.BLOCK_STONE_PLACE, SoundCategory.BLOCKS, 1.0F, 1.0F);
         if (!player.capabilities.isCreativeMode) {
             held.shrink(1);

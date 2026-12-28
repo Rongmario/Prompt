@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.link.controller;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -93,6 +94,10 @@ public final class LinkedControllerServerHandler {
             ManualFrequencyEntry entry = new ManualFrequencyEntry(pos, activated);
             RedstoneLinkNetworkHandler.addToNetwork(world, entry);
             entries.add(entry);
+            if (RedstoneLinkNetworkHandler.getNetworkOf(world, entry).stream()
+                .anyMatch(IRedstoneLinkable::isListening)) {
+                AllAdvancements.LINKED_CONTROLLER.awardTo(world.getPlayerEntityByUUID(playerId));
+            }
         }
     }
 

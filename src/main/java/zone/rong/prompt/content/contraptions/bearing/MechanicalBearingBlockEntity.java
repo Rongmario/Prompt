@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import zone.rong.prompt.content.contraptions.MoverValueBox;
@@ -101,6 +102,7 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.CONTRAPTION_ACTORS);
         behaviours.add(this.rotationMode = new ScrollOptionBehaviour<>(RotationMode.class,
             "prompt.contraptions.movement_mode", this,
             MoverValueBox.behind(BearingBlock.FACING, (state, side) -> true)));
@@ -163,6 +165,16 @@ public class MechanicalBearingBlockEntity extends GeneratingKineticBlockEntity
         this.movedContraption.setRotationAxis(direction.getAxis());
         this.world.spawnEntity(this.movedContraption);
         AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
+
+        if (this.isWindmill()) {
+            this.award(AllAdvancements.WINDMILL);
+        }
+        if (contraption.getSailBlocks() >= 16 * 8) {
+            this.award(AllAdvancements.WINDMILL_MAXED);
+        }
+        if (contraption.containsBlockBreakers()) {
+            this.award(AllAdvancements.CONTRAPTION_ACTORS);
+        }
 
         this.running = true;
         this.angle = 0;

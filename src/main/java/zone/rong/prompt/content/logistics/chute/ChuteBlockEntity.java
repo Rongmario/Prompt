@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.chute;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
@@ -78,6 +79,7 @@ public class ChuteBlockEntity extends SmartBlockEntity
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.CHUTE);
         behaviours.add(this.versions = new VersionedInventoryTrackerBehaviour(this));
         behaviours.add(new DirectBeltInputBehaviour(this)
             .onlyInsertWhen(side -> this.canPickUpItems)
@@ -185,6 +187,7 @@ public class ChuteBlockEntity extends SmartBlockEntity
         if (!this.world.isRemote) {
             this.markDirty();
             this.sendData();
+            this.award(AllAdvancements.CHUTE);
         }
     }
 

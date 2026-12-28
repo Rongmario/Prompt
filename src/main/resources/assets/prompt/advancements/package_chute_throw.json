@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:cardboard_armor",
+  "display": {
+    "icon": {
+      "item": "prompt:cardboard_package_12x12"
+    },
+    "title": {
+      "translate": "advancement.prompt.package_chute_throw"
+    },
+    "description": {
+      "translate": "advancement.prompt.package_chute_throw.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterMovementBehaviour;
+import zone.rong.prompt.content.kinetics.base.BlockBreakingMovementBehaviour;
 import zone.rong.prompt.content.contraptions.elevator.ElevatorContraption;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsMovement;
 import net.minecraft.entity.Entity;
@@ -868,6 +870,14 @@ public abstract class Contraption {
                 sub.startRiding(entity);
             }
         }
+    }
+
+    /** Whether anything aboard digs or harvests. */
+    public boolean containsBlockBreakers() {
+        return this.actors.stream()
+            .map(actor -> MovementBehaviour.get(actor.info.state()))
+            .anyMatch(behaviour -> behaviour instanceof BlockBreakingMovementBehaviour
+                || behaviour instanceof HarvesterMovementBehaviour);
     }
 
     public List<Actor> getActors() {

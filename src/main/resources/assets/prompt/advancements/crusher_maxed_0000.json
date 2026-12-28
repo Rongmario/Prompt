@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:brass",
+  "display": {
+    "icon": {
+      "item": "prompt:crushing_wheel"
+    },
+    "title": {
+      "translate": "advancement.prompt.crusher_maxed_0000"
+    },
+    "description": {
+      "translate": "advancement.prompt.crusher_maxed_0000.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

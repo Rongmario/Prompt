@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.steamEngine;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
@@ -29,7 +30,9 @@ public class SteamEngineBlockEntity extends SmartBlockEntity
     implements IHaveGoggleInformation {
 
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.STEAM_ENGINE);
+    }
 
     public SteamEngineBlockEntity() {
         this.setLazyTickRate(5);
@@ -52,8 +55,12 @@ public class SteamEngineBlockEntity extends SmartBlockEntity
             }
             return;
         }
-        shaft.update(this.pos, MathHelper.clamp(tank.getBoiler()
-            .getEngineEfficiency(tank.getWidth() * tank.getWidth() * tank.getHeight()), 0, 1));
+        float efficiency = MathHelper.clamp(tank.getBoiler()
+            .getEngineEfficiency(tank.getWidth() * tank.getWidth() * tank.getHeight()), 0, 1);
+        shaft.update(this.pos, efficiency);
+        if (efficiency > 0) {
+            this.award(AllAdvancements.STEAM_ENGINE);
+        }
     }
 
     private @Nullable PoweredShaftBlockEntity findShaft() {

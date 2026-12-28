@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:precision_mechanism",
+  "display": {
+    "icon": {
+      "item": "prompt:rotation_speed_controller"
+    },
+    "title": {
+      "translate": "advancement.prompt.speed_controller"
+    },
+    "description": {
+      "translate": "advancement.prompt.speed_controller.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

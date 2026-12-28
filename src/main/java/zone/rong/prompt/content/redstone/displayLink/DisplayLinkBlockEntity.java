@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.displayLink;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import net.minecraft.tileentity.TileEntity;
@@ -55,6 +56,7 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.DISPLAY_LINK, AllAdvancements.DISPLAY_BOARD);
         this.panelSupport = new FactoryPanelSupportBehaviour(this, () -> false, () -> false,
             () -> {
                 if (this.activeSource == null) {
@@ -180,6 +182,7 @@ public class DisplayLinkBlockEntity extends SmartBlockEntity
             this.activeSource.provideText(context, target.provideStats(context)), context);
         this.sendPulse = true;
         this.sendData();
+        this.award(AllAdvancements.DISPLAY_LINK);
     }
 
     @Override

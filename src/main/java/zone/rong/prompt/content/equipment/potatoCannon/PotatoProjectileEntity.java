@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.equipment.potatoCannon;
 
+import net.minecraft.entity.monster.IMob;
+import net.minecraft.entity.player.EntityPlayer;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.boss.EntityWither;
@@ -196,6 +199,14 @@ public class PotatoProjectileEntity extends EntityThrowable {
             && target.ticksExisted < 10) {
             return;
         }
+        if (target instanceof PotatoProjectileEntity other && other.getType() != type) {
+            if (this.getThrower() instanceof EntityPlayer player) {
+                AllAdvancements.POTATO_CANNON_COLLIDE.awardTo(player);
+            }
+            if (other.getThrower() instanceof EntityPlayer player) {
+                AllAdvancements.POTATO_CANNON_COLLIDE.awardTo(player);
+            }
+        }
         if (target instanceof EntityWither wither && wither.isArmored()) {
             this.pop();
             return;
@@ -219,6 +230,11 @@ public class PotatoProjectileEntity extends EntityThrowable {
             this.recover(type);
             this.pop();
             return;
+        }
+        if (this.getThrower() instanceof EntityPlayer player
+            && (!target.isEntityAlive() && target instanceof IMob
+                || target instanceof EntityPlayer && target != player)) {
+            AllAdvancements.POTATO_CANNON.awardTo(player);
         }
         if (!type.onEntityHit(living, this)) {
             this.recover(type);

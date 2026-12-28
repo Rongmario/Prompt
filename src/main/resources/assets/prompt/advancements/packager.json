@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:cardboard",
+  "display": {
+    "icon": {
+      "item": "prompt:packager"
+    },
+    "title": {
+      "translate": "advancement.prompt.packager"
+    },
+    "description": {
+      "translate": "advancement.prompt.packager.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

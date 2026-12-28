@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import net.minecraft.util.EnumFacing.AxisDirection;
 import javax.annotation.Nullable;
@@ -140,6 +141,9 @@ public class TrackTargetingBlockItem extends ItemBlock {
             behaviour.setTarget(selection.track, selection.front, selection.curve);
             stack.removeSubCompound(SELECTED);
             this.tell(world, player, "prompt.track_target.success");
+            if (this.type == EdgePointType.SIGNAL) {
+                AllAdvancements.SIGNAL.awardTo(player);
+            }
         }
         return true;
     }

@@ -7,11 +7,13 @@ package zone.rong.prompt.content.kinetics.waterwheel;
 
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockPlanks;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemBlock;
@@ -28,6 +30,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.base.IRotate;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -131,6 +135,12 @@ public class WaterWheelBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.LAVA_WHEEL, AllAdvancements.WATER_WHEEL);
+    }
+
+    @Override
     public void lazyTick() {
         super.lazyTick();
         this.determineAndApplyFlowScore();
@@ -145,8 +155,10 @@ public class WaterWheelBlockEntity extends GeneratingKineticBlockEntity {
             axis == EnumFacing.Axis.Z ? 0 : 1);
 
         int score = 0;
+        boolean lava = false;
         for (BlockPos offset : this.getOffsetsToCheck()) {
             BlockPos target = offset.add(this.pos);
+            lava |= this.world.getBlockState(target).getMaterial() == Material.LAVA;
             Vec3d flow = multiply(this.getFlowVectorAtPosition(target), wheelPlane);
             if (flow.lengthSquared() == 0) {
                 continue;
@@ -162,6 +174,9 @@ public class WaterWheelBlockEntity extends GeneratingKineticBlockEntity {
         }
 
         this.setFlowScoreAndUpdate(score);
+        if (score != 0 && !this.world.isRemote) {
+            this.award(lava ? AllAdvancements.LAVA_WHEEL : AllAdvancements.WATER_WHEEL);
+        }
     }
 
     /**

@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:andesite_alloy",
+  "display": {
+    "icon": {
+      "item": "prompt:andesite_casing"
+    },
+    "title": {
+      "translate": "advancement.prompt.andesite_casing"
+    },
+    "description": {
+      "translate": "advancement.prompt.andesite_casing.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

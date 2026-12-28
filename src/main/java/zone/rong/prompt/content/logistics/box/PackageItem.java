@@ -361,6 +361,7 @@ public class PackageItem extends Item {
         box.motionX = motion.x;
         box.motionY = motion.y;
         box.motionZ = motion.z;
+        box.tossedBy = player;
         world.spawnEntity(box);
     }
 

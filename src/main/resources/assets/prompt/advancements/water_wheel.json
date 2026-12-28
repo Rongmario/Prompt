@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:andesite_alloy",
+  "display": {
+    "icon": {
+      "item": "prompt:water_wheel"
+    },
+    "title": {
+      "translate": "advancement.prompt.water_wheel"
+    },
+    "description": {
+      "translate": "advancement.prompt.water_wheel.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

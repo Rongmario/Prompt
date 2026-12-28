@@ -1,0 +1,36 @@
+{
+  "parent": "prompt:sturdy_sheet",
+  "display": {
+    "icon": {
+      "item": "prompt:track"
+    },
+    "title": {
+      "translate": "advancement.prompt.track_0"
+    },
+    "description": {
+      "translate": "advancement.prompt.track_0.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "prompt:track"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

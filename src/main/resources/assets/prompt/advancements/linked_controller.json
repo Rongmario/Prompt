@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:extendo_grip",
+  "display": {
+    "icon": {
+      "item": "prompt:linked_controller"
+    },
+    "title": {
+      "translate": "advancement.prompt.linked_controller"
+    },
+    "description": {
+      "translate": "advancement.prompt.linked_controller.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

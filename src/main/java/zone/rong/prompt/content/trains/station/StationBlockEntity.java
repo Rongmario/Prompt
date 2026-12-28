@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.station;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.content.decoration.slidingDoor.DoorControlBehaviour;
 import zone.rong.prompt.AllSoundEvents;
 import net.minecraftforge.items.ItemStackHandler;
@@ -121,6 +122,8 @@ public class StationBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours,
+            AllAdvancements.CONTRAPTION_ACTORS, AllAdvancements.TRAIN, AllAdvancements.LONG_TRAIN, AllAdvancements.CONDUCTOR);
         this.edgePoint = new TrackTargetingBehaviour<>(this, EdgePointType.STATION);
         behaviours.add(this.edgePoint);
         behaviours.add(this.doorControls = new DoorControlBehaviour(this));
@@ -203,6 +206,7 @@ public class StationBlockEntity extends SmartBlockEntity {
             return;
         }
         train.runtime.setSchedule(schedule, true);
+        this.award(AllAdvancements.CONDUCTOR);
         AllSoundEvents.CONFIRM.playOnServer(this.world, this.pos);
     }
 
@@ -625,6 +629,9 @@ public class StationBlockEntity extends SmartBlockEntity {
 
         for (int i = 0; i < contraptions.size(); i++) {
             carriages.get(i).setContraption(this.world, contraptions.get(i));
+            if (contraptions.get(i).containsBlockBreakers()) {
+                this.award(AllAdvancements.CONTRAPTION_ACTORS);
+            }
         }
 
         GlobalStation station = this.getStation();
@@ -635,6 +642,10 @@ public class StationBlockEntity extends SmartBlockEntity {
 
         train.collectInitiallyOccupiedSignalBlocks();
         GlobalRailwayManager.get().addTrain(train);
+        this.award(AllAdvancements.TRAIN);
+        if (contraptions.size() >= 6) {
+            this.award(AllAdvancements.LONG_TRAIN);
+        }
         this.exitAssemblyMode();
     }
 

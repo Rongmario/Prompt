@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.armor;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import java.util.List;
@@ -71,8 +72,16 @@ public class DivingHelmetItem extends ItemArmor {
         }
 
         List<ItemStack> tanks = BacktankUtil.getAllWithAir(entity);
-        if (tanks.isEmpty() || lava && !hasFireResistantTank(tanks)) {
+        if (tanks.isEmpty()) {
             return;
+        }
+        if (lava) {
+            if (entity instanceof EntityPlayer player) {
+                AllAdvancements.DIVING_SUIT_LAVA.awardTo(player);
+            }
+            if (!hasFireResistantTank(tanks)) {
+                return;
+            }
         }
 
         if (entity.ticksExisted % AIR_INTERVAL == 0) {
@@ -80,6 +89,9 @@ public class DivingHelmetItem extends ItemArmor {
         }
         if (!lava) {
             entity.setAir(300);
+            if (entity instanceof EntityPlayer player) {
+                AllAdvancements.DIVING_SUIT.awardTo(player);
+            }
         }
     }
 

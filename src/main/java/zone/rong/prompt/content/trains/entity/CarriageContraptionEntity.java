@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import net.minecraft.nbt.NBTUtil;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 import net.minecraft.util.math.MathHelper;
@@ -47,6 +49,8 @@ import zone.rong.prompt.content.trains.schedule.ScheduleHandler;
  * oriented entity would try to follow a vehicle the carriage does not have.
  */
 public class CarriageContraptionEntity extends OrientedContraptionEntity {
+
+    private static final String MOUNTED_AT = "PromptMountedAt";
 
     /**
      * Create sends the carriage's wheel points and lets the client walk them itself. Prompt sends
@@ -263,6 +267,27 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         return true;
     }
 
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        if (!this.world.isRemote && passenger instanceof EntityPlayer) {
+            passenger.getEntityData().setTag(MOUNTED_AT, NBTUtil.createPosTag(new BlockPos(passenger)));
+        }
+    }
+
+    @Override
+    public void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        NBTTagCompound data = passenger.getEntityData();
+        if (this.world.isRemote || !(passenger instanceof EntityPlayer player) || !data.hasKey(MOUNTED_AT)) {
+            return;
+        }
+        if (NBTUtil.getPosFromTag(data.getCompoundTag(MOUNTED_AT)).distanceSq(new BlockPos(player)) > 5000 * 5000) {
+            AllAdvancements.LONG_TRAVEL.awardTo(player);
+        }
+        data.removeTag(MOUNTED_AT);
+    }
+
     /** The player riding at the controls, who is the only rider without a seat. */
     public @Nullable EntityPlayer getDriver() {
         Contraption contraption = this.getContraption();
@@ -370,11 +395,14 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         if (reversing) {
             topSpeed /= 4;
         }
+        boolean braking = Math.abs(Math.signum(targetSpeed) - Math.signum(train.speed)) > 1.5D;
+        if (reversing && !braking) {
+            train.backwardsDriver = driver;
+        }
         train.targetSpeed = Math.min(topSpeed, cappedSpeed) * targetSpeed;
         train.manualTick = true;
         // Braking against the way it rolls is twice as strong.
-        train.approachTargetSpeed(
-            Math.abs(Math.signum(targetSpeed) - Math.signum(train.speed)) > 1.5D ? 2 : 1);
+        train.approachTargetSpeed(braking ? 2 : 1);
     }
 
     private static boolean onCurve(TravellingPoint point) {

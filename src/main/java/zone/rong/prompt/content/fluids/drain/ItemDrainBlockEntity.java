@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.drain;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import java.util.List;
@@ -50,6 +51,7 @@ public class ItemDrainBlockEntity extends SmartBlockEntity
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.DRAIN, AllAdvancements.CHAINED_DRAIN);
         behaviours.add(new DirectBeltInputBehaviour(this)
             .allowingBeltFunnels()
             .setInsertionHandler(this::tryInsert));
@@ -159,6 +161,7 @@ public class ItemDrainBlockEntity extends SmartBlockEntity
         boolean fits = handler.fill(emptied.fluid().copy(), false) == emptied.fluid().amount;
         if (fits && this.processingTicks == 0) {
             handler.fill(emptied.fluid().copy(), true);
+            this.award(AllAdvancements.DRAIN);
         }
         this.tank.forbidInsertion();
 
@@ -202,6 +205,9 @@ public class ItemDrainBlockEntity extends SmartBlockEntity
         }
         ItemStack remainder = input.handleInsertion(this.held.copy(), side, false);
         if (remainder.isEmpty()) {
+            if (this.world.getTileEntity(next) instanceof ItemDrainBlockEntity) {
+                this.award(AllAdvancements.CHAINED_DRAIN);
+            }
             this.hold(null);
         } else if (remainder.getCount() != this.held.stack.getCount()) {
             this.held.stack = remainder;

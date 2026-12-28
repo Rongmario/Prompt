@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:arm_many_targets",
+  "display": {
+    "icon": {
+      "item": "minecraft:carrot"
+    },
+    "title": {
+      "translate": "advancement.prompt.potato_cannon_collide"
+    },
+    "description": {
+      "translate": "advancement.prompt.potato_cannon_collide.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

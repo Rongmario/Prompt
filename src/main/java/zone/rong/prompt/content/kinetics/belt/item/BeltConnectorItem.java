@@ -30,6 +30,7 @@ import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
 import zone.rong.prompt.content.kinetics.belt.BeltPart;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.utility.AxisHelper;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
@@ -184,6 +185,7 @@ public class BeltConnectorItem extends BaseItem {
             }
             if (!firstPulley.equals(pos)) {
                 createBelts(world, firstPulley, pos);
+                AllAdvancements.BELT.awardTo(player);
                 if (!player.isCreative()) {
                     held.shrink(1);
                 }

@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:mechanical_crafter",
+  "display": {
+    "icon": {
+      "item": "prompt:crushing_wheel"
+    },
+    "title": {
+      "translate": "advancement.prompt.crushing_wheel"
+    },
+    "description": {
+      "translate": "advancement.prompt.crushing_wheel.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

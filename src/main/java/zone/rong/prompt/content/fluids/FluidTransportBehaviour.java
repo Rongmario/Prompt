@@ -248,6 +248,10 @@ public abstract class FluidTransportBehaviour extends BlockEntityBehaviour {
         return this.interfaces;
     }
 
+    public boolean hasAnyFlow() {
+        return this.interfaces != null && this.interfaces.values().stream().anyMatch(side -> side.flow != null);
+    }
+
     /** Hands the flows to the block that takes this one's place. */
     public @Nullable Map<EnumFacing, PipeConnection> takeFlows() {
         return this.interfaces;

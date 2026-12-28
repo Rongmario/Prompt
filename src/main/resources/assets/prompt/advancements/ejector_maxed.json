@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:windmill_maxed",
+  "display": {
+    "icon": {
+      "item": "prompt:weighted_ejector"
+    },
+    "title": {
+      "translate": "advancement.prompt.ejector_maxed"
+    },
+    "description": {
+      "translate": "advancement.prompt.ejector_maxed.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

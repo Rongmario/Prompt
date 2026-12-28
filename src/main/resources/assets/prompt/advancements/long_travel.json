@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:long_train",
+  "display": {
+    "icon": {
+      "item": "prompt:green_seat"
+    },
+    "title": {
+      "translate": "advancement.prompt.long_travel"
+    },
+    "description": {
+      "translate": "advancement.prompt.long_travel.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

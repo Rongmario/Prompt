@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
 import zone.rong.prompt.content.contraptions.MoverValueBox;
@@ -90,6 +91,9 @@ public class MechanicalPistonBlockEntity extends LinearActuatorBlockEntity {
         this.world.spawnEntity(this.movedContraption);
 
         AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
+        if (contraption.containsBlockBreakers()) {
+            this.award(AllAdvancements.CONTRAPTION_ACTORS);
+        }
     }
 
     @Override

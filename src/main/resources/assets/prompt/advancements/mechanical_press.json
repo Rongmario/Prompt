@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:andesite_casing",
+  "display": {
+    "icon": {
+      "item": "prompt:mechanical_press"
+    },
+    "title": {
+      "translate": "advancement.prompt.mechanical_press"
+    },
+    "description": {
+      "translate": "advancement.prompt.mechanical_press.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

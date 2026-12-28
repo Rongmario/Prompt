@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:stressometer",
+  "display": {
+    "icon": {
+      "item": "prompt:cuckoo_clock"
+    },
+    "title": {
+      "translate": "advancement.prompt.cuckoo_clock"
+    },
+    "description": {
+      "translate": "advancement.prompt.cuckoo_clock.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

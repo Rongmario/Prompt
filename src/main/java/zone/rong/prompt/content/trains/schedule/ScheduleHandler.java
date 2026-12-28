@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.schedule;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.EnumActionResult;
@@ -129,6 +130,7 @@ public final class ScheduleHandler {
         held.shrink(1);
         AllSoundEvents.CONFIRM.playOnServer(player.world, player.getPosition());
         say(player, "applied_to_train", TextFormatting.GREEN);
+        AllAdvancements.CONDUCTOR.awardTo(player);
         return true;
     }
 

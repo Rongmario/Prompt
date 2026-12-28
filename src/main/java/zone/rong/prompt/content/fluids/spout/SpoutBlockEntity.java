@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.fluids.spout;
 
+import zone.rong.prompt.foundation.advancement.AdvancementBehaviour;
+import zone.rong.prompt.AllItems;
+import net.minecraft.item.Item;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.infrastructure.config.RecipesConfig;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.tileentity.TileEntity;
@@ -72,8 +76,16 @@ public class SpoutBlockEntity extends SmartBlockEntity
 
     private boolean pouringOntoBlock;
 
+    /** The three treats one spout has made, for whoever placed it. */
+    private boolean filledBerries;
+
+    private boolean filledApple;
+
+    private boolean filledRoll;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.SPOUT, AllAdvancements.FOODS);
         this.tank = SmartFluidTankBehaviour.single(this, CAPACITY);
         behaviours.add(this.tank);
         behaviours.add(new BeltProcessingBehaviour(this)
@@ -158,7 +170,25 @@ public class SpoutBlockEntity extends SmartBlockEntity
 
     private List<ItemStack> fill(ItemStack stack) {
         ItemStack filled = ItemFluids.fill(stack, this.tank.getPrimaryHandler(), this.world.rand);
+        if (!filled.isEmpty()) {
+            this.awardFilling(filled.getItem());
+        }
         return filled.isEmpty() ? List.of() : List.of(filled);
+    }
+
+    private void awardFilling(Item made) {
+        this.award(AllAdvancements.SPOUT);
+        AdvancementBehaviour advancements = this.getBehaviour(AdvancementBehaviour.TYPE);
+        if (advancements == null || !advancements.isOwnerPresent()) {
+            return;
+        }
+        this.filledBerries |= made == AllItems.CHOCOLATE_GLAZED_BERRIES.get();
+        this.filledApple |= made == AllItems.HONEYED_APPLE.get();
+        this.filledRoll |= made == AllItems.SWEET_ROLL.get();
+        if (this.filledBerries && this.filledApple && this.filledRoll) {
+            this.award(AllAdvancements.FOODS);
+        }
+        this.markDirty();
     }
 
     /**
@@ -255,12 +285,18 @@ public class SpoutBlockEntity extends SmartBlockEntity
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setBoolean("FilledBerries", this.filledBerries);
+        tag.setBoolean("FilledApple", this.filledApple);
+        tag.setBoolean("FilledRoll", this.filledRoll);
         tag.setInteger("ProcessingTicks", this.processingTicks);
         return super.write(tag, clientPacket);
     }
 
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
+        this.filledBerries = tag.getBoolean("FilledBerries");
+        this.filledApple = tag.getBoolean("FilledApple");
+        this.filledRoll = tag.getBoolean("FilledRoll");
         super.read(tag, clientPacket);
         this.processingTicks = tag.getInteger("ProcessingTicks");
     }

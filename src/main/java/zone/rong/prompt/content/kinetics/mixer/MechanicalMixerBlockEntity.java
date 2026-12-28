@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.mixer;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -73,6 +75,12 @@ public class MechanicalMixerBlockEntity extends BasinOperatingBlockEntity {
             return speed / 2.0F;
         }
         return this.runningTicks >= 15 && this.runningTicks <= BOTTOM ? speed * 2.0F : speed;
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.MIXER);
     }
 
     @Override
@@ -233,5 +241,10 @@ public class MechanicalMixerBlockEntity extends BasinOperatingBlockEntity {
         super.read(tag, clientPacket);
         this.running = tag.getBoolean("Running");
         this.runningTicks = tag.getInteger("Ticks");
+    }
+
+    @Override
+    protected AllAdvancements getProcessedRecipeTrigger() {
+        return AllAdvancements.MIXER;
     }
 }

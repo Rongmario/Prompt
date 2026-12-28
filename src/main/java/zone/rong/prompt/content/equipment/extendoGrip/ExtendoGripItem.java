@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.extendoGrip;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
@@ -69,6 +70,14 @@ public class ExtendoGripItem extends Item {
 
         IAttributeInstance reach = player.getAttributeMap()
             .getAttributeInstance(EntityPlayer.REACH_DISTANCE);
+        if (!player.world.isRemote) {
+            if (single && reach.getModifier(SINGLE_RANGE.getID()) == null) {
+                AllAdvancements.EXTENDO_GRIP.awardTo(player);
+            }
+            if (dual && reach.getModifier(DOUBLE_RANGE.getID()) == null) {
+                AllAdvancements.EXTENDO_GRIP_DUAL.awardTo(player);
+            }
+        }
         apply(reach, SINGLE_RANGE, single);
         apply(reach, DOUBLE_RANGE, dual);
     }

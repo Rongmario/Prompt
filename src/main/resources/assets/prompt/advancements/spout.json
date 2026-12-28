@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:copper_casing",
+  "display": {
+    "icon": {
+      "item": "prompt:spout"
+    },
+    "title": {
+      "translate": "advancement.prompt.spout"
+    },
+    "description": {
+      "translate": "advancement.prompt.spout.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

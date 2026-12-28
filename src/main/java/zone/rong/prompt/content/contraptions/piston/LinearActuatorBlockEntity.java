@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.piston;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
@@ -78,6 +79,7 @@ public abstract class LinearActuatorBlockEntity extends KineticBlockEntity
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.CONTRAPTION_ACTORS);
         behaviours.add(this.movementMode = new ScrollOptionBehaviour<>(MovementMode.class,
             "prompt.contraptions.movement_mode", this, this.getMovementModeSlot()));
         this.movementMode.withCallback(value -> this.waitingForSpeedChange = false);

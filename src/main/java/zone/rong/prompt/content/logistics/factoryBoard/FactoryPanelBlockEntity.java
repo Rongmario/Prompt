@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.factoryBoard;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import java.util.EnumMap;
@@ -35,6 +36,7 @@ public class FactoryPanelBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.FACTORY_GAUGE);
         this.panels = new EnumMap<>(PanelSlot.class);
         for (PanelSlot slot : PanelSlot.values()) {
             FactoryPanelBehaviour panel = new FactoryPanelBehaviour(this, slot);

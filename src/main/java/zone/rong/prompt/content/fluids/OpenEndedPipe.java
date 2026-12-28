@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids;
 
+import zone.rong.prompt.foundation.advancement.AdvancementBehaviour;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import org.jspecify.annotations.Nullable;
@@ -32,6 +34,7 @@ import zone.rong.prompt.infrastructure.config.FluidsConfig;
 public final class OpenEndedPipe extends FlowSource {
 
     private final World world;
+    private final BlockPos pipePos;
     private final BlockPos outputPos;
     private final AxisAlignedBB effectArea;
     final FluidTank buffer = new Buffer();
@@ -39,6 +42,7 @@ public final class OpenEndedPipe extends FlowSource {
     OpenEndedPipe(World world, BlockFace face) {
         super(face);
         this.world = world;
+        this.pipePos = face.pos();
         this.outputPos = face.connectedPos();
         this.effectArea = new AxisAlignedBB(this.outputPos)
             .expand(0, face.face() == EnumFacing.DOWN ? -2 : -1, 0);
@@ -104,6 +108,9 @@ public final class OpenEndedPipe extends FlowSource {
         }
         if (present != null && FluidBlocks.isSource(state)) {
             return false;
+        }
+        if (execute && fluid.getFluid() == FluidRegistry.WATER) {
+            AdvancementBehaviour.tryAward(this.world, this.pipePos, AllAdvancements.WATER_SUPPLY);
         }
         if (!execute || !FluidsConfig.PIPES_PLACE_FLUID_SOURCE_BLOCKS) {
             return true;

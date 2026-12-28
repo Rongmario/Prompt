@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 import zone.rong.prompt.infrastructure.config.TrainsConfig;
 import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
@@ -289,6 +290,9 @@ public final class ContraptionCollider {
         World world = entity.world;
         if (!world.isRemote) {
             entity.attackEntityFrom(PromptDamageSources.runOver(train), (int) (damage * 16));
+            if (!entity.isEntityAlive()) {
+                AllAdvancements.TRAIN_ROADKILL.awardTo(train.getDriver());
+            }
             world.playSound(null, entity.posX, entity.posY, entity.posZ,
                 SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.NEUTRAL, 1.0F, 0.75F);
         } else if (entity instanceof EntityPlayer player) {

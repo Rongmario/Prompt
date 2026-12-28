@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.fan;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -316,6 +317,7 @@ public class AirCurrent {
         if (results == null) {
             return null;
         }
+        this.awardProcessing();
         return new TransportedResult(results.stream().map(stack -> {
             TransportedItemStack output = transported.getSimilar();
             output.stack = stack;
@@ -469,6 +471,7 @@ public class AirCurrent {
         if (results == null) {
             return;
         }
+        this.awardProcessing();
         if (results.isEmpty()) {
             itemEntity.setDead();
             return;
@@ -482,6 +485,12 @@ public class AirCurrent {
             extra.motionY = itemEntity.motionY;
             extra.motionZ = itemEntity.motionZ;
             world.spawnEntity(extra);
+        }
+    }
+
+    private void awardProcessing() {
+        if (this.source instanceof EncasedFanBlockEntity fan) {
+            fan.award(AllAdvancements.FAN_PROCESSING);
         }
     }
 

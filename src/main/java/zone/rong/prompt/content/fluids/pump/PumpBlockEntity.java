@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pump;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumMap;
@@ -50,6 +51,8 @@ public class PumpBlockEntity extends KineticBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours,
+            AllAdvancements.WATER_SUPPLY, AllAdvancements.CROSS_STREAMS, AllAdvancements.PUMP);
         behaviours.add(new PumpTransport(this));
     }
 
@@ -90,6 +93,9 @@ public class PumpBlockEntity extends KineticBlockEntity {
         super.onSpeedChanged(previousSpeed);
         if (Math.abs(previousSpeed) != Math.abs(this.getSpeed()) && !this.world.isRemote) {
             this.updatePressureChange();
+            if (this.getSpeed() != 0) {
+                this.award(AllAdvancements.PUMP);
+            }
         }
     }
 

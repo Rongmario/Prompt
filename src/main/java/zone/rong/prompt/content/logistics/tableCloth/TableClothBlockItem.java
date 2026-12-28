@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.tableCloth;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -61,6 +62,7 @@ public class TableClothBlockItem extends ItemBlock {
         PromptLang.translate("redstone_requester.keeper_connected").sendStatus(player);
         cloth.openShop(player, ticker, PackageOrderWithCrafts.read(shop),
             shop.getString("Address"));
+        AllAdvancements.TABLE_CLOTH_SHOP.awardTo(player);
     }
 
     @Override

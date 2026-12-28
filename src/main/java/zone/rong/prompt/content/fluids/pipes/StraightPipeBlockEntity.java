@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import java.util.function.BiPredicate;
 
@@ -20,6 +21,7 @@ public class StraightPipeBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.WATER_SUPPLY, AllAdvancements.CROSS_STREAMS);
         behaviours.add(new StraightTransport(this, (state, side) ->
             state.getBlock() instanceof GlassFluidPipeBlock
                 && state.getValue(GlassFluidPipeBlock.AXIS) == side.getAxis()));

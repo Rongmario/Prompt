@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:track_signal",
+  "display": {
+    "icon": {
+      "item": "prompt:display_board"
+    },
+    "title": {
+      "translate": "advancement.prompt.display_board_0"
+    },
+    "description": {
+      "translate": "advancement.prompt.display_board_0.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

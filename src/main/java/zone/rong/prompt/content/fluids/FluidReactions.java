@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids;
 
+import zone.rong.prompt.foundation.advancement.AdvancementBehaviour;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
@@ -21,6 +23,7 @@ public final class FluidReactions {
 
     /** Two streams in one pipe break it, and leave stone behind where one of them is lava. */
     public static void pipeCollision(World world, BlockPos pos, Fluid first, Fluid second) {
+        AdvancementBehaviour.tryAward(world, pos, AllAdvancements.CROSS_STREAMS);
         world.destroyBlock(pos, true);
         IBlockState made = null;
         if (first == FluidRegistry.LAVA) {

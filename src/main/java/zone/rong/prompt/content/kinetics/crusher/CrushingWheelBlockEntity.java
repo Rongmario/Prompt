@@ -5,15 +5,25 @@
 
 package zone.rong.prompt.content.kinetics.crusher;
 
+import java.util.List;
+
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.utility.AxisHelper;
 
 public class CrushingWheelBlockEntity extends KineticBlockEntity {
 
     public CrushingWheelBlockEntity() {
         this.setLazyTickRate(20);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.CRUSHING_WHEEL, AllAdvancements.CRUSHER_MAXED);
     }
 
     @Override

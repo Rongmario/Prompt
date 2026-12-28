@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.packager;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.math.MathHelper;
 import zone.rong.prompt.AllSoundEvents;
 import net.minecraft.init.SoundEvents;
@@ -91,6 +92,7 @@ public class PackagerBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.PACKAGER);
         behaviours.add(this.versions = new VersionedInventoryTrackerBehaviour(this));
         behaviours.add(this.targetInventory = new InvManipulationBehaviour(this,
             (world, pos, state) -> new BlockFace(pos, getFacing(state).getOpposite())));
@@ -441,6 +443,7 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         this.heldBox = createdBox;
         this.animationInward = false;
         this.animationTicks = CYCLE;
+        this.award(AllAdvancements.PACKAGER);
         this.getAvailableItems();
         this.markDirty();
         this.sendData();

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.bearing;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
@@ -35,6 +36,7 @@ public class WindmillBearingBlockEntity extends MechanicalBearingBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.WINDMILL, AllAdvancements.WINDMILL_MAXED);
         behaviours.remove(this.rotationMode);
         behaviours.add(this.direction = new ScrollOptionBehaviour<>(RotationDirection.class,
             "prompt.contraptions.windmill.rotation_direction", this,

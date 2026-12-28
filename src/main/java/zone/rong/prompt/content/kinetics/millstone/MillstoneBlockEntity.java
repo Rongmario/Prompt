@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.millstone;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
 import javax.annotation.Nonnull;
@@ -48,6 +49,7 @@ public class MillstoneBlockEntity extends KineticBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.MILLSTONE);
         behaviours.add(new DirectBeltInputBehaviour(this));
     }
 
@@ -115,6 +117,7 @@ public class MillstoneBlockEntity extends KineticBlockEntity {
         this.inputInv.setStackInSlot(0, input);
         this.lastRecipe.rollResults(this.world.rand)
             .forEach(stack -> ItemHandlerHelper.insertItemStacked(this.outputInv, stack, false));
+        this.award(AllAdvancements.MILLSTONE);
 
         this.sendData();
         this.markDirty();

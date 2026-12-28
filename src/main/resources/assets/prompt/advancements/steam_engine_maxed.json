@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:hose_pulley_lava",
+  "display": {
+    "icon": {
+      "item": "prompt:steam_engine"
+    },
+    "title": {
+      "translate": "advancement.prompt.steam_engine_maxed"
+    },
+    "description": {
+      "translate": "advancement.prompt.steam_engine_maxed.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

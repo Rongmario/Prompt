@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:mechanical_mixer",
+  "display": {
+    "icon": {
+      "item": "prompt:water_wheel"
+    },
+    "title": {
+      "translate": "advancement.prompt.lava_wheel_00000"
+    },
+    "description": {
+      "translate": "advancement.prompt.lava_wheel_00000.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

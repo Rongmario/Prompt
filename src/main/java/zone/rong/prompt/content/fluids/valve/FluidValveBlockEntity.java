@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.valve;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fluids.FluidStack;
@@ -27,6 +28,7 @@ public class FluidValveBlockEntity extends KineticBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.WATER_SUPPLY, AllAdvancements.CROSS_STREAMS);
         behaviours.add(new StraightPipeBlockEntity.StraightTransport(this, (state, side) ->
             state.getBlock() instanceof FluidValveBlock
                 && FluidValveBlock.getPipeAxis(state) == side.getAxis()) {

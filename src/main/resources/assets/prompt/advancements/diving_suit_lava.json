@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:foods",
+  "display": {
+    "icon": {
+      "item": "prompt:netherite_diving_helmet"
+    },
+    "title": {
+      "translate": "advancement.prompt.diving_suit_lava"
+    },
+    "description": {
+      "translate": "advancement.prompt.diving_suit_lava.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.funnel;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.function.Supplier;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyEnum;
@@ -144,6 +145,14 @@ public class BeltFunnelBlock extends AbstractFunnelBlock {
         };
         if (next != shape) {
             world.setBlockState(pos, state.withProperty(SHAPE, next));
+        }
+        if (next == Shape.EXTENDED && player != null) {
+            EnumFacing facing = state.getValue(HORIZONTAL_FACING);
+            IBlockState across = world.getBlockState(pos.offset(facing));
+            if (across.getBlock() instanceof BeltFunnelBlock && across.getValue(SHAPE) == Shape.EXTENDED
+                && across.getValue(HORIZONTAL_FACING) == facing.getOpposite()) {
+                AllAdvancements.FUNNEL_KISS.awardTo(player);
+            }
         }
         return EnumActionResult.SUCCESS;
     }

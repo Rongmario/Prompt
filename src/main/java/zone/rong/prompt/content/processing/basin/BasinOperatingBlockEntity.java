@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.processing.basin;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -106,8 +107,17 @@ public abstract class BasinOperatingBlockEntity extends KineticBlockEntity {
             return;
         }
         if (BasinRecipe.apply(basin, this.currentRecipe)) {
+            AllAdvancements earned = this.getProcessedRecipeTrigger();
+            if (earned != null) {
+                this.award(earned);
+            }
             basin.notifyChangeOfContents();
         }
+    }
+
+    /** What getting a recipe out of the basin earns. */
+    protected @Nullable AllAdvancements getProcessedRecipeTrigger() {
+        return null;
     }
 
     public @Nullable BasinBlockEntity getBasin() {

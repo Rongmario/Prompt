@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:mechanical_arm",
+  "display": {
+    "icon": {
+      "item": "prompt:mechanical_crafter"
+    },
+    "title": {
+      "translate": "advancement.prompt.mechanical_crafter"
+    },
+    "description": {
+      "translate": "advancement.prompt.mechanical_crafter.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

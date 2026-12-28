@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.kinetics.press;
 
+import zone.rong.prompt.AllBlocks;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.item.Item;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,9 +31,13 @@ public class MechanicalPressBlockEntity extends BasinOperatingBlockEntity
 
     public PressingBehaviour pressingBehaviour;
 
+    private int tracksCreated;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours,
+            AllAdvancements.PRESS, AllAdvancements.COMPACTING, AllAdvancements.TRACK_CRAFTING);
         this.pressingBehaviour = new PressingBehaviour(this);
         behaviours.add(this.pressingBehaviour);
     }
@@ -64,6 +72,7 @@ public class MechanicalPressBlockEntity extends BasinOperatingBlockEntity
             recipe.rollResults(this.world.rand).forEach(rolled -> ItemHelper.addToList(rolled, results));
         }
 
+        results.forEach(this::onItemPressed);
         item.shrink(inputs);
         if (!item.isEmpty()) {
             itemEntity.setItem(item);
@@ -74,6 +83,34 @@ public class MechanicalPressBlockEntity extends BasinOperatingBlockEntity
         }
         results.forEach(result -> this.eject(itemEntity, result));
         return true;
+    }
+
+    private void onItemPressed(ItemStack result) {
+        this.award(AllAdvancements.PRESS);
+        if (result.getItem() == Item.getItemFromBlock(AllBlocks.TRACK.get())) {
+            this.tracksCreated += result.getCount();
+        }
+        if (this.tracksCreated >= 1000) {
+            this.award(AllAdvancements.TRACK_CRAFTING);
+            this.tracksCreated = 0;
+        }
+    }
+
+    @Override
+    protected AllAdvancements getProcessedRecipeTrigger() {
+        return AllAdvancements.COMPACTING;
+    }
+
+    @Override
+    protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        tag.setInteger("TracksCreated", this.tracksCreated);
+        return super.write(tag, clientPacket);
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        this.tracksCreated = tag.getInteger("TracksCreated");
     }
 
     private void eject(EntityItem at, ItemStack stack) {
@@ -95,7 +132,9 @@ public class MechanicalPressBlockEntity extends BasinOperatingBlockEntity
             return List.of();
         }
         this.pressingBehaviour.particleItems.add(input.copy());
-        return recipe.rollResults(this.world.rand);
+        List<ItemStack> results = recipe.rollResults(this.world.rand);
+        results.forEach(this::onItemPressed);
+        return results;
     }
 
     @Override

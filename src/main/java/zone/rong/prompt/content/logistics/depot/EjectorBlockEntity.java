@@ -229,6 +229,11 @@ public class EjectorBlockEntity extends KineticBlockEntity {
             entity.setPosition(this.pos.getX() + 0.5, this.pos.getY() + 1.0,
                 this.pos.getZ() + 0.5);
             this.launcher.applyMotion(entity, facing);
+            int across = this.launcher.getHorizontalDistance();
+            int up = this.launcher.getVerticalDistance();
+            if (isPlayer && across * across + up * up >= 25 * 25) {
+                PromptNetwork.sendToServer(new EjectorAwardPacket(this.pos));
+            }
             if (entity instanceof EntityPlayer player
                 && player.getItemStackFromSlot(EntityEquipmentSlot.CHEST).getItem() instanceof ItemElytra) {
                 this.deployElytra(player, facing);

@@ -1,0 +1,36 @@
+{
+  "parent": "prompt:deployer",
+  "display": {
+    "icon": {
+      "item": "prompt:precision_mechanism"
+    },
+    "title": {
+      "translate": "advancement.prompt.precision_mechanism"
+    },
+    "description": {
+      "translate": "advancement.prompt.precision_mechanism.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "prompt:precision_mechanism"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

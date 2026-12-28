@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.deployer;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.backport.text.Component;
 import zone.rong.prompt.content.kinetics.base.IRotate.StressImpact;
@@ -128,6 +129,8 @@ public class DeployerBlockEntity extends KineticBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours,
+            AllAdvancements.TRAIN_CASING, AllAdvancements.ANDESITE_CASING, AllAdvancements.BRASS_CASING, AllAdvancements.COPPER_CASING, AllAdvancements.FIST_BUMP, AllAdvancements.DEPLOYER, AllAdvancements.SELF_DEPLOYING);
         behaviours.add(new BeltProcessingBehaviour(this)
             .whenItemEnters(this::onItemReceived)
             .whileItemHeld(this::whenItemHeld));
@@ -217,7 +220,15 @@ public class DeployerBlockEntity extends KineticBlockEntity {
 
     private void applyRecipe(TransportedItemStack transported,
                              TransportedItemStackHandlerBehaviour handler, ProcessingRecipe recipe) {
-        handler.processOne(transported, recipe.rollResults(this.world.rand), false);
+        List<ItemStack> results = recipe.rollResults(this.world.rand);
+        for (ItemStack result : results) {
+            AllAdvancements casing = ItemApplicationHandler.casingAdvancement(result);
+            if (casing != null) {
+                this.award(casing);
+            }
+        }
+        this.award(AllAdvancements.DEPLOYER);
+        handler.processOne(transported, results, false);
         if (!recipe.shouldKeepHeldItem()) {
             ItemApplicationHandler.useUp(this.player, EnumHand.MAIN_HAND);
         }
@@ -387,6 +398,7 @@ public class DeployerBlockEntity extends KineticBlockEntity {
 
         DeployerHandler.activate(this.player, center, this.pos.offset(facing, 2),
             this.getMovementVector(), this.mode);
+        this.award(AllAdvancements.DEPLOYER);
 
         this.heldItem = this.player.getHeldItemMainhand();
         this.markDirty();
@@ -454,6 +466,7 @@ public class DeployerBlockEntity extends KineticBlockEntity {
         partner.timer = STROKE;
         partner.sendData();
 
+        this.award(AllAdvancements.FIST_BUMP);
         this.world.playSound(null, this.pos, SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE,
             SoundCategory.BLOCKS, 0.75F, 0.75F);
     }

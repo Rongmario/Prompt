@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.hosePulley;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -53,6 +54,7 @@ public class HosePulleyBlockEntity extends KineticBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.HOSE_PULLEY, AllAdvancements.HOSE_PULLEY_LAVA);
         behaviours.add(this.drainer = new FluidDrainingBehaviour(this));
         behaviours.add(this.filler = new FluidFillingBehaviour(this));
     }

@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:copper",
+  "display": {
+    "icon": {
+      "item": "prompt:hose_pulley"
+    },
+    "title": {
+      "translate": "advancement.prompt.hose_pulley_lava"
+    },
+    "description": {
+      "translate": "advancement.prompt.hose_pulley_lava.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

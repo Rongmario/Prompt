@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:encased_fan",
+  "display": {
+    "icon": {
+      "item": "prompt:propeller"
+    },
+    "title": {
+      "translate": "advancement.prompt.fan_processing"
+    },
+    "description": {
+      "translate": "advancement.prompt.fan_processing.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

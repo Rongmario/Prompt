@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.glue;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.Set;
 
 import javax.annotation.Nullable;
@@ -63,6 +64,7 @@ public class SuperGlueSelectionPacket extends PromptPacket {
         SuperGlueSelectionHelper.collectGlueFromInventory(player, 1, false);
         SuperGlueEntity glue = new SuperGlueEntity(world, SuperGlueEntity.span(from, to));
         world.spawnEntity(glue);
+        AllAdvancements.SUPER_GLUE.awardTo(player);
         glue.spawnParticles();
     }
 }

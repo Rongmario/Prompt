@@ -40,6 +40,9 @@ import zone.rong.prompt.foundation.utility.AngleHelper;
  */
 public class PackageEntity extends EntityLivingBase implements IEntityAdditionalSpawnData {
 
+    /** Who charged and threw this box. Not saved. */
+    public @Nullable EntityPlayer tossedBy;
+
     /** Ticks a package resists being pulled into an inventory after it appears. */
     private static final int INSERTION_DELAY = 30;
 

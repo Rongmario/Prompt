@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.kinetics.fan;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import java.util.List;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import javax.annotation.Nullable;
 
 import net.minecraft.nbt.NBTTagCompound;
@@ -50,6 +53,12 @@ public class EncasedFanBlockEntity extends KineticBlockEntity {
     }
 
     @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.ENCASED_FAN, AllAdvancements.FAN_PROCESSING);
+    }
+
+    @Override
     public void onSpeedChanged(float previousSpeed) {
         super.onSpeedChanged(previousSpeed);
         this.updateAirFlow = true;
@@ -86,6 +95,9 @@ public class EncasedFanBlockEntity extends KineticBlockEntity {
             this.updateAirFlow = false;
             this.airCurrent.rebuild();
             if (!this.world.isRemote) {
+                if (this.airCurrent.getMaxDistance() > 0) {
+                    this.award(AllAdvancements.ENCASED_FAN);
+                }
                 this.sendData();
             }
         }

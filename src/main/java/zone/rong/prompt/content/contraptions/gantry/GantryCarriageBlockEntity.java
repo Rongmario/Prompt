@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.contraptions.gantry;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import java.util.List;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.content.contraptions.IDisplayAssemblyExceptions;
 import javax.annotation.Nullable;
 
@@ -29,6 +32,12 @@ public class GantryCarriageBlockEntity extends KineticBlockEntity
 
     private boolean assembleNextTick;
     private @Nullable AssemblyException lastException;
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.CONTRAPTION_ACTORS);
+    }
 
     @Override
     public @Nullable AssemblyException getLastAssemblyException() {
@@ -109,6 +118,9 @@ public class GantryCarriageBlockEntity extends KineticBlockEntity
         entity.setPosition(this.pos.getX(), this.pos.getY(), this.pos.getZ());
         this.world.spawnEntity(entity);
         AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(this.world, this.pos);
+        if (contraption.containsBlockBreakers()) {
+            this.award(AllAdvancements.CONTRAPTION_ACTORS);
+        }
 
         if (shaft.sequenceContext != null
             && shaft.sequenceContext.instruction() == SequencerInstructions.TURN_DISTANCE) {

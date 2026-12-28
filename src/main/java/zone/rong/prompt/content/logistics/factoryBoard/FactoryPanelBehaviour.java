@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.factoryBoard;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -637,6 +638,8 @@ public class FactoryPanelBehaviour extends FilteringBehaviour {
                 new RequestPromise(new BigItemStack(made, this.recipeOutput)));
             GlobalLogisticsManager.markDirty();
         }
+
+        this.blockEntity.award(AllAdvancements.FACTORY_GAUGE);
     }
 
     private void sendEffect(FactoryPanelPosition from, boolean success) {

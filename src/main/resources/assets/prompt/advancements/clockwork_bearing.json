@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:haunted_bell",
+  "display": {
+    "icon": {
+      "item": "prompt:clockwork_bearing"
+    },
+    "title": {
+      "translate": "advancement.prompt.clockwork_bearing"
+    },
+    "description": {
+      "translate": "advancement.prompt.clockwork_bearing.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

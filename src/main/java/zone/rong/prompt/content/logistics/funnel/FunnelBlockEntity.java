@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.logistics.funnel;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
 import net.minecraft.nbt.NBTTagCompound;
@@ -64,6 +65,7 @@ public class FunnelBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.FUNNEL);
         this.invManipulation = new InvManipulationBehaviour(this, (world, pos, state) -> {
             EnumFacing facing = AbstractFunnelBlock.getFunnelFacing(state);
             return new BlockFace(pos, facing == null ? EnumFacing.UP : facing.getOpposite());
@@ -298,6 +300,7 @@ public class FunnelBlockEntity extends SmartBlockEntity {
 
     public void onTransfer(ItemStack stack) {
         this.markDirty();
+        this.award(AllAdvancements.FUNNEL);
         for (EnumFacing side : EnumFacing.VALUES) {
             BlockPos beside = this.pos.offset(side);
             if (this.world.getTileEntity(beside) instanceof SmartObserverBlockEntity observer

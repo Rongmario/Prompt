@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.kinetics.gauge;
 
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.BlockPos;
+import javax.annotation.Nullable;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextFormatting;
@@ -19,6 +26,16 @@ import zone.rong.prompt.foundation.utility.ColorHelper;
  * pins past the top once the network is overstressed.
  */
 public class StressGaugeBlockEntity extends GaugeBlockEntity {
+
+    /** The gauge the client last said it was reading, so each look is said once. */
+    private static @Nullable BlockPos observed;
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours,
+            AllAdvancements.STRESSOMETER, AllAdvancements.STRESSOMETER_MAXED);
+    }
 
     @Override
     public void updateFromNetwork(float maxStress, float currentStress, int networkSize) {
@@ -101,6 +118,26 @@ public class StressGaugeBlockEntity extends GaugeBlockEntity {
                 .add(PromptLang.number(capacity).add(unit).style(TextFormatting.DARK_GRAY));
         }
         line.forGoggles(tooltip, 1);
+
+        if (!this.pos.equals(observed)) {
+            observed = this.pos;
+            PromptNetwork.sendToServer(new GaugeObservedPacket(this.pos));
+        }
         return true;
+    }
+
+    public void onObserved() {
+        this.award(AllAdvancements.STRESSOMETER);
+        if (MathHelper.epsilonEquals(this.dialTarget, 1)) {
+            this.award(AllAdvancements.STRESSOMETER_MAXED);
+        }
+    }
+
+    @Override
+    protected void read(NBTTagCompound tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        if (clientPacket && this.pos.equals(observed)) {
+            observed = null;
+        }
     }
 }

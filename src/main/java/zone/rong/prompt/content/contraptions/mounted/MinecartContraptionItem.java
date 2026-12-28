@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.api.contraption.ContraptionMovementSetting;
 import net.minecraft.block.BlockDispenser;
 import net.minecraft.block.material.Material;
@@ -229,6 +230,9 @@ public class MinecartContraptionItem extends BaseItem {
 
         if (contraption != null) {
             contraption.stop(event.getWorld());
+            if (contraption.getBlocks().size() > 200) {
+                AllAdvancements.CART_PICKUP.awardTo(player);
+            }
         }
 
         if (!player.inventory.addItemStackToInventory(stack)) {

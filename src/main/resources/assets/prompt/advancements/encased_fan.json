@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:mechanical_press",
+  "display": {
+    "icon": {
+      "item": "prompt:encased_fan"
+    },
+    "title": {
+      "translate": "advancement.prompt.encased_fan"
+    },
+    "description": {
+      "translate": "advancement.prompt.encased_fan.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

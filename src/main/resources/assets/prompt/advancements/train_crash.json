@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:track_signal",
+  "display": {
+    "icon": {
+      "item": "prompt:incomplete_track"
+    },
+    "title": {
+      "translate": "advancement.prompt.train_crash"
+    },
+    "description": {
+      "translate": "advancement.prompt.train_crash.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

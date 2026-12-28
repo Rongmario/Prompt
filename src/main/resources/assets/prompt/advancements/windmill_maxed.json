@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:andesite_alloy",
+  "display": {
+    "icon": {
+      "item": "prompt:white_sail"
+    },
+    "title": {
+      "translate": "advancement.prompt.windmill_maxed"
+    },
+    "description": {
+      "translate": "advancement.prompt.windmill_maxed.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:chute",
+  "display": {
+    "icon": {
+      "item": "prompt:mechanical_mixer"
+    },
+    "title": {
+      "translate": "advancement.prompt.mechanical_mixer"
+    },
+    "description": {
+      "translate": "advancement.prompt.mechanical_mixer.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

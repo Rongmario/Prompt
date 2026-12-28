@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import zone.rong.prompt.content.fluids.FluidTransportBehaviour;
@@ -24,6 +25,7 @@ public class SmartFluidPipeBlockEntity extends SmartBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.WATER_SUPPLY, AllAdvancements.CROSS_STREAMS);
         this.filtering = new FilteringBehaviour(this, FilterSlots.smartPipe()).forFluids()
             .withCallback(stack -> {
                 FluidTransportBehaviour pipe = this.getBehaviour(FluidTransportBehaviour.TYPE);

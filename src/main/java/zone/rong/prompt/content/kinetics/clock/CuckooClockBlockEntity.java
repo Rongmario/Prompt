@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.clock;
 
+import java.util.List;
+
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumParticleTypes;
@@ -14,6 +16,8 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /**
  * A clock that reads the world's time. A pig looks out of its doors at noon and a creeper at dusk.
@@ -46,6 +50,12 @@ public class CuckooClockBlockEntity extends KineticBlockEntity {
 
     public int getMinutes() {
         return this.minutes;
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.CUCKOO_CLOCK);
     }
 
     @Override
@@ -97,6 +107,9 @@ public class CuckooClockBlockEntity extends KineticBlockEntity {
         this.animationProgress.startWithValue(0);
         this.sendAnimationUpdate = true;
         this.sendData();
+        if (animation == Animation.CREEPER) {
+            this.awardIfNear(AllAdvancements.CUCKOO_CLOCK, 32);
+        }
     }
 
     private void moveHands() {

@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:fan_processing",
+  "display": {
+    "icon": {
+      "item": "prompt:mechanical_saw"
+    },
+    "title": {
+      "translate": "advancement.prompt.saw_processing"
+    },
+    "description": {
+      "translate": "advancement.prompt.saw_processing.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

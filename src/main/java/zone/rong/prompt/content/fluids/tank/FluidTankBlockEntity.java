@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.tank;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
@@ -63,7 +64,9 @@ public class FluidTankBlockEntity extends SmartBlockEntity
     }
 
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.STEAM_ENGINE_MAXED);
+    }
 
     @Override
     public void tick() {

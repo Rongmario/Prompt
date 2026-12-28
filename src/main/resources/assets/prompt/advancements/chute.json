@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:funnel",
+  "display": {
+    "icon": {
+      "item": "prompt:chute"
+    },
+    "title": {
+      "translate": "advancement.prompt.chute"
+    },
+    "description": {
+      "translate": "advancement.prompt.chute.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

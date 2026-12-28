@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:brass",
+  "display": {
+    "icon": {
+      "item": "prompt:haunted_bell"
+    },
+    "title": {
+      "translate": "advancement.prompt.haunted_bell"
+    },
+    "description": {
+      "translate": "advancement.prompt.haunted_bell.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

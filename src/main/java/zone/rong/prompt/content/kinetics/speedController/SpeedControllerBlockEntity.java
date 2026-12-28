@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.speedController;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
 import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.SignedScrollValueBehaviour;
@@ -40,6 +41,7 @@ public class SpeedControllerBlockEntity extends KineticBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.SPEED_CONTROLLER);
         ValueBoxTransform slot = new ValueBoxTransform.Sided(8, 11, 15.5) {
             @Override
             public boolean isSideActive(IBlockState state, EnumFacing side) {
@@ -71,6 +73,9 @@ public class SpeedControllerBlockEntity extends KineticBlockEntity {
         this.attachKinetics();
         this.markDirty();
         this.sendData();
+        if (this.isCogwheelPresent() && this.getSpeed() != 0) {
+            this.award(AllAdvancements.SPEED_CONTROLLER);
+        }
     }
 
     @Override

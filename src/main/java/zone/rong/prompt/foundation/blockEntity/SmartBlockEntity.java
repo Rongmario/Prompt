@@ -19,6 +19,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.blockentity.BlockEntityHooks;
 import zone.rong.prompt.compat.computercraft.ComputerLink;
+import zone.rong.prompt.foundation.advancement.AdvancementBehaviour;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
@@ -144,6 +146,31 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
     @Override
     public final NBTTagCompound writeClient(NBTTagCompound tag) {
         return this.write(tag, true);
+    }
+
+    /** Lets whoever placed this block earn these through what it does. */
+    public void registerAwardables(List<BlockEntityBehaviour> behaviours, AllAdvancements... advancements) {
+        for (BlockEntityBehaviour behaviour : behaviours) {
+            if (behaviour instanceof AdvancementBehaviour awarding) {
+                awarding.add(advancements);
+                return;
+            }
+        }
+        behaviours.add(new AdvancementBehaviour(this, advancements));
+    }
+
+    public void award(AllAdvancements advancement) {
+        AdvancementBehaviour behaviour = this.getBehaviour(AdvancementBehaviour.TYPE);
+        if (behaviour != null) {
+            behaviour.awardPlayer(advancement);
+        }
+    }
+
+    public void awardIfNear(AllAdvancements advancement, int range) {
+        AdvancementBehaviour behaviour = this.getBehaviour(AdvancementBehaviour.TYPE);
+        if (behaviour != null) {
+            behaviour.awardPlayerIfNear(advancement, range);
+        }
     }
 
     @Override

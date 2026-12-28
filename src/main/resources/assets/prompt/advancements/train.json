@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:train_casing_00",
+  "display": {
+    "icon": {
+      "item": "prompt:track_station"
+    },
+    "title": {
+      "translate": "advancement.prompt.train"
+    },
+    "description": {
+      "translate": "advancement.prompt.train.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

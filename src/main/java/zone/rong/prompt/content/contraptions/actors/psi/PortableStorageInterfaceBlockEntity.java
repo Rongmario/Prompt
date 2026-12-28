@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.actors.psi;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -44,7 +45,9 @@ public class PortableStorageInterfaceBlockEntity extends SmartBlockEntity {
     private IItemHandlerModifiable items = new InterfaceItemHandler(this, new ItemStackHandler(0));
 
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.PSI);
+    }
 
     @Override
     public void initialize() {
@@ -157,6 +160,7 @@ public class PortableStorageInterfaceBlockEntity extends SmartBlockEntity {
 
     /** Something passed, so the pair stays together for another timeout. */
     protected void onContentTransferred() {
+        this.award(AllAdvancements.PSI);
         this.transferTimer = LogisticsConfig.PSI_TIMEOUT + ANIMATION;
         this.sendData();
     }

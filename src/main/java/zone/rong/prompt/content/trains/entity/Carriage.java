@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.entity.player.EntityPlayerMP;
 import java.util.UUID;
 import java.util.Map;
@@ -329,6 +330,7 @@ public class Carriage {
             player.dismountRidingEntity();
             player.changeDimension(this.dimension, (world, entity, yaw) ->
                 entity.setLocationAndAngles(to.x, to.y + 1, to.z, yaw, entity.rotationPitch));
+            AllAdvancements.TRAIN_PORTAL.awardTo(player);
         }
     }
 

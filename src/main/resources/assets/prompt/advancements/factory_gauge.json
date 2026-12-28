@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:table_cloth_shop",
+  "display": {
+    "icon": {
+      "item": "prompt:factory_gauge"
+    },
+    "title": {
+      "translate": "advancement.prompt.factory_gauge"
+    },
+    "description": {
+      "translate": "advancement.prompt.factory_gauge.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

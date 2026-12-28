@@ -7,6 +7,8 @@ package zone.rong.prompt.content.kinetics.simpleRelays;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -23,6 +25,8 @@ import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.base.IRotate;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
+import zone.rong.prompt.foundation.utility.AxisHelper;
 
 /**
  * A cogwheel. Carries rotation along its own axis like a shaft, and also meshes sideways with
@@ -136,5 +140,32 @@ public class CogWheelBlock extends AbstractSimpleShaftBlock implements ICogWheel
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return this.shapeFor(state.getValue(AXIS)).bounds();
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer,
+                                ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        if (!world.isRemote && placer instanceof EntityPlayer player && this.meshesAcrossSizes(world, pos, state)) {
+            AllAdvancements.COGS.awardTo(player);
+        }
+    }
+
+    /** Whether a cogwheel of the other size sits diagonally beside this one. */
+    private boolean meshesAcrossSizes(World world, BlockPos pos, IBlockState state) {
+        EnumFacing.Axis axis = state.getValue(AXIS);
+        for (EnumFacing first : AxisHelper.DIRECTIONS) {
+            for (EnumFacing second : AxisHelper.DIRECTIONS) {
+                if (first.getAxis() == axis || second.getAxis() == axis || first.getAxis() == second.getAxis()) {
+                    continue;
+                }
+                IBlockState other = world.getBlockState(pos.offset(first).offset(second));
+                if (other.getBlock() instanceof CogWheelBlock cog && other.getValue(AXIS) == axis
+                    && ICogWheel.isLargeCog(other) != ICogWheel.isLargeCog(state)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

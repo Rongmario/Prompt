@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:frogport",
+  "display": {
+    "icon": {
+      "item": "prompt:red_table_cloth"
+    },
+    "title": {
+      "translate": "advancement.prompt.table_cloth_shop"
+    },
+    "description": {
+      "translate": "advancement.prompt.table_cloth_shop.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

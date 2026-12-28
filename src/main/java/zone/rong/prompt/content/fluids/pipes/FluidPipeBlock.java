@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.block.SoundType;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumActionResult;
@@ -192,6 +194,10 @@ public class FluidPipeBlock extends BaseBlock implements IWrenchable {
             return EnumActionResult.PASS;
         }
         if (!world.isRemote) {
+            FluidTransportBehaviour transport = BlockEntityBehaviour.get(world, pos, FluidTransportBehaviour.TYPE);
+            if (player != null && transport != null && transport.hasAnyFlow()) {
+                AllAdvancements.GLASS_PIPE.awardTo(player);
+            }
             swap(world, pos, AllBlocks.GLASS_FLUID_PIPE.getDefaultState()
                 .withProperty(GlassFluidPipeBlock.AXIS, axis));
             IWrenchable.playRotateSound(world, pos);

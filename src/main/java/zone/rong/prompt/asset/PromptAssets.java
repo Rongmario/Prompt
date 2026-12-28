@@ -715,6 +715,7 @@ private static void pistons() {
         ingredient("unprocessed_obsidian_sheet");
         ingredient("wheat_flour");
         vanillaTexture("1.21.1", "item/honeycomb");
+        VERBATIM.add("assets/create/textures/gui/advancements.png");
         ingredient("whisk");
         ingredient("zinc_ingot");
         ingredient("zinc_nugget");

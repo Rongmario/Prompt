@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:packager",
+  "display": {
+    "icon": {
+      "item": "prompt:stock_ticker"
+    },
+    "title": {
+      "translate": "advancement.prompt.stock_ticker"
+    },
+    "description": {
+      "translate": "advancement.prompt.stock_ticker.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.content.trains.graph.TrackGraphHelper;
 import zone.rong.prompt.content.trains.track.ITrackBlock;
 import net.minecraft.util.EnumFacing.AxisDirection;
@@ -111,6 +112,9 @@ public class Train {
 
     public SteerDirection manualSteer = SteerDirection.NONE;
     public boolean manualTick;
+
+    /** Who is reversing this tick, to blame for a crash. */
+    public @Nullable EntityPlayer backwardsDriver;
 
     public boolean currentlyBackwards;
     public boolean derailed;
@@ -330,6 +334,7 @@ public class Train {
             if (index == 0) {
                 distance = actual;
                 this.collideWithOtherTrains(carriage);
+                this.backwardsDriver = null;
                 if (this.graph == null) {
                     return;
                 }
@@ -397,6 +402,14 @@ public class Train {
                 groupId == null ? null : GlobalRailwayManager.get().getSignalEdgeGroups().get(groupId);
             if (group == null) {
                 return false;
+            }
+            if ((this.runtime.getSchedule() == null || this.runtime.paused) && group.isOccupiedUnless(this)) {
+                for (Carriage carriage : this.carriages) {
+                    CarriageContraptionEntity entity = carriage.getEntity();
+                    if (entity != null) {
+                        AllAdvancements.RED_SIGNAL.awardTo(entity.getDriver());
+                    }
+                }
             }
             group.reserved = signal;
             this.occupy(groupId, signal.getId());
@@ -841,6 +854,19 @@ public class Train {
         this.derailed = true;
         this.graph = null;
         this.status.crash();
+
+        for (Carriage carriage : this.carriages) {
+            CarriageContraptionEntity entity = carriage.getEntity();
+            if (entity == null) {
+                continue;
+            }
+            for (Entity rider : entity.getRecursivePassengers()) {
+                if (rider instanceof EntityPlayer player && player != entity.getDriver()) {
+                    AllAdvancements.TRAIN_CRASH.awardTo(player);
+                }
+            }
+        }
+        AllAdvancements.TRAIN_CRASH_BACKWARDS.awardTo(this.backwardsDriver);
     }
 
     /**

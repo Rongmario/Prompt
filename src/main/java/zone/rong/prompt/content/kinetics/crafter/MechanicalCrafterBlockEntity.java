@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.crafter;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.tileentity.TileEntity;
 import zone.rong.prompt.content.contraptions.StructureTransform;
 import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
@@ -80,8 +81,20 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
     }
 
     @Override
+    public void onSpeedChanged(float previousSpeed) {
+        super.onSpeedChanged(previousSpeed);
+        if (this.getSpeed() != 0) {
+            this.award(AllAdvancements.CRAFTER);
+            if (Math.abs(this.getSpeed()) < 5) {
+                this.award(AllAdvancements.CRAFTER_LAZY);
+            }
+        }
+    }
+
+    @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
+        this.registerAwardables(behaviours, AllAdvancements.CRAFTER, AllAdvancements.CRAFTER_LAZY);
         InterfaceProvider target = (world, pos, state) ->
             new BlockFace(pos, MechanicalCrafterBlock.getTargetDirection(state));
         behaviours.add(this.inserting = new InvManipulationBehaviour(this, target));

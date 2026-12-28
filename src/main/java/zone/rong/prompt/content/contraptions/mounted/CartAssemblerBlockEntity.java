@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.contraptions.mounted;
 
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import zone.rong.prompt.content.contraptions.MoverValueBox;
 import net.minecraft.util.math.Vec3i;
@@ -58,6 +59,7 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        this.registerAwardables(behaviours, AllAdvancements.CONTRAPTION_ACTORS);
         // On the two sides the rail does not run out of, just clear of the block.
         behaviours.add(this.movementMode = new ScrollOptionBehaviour<>(CartMovementMode.class,
             "prompt.contraptions.cart_movement_mode", this,
@@ -204,6 +206,9 @@ public class CartAssemblerBlockEntity extends SmartBlockEntity
         entity.setPosition(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         world.spawnEntity(entity);
         entity.startRiding(cart);
+        if (contraption.containsBlockBreakers()) {
+            this.award(AllAdvancements.CONTRAPTION_ACTORS);
+        }
 
         // A furnace cart under a structure is driven by the rail, not by its own push.
         if (cart instanceof EntityMinecartFurnace furnace) {

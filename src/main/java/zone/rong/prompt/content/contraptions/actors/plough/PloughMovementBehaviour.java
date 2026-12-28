@@ -9,15 +9,20 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockAnvil;
 import net.minecraft.block.BlockEndPortal;
 import net.minecraft.block.BlockFarmland;
 import net.minecraft.block.BlockPortal;
 import net.minecraft.block.BlockSnow;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityFallingBlock;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
@@ -28,6 +33,7 @@ import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.base.BlockBreakingMovementBehaviour;
 import zone.rong.prompt.content.trains.track.ITrackBlock;
+import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
@@ -77,6 +83,18 @@ public class PloughMovementBehaviour extends BlockBreakingMovementBehaviour {
     @Override
     protected boolean throwsEntities() {
         return true;
+    }
+
+    @Override
+    protected void throwEntity(MovementContext context, Entity entity) {
+        super.throwEntity(context, entity);
+        if (!(entity instanceof EntityFallingBlock falling) || falling.getBlock() == null
+            || !(falling.getBlock().getBlock() instanceof BlockAnvil)
+            || context.motion.length() < 0.25D) {
+            return;
+        }
+        context.world.getEntitiesWithinAABB(EntityPlayer.class, new AxisAlignedBB(falling.getPosition()).grow(32))
+            .forEach(AllAdvancements.ANVIL_PLOUGH::awardTo);
     }
 
     @Override

@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:compacting",
+  "display": {
+    "icon": {
+      "item": "prompt:belt_connector"
+    },
+    "title": {
+      "translate": "advancement.prompt.belt"
+    },
+    "description": {
+      "translate": "advancement.prompt.belt.desc",
+      "color": "gold"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}

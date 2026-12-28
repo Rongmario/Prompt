@@ -1,0 +1,29 @@
+{
+  "parent": "prompt:ejector_maxed",
+  "display": {
+    "icon": {
+      "item": "prompt:rope_pulley"
+    },
+    "title": {
+      "translate": "advancement.prompt.pulley_maxed"
+    },
+    "description": {
+      "translate": "advancement.prompt.pulley_maxed.desc",
+      "color": "gold"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ]
+}
