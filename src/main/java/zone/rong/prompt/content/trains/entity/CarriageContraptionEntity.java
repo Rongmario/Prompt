@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import net.minecraft.entity.player.EntityPlayerMP;
 import zone.rong.prompt.client.CarriageSounds;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.fml.relauncher.Side;
@@ -99,7 +101,10 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
 
     @SideOnly(Side.CLIENT)
     private CarriageSounds sounds;
-    private @Nullable UUID stationPrompt;
+    private int hudCooldown;
+
+    /** How far off the station was when the driver began to be brought into it. */
+    private double approachDistance;
 
     public CarriageContraptionEntity(World world) {
         super(world);
@@ -385,17 +390,30 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             (int) Math.signum(driver.moveStrafing), Fields.getBoolean(driver, JUMPING));
     }
 
+    /** Whether the controls being driven from face against the way the train was assembled. */
+    public boolean controlsReversed(Contraption contraption, @Nullable BlockPos controls) {
+        StructureBlockInfo info = controls == null ? null : contraption.getBlocks().get(controls);
+        return info != null && info.state().getBlock() instanceof ControlsBlock
+            && info.state().getValue(ControlsBlock.FACING)
+                != ((CarriageContraption) contraption).getAssemblyDirection();
+    }
+
     /**
      * One tick of manual driving. {@code forward} and {@code left} are relative to the driver, and
      * {@code approach} is held to be brought into the next station.
      */
     public void drive(EntityPlayer driver, int forward, int left, boolean approach) {
         Train train = this.carriage.train;
-        CarriageContraption contraption = (CarriageContraption) this.getContraption();
         BlockPos controls = this.getControlsSeat();
-        StructureBlockInfo info = controls == null ? null : contraption.getBlocks().get(controls);
-        boolean inverted = info != null && info.state().getBlock() instanceof ControlsBlock
-            && info.state().getValue(ControlsBlock.FACING) != contraption.getAssemblyDirection();
+        boolean inverted = this.controlsReversed(this.getContraption(), controls);
+
+        if (this.hudCooldown-- <= 0 && driver instanceof EntityPlayerMP player) {
+            double rolling = train.speedBeforeStall != null ? train.speedBeforeStall : train.speed;
+            PromptNetwork.sendToClient(player, new TrainHudPacket(
+                (float) (Math.abs(rolling) / (train.maxSpeed() * TrainsConfig.MANUAL_SPEED_MODIFIER)),
+                train.throttle));
+            this.hudCooldown = 5;
+        }
         int targetSpeed = inverted ? -forward : forward;
         int targetSteer = inverted ? -left : left;
 
@@ -405,8 +423,8 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
 
         GlobalStation station = train.getCurrentStation();
         if (station != null && approach) {
-            driver.sendStatusMessage(new TextComponentTranslation("prompt.train.arrived_at",
-                station.name), true);
+            prompt(driver, new TrainPromptPacket(
+                new TextComponentTranslation("prompt.train.arrived_at", station.name)));
             return;
         }
         if (train.speedBeforeStall != null && targetSpeed != 0
@@ -414,14 +432,17 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             train.speedBeforeStall = null;
         }
         if (station != null && targetSpeed != 0) {
-            driver.sendStatusMessage(new TextComponentTranslation("prompt.train.departing_from",
-                station.name), true);
+            prompt(driver, new TrainPromptPacket(
+                new TextComponentTranslation("prompt.train.departing_from", station.name)));
         }
 
         if (station == null) {
             Navigation navigation = train.navigation;
             if (navigation.destination != null) {
                 if (approach) {
+                    double still = navigation.distanceToDestination / this.approachDistance;
+                    prompt(driver, new TrainPromptPacket(
+                        (int) (MathHelper.clamp(1 - (1 - still) * (1 - still), 0, 1) * TrainPromptPacket.BAR)));
                     train.manualTick = true;
                     return;
                 }
@@ -435,15 +456,13 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
                     train.manualTick = true;
                     navigation.startNavigation(navigation.findPathTo(ahead, -1));
                     train.manualTick = false;
+                    this.approachDistance = navigation.distanceToDestination;
                     return;
                 }
-                if (!ahead.getId().equals(this.stationPrompt)) {
-                    driver.sendStatusMessage(new TextComponentTranslation(
-                        "prompt.contraption.controls.approach_station",
-                        new TextComponentKeybind("key.jump"), ahead.name), true);
-                }
+                prompt(driver, new TrainPromptPacket(new TextComponentTranslation(
+                    "prompt.contraption.controls.approach_station",
+                    new TextComponentKeybind("key.jump"), ahead.name)));
             }
-            this.stationPrompt = ahead == null ? null : ahead.getId();
         }
 
         train.manualSteer = targetSteer < 0 ? TravellingPoint.SteerDirection.RIGHT
@@ -473,5 +492,11 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
     private static boolean onCurve(TravellingPoint point) {
         return point.edge != null && point.edge.getTurn() != null
             && point.edge.getTurn().slowsTrains();
+    }
+
+    private static void prompt(EntityPlayer driver, TrainPromptPacket packet) {
+        if (driver instanceof EntityPlayerMP player) {
+            PromptNetwork.sendToClient(player, packet);
+        }
     }
 }

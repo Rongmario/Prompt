@@ -578,6 +578,7 @@ public final class PromptClient {
         if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) {
             ValueSettingsClient.renderOverlay(event.getResolution());
             RemainingAirOverlay.render(event.getResolution());
+            TrainHud.render(event.getResolution(), event.getPartialTicks());
             PlacementClient.renderOverlay(event.getResolution(), event.getPartialTicks());
             ToolboxHotbarOverlay.render(event.getResolution());
             SchematicHandler.renderOverlay(event.getResolution());

@@ -36,6 +36,7 @@ public final class TrainControlsHandler {
         if (event.phase != TickEvent.Phase.END || player == null) {
             return;
         }
+        TrainHud.tick(client);
         boolean held = client.currentScreen == null && client.gameSettings.keyBindSprint.isKeyDown()
             && player.getRidingEntity() instanceof CarriageContraptionEntity entity
             && entity.getDriver() == player && entity.trainId != null
@@ -63,6 +64,7 @@ public final class TrainControlsHandler {
             return;
         }
         PromptNetwork.sendToServer(new ControlsThrottlePacket(event.getDwheel() > 0));
+        TrainHud.scroll(event.getDwheel() > 0);
         event.setCanceled(true);
     }
 }

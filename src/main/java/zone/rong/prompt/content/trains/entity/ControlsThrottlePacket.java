@@ -10,7 +10,6 @@ import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.text.TextComponentTranslation;
 
 import zone.rong.prompt.infrastructure.network.PromptPacket;
 
@@ -46,7 +45,5 @@ public class ControlsThrottlePacket extends PromptPacket {
         }
         Train train = entity.getCarriage().train;
         train.throttle = MathHelper.clamp(train.throttle + (this.up ? STEP : -STEP), STEP, 1);
-        sender.sendStatusMessage(new TextComponentTranslation("prompt.train.throttle",
-            (int) Math.round(train.throttle * 100) + "%"), true);
     }
 }

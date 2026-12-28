@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.trains.entity.TrainPromptPacket;
+import zone.rong.prompt.content.trains.entity.TrainHudPacket;
 import zone.rong.prompt.foundation.utility.ServerSpeedPacket;
 import zone.rong.prompt.content.trains.TrainHonkEffectPacket;
 import zone.rong.prompt.content.trains.TrainHonkPacket;
@@ -230,6 +232,8 @@ public final class PromptNetwork {
         toServer(EjectorAwardPacket.class, id++);
         toServer(TrainHonkPacket.class, id++);
         toClient(TrainHonkEffectPacket.class, id++);
+        toClient(TrainHudPacket.class, id++);
+        toClient(TrainPromptPacket.class, id++);
         toClient(ServerSpeedPacket.class, id);
     }
 
