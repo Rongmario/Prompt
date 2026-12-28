@@ -82,6 +82,13 @@ public final class ConnectedTextures {
         BEHAVIOURS.put(AllBlocks.ITEM_VAULT.get(),
             new ItemVaultCTBehaviour(vaultSheets("medium"), vaultSheets("large")));
 
+        BEHAVIOURS.put(AllBlocks.FLUID_TANK.get(), new FluidTankCTBehaviour(
+            shift(CTType.RECTANGLE, "fluid_tank"), shift(CTType.RECTANGLE, "fluid_tank_top"),
+            shift(CTType.RECTANGLE, "fluid_tank_inner")));
+        CTShift creative = shift(CTType.OMNIDIRECTIONAL, "creative_casing");
+        BEHAVIOURS.put(AllBlocks.CREATIVE_FLUID_TANK.get(), new FluidTankCTBehaviour(
+            shift(CTType.RECTANGLE, "creative_fluid_tank"), creative, creative));
+
         encasedShaft(AllBlocks.ANDESITE_ENCASED_SHAFT.get(), ANDESITE);
         encasedShaft(AllBlocks.BRASS_ENCASED_SHAFT.get(), BRASS);
 

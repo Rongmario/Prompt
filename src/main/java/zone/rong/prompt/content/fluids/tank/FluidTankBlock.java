@@ -212,6 +212,28 @@ public class FluidTankBlock extends BaseBlock implements IWrenchable {
         return true;
     }
 
+    /** Whether the two blocks are parts of one tank. */
+    public static boolean isJoined(IBlockAccess world, BlockPos pos, BlockPos other) {
+        return world.getTileEntity(pos) instanceof FluidTankBlockEntity tank
+            && world.getTileEntity(other) instanceof FluidTankBlockEntity part
+            && tank.getController().equals(part.getController());
+    }
+
+    /** The walls between the parts of one tank are left out, so it is one room inside. */
+    @Override
+    public boolean shouldSideBeRendered(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        if (side.getAxis().isHorizontal() && world.getBlockState(pos.offset(side)).getBlock() == this
+            && isJoined(world, pos, pos.offset(side))) {
+            return false;
+        }
+        return super.shouldSideBeRendered(state, world, pos, side);
+    }
+
+    @Override
+    public int getLightValue(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof FluidTankBlockEntity tank ? tank.getLuminosity() : 0;
+    }
+
     /** A wrench switches the windows on and off. */
     @Override
     public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos,

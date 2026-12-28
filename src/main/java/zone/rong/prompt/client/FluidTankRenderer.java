@@ -29,15 +29,18 @@ public final class FluidTankRenderer extends BlockEntityRenderer<FluidTankBlockE
             return;
         }
         FluidStack fluid = blockEntity.getRenderedFluid();
-        if (fluid == null || fluid.amount == 0) {
+        if (fluid == null) {
             return;
         }
-        float height = blockEntity.getHeight() * blockEntity.getFillLevel();
-        if (height <= 0) {
+        float height = blockEntity.getHeight();
+        float depth = (height - 2 * INSET) * blockEntity.getRenderedLevel(partialTick);
+        if (depth < 1 / 256.0F) {
             return;
         }
-        FluidCuboid.render(pose, fluid, packedLight,
-            INSET, INSET, INSET, blockEntity.getWidth() - INSET, height - INSET,
-            blockEntity.getWidth() - INSET);
+        // Gas gathers under the lid.
+        boolean rises = fluid.getFluid().isLighterThanAir();
+        float bottom = rises ? height - INSET - depth : INSET;
+        FluidCuboid.render(pose, fluid, packedLight, INSET, bottom, INSET,
+            blockEntity.getWidth() - INSET, bottom + depth, blockEntity.getWidth() - INSET);
     }
 }

@@ -131,36 +131,52 @@ public final class FluidCuboid {
     private static void box(BufferBuilder builder, TextureAtlasSprite sprite, int colour,
                             int packedLight, float minX, float minY, float minZ,
                             float maxX, float maxY, float maxZ) {
-        int red = (colour >> 16) & 0xFF;
-        int green = (colour >> 8) & 0xFF;
-        int blue = colour & 0xFF;
-        int alpha = (colour >>> 24) == 0 ? 0xFF : (colour >>> 24);
         int sky = packedLight / 65536;
         int block = packedLight % 65536;
+        for (EnumFacing face : EnumFacing.VALUES) {
+            EnumFacing.Axis axis = face.getAxis();
+            boolean positive = face.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE;
+            // The two directions the face spreads along, the second being up where there is one.
+            float minA = axis == EnumFacing.Axis.X ? minZ : minX;
+            float maxA = axis == EnumFacing.Axis.X ? maxZ : maxX;
+            float minB = axis == EnumFacing.Axis.Y ? minZ : minY;
+            float maxB = axis == EnumFacing.Axis.Y ? maxZ : maxY;
+            float across = axis == EnumFacing.Axis.X ? positive ? maxX : minX
+                : axis == EnumFacing.Axis.Y ? positive ? maxY : minY : positive ? maxZ : minZ;
+            // The sprite repeats once a block.
+            for (float a = minA; a < maxA - 1.0E-4F; a = nextBlock(a, maxA)) {
+                for (float b = minB; b < maxB - 1.0E-4F; b = nextBlock(b, maxB)) {
+                    cell(builder, sprite, colour, sky, block, face, across,
+                        a, nextBlock(a, maxA), b, nextBlock(b, maxB));
+                }
+            }
+        }
+    }
 
-        float u0 = sprite.getInterpolatedU(1);
-        float u1 = sprite.getInterpolatedU(15);
-        float v0 = sprite.getInterpolatedV(1);
-        float v1 = sprite.getInterpolatedV(15);
+    private static float nextBlock(float from, float end) {
+        return Math.min(end, (float) Math.floor(from + 1.0E-4F) + 1);
+    }
 
-        // top
-        quad(builder, red, green, blue, alpha, sky, block, u0, v0, u1, v1,
-            minX, maxY, minZ, minX, maxY, maxZ, maxX, maxY, maxZ, maxX, maxY, minZ);
-        // bottom
-        quad(builder, red, green, blue, alpha, sky, block, u0, v0, u1, v1,
-            minX, minY, minZ, maxX, minY, minZ, maxX, minY, maxZ, minX, minY, maxZ);
-        // north
-        quad(builder, red, green, blue, alpha, sky, block, u0, v0, u1, v1,
-            minX, minY, minZ, minX, maxY, minZ, maxX, maxY, minZ, maxX, minY, minZ);
-        // south
-        quad(builder, red, green, blue, alpha, sky, block, u0, v0, u1, v1,
-            maxX, minY, maxZ, maxX, maxY, maxZ, minX, maxY, maxZ, minX, minY, maxZ);
-        // west
-        quad(builder, red, green, blue, alpha, sky, block, u0, v0, u1, v1,
-            minX, minY, maxZ, minX, maxY, maxZ, minX, maxY, minZ, minX, minY, minZ);
-        // east
-        quad(builder, red, green, blue, alpha, sky, block, u0, v0, u1, v1,
-            maxX, minY, minZ, maxX, maxY, minZ, maxX, maxY, maxZ, maxX, minY, maxZ);
+    private static void cell(BufferBuilder builder, TextureAtlasSprite sprite, int colour, int sky, int block,
+                             EnumFacing face, float across, float a0, float a1, float b0, float b1) {
+        int alpha = (colour >>> 24) == 0 ? 0xFF : (colour >>> 24);
+        float baseA = (float) Math.floor(a0 + 1.0E-4F);
+        float baseB = (float) Math.floor(b0 + 1.0E-4F);
+        float[][] corners = {{a0, b0}, {a0, b1}, {a1, b1}, {a1, b0}};
+        // Which way round the corners go for the face to look outwards.
+        boolean reversed = face == EnumFacing.DOWN || face == EnumFacing.SOUTH || face == EnumFacing.WEST;
+        for (int i = 0; i < 4; i++) {
+            float[] corner = corners[reversed ? 3 - i : i];
+            float a = corner[0];
+            float b = corner[1];
+            float x = face.getAxis() == EnumFacing.Axis.X ? across : a;
+            float y = face.getAxis() == EnumFacing.Axis.Y ? across : b;
+            float z = face.getAxis() == EnumFacing.Axis.Z ? across : face.getAxis() == EnumFacing.Axis.X ? a : b;
+            float v = face.getAxis() == EnumFacing.Axis.Y ? b - baseB : 1 - (b - baseB);
+            builder.pos(x, y, z).color((colour >> 16) & 0xFF, (colour >> 8) & 0xFF, colour & 0xFF, alpha)
+                .tex(sprite.getInterpolatedU((a - baseA) * 16), sprite.getInterpolatedV(v * 16))
+                .lightmap(sky, block).endVertex();
+        }
     }
 
     private static void quad(BufferBuilder builder, int red, int green, int blue, int alpha,

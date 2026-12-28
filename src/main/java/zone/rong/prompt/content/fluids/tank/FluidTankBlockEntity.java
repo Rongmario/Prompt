@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.tank;
 
+import zone.rong.prompt.backport.animation.LerpedFloat;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraft.util.text.ITextComponent;
@@ -59,6 +60,14 @@ public class FluidTankBlockEntity extends SmartBlockEntity
 
     private int height = 1;
 
+    /** The light the fluid gave off when the blocks around were last relit. */
+    private int litAs;
+
+    /** On clients, the level on its way to the real one, and what to draw while it drains away. */
+    private @Nullable LerpedFloat fluidLevel;
+
+    private @Nullable FluidStack shownFluid;
+
     protected SmartFluidTank createTank() {
         return new SmartFluidTank(FluidsConfig.FLUID_TANK_CAPACITY, fluid -> this.onFluidChanged());
     }
@@ -79,6 +88,9 @@ public class FluidTankBlockEntity extends SmartBlockEntity
             return;
         }
         if (this.world.isRemote) {
+            if (this.fluidLevel != null) {
+                this.fluidLevel.tickChaser();
+            }
             return;
         }
         if (this.updateConnectivity) {
@@ -128,10 +140,30 @@ public class FluidTankBlockEntity extends SmartBlockEntity
         }
     }
 
-    private void onFluidChanged() {
+    protected void onFluidChanged() {
         this.updateComparators = true;
         this.markDirty();
         this.sendData();
+        this.updateLight();
+    }
+
+    /** How much the tank's fluid lights each of its blocks. */
+    public int getLuminosity() {
+        FluidTankBlockEntity source = this.isController() ? this
+            : this.world.isBlockLoaded(this.controller) ? this.getControllerBlockEntity() : null;
+        FluidStack held = source == null ? null : source.tank.getFluid();
+        return held == null || held.amount <= 0 ? 0 : held.getFluid().getLuminosity(held);
+    }
+
+    private void updateLight() {
+        if (this.world == null || !this.isController()) {
+            return;
+        }
+        int light = this.getLuminosity();
+        if (light != this.litAs) {
+            this.litAs = light;
+            this.forEachPart(this.world::checkLight);
+        }
     }
 
     @Override
@@ -202,6 +234,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity
         this.checkBoiler = true;
         this.markDirty();
         this.sendData();
+        this.updateLight();
     }
 
     /** Switches the window of every block of the multiblock this one belongs to. */
@@ -275,7 +308,11 @@ public class FluidTankBlockEntity extends SmartBlockEntity
 
     @Nullable
     public FluidStack getRenderedFluid() {
-        return this.tank.getFluid();
+        return this.tank.getFluid() != null ? this.tank.getFluid() : this.shownFluid;
+    }
+
+    public float getRenderedLevel(float partialTicks) {
+        return this.fluidLevel == null ? this.getFillLevel() : this.fluidLevel.getValue(partialTicks);
     }
 
     @Override
@@ -342,6 +379,18 @@ public class FluidTankBlockEntity extends SmartBlockEntity
         }
         this.tank.readFromNBT(tag.getCompoundTag("Tank"));
         this.boiler.read(tag.getCompoundTag("Boiler"));
+
+        if (clientPacket && this.world != null) {
+            float level = this.getFillLevel();
+            if (this.fluidLevel == null) {
+                this.fluidLevel = LerpedFloat.linear().startWithValue(level);
+            }
+            this.fluidLevel.chase(level, 0.5D, LerpedFloat.Chaser.EXP);
+            if (this.tank.getFluid() != null) {
+                this.shownFluid = this.tank.getFluid().copy();
+            }
+            this.updateLight();
+        }
 
         if (clientPacket && this.world != null && (widthBefore != this.width
             || heightBefore != this.height

@@ -17,10 +17,7 @@ public class CreativeFluidTankBlockEntity extends FluidTankBlockEntity {
 
     @Override
     protected SmartFluidTank createTank() {
-        return new Endless(FluidsConfig.FLUID_TANK_CAPACITY, fluid -> {
-            this.markDirty();
-            this.sendData();
-        });
+        return new Endless(FluidsConfig.FLUID_TANK_CAPACITY, fluid -> this.onFluidChanged());
     }
 
     @Override

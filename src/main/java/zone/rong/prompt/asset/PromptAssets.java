@@ -1765,6 +1765,11 @@ private static void pistons() {
         blockTexture("creative_fluid_tank");
         blockTexture("creative_fluid_tank_window");
         blockTexture("creative_fluid_tank_window_single");
+        blockTexture("creative_casing_connected");
+        blockTexture("creative_fluid_tank_connected");
+        blockTexture("fluid_tank_connected");
+        blockTexture("fluid_tank_inner_connected");
+        blockTexture("fluid_tank_top_connected");
         blockTexture("encased_pipe");
         blockTexture("fluid_tank");
         blockTexture("fluid_tank_inner");
