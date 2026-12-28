@@ -84,7 +84,7 @@ public class CopycatModel implements IBakedModel {
         List<BakedQuad> result = new ArrayList<>(source.size());
         for (BakedQuad quad : source) {
             TextureAtlasSprite sprite = spriteFor(model, material, quad.getFace(), rand);
-            result.add(sprite == null ? quad : swapSprite(quad, sprite));
+            result.add(sprite == null ? quad : swapSprite(quad, sprite, 0, 0, 1));
         }
         return result;
     }
@@ -107,7 +107,12 @@ public class CopycatModel implements IBakedModel {
         return quads.isEmpty() ? model.getParticleTexture() : quads.get(0).getSprite();
     }
 
-    private static BakedQuad swapSprite(BakedQuad quad, TextureAtlasSprite to) {
+    /**
+     * Moves a quad onto another sprite, taken as a grid {@code size} tiles each way, keeping its
+     * place within the tile.
+     */
+    public static BakedQuad swapSprite(BakedQuad quad, TextureAtlasSprite to, int tileX, int tileY,
+                                       int size) {
         TextureAtlasSprite from = quad.getSprite();
         if (from == to) {
             return quad;
@@ -127,8 +132,8 @@ public class CopycatModel implements IBakedModel {
                 VertexFormatElement.EnumUsage usage = format.getElement(element).getUsage();
                 if (usage == VertexFormatElement.EnumUsage.UV
                     && format.getElement(element).getIndex() == 0 && data.length >= 2) {
-                    float u = to.getInterpolatedU(from.getUnInterpolatedU(data[0]));
-                    float v = to.getInterpolatedV(from.getUnInterpolatedV(data[1]));
+                    float u = to.getInterpolatedU((from.getUnInterpolatedU(data[0]) + 16 * tileX) / size);
+                    float v = to.getInterpolatedV((from.getUnInterpolatedV(data[1]) + 16 * tileY) / size);
                     super.put(element, u, v, 0.0F, 1.0F);
                     return;
                 }

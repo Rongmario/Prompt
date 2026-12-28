@@ -5,8 +5,12 @@
 
 package zone.rong.prompt.selfcheck;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import zone.rong.prompt.client.connected.CTType;
 import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
 import zone.rong.prompt.content.kinetics.base.IRotate.StressImpact;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
@@ -34,6 +38,7 @@ public final class KineticsSelfCheck {
         speedLevels();
         stressImpact();
         gearbox();
+        connectedTiles();
         System.out.println("  ok Kinetics");
         System.out.println("content self-checks passed");
     }
@@ -100,6 +105,30 @@ public final class KineticsSelfCheck {
      * wrong here reverses one output and leaves the other two right, which is the kind of thing
      * nobody notices until a machine runs backwards.
      */
+    /** A corner only shows between two joined sides, which leaves 47 looks and a tile for each. */
+    private static void connectedTiles() {
+        Set<Integer> looks = new HashSet<>();
+        Set<Integer> tiles = new HashSet<>();
+        for (int mask = 0; mask < 256; mask++) {
+            int joined = mask;
+            if ((mask & (CTType.UP | CTType.LEFT)) != (CTType.UP | CTType.LEFT)) {
+                joined &= ~CTType.TOP_LEFT;
+            }
+            if ((mask & (CTType.UP | CTType.RIGHT)) != (CTType.UP | CTType.RIGHT)) {
+                joined &= ~CTType.TOP_RIGHT;
+            }
+            if ((mask & (CTType.DOWN | CTType.LEFT)) != (CTType.DOWN | CTType.LEFT)) {
+                joined &= ~CTType.BOTTOM_LEFT;
+            }
+            if ((mask & (CTType.DOWN | CTType.RIGHT)) != (CTType.DOWN | CTType.RIGHT)) {
+                joined &= ~CTType.BOTTOM_RIGHT;
+            }
+            looks.add(joined);
+            tiles.add(CTType.OMNIDIRECTIONAL.index(joined));
+        }
+        assert looks.size() == 47 && tiles.size() == 47 : looks.size() + " looks, " + tiles.size() + " tiles";
+    }
+
     private static void gearbox() {
         // Driven from the north, upright gearbox.
         assert GearboxBlockEntity.modifierFor(EnumFacing.NORTH, EnumFacing.NORTH) == 1;

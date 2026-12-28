@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.gearbox;
 
+import net.minecraft.block.state.BlockStateContainer;
+import zone.rong.prompt.backport.block.Surroundings;
 import java.util.Random;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
@@ -66,5 +68,10 @@ public class GearboxBlock extends RotatedPillarKineticBlock {
     @Override
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new GearboxBlockEntity();
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return Surroundings.container(this, AXIS);
     }
 }

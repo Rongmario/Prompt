@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.EnumFacing;
@@ -13,6 +14,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.block.Surroundings;
 
 /**
  * A full-block component that carries rotation along its axis.
@@ -44,5 +46,10 @@ public abstract class AbstractEncasedShaftBlock extends RotatedPillarKineticBloc
         EnumFacing.Axis preferred = getPreferredAxis(world, pos);
         return this.getDefaultState()
             .withProperty(AXIS, preferred == null ? facing.getAxis() : preferred);
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return Surroundings.container(this, AXIS);
     }
 }

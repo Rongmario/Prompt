@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.simpleRelays.encased;
 
+import zone.rong.prompt.backport.block.Surroundings;
 import net.minecraft.util.EnumActionResult;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
@@ -67,7 +68,7 @@ public class EncasedCogwheelBlock extends RotatedPillarKineticBlock implements I
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, AXIS, TOP_SHAFT, BOTTOM_SHAFT);
+        return Surroundings.container(this, AXIS, TOP_SHAFT, BOTTOM_SHAFT);
     }
 
     @Override

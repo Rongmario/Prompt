@@ -2112,6 +2112,11 @@ private static void pistons() {
         // connected-texture loader the 1.12.2 pipeline has no reader for.
         blockTexture("railway_casing");
         blockTexture("railway_casing_side");
+        for (String casing : new String[] {"andesite_casing", "brass_casing", "copper_casing",
+            "shadow_steel_casing", "refined_radiance_casing", "railway_casing", "railway_casing_side",
+            "andesite_encased_cogwheel_side", "brass_encased_cogwheel_side"}) {
+            blockTexture(casing + "_connected");
+        }
     }
 
     /**

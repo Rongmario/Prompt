@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.backport.block.Surroundings;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumActionResult;
@@ -46,7 +47,7 @@ public class EncasedFluidPipeBlock extends BaseBlock implements IWrenchable {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, NORTH, SOUTH, EAST, WEST, UP, DOWN);
+        return Surroundings.container(this, NORTH, SOUTH, EAST, WEST, UP, DOWN);
     }
 
     @Override

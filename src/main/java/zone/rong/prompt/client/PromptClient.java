@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.client.connected.ConnectedTextures;
 import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlockEntity;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
@@ -412,6 +413,7 @@ public final class PromptClient {
     @SubscribeEvent
     public static void onTextureStitch(TextureStitchEvent.Pre event) {
         AllSpriteShifts.invalidateAll();
+        ConnectedTextures.stitch(event.getMap());
         for (ResourceLocation texture : AllPartialModels.textures()) {
             event.getMap().registerSprite(texture);
         }
@@ -447,6 +449,7 @@ public final class PromptClient {
     public static void onModelBake(ModelBakeEvent event) {
         PartialModel.bakeAll();
         wrapCopycats(event);
+        ConnectedTextures.wrap(event);
         ModelResourceLocation controller = new ModelResourceLocation(
             new ResourceLocation(Prompt.ID, "linked_controller"), "inventory");
         IBakedModel controllerModel = event.getModelRegistry().getObject(controller);
