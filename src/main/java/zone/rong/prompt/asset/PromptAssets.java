@@ -1809,6 +1809,7 @@ private static void pistons() {
         blockModel("mechanical_crafter/lid");
         blockModel("mechanical_crafter/arrow");
         blockModel("mechanical_crafter/belt");
+        blockModel("mechanical_crafter/belt_animated");
         itemModel("mechanical_crafter");
         blockTexture("crafter_side");
         blockTexture("crafter_side_connected");

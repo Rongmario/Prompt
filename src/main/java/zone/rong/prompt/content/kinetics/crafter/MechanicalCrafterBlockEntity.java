@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.crafter;
 
+import net.minecraft.item.Item;
+import net.minecraft.util.EnumParticleTypes;
 import zone.rong.prompt.AllSoundEvents;
 import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
@@ -53,6 +55,9 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
     public int countDown;
 
     public GroupedItems groupedItems = new GroupedItems();
+
+    /** On clients, the grid that went into the craft now shrinking away. */
+    public GroupedItems groupedItemsBeforeCraft = new GroupedItems();
 
     private final SmartInventory inventory = new SmartInventory(1, this, 1) {
 
@@ -133,7 +138,7 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
         return !this.inventory.getStackInSlot(0).isEmpty();
     }
 
-    private int getCountDownSpeed() {
+    public int getCountDownSpeed() {
         float speed = this.getSpeed();
         return speed == 0 ? 0 : MathHelper.clamp((int) Math.abs(speed), 4, 250);
     }
@@ -145,12 +150,10 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
         if (this.phase == Phase.ACCEPTING) {
             return;
         }
-        if (this.world.isRemote) {
-            return;
-        }
-
+        // Clients count down alongside the server, to animate, and leave the moving on to it.
+        boolean onClient = this.world.isRemote;
         boolean powered = this.world.isBlockPowered(this.pos);
-        if (this.wasPoweredBefore != powered) {
+        if (!onClient && this.wasPoweredBefore != powered) {
             this.wasPoweredBefore = powered;
             if (powered) {
                 this.checkCompletedRecipe(true);
@@ -161,6 +164,9 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
             this.countDown -= this.getCountDownSpeed();
             if (this.countDown < 0) {
                 this.countDown = 0;
+                if (onClient) {
+                    return;
+                }
                 if (RecipeGridHandler.getTargetingCrafter(this) != null) {
                     this.phase = Phase.EXPORTING;
                     this.countDown = this.groupedItems.onlyEmptyItems() ? 0 : 1000;
@@ -196,6 +202,9 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
             this.countDown -= this.getCountDownSpeed();
             if (this.countDown < 0) {
                 this.countDown = 0;
+                if (onClient) {
+                    return;
+                }
                 MechanicalCrafterBlockEntity target = RecipeGridHandler.getTargetingCrafter(this);
                 if (target == null) {
                     this.ejectWholeGrid();
@@ -219,6 +228,9 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
         }
 
         if (this.phase == Phase.CRAFTING) {
+            if (onClient) {
+                this.spawnCraftingParticles();
+            }
             int previous = this.countDown;
             this.countDown -= this.getCountDownSpeed();
             if (this.countDown < 1000 && previous >= 1000) {
@@ -227,12 +239,14 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
             }
             if (this.countDown < 0) {
                 this.countDown = 0;
-                this.tryInsert();
+                if (!onClient) {
+                    this.tryInsert();
+                }
             }
             return;
         }
 
-        if (this.phase == Phase.INSERTING) {
+        if (this.phase == Phase.INSERTING && !onClient) {
             this.tryInsert();
         }
     }
@@ -318,6 +332,37 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
         this.world.spawnEntity(entity);
     }
 
+    /** Sparks off the face as the grid pulls together, then a burst of the result. */
+    private void spawnCraftingParticles() {
+        EnumFacing facing = this.getBlockState().getValue(MechanicalCrafterBlock.HORIZONTAL_FACING);
+        float progress = this.countDown / 2000.0F;
+        Vec3d front = new Vec3d(facing.getDirectionVec()).scale(0.65D)
+            .add(this.pos.getX() + 0.5D, this.pos.getY() + 0.5D, this.pos.getZ() + 0.5D);
+
+        if (progress > 0.5F) {
+            Vec3d at = front.add(this.randomAcross(facing).scale(progress * 0.5F));
+            this.world.spawnParticle(EnumParticleTypes.CRIT, at.x, at.y, at.z, 0, 0, 0);
+        }
+        ItemStack result = this.groupedItems.grid.get(GroupedItems.key(0, 0));
+        if (progress < 0.5F && result != null && !this.groupedItemsBeforeCraft.grid.isEmpty()) {
+            this.groupedItemsBeforeCraft = new GroupedItems();
+            for (int i = 0; i < 10; i++) {
+                Vec3d spread = this.randomAcross(facing).scale(0.25D);
+                Vec3d at = front.add(spread);
+                this.world.spawnParticle(EnumParticleTypes.ITEM_CRACK, at.x, at.y, at.z,
+                    spread.x * 0.35D, spread.y * 0.35D, spread.z * 0.35D,
+                    Item.getIdFromItem(result.getItem()), result.getMetadata());
+            }
+        }
+    }
+
+    /** A random unit direction in the plane of the crafter's face. */
+    private Vec3d randomAcross(EnumFacing facing) {
+        Vec3d random = VecHelper.offsetRandomly(Vec3d.ZERO, this.world.rand, 0.125F);
+        return new Vec3d(facing.getAxis() == EnumFacing.Axis.X ? 0 : random.x, random.y,
+            facing.getAxis() == EnumFacing.Axis.Z ? 0 : random.z).normalize();
+    }
+
     /** Starts the whole chain once every crafter in it holds an ingredient. */
     public void checkCompletedRecipe(boolean poweredStart) {
         if (this.getSpeed() == 0 || this.world.isRemote) {
@@ -397,6 +442,8 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
             this.world.markBlockRangeForRenderUpdate(this.pos, this.pos);
         }
         this.covered = tag.getBoolean("Cover");
+        Phase phaseBefore = this.phase;
+        GroupedItems before = this.groupedItems;
         this.groupedItems = GroupedItems.read(tag.getCompoundTag("GroupedItems"));
         this.phase = Phase.IDLE;
         String name = tag.getString("Phase");
@@ -406,5 +453,21 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
             }
         }
         this.countDown = tag.getInteger("CountDown");
+
+        if (!clientPacket || this.world == null) {
+            return;
+        }
+        if (phaseBefore != Phase.CRAFTING && this.phase == Phase.CRAFTING) {
+            this.groupedItemsBeforeCraft = before;
+        }
+        // A spark where the grid lands in the next crafter.
+        if (phaseBefore == Phase.EXPORTING && this.phase == Phase.WAITING && !before.onlyEmptyItems()) {
+            IBlockState state = this.getBlockState();
+            Vec3d at = new Vec3d(state.getValue(MechanicalCrafterBlock.HORIZONTAL_FACING).getDirectionVec())
+                .scale(0.75D)
+                .add(new Vec3d(MechanicalCrafterBlock.getTargetDirection(state).getDirectionVec()))
+                .add(this.pos.getX() + 0.5D, this.pos.getY() + 0.5D, this.pos.getZ() + 0.5D);
+            this.world.spawnParticle(EnumParticleTypes.CRIT, at.x, at.y, at.z, 0, 0, 0);
+        }
     }
 }

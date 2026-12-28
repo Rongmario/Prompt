@@ -79,7 +79,8 @@ public final class AllPartialModels {
 
     public static final PartialModel MECHANICAL_CRAFTER_LID = block("mechanical_crafter/lid");
     public static final PartialModel MECHANICAL_CRAFTER_ARROW = block("mechanical_crafter/arrow");
-    public static final PartialModel MECHANICAL_CRAFTER_BELT = block("mechanical_crafter/belt");
+    public static final PartialModel MECHANICAL_CRAFTER_BELT_FRAME = block("mechanical_crafter/belt");
+    public static final PartialModel MECHANICAL_CRAFTER_BELT = block("mechanical_crafter/belt_animated");
 
     /**
      * An OBJ, so it is loaded by file path and its materials are wired to textures here rather
