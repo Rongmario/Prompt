@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.crafter;
 
+import zone.rong.prompt.AllSoundEvents;
 import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.tileentity.TileEntity;
@@ -202,8 +203,13 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
                 }
                 Pointing pointing = this.getBlockState()
                     .getValue(MechanicalCrafterBlock.POINTING);
+                boolean empty = this.groupedItems.onlyEmptyItems();
                 this.groupedItems.mergeOnto(target.groupedItems, pointing);
                 this.groupedItems = new GroupedItems();
+                if (!empty) {
+                    AllSoundEvents.CRAFTER_CLICK.playOnServer(this.world, this.pos, 1,
+                        target.groupedItems.grid.size() / 16.0F + 0.5F);
+                }
                 this.phase = Phase.WAITING;
                 this.sendData();
                 target.continueIfAllPrecedingFinished();
@@ -213,7 +219,12 @@ public class MechanicalCrafterBlockEntity extends KineticBlockEntity
         }
 
         if (this.phase == Phase.CRAFTING) {
+            int previous = this.countDown;
             this.countDown -= this.getCountDownSpeed();
+            if (this.countDown < 1000 && previous >= 1000) {
+                AllSoundEvents.CRAFTER_CLICK.playOnServer(this.world, this.pos, 1, 2);
+                AllSoundEvents.CRAFTER_CRAFT.playOnServer(this.world, this.pos);
+            }
             if (this.countDown < 0) {
                 this.countDown = 0;
                 this.tryInsert();

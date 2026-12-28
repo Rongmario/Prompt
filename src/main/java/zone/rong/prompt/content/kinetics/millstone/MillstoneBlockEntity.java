@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.kinetics.millstone;
 
+import net.minecraft.util.math.MathHelper;
+import zone.rong.prompt.client.SoundScapes;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
@@ -212,6 +216,17 @@ public class MillstoneBlockEntity extends KineticBlockEntity {
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             return this.isOutput(slot) ? super.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    protected void tickAudio() {
+        super.tickAudio();
+        float speed = Math.abs(this.getSpeed());
+        if (speed != 0 && !this.inputInv.getStackInSlot(0).isEmpty()) {
+            SoundScapes.play(SoundScapes.AmbienceGroup.MILLING, this.pos,
+                MathHelper.clamp(speed / 256 + 0.45F, 0.85F, 1));
         }
     }
 }

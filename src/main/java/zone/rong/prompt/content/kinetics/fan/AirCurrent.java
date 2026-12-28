@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.fan;
 
+import zone.rong.prompt.client.AirCurrentSounds;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -390,6 +391,9 @@ public class AirCurrent {
             }
 
             this.accelerate(entity, center, flow, speed);
+            if (world.isRemote) {
+                AirCurrentSounds.push(entity);
+            }
 
             float distance = (float) Math.abs(
                 alignedDistance(entity.getPositionVector(), face, this.direction));

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.press;
 
+import net.minecraft.block.SoundType;
+import zone.rong.prompt.AllSoundEvents;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -205,6 +207,13 @@ public class PressingBehaviour extends BeltProcessingBehaviour {
                 this.specifics.tryProcessInBasin(false);
             }
             if (!world.isRemote) {
+                if (world.getBlockState(pos.down(2)).getBlock().getSoundType(world.getBlockState(pos.down(2)),
+                    world, pos.down(2), null) == SoundType.CLOTH) {
+                    AllSoundEvents.MECHANICAL_PRESS_ACTIVATION_ON_BELT.playOnServer(world, pos);
+                } else {
+                    AllSoundEvents.MECHANICAL_PRESS_ACTIVATION.playOnServer(world, pos, 0.5F,
+                        0.75F + Math.abs(this.specifics.getKineticSpeed()) / 1024);
+                }
                 this.blockEntity.sendData();
             }
         }

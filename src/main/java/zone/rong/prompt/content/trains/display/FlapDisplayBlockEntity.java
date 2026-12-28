@@ -217,4 +217,9 @@ public class FlapDisplayBlockEntity extends KineticBlockEntity {
         EnumFacing right = this.getDirection().rotateY();
         return box.expand(right.getXOffset() * this.xSize, -this.ySize, right.getZOffset() * this.xSize);
     }
+
+    @Override
+    protected boolean isNoisy() {
+        return false;
+    }
 }

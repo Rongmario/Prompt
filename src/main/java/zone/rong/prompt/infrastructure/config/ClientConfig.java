@@ -37,6 +37,9 @@ public final class ClientConfig {
 
     public static boolean ROTATE_WHEN_SEATED;
 
+    public static boolean ENABLE_AMBIENT_SOUNDS;
+    public static float AMBIENT_VOLUME_CAP;
+
     public static boolean ENABLE_OVERSTRESSED_TOOLTIP;
 
     public static boolean OVERLAY_CUSTOM_COLOR;
@@ -118,6 +121,11 @@ public final class ClientConfig {
 
         ROTATE_WHEN_SEATED = config.getBoolean("rotateWhenSeated", CLIENT, true,
             "Turn the view with the structure you sit on.");
+
+        ENABLE_AMBIENT_SOUNDS = config.getBoolean("enableAmbientSounds", CLIENT, true,
+            "Make cogs rumble and machines clatter.");
+        AMBIENT_VOLUME_CAP = config.getFloat("ambientVolumeCap", CLIENT, 0.1F, 0, 1,
+            "Maximum volume modifier of ambient noise.");
 
         SHOW_TRAIN_MAP_OVERLAY = trainMapOverlay(config).getBoolean();
         MOUNTED_ZOOM = config.getFloat("mountedZoomMultiplier", CLIENT, 3, 0, Float.MAX_VALUE,

@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
+import net.minecraft.util.math.MathHelper;
+import zone.rong.prompt.content.kinetics.gearbox.GearboxBlock;
+import zone.rong.prompt.client.SoundScapes;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveHoveringInformation;
 import zone.rong.prompt.backport.text.MutableComponent;
@@ -183,6 +188,7 @@ public class KineticBlockEntity extends SmartBlockEntity
 
         if (this.world.isRemote) {
             this.effects.tick();
+            this.tickAudio();
             return;
         }
 
@@ -201,6 +207,27 @@ public class KineticBlockEntity extends SmartBlockEntity
             }
             this.networkDirty = false;
         }
+    }
+
+    @SideOnly(Side.CLIENT)
+    protected void tickAudio() {
+        float componentSpeed = Math.abs(this.getSpeed());
+        if (componentSpeed == 0) {
+            return;
+        }
+        float pitch = MathHelper.clamp(componentSpeed / 256 + 0.45F, 0.85F, 1);
+        if (this.isNoisy()) {
+            SoundScapes.play(SoundScapes.AmbienceGroup.KINETIC, this.pos, pitch);
+        }
+        Block block = this.getBlockState().getBlock();
+        if (ICogWheel.isSmallCog(block) || ICogWheel.isLargeCog(block) || block instanceof GearboxBlock) {
+            SoundScapes.play(SoundScapes.AmbienceGroup.COG, this.pos, pitch);
+        }
+    }
+
+    /** Whether turning this is heard as a hum of its own. */
+    protected boolean isNoisy() {
+        return true;
     }
 
     /**

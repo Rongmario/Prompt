@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.kinetics.mixer;
 
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
+import zone.rong.prompt.AllSoundEvents;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
@@ -246,5 +250,15 @@ public class MechanicalMixerBlockEntity extends BasinOperatingBlockEntity {
     @Override
     protected AllAdvancements getProcessedRecipeTrigger() {
         return AllAdvancements.MIXER;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    protected void tickAudio() {
+        super.tickAudio();
+        boolean slow = Math.abs(this.getSpeed()) < 65;
+        if (this.runningTicks == BOTTOM && !(slow && AnimationTickHolder.getTicks() % 2 == 0)) {
+            AllSoundEvents.MIXING.playAt(this.world, this.pos, 0.75F, 1, true);
+        }
     }
 }

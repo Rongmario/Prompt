@@ -81,4 +81,9 @@ public class SimpleKineticBlockEntity extends KineticBlockEntity implements Tran
     public AxisAlignedBB getRenderBoundingBox() {
         return new AxisAlignedBB(this.pos).grow(1.0D);
     }
+
+    @Override
+    protected boolean isNoisy() {
+        return false;
+    }
 }

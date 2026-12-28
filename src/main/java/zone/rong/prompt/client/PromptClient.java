@@ -619,7 +619,12 @@ public final class PromptClient {
                 PlacementClient.tick();
                 SchematicHandler.tick();
                 SchematicQuillHandler.tick();
+                SoundScapes.tick();
+                AirCurrentSounds.tick();
             }
+        }
+        if (client.world == null) {
+            SoundScapes.invalidateAll();
         }
         // Only wired when a world self-check is asked for, so a normal launch pays nothing.
         if (TrainWorldSelfCheck.enabled()) {

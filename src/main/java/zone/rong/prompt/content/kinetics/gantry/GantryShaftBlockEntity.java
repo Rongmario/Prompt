@@ -108,4 +108,9 @@ public class GantryShaftBlockEntity extends KineticBlockEntity {
         }
         return MathHelper.clamp(convertToLinear(-this.getSpeed()), -0.49F, 0.49F);
     }
+
+    @Override
+    protected boolean isNoisy() {
+        return false;
+    }
 }

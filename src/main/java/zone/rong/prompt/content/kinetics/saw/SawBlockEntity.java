@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.kinetics.saw;
 
+import net.minecraft.block.SoundType;
+import zone.rong.prompt.AllSoundEvents;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.ArrayList;
@@ -59,6 +63,9 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
 
     /** Which way round a vertical saw faces. Block metadata has no room for it. */
     private boolean flipped;
+
+    /** What the blade has just cut, for the clients to hear. */
+    private ItemStack playEvent = ItemStack.EMPTY;
 
     public SawBlockEntity() {
         this.inventory.remainingTime = -1;
@@ -129,6 +136,7 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
             if (this.world.isRemote) {
                 return;
             }
+            this.playEvent = this.inventory.getStackInSlot(0).copy();
             this.applyRecipe();
             this.inventory.appliedRecipe = true;
             this.inventory.recipeDuration = 20;
@@ -366,6 +374,10 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
         result.setTag("Inventory", this.inventory.serializeNBT());
         result.setInteger("RecipeIndex", this.recipeIndex);
         result.setBoolean("Flipped", this.flipped);
+        if (clientPacket && !this.playEvent.isEmpty()) {
+            result.setTag("PlayEvent", this.playEvent.serializeNBT());
+            this.playEvent = ItemStack.EMPTY;
+        }
         return result;
     }
 
@@ -374,6 +386,9 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
         super.read(tag, clientPacket);
         this.inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
         this.recipeIndex = tag.getInteger("RecipeIndex");
+        if (tag.hasKey("PlayEvent")) {
+            this.playEvent = new ItemStack(tag.getCompoundTag("PlayEvent"));
+        }
         boolean wasFlipped = this.flipped;
         this.flipped = tag.getBoolean("Flipped");
         if (clientPacket && this.world != null && wasFlipped != this.flipped) {
@@ -395,5 +410,20 @@ public class SawBlockEntity extends BlockBreakingKineticBlockEntity {
             return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.inventory);
         }
         return super.getCapability(capability, side);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    protected void tickAudio() {
+        super.tickAudio();
+        if (this.getSpeed() == 0 || this.playEvent.isEmpty()) {
+            return;
+        }
+        boolean wood = this.playEvent.getItem() instanceof ItemBlock item
+            && item.getBlock().getSoundType(item.getBlock().getDefaultState(), this.world, this.pos, null)
+                == SoundType.WOOD;
+        this.playEvent = ItemStack.EMPTY;
+        (wood ? AllSoundEvents.SAW_ACTIVATE_WOOD : AllSoundEvents.SAW_ACTIVATE_STONE)
+            .playAt(this.world, this.pos, 3, 1, true);
     }
 }

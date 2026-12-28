@@ -7,7 +7,11 @@ package zone.rong.prompt.content.kinetics.crank;
 
 import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.AllSoundEvents;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.content.kinetics.base.GeneratingKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 
@@ -92,5 +96,16 @@ public class HandCrankBlockEntity extends GeneratingKineticBlockEntity {
             return AllBlocks.COPPER_VALVE_HANDLE.get();
         }
         return block;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    protected void tickAudio() {
+        super.tickAudio();
+        if (this.inUse > 0 && AnimationTickHolder.getTicks() % 10 == 0
+            && this.getBlockState().getBlock() == AllBlocks.HAND_CRANK.get()) {
+            AllSoundEvents.CRANKING.playAt(this.world, this.pos, this.inUse / 2.5F,
+                0.65F + (10 - this.inUse) / 10.0F, true);
+        }
     }
 }

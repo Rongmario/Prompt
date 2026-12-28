@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.kinetics.crusher;
 
+import net.minecraft.util.math.MathHelper;
+import zone.rong.prompt.client.SoundScapes;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -72,6 +76,10 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
     @Override
     public void tick() {
         super.tick();
+
+        if (this.world.isRemote) {
+            this.tickAudio();
+        }
 
         if (this.searchForEntity) {
             this.searchForEntity = false;
@@ -371,5 +379,13 @@ public class CrushingWheelControllerBlockEntity extends SmartBlockEntity {
             return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.inventory);
         }
         return super.getCapability(capability, side);
+    }
+
+    @SideOnly(Side.CLIENT)
+    private void tickAudio() {
+        if (this.entityUUID != null || !this.inventory.getStackInSlot(0).isEmpty()) {
+            SoundScapes.play(SoundScapes.AmbienceGroup.CRUSHING, this.pos,
+                MathHelper.clamp(this.crushingspeed / 256 + 0.45F, 0.85F, 1));
+        }
     }
 }

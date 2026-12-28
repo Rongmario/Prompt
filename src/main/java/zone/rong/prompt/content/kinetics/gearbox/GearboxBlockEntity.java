@@ -30,4 +30,9 @@ public class GearboxBlockEntity extends DirectionalShaftHalvesBlockEntity {
         // axes, which puts them on the same side of the central gear.
         return out.getAxisDirection() == source.getAxisDirection() ? -1 : 1;
     }
+
+    @Override
+    protected boolean isNoisy() {
+        return false;
+    }
 }
