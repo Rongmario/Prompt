@@ -103,4 +103,9 @@ public class SchematicannonRenderer extends BlockEntityRenderer<SchematicannonBl
             .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT));
         pose.popPose();
     }
+
+    @Override
+    public int getViewDistance() {
+        return 128;
+    }
 }

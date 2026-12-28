@@ -23,6 +23,7 @@ import zone.rong.prompt.backport.render.VertexConsumer;
 import zone.rong.prompt.content.contraptions.pulley.PulleyBlockEntity;
 import zone.rong.prompt.content.kinetics.base.HorizontalAxisKineticBlock;
 import zone.rong.prompt.foundation.utility.AngleHelper;
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
 
 /**
  * The rope hanging under a pulley, and the coil it is paid out from.
@@ -117,5 +118,10 @@ public final class PulleyRenderer extends BlockEntityRenderer<PulleyBlockEntity>
     @Override
     public boolean shouldRenderOffScreen(PulleyBlockEntity blockEntity) {
         return true;
+    }
+
+    @Override
+    public int getViewDistance() {
+        return KineticsConfig.MAX_ROPE_LENGTH;
     }
 }

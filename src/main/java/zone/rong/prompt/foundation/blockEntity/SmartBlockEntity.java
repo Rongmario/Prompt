@@ -17,7 +17,11 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.blockentity.BlockEntityHooks;
+import zone.rong.prompt.backport.render.BlockEntityRenderer;
+import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.compat.computercraft.ComputerLink;
 import zone.rong.prompt.foundation.advancement.AdvancementBehaviour;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
@@ -149,6 +153,18 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
     }
 
     /** Lets whoever placed this block earn these through what it does. */
+    /** 1.12.2 asks the block entity how far it is drawn, and its renderer knows. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public double getMaxRenderDistanceSquared() {
+        BlockEntityRenderer<SmartBlockEntity> renderer = BlockEntityRenderers.rendererFor(this);
+        if (renderer == null) {
+            return super.getMaxRenderDistanceSquared();
+        }
+        double distance = renderer.getViewDistance();
+        return distance * distance;
+    }
+
     public void registerAwardables(List<BlockEntityBehaviour> behaviours, AllAdvancements... advancements) {
         for (BlockEntityBehaviour behaviour : behaviours) {
             if (behaviour instanceof AdvancementBehaviour awarding) {

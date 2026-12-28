@@ -258,4 +258,9 @@ public final class NixieTubeRenderer extends BlockEntityRenderer<NixieTubeBlockE
         GlStateManager.enableLighting();
         GlStateManager.popMatrix();
     }
+
+    @Override
+    public int getViewDistance() {
+        return 128;
+    }
 }

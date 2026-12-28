@@ -185,4 +185,9 @@ public final class ChainConveyorRenderer
     public boolean shouldRenderOffScreen(ChainConveyorBlockEntity wheel) {
         return true;
     }
+
+    @Override
+    public int getViewDistance() {
+        return 256;
+    }
 }

@@ -72,4 +72,9 @@ public final class StationRenderer extends BlockEntityRenderer<StationBlockEntit
             .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT));
         pose.popPose();
     }
+
+    @Override
+    public int getViewDistance() {
+        return 192;
+    }
 }

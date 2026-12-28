@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.display;
 
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraft.util.math.AxisAlignedBB;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -201,5 +204,17 @@ public class FlapDisplayBlockEntity extends KineticBlockEntity {
                 : EnumDyeColor.byMetadata(colours[index]);
         }
         this.resizeLines();
+    }
+
+    /** The controller draws the letters of the whole board, which runs right and down from it. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        AxisAlignedBB box = new AxisAlignedBB(this.pos);
+        if (!this.isController) {
+            return box;
+        }
+        EnumFacing right = this.getDirection().rotateY();
+        return box.expand(right.getXOffset() * this.xSize, -this.ySize, right.getZOffset() * this.xSize);
     }
 }

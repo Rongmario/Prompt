@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.kinetics.mechanicalArm;
 
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraft.util.math.AxisAlignedBB;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
 import net.minecraft.init.Blocks;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
@@ -530,5 +533,11 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         for (int index = 0; index < list.tagCount(); index++) {
             points.add(ArmInteractionPoint.read(list.getCompoundTagAt(index), this.pos));
         }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        return new AxisAlignedBB(this.pos).grow(3);
     }
 }
