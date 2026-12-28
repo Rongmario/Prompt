@@ -1701,6 +1701,12 @@ private static void pistons() {
         blockModel("fluid_pipe/core_z");
         blockModel("fluid_pipe/window");
         blockModel("fluid_pipe/item");
+        blockModel("fluid_pipe/casing");
+        for (String part : new String[] {"connection", "rim_connector", "rim", "drain"}) {
+            for (EnumFacing side : EnumFacing.VALUES) {
+                blockModel("fluid_pipe/" + part + "/" + side.getName());
+            }
+        }
         blockModel("fluid_pipe/d_x");
         blockModel("fluid_pipe/l_x");
         blockModel("fluid_pipe/r_x");

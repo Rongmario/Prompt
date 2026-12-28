@@ -452,6 +452,7 @@ public final class PromptClient {
         PartialModel.bakeAll();
         wrapCopycats(event);
         ConnectedTextures.wrap(event);
+        PipeAttachmentModel.wrap(event);
         ModelResourceLocation controller = new ModelResourceLocation(
             new ResourceLocation(Prompt.ID, "linked_controller"), "inventory");
         IBakedModel controllerModel = event.getModelRegistry().getObject(controller);

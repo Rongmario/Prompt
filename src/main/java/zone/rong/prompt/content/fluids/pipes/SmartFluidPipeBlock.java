@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.backport.block.Surroundings;
 import java.util.List;
 import java.util.Map;
 
@@ -71,7 +72,7 @@ public class SmartFluidPipeBlock extends BaseBlock implements IWrenchable {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACE, FACING);
+        return Surroundings.container(this, FACE, FACING);
     }
 
     @Override

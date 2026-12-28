@@ -18,6 +18,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.block.Surroundings;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.base.IRotate;
@@ -51,7 +52,7 @@ public class FluidValveBlock extends DirectionalAxisKineticBlock {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, AXIS_ALONG_FIRST_COORDINATE, ENABLED);
+        return Surroundings.container(this, FACING, AXIS_ALONG_FIRST_COORDINATE, ENABLED);
     }
 
     @Override

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.backport.block.Surroundings;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.block.SoundType;
@@ -87,7 +88,7 @@ public class FluidPipeBlock extends BaseBlock implements IWrenchable {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, NORTH, SOUTH, EAST, WEST, UP, DOWN);
+        return Surroundings.container(this, NORTH, SOUTH, EAST, WEST, UP, DOWN);
     }
 
     @Override

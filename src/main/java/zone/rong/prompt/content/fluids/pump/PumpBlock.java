@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pump;
 
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -18,6 +19,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.block.Surroundings;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
@@ -39,6 +41,11 @@ public class PumpBlock extends DirectionalKineticBlock implements ICogWheel, IWr
 
     public PumpBlock(BlockProperties properties) {
         super(properties);
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return Surroundings.container(this, FACING);
     }
 
     @Override

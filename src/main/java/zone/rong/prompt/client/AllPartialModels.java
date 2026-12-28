@@ -75,6 +75,8 @@ public final class AllPartialModels {
 
     public static final PartialModel MECHANICAL_PUMP_COG = block("mechanical_pump/cog");
 
+    public static final PartialModel FLUID_PIPE_CASING = block("fluid_pipe/casing");
+
     public static final PartialModel FLUID_VALVE_POINTER = block("fluid_valve/pointer");
 
     public static final PartialModel MECHANICAL_CRAFTER_LID = block("mechanical_crafter/lid");
@@ -322,7 +324,13 @@ public final class AllPartialModels {
      */
     private static final Map<EnumDyeColor, PartialModel> VALVE_HANDLES = valveHandles();
 
+    public static final Map<EnumFacing, PartialModel> PIPE_CONNECTION = pipeParts("connection");
+    public static final Map<EnumFacing, PartialModel> PIPE_RIM_CONNECTOR = pipeParts("rim_connector");
+    public static final Map<EnumFacing, PartialModel> PIPE_RIM = pipeParts("rim");
+    public static final Map<EnumFacing, PartialModel> PIPE_DRAIN = pipeParts("drain");
+
     private static final ResourceLocation[] TEXTURES = {
+        texture("pipes"),
         texture("redstone_antenna_powered"),
         texture("hose"),
         texture("hose_pulley_coil"),
@@ -584,6 +592,14 @@ public final class AllPartialModels {
     private static PartialModel couplingPart(String name) {
         return PartialModel.of(Prompt.ID, "block/track/bogey/" + name,
             model -> model.retexture(ImmutableMap.of("0", "prompt:block/bogey/wheel")));
+    }
+
+    private static Map<EnumFacing, PartialModel> pipeParts(String part) {
+        Map<EnumFacing, PartialModel> parts = new EnumMap<>(EnumFacing.class);
+        for (EnumFacing side : EnumFacing.VALUES) {
+            parts.put(side, block("fluid_pipe/" + part + "/" + side.getName()));
+        }
+        return parts;
     }
 
     private static PartialModel block(String path) {
