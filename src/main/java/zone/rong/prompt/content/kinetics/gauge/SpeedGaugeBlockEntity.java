@@ -23,6 +23,7 @@ public class SpeedGaugeBlockEntity extends GaugeBlockEntity {
         super.onSpeedChanged(previousSpeed);
         this.dialTarget = dialTargetFor(this.getSpeed());
         this.colour = ColorHelper.mix(SpeedLevel.of(this.getSpeed()).getColor(), 0xFFFFFF, 0.25F);
+        this.computer.queue("speed_change", this.getSpeed());
         this.sendData();
         this.markDirty();
     }

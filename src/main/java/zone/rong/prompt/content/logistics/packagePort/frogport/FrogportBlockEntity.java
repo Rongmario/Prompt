@@ -127,6 +127,8 @@ public class FrogportBlockEntity extends PackagePortBlockEntity {
                     if (this.target == null || !this.target.export(this.world, this.pos,
                         this.animatedPackage, false)) {
                         this.drop(this.animatedPackage);
+                    } else {
+                        this.computer.queue("package_sent", this.animatedPackage);
                     }
                     this.animatedPackage = ItemStack.EMPTY;
                 }
@@ -145,10 +147,13 @@ public class FrogportBlockEntity extends PackagePortBlockEntity {
         }
         this.anticipationProgress.startWithValue(0);
         this.animationProgress.startWithValue(0);
-        if (!this.world.isRemote && !this.currentlyDepositing
-            && !ItemHandlerHelper.insertItem(this.inventory, this.animatedPackage.copy(), false)
-            .isEmpty()) {
-            this.drop(this.animatedPackage);
+        if (!this.world.isRemote && !this.currentlyDepositing) {
+            if (ItemHandlerHelper.insertItem(this.inventory, this.animatedPackage.copy(), false)
+                .isEmpty()) {
+                this.computer.queue("package_received", this.animatedPackage);
+            } else {
+                this.drop(this.animatedPackage);
+            }
         }
         this.animatedPackage = ItemStack.EMPTY;
     }

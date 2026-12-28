@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.transmission.sequencer;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
 import net.minecraft.util.EnumActionResult;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
@@ -82,7 +83,12 @@ public class SequencedGearshiftBlock extends HorizontalAxisKineticBlock {
             && this.hasShaftTowards(world, pos, state, facing)) {
             return false;
         }
-        if (world.isRemote) {
+        if (world.getTileEntity(pos) instanceof SequencedGearshiftBlockEntity gearshift
+            && gearshift.computer.isAttached()) {
+            if (!world.isRemote) {
+                PromptLang.translate("computercraft.attached").sendStatus(player);
+            }
+        } else if (world.isRemote) {
             SequencedGearshiftScreens.open(player, pos);
         }
         return true;

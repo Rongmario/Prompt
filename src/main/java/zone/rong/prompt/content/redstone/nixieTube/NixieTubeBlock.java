@@ -188,7 +188,8 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
                                     EntityPlayer player, EnumHand hand, EnumFacing facing,
                                     float hitX, float hitY, float hitZ) {
         TileEntity blockEntity = world.getTileEntity(pos);
-        if (player.isSneaking() || !(blockEntity instanceof NixieTubeBlockEntity nixie)) {
+        if (player.isSneaking() || !(blockEntity instanceof NixieTubeBlockEntity nixie)
+            || isControlled(world, pos)) {
             return false;
         }
         ItemStack stack = player.getHeldItem(hand);
@@ -240,6 +241,27 @@ public class NixieTubeBlock extends BaseBlock implements IWrenchable {
             });
         }
         return true;
+    }
+
+    /** Whether a computer is attached to any tube of the row. */
+    private static boolean isControlled(World world, BlockPos pos) {
+        boolean[] controlled = new boolean[1];
+        walkNixies(world, pos, (current, index) -> controlled[0] |=
+            world.getTileEntity(current) instanceof NixieTubeBlockEntity nixie && nixie.computer.isAttached());
+        return controlled[0];
+    }
+
+    /** Gives the row back to redstone once no computer holds any of it. */
+    public static void release(World world, BlockPos pos) {
+        if (isControlled(world, pos)) {
+            return;
+        }
+        walkNixies(world, pos, (current, index) -> {
+            if (world.getTileEntity(current) instanceof NixieTubeBlockEntity nixie) {
+                nixie.clearCustomText();
+                nixie.updateRedstoneStrength(getPower(world, current));
+            }
+        });
     }
 
     public EnumDyeColor getColor() {

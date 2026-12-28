@@ -1,5 +1,6 @@
 itemGroup.prompt=Prompt
 
+prompt.computercraft.attached=此設備正在被電腦控制
 prompt.direction.down=下
 prompt.direction.up=上
 prompt.direction.north=北

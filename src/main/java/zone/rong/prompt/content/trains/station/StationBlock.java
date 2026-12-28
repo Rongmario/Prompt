@@ -114,6 +114,11 @@ public class StationBlock extends BaseBlock {
             return true;
         }
 
+        if (station.computer.isAttached()) {
+            PromptLang.translate("computercraft.attached").sendStatus(player);
+            return true;
+        }
+
         PromptNetwork.sendToClient((EntityPlayerMP) player,
             StationScreenPacket.of(station, true));
         return true;

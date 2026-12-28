@@ -18,6 +18,7 @@ import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.blockentity.BlockEntityHooks;
+import zone.rong.prompt.compat.computercraft.ComputerLink;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BehaviourType;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
@@ -39,6 +40,8 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
     private boolean initialized;
     private boolean firstNbtRead = true;
     private boolean chunkUnloaded;
+
+    public final ComputerLink computer = new ComputerLink();
 
     protected int lazyTickRate;
     protected int lazyTickCounter;
@@ -101,6 +104,9 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
         }
         super.readFromNBT(tag);
         this.forEachBehaviour(behaviour -> behaviour.read(tag, clientPacket));
+        if (clientPacket) {
+            this.computer.read(tag);
+        }
     }
 
     /** Writes what a printed copy may take over. Nothing that holds items for free belongs here. */
@@ -114,6 +120,9 @@ public abstract class SmartBlockEntity extends SyncedBlockEntity implements ITic
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
         NBTTagCompound result = super.writeToNBT(tag);
         this.forEachBehaviour(behaviour -> behaviour.write(result, clientPacket));
+        if (clientPacket) {
+            this.computer.write(result);
+        }
         return result;
     }
 

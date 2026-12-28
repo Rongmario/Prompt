@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.selfcheck.world.ComputerCraftCheck;
 import zone.rong.prompt.selfcheck.world.CommandCheck;
 import zone.rong.prompt.selfcheck.world.CompatCheck;
 import zone.rong.prompt.selfcheck.world.SchematicannonCheck;
@@ -135,7 +136,8 @@ final class WorldChecks {
         new NixieCheck(),
         new ClipboardCheck(),
         new WorldshaperCheck(),
-        new PlacementCheck());
+        new PlacementCheck(),
+        new ComputerCraftCheck());
 
     private WorldChecks() {}
 

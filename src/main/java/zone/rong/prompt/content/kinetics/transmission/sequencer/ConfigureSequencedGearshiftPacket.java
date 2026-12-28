@@ -55,6 +55,8 @@ public class ConfigureSequencedGearshiftPacket
 
     @Override
     protected void applySettings(EntityPlayer player, SequencedGearshiftBlockEntity gearshift) {
-        gearshift.setInstructions(new ArrayList<>(this.instructions));
+        if (!gearshift.computer.isAttached()) {
+            gearshift.setInstructions(new ArrayList<>(this.instructions));
+        }
     }
 }

@@ -86,9 +86,14 @@ public class SignalBlock extends BaseBlock implements IWrenchable {
         return EnumActionResult.SUCCESS;
     }
 
+    /** A computer holding the signal decides whether it is forced red. */
+    private static boolean isControlled(World world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof SignalBlockEntity signal && signal.computer.isAttached();
+    }
+
     @Override
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
-        if (state.getValue(POWERED) && !world.isBlockPowered(pos)) {
+        if (state.getValue(POWERED) && !world.isBlockPowered(pos) && !isControlled(world, pos)) {
             world.setBlockState(pos, state.withProperty(POWERED, false), 2);
         }
     }
@@ -101,7 +106,7 @@ public class SignalBlock extends BaseBlock implements IWrenchable {
             return;
         }
         boolean powered = world.isBlockPowered(pos);
-        if (state.getValue(POWERED) == powered) {
+        if (state.getValue(POWERED) == powered || isControlled(world, pos)) {
             return;
         }
         if (powered) {

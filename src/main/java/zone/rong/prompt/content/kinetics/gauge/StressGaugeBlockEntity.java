@@ -23,6 +23,11 @@ public class StressGaugeBlockEntity extends GaugeBlockEntity {
     @Override
     public void updateFromNetwork(float maxStress, float currentStress, int networkSize) {
         super.updateFromNetwork(maxStress, currentStress, networkSize);
+        if (this.isOverStressed()) {
+            this.computer.queue("overstressed");
+        } else {
+            this.computer.queue("stress_change", currentStress, maxStress);
+        }
         if (!StressImpact.isEnabled()) {
             this.dialTarget = 0;
         } else if (this.isOverStressed()) {

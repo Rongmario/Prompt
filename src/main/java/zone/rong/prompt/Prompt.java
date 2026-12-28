@@ -5,6 +5,8 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.compat.computercraft.ComputerCraftCompat;
+import net.minecraftforge.fml.common.Loader;
 import zone.rong.prompt.infrastructure.command.PromptCommand;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardValueSettingsHandler;
@@ -104,6 +106,9 @@ public final class Prompt {
         MinecartContraptionItem.registerDispenserBehaviour();
         ContraptionMovementSetting.registerDefaults();
         AllMountedStorageTypes.associateBlocks();
+        if (Loader.isModLoaded("computercraft")) {
+            ComputerCraftCompat.register();
+        }
     }
 
     /**

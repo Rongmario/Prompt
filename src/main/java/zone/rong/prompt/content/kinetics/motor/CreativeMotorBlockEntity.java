@@ -77,6 +77,11 @@ public class CreativeMotorBlockEntity extends GeneratingKineticBlockEntity {
         return convertToDirection(this.generatedSpeed.getValue(), state.getValue(CreativeMotorBlock.FACING));
     }
 
+    /** The speed it is set to, whichever way it faces. */
+    public int getSpeedSetting() {
+        return this.generatedSpeed.getValue();
+    }
+
     public void setGeneratedSpeed(int speed) {
         this.generatedSpeed.setValue(speed);
     }

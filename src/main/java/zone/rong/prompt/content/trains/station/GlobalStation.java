@@ -189,6 +189,7 @@ public class GlobalStation extends SingleBlockEntityEdgePoint {
                     && ItemHandlerHelper.insertItemStacked(cargo, stack, false).isEmpty()) {
                     inventory.setStackInSlot(slot, ItemStack.EMPTY);
                     mailbox.changed();
+                    mailbox.tell("package_sent", stack);
                 }
             }
         }
@@ -203,6 +204,7 @@ public class GlobalStation extends SingleBlockEntityEdgePoint {
                     .insertItemStacked(mailbox.inventory, stack, false).isEmpty()) {
                     cargo.setStackInSlot(slot, ItemStack.EMPTY);
                     mailbox.changed();
+                    mailbox.tell("package_received", stack);
                     break;
                 }
             }
@@ -211,6 +213,12 @@ public class GlobalStation extends SingleBlockEntityEdgePoint {
 
     private record Mailbox(GlobalPackagePort port, IItemHandlerModifiable inventory,
                            @Nullable PostboxBlockEntity box) {
+
+        void tell(String event, ItemStack box) {
+            if (this.box != null) {
+                this.box.computer.queue(event, box);
+            }
+        }
 
         void changed() {
             if (this.box == null) {

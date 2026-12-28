@@ -1,5 +1,6 @@
 itemGroup.prompt=Prompt
 
+prompt.computercraft.attached=This device is being controlled by a computer
 prompt.direction.down=down
 prompt.direction.up=up
 prompt.direction.north=north

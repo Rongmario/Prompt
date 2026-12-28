@@ -65,7 +65,8 @@ public class StationActionPacket extends PromptPacket {
     public void handle(@Nullable EntityPlayer sender) {
         if (!(sender instanceof EntityPlayerMP player) || !player.world.isBlockLoaded(this.pos)
             || player.getDistanceSqToCenter(this.pos) > REACH * REACH || !player.isAllowEdit()
-            || !(player.world.getTileEntity(this.pos) instanceof StationBlockEntity station)) {
+            || !(player.world.getTileEntity(this.pos) instanceof StationBlockEntity station)
+            || station.computer.isAttached()) {
             return;
         }
         this.apply(player, station);

@@ -956,11 +956,13 @@ private static void pistons() {
         blockTexture("nixie_tube");
         blockModel("track_signal/panel");
         for (String part : List.of("white_cube", "white_glow", "white_tube", "red_glow",
-            "red_tube", "yellow_glow", "yellow_tube")) {
+            "red_tube", "yellow_glow", "yellow_tube", "computer_white_cube", "computer_white_glow",
+            "computer_white_tube", "computer_white_tube_base")) {
             blockModel("track_signal/" + part);
         }
         blockTexture("signal_glow");
         blockTexture("signal_glow_2");
+        blockTexture("signal_glow_3");
 
         blockModel("rose_quartz_lamp");
         blockModel("rose_quartz_lamp_powered");

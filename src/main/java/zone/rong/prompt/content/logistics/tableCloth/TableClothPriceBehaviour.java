@@ -59,6 +59,12 @@ public class TableClothPriceBehaviour extends FilteringBehaviour {
         return set;
     }
 
+    public void setPriceCount(int amount) {
+        this.count = MathHelper.clamp(amount, 1, MAX_AMOUNT);
+        this.blockEntity.markDirty();
+        this.blockEntity.sendData();
+    }
+
     @Override
     public ValueSettingsBoard createBoard() {
         return new ValueSettingsBoard("prompt.table_cloth.price_per_order", MAX_AMOUNT, 10,

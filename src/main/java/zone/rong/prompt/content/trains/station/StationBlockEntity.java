@@ -126,6 +126,9 @@ public class StationBlockEntity extends SmartBlockEntity {
         behaviours.add(this.doorControls = new DoorControlBehaviour(this));
     }
 
+    /** The train that was arriving or standing here last tick. */
+    private @Nullable Train imminentTrain;
+
     public @Nullable GlobalStation getStation() {
         return this.edgePoint.getEdgePoint();
     }
@@ -171,13 +174,21 @@ public class StationBlockEntity extends SmartBlockEntity {
 
         Train imminent = station.getImminentTrain();
         boolean present = imminent != null && imminent.getCurrentStation() == station;
+        if (this.imminentTrain == null && imminent != null) {
+            this.computer.queue("train_imminent", imminent.name);
+        }
         if (present != this.trainPresent) {
+            Train train = present ? imminent : this.imminentTrain;
+            if (train != null) {
+                this.computer.queue(present ? "train_arrival" : "train_departure", train.name);
+            }
             this.trainPresent = present;
             this.applyAutoSchedule();
             this.notifyUpdate();
             this.world.notifyNeighborsOfStateChange(this.pos, this.getBlockState().getBlock(),
                 false);
         }
+        this.imminentTrain = imminent;
     }
 
     private void applyAutoSchedule() {

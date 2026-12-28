@@ -272,6 +272,11 @@ public final class AllPartialModels {
     public static final PartialModel SIGNAL_WHITE_CUBE = block("track_signal/white_cube");
     public static final PartialModel SIGNAL_WHITE_GLOW = block("track_signal/white_glow");
     public static final PartialModel SIGNAL_WHITE = block("track_signal/white_tube");
+    public static final PartialModel SIGNAL_COMPUTER_WHITE_CUBE = block("track_signal/computer_white_cube");
+    public static final PartialModel SIGNAL_COMPUTER_WHITE_GLOW = block("track_signal/computer_white_glow");
+    public static final PartialModel SIGNAL_COMPUTER_WHITE = block("track_signal/computer_white_tube");
+    public static final PartialModel SIGNAL_COMPUTER_WHITE_BASE =
+        block("track_signal/computer_white_tube_base");
     public static final PartialModel SIGNAL_RED_GLOW = block("track_signal/red_glow");
     public static final PartialModel SIGNAL_RED = block("track_signal/red_tube");
     public static final PartialModel SIGNAL_YELLOW_GLOW = block("track_signal/yellow_glow");

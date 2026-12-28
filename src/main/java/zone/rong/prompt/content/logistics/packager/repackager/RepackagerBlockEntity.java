@@ -97,6 +97,7 @@ public class RepackagerBlockEntity extends PackagerBlockEntity {
                 target.extractItem(slot, 1, false);
             }
         }
+        boxes.forEach(box -> this.computer.queue("package_repackaged", box.stack, box.count));
         this.queuedExitingPackages.addAll(boxes);
         this.markDirty();
         this.sendData();

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.redstone.displayLink;
 
+import zone.rong.prompt.content.redstone.displayLink.source.ComputerDisplaySource;
 import zone.rong.prompt.content.redstone.displayLink.target.LecternDisplayTarget;
 import zone.rong.prompt.content.redstone.displayLink.source.BoilerDisplaySource;
 import java.util.List;
@@ -68,6 +69,7 @@ public final class AllDisplayBehaviours {
         new ScoreboardDisplaySource(),
         new DeathCounterDisplaySource(),
         new EnchantPowerDisplaySource(),
+        new ComputerDisplaySource(),
         new RedstonePowerDisplaySource());
 
     public static final List<DisplayTarget> TARGETS = List.of(

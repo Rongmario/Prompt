@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.observer;
 
+import zone.rong.prompt.content.trains.entity.Train;
+import zone.rong.prompt.content.trains.GlobalRailwayManager;
+import java.util.UUID;
 import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import zone.rong.prompt.foundation.blockEntity.behaviour.ValueBoxTransform;
 import net.minecraft.util.EnumFacing;
@@ -23,6 +26,9 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /** Drives the observer block's redstone output from the edge point on the track. */
 public class TrackObserverBlockEntity extends SmartBlockEntity {
+
+    /** Kept so the train can still be named once it has passed. */
+    private @Nullable UUID passingTrain;
 
     public TrackTargetingBehaviour<TrackObserver> edgePoint;
 
@@ -45,6 +51,17 @@ public class TrackObserverBlockEntity extends SmartBlockEntity {
         return this.edgePoint.getEdgePoint();
     }
 
+    private void tellComputers(TrackObserver observer, boolean passing) {
+        if (passing) {
+            this.passingTrain = observer.getCurrentTrain();
+        }
+        Train train = this.passingTrain == null ? null
+            : GlobalRailwayManager.get().getTrain(this.passingTrain);
+        if (train != null) {
+            this.computer.queue(passing ? "train_passing" : "train_passed", train.name);
+        }
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -59,6 +76,9 @@ public class TrackObserverBlockEntity extends SmartBlockEntity {
         boolean powered = observer != null && observer.isActivated();
         if (this.isBlockPowered() == powered) {
             return;
+        }
+        if (observer != null) {
+            this.tellComputers(observer, powered);
         }
 
         IBlockState state = this.getBlockState();

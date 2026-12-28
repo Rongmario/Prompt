@@ -130,6 +130,7 @@ public class SignalBlockEntity extends SmartBlockEntity {
         this.switchToRedAfterTrainEntered = state == SignalState.GREEN ? LINGER_TICKS : 0;
         this.applyStateToBlock();
         this.notifyUpdate();
+        this.computer.queue("train_signal_state_change", state.name());
     }
 
     private void applyStateToBlock() {

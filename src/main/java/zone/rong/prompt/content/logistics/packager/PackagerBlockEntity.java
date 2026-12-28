@@ -81,6 +81,9 @@ public class PackagerBlockEntity extends SmartBlockEntity {
 
     protected String signBasedAddress = "";
 
+    /** What an attached computer addresses the boxes to, in place of the signs. */
+    public @Nullable String computerAddress;
+
     private VersionedInventoryTrackerBehaviour versions;
 
     /** The last count, which holds until a versioned inventory changes. */
@@ -300,6 +303,7 @@ public class PackagerBlockEntity extends SmartBlockEntity {
             return false;
         }
         if (!simulate) {
+            this.computer.queue("package_received", box);
             this.previouslyUnwrapped = box.copy();
             this.animationInward = true;
             this.animationTicks = CYCLE;
@@ -418,6 +422,8 @@ public class PackagerBlockEntity extends SmartBlockEntity {
             PackageItem.addAddress(createdBox, this.signBasedAddress);
         }
 
+        this.computer.queue("package_created", createdBox);
+
         PackagerLinkBlockEntity link = this.getLink();
         if (link != null && requestQueue) {
             WiFiEffectPacket.send(this.world, link.getPos());
@@ -440,8 +446,17 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         this.sendData();
     }
 
+    public String getSignAddress() {
+        return this.signBasedAddress;
+    }
+
     /** A sign on any side of the packager addresses the boxes it makes. */
     public void updateSignAddress() {
+        if (this.computerAddress != null && this.computer.isAttached()) {
+            this.signBasedAddress = this.computerAddress;
+            return;
+        }
+        this.computerAddress = null;
         this.signBasedAddress = "";
         for (EnumFacing side : EnumFacing.VALUES) {
             String address = this.getSign(side);
@@ -488,6 +503,9 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         tag.setBoolean("Inward", this.animationInward);
         tag.setBoolean("Powered", this.redstonePowered);
         tag.setString("SignAddress", this.signBasedAddress);
+        if (this.computerAddress != null) {
+            tag.setString("ComputerAddress", this.computerAddress);
+        }
         NBTTagList queued = new NBTTagList();
         for (BigItemStack entry : this.queuedExitingPackages) {
             queued.appendTag(entry.write());
@@ -508,6 +526,7 @@ public class PackagerBlockEntity extends SmartBlockEntity {
         this.animationInward = tag.getBoolean("Inward");
         this.redstonePowered = tag.getBoolean("Powered");
         this.signBasedAddress = tag.getString("SignAddress");
+        this.computerAddress = tag.hasKey("ComputerAddress") ? tag.getString("ComputerAddress") : null;
         this.queuedExitingPackages.clear();
         NBTTagList queued = tag.getTagList("QueuedExitingPackages", 10);
         for (int index = 0; index < queued.tagCount(); index++) {

@@ -91,6 +91,9 @@ public class SequencedGearshiftBlockEntity extends SplitShaftBlockEntity {
     }
 
     public void onRedstoneUpdate(boolean isPowered, boolean wasRunning) {
+        if (this.computer.isAttached()) {
+            return;
+        }
         if (!this.poweredPreviously && isPowered) {
             this.risingFlank();
         }

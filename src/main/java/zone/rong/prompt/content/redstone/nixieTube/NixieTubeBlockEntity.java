@@ -37,6 +37,12 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
     /** The state of the train signal this tube is mounted on, which only the client looks for. */
     private @Nullable SignalState signalState;
 
+    /** Set while a computer writes the tube, which keeps it from showing redstone. */
+    private boolean controlled;
+
+    /** The two lamps a computer asked for, seven bytes each. */
+    private @Nullable byte[] computerSignal;
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 
@@ -70,8 +76,27 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
         this.updateDisplayedStrings();
     }
 
+    public @Nullable byte[] getComputerSignal() {
+        return this.computerSignal;
+    }
+
+    public void setComputerSignal(byte[] lamps) {
+        this.computerSignal = lamps;
+        this.notifyUpdate();
+    }
+
+    public void control() {
+        if (this.controlled) {
+            return;
+        }
+        this.controlled = true;
+        this.customText = "";
+        this.updateDisplayedStrings();
+        this.notifyUpdate();
+    }
+
     public boolean reactsToRedstone() {
-        return this.customText.isEmpty();
+        return !this.controlled && !this.computer.isAttached() && this.customText.isEmpty();
     }
 
     public int getRedstoneStrength() {
@@ -114,10 +139,12 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
     public void clearCustomText() {
         this.customText = "";
         this.nixieIndex = 0;
+        this.controlled = false;
+        this.computerSignal = null;
     }
 
     private void updateDisplayedStrings() {
-        if (this.customText.isEmpty()) {
+        if (this.customText.isEmpty() && !this.controlled) {
             this.firstCharacter = this.redstoneStrength < 10 ? "0" : "1";
             this.secondCharacter = String.valueOf(this.redstoneStrength % 10);
             return;
@@ -136,6 +163,10 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
         tag.setInteger("Redstone", this.redstoneStrength);
         tag.setString("CustomText", this.customText);
         tag.setInteger("CustomTextIndex", this.nixieIndex);
+        tag.setBoolean("Controlled", this.controlled);
+        if (clientPacket && this.computerSignal != null) {
+            tag.setByteArray("ComputerSignal", this.computerSignal);
+        }
         return super.write(tag, clientPacket);
     }
 
@@ -145,6 +176,10 @@ public class NixieTubeBlockEntity extends SmartBlockEntity {
         this.redstoneStrength = tag.getInteger("Redstone");
         this.customText = tag.getString("CustomText");
         this.nixieIndex = tag.getInteger("CustomTextIndex");
+        this.controlled = tag.getBoolean("Controlled");
+        if (clientPacket) {
+            this.computerSignal = tag.hasKey("ComputerSignal") ? tag.getByteArray("ComputerSignal") : null;
+        }
         this.updateDisplayedStrings();
     }
 }

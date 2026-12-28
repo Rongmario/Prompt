@@ -115,6 +115,13 @@ public class TableClothBlockEntity extends SmartBlockEntity implements Transform
         this.notifyUpdate();
     }
 
+    /** A computer restocks or readdresses the shop. */
+    public void setShop(PackageOrderWithCrafts order, String address) {
+        this.order = order;
+        this.address = address;
+        this.notifyUpdate();
+    }
+
     public void use(EntityPlayer player, EnumHand hand) {
         if (this.isShop()) {
             this.shop(player, hand);

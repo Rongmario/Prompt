@@ -69,7 +69,7 @@ public final class NixieTubeRenderer extends BlockEntityRenderer<NixieTubeBlockE
         pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(yRot)));
         pose.mulPose(new Quaternionf().rotateZ((float) Math.toRadians(zRot)));
 
-        if (blockEntity.getSignalState() != null) {
+        if (blockEntity.getSignalState() != null || blockEntity.getComputerSignal() != null) {
             pose.translate(-0.5F, -0.5F, -0.5F);
             renderAsSignal(blockEntity, state, partialTick, pose, buffer, packedLight);
             pose.popPose();
@@ -150,6 +150,12 @@ public final class NixieTubeRenderer extends BlockEntityRenderer<NixieTubeBlockE
 
         pose.pushPose();
         pose.translate(0.5F, 7.5F / 16.0F, 0.5F);
+        if (signal == null) {
+            renderComputerLamps(blockEntity.getComputerSignal(), inverted,
+                facing.getAxis().isHorizontal(), near, time, pose, buffer);
+            pose.popPose();
+            return;
+        }
         for (boolean red : new boolean[] { true, false }) {
             boolean yellow = !red && signal == SignalBlockEntity.SignalState.YELLOW;
             boolean lit = red
@@ -188,6 +194,56 @@ public final class NixieTubeRenderer extends BlockEntityRenderer<NixieTubeBlockE
             pose.popPose();
         }
         pose.popPose();
+    }
+
+    /** The two lamps a computer set up, seven bytes each, the first where the red one sits. */
+    private static void renderComputerLamps(byte[] lamps, boolean inverted, boolean horizontal,
+                                            boolean near, float time, PoseStack pose,
+                                            MultiBufferSource buffer) {
+        for (int lamp = 0; lamp < 2; lamp++) {
+            int at = lamp * 7;
+            int period = lamps[at + 3] & 0xFF;
+            if (period == 0 || period > 1 && time % period < (lamps[at + 4] & 0xFF)) {
+                continue;
+            }
+            int red = lamps[at] & 0xFF;
+            int green = lamps[at + 1] & 0xFF;
+            int blue = lamps[at + 2] & 0xFF;
+            pose.pushPose();
+            pose.translate(lamp == 0 == inverted ? 4 / 16.0F : -4 / 16.0F, 0.0F, 0.0F);
+            if (near) {
+                float width = lamps[at + (horizontal ? 5 : 6)];
+                float height = lamps[at + (horizontal ? 6 : 5)];
+                SuperByteBufferCache.partial(AllPartialModels.SIGNAL_COMPUTER_WHITE_CUBE)
+                    .light(FULL_BRIGHT)
+                    .disableDiffuse()
+                    .scale(width, height, 1)
+                    .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_TRANSLUCENT_LIT));
+                SuperByteBufferCache.partial(AllPartialModels.SIGNAL_COMPUTER_WHITE_GLOW)
+                    .light(FULL_BRIGHT)
+                    .color(glow(red), glow(green), glow(blue), 255)
+                    .disableDiffuse()
+                    .scale(width + 1.125F, height + 1.125F, 2)
+                    .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_ADDITIVE_LIT));
+            }
+            SuperByteBufferCache.partial(AllPartialModels.SIGNAL_COMPUTER_WHITE_BASE)
+                .light(FULL_BRIGHT)
+                .color(12, 12, 12, 255)
+                .disableDiffuse()
+                .scale(1 + 1.25F / 16.0F, 1 + 1.25F / 16.0F, 1 + 1.25F / 16.0F)
+                .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_ADDITIVE_LIT));
+            SuperByteBufferCache.partial(AllPartialModels.SIGNAL_COMPUTER_WHITE)
+                .light(FULL_BRIGHT)
+                .color(red, green, blue, 255)
+                .disableDiffuse()
+                .scale(1 + 1 / 16.0F, 1 + 1 / 16.0F, 1 + 1 / 16.0F)
+                .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_ADDITIVE_LIT));
+            pose.popPose();
+        }
+    }
+
+    private static int glow(int channel) {
+        return Math.min(channel * 6 + 256 >> 3, 255);
     }
 
     static void drawString(PoseStack pose, FontRenderer font, String text, int color) {
