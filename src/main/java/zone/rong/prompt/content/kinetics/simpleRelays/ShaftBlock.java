@@ -75,4 +75,14 @@ public class ShaftBlock extends AbstractSimpleShaftBlock {
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return shapeFor(state.getValue(AXIS)).bounds();
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return 0.125F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return 0.35F;
+    }
 }

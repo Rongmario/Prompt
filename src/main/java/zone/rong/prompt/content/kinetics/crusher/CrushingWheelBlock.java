@@ -194,4 +194,14 @@ public class CrushingWheelBlock extends RotatedPillarKineticBlock {
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new CrushingWheelBlockEntity();
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return 1.0F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return 1.125F;
+    }
 }

@@ -281,4 +281,14 @@ public class GantryShaftBlock extends DirectionalKineticBlock {
         shapes.put(EnumFacing.Axis.Z, Shapes.boxPixels(4, 4, 0, 12, 12, 16));
         return shapes;
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return 0.25F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return 0.35F;
+    }
 }

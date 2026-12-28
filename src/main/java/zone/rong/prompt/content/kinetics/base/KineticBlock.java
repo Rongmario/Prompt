@@ -6,6 +6,8 @@
 package zone.rong.prompt.content.kinetics.base;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -63,5 +65,24 @@ public abstract class KineticBlock extends BaseBlock implements IRotate, IWrench
     @Override
     public boolean hasTileEntity(IBlockState state) {
         return true;
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer,
+                                ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        if (!world.isRemote && world.getTileEntity(pos) instanceof KineticBlockEntity kinetic) {
+            kinetic.effects.queueRotationIndicators();
+        }
+    }
+
+    /** Where the ring of rotation sparks starts. */
+    public float getParticleInitialRadius(IBlockState state) {
+        return 0.75F;
+    }
+
+    /** Where the ring of rotation sparks drifts to. */
+    public float getParticleTargetRadius(IBlockState state) {
+        return 0.65F;
     }
 }

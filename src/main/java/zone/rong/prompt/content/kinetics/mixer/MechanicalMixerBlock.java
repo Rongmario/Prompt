@@ -96,4 +96,14 @@ public class MechanicalMixerBlock extends KineticBlock implements ICogWheel {
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new MechanicalMixerBlockEntity();
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return 0.75F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return 0.85F;
+    }
 }

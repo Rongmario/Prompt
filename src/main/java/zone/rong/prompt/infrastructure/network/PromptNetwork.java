@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.kinetics.base.RotationIndicatorPacket;
 import zone.rong.prompt.content.trains.entity.TrainPromptPacket;
 import zone.rong.prompt.content.trains.entity.TrainHudPacket;
 import zone.rong.prompt.foundation.utility.ServerSpeedPacket;
@@ -234,6 +235,7 @@ public final class PromptNetwork {
         toClient(TrainHonkEffectPacket.class, id++);
         toClient(TrainHudPacket.class, id++);
         toClient(TrainPromptPacket.class, id++);
+        toClient(RotationIndicatorPacket.class, id++);
         toClient(ServerSpeedPacket.class, id);
     }
 

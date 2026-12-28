@@ -186,8 +186,9 @@ public class KineticBlockEntity extends SmartBlockEntity
         super.tick();
         this.preventSpeedUpdate = 0;
 
+        this.effects.tick();
+
         if (this.world.isRemote) {
-            this.effects.tick();
             this.tickAudio();
             return;
         }

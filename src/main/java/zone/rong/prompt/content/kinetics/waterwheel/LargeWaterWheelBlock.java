@@ -165,4 +165,14 @@ public class LargeWaterWheelBlock extends RotatedPillarKineticBlock {
     public int getMetaFromState(IBlockState state) {
         return super.getMetaFromState(state) | (state.getValue(EXTENSION) ? EXTENSION_BIT : 0);
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return 2.25F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return 2.5F;
+    }
 }

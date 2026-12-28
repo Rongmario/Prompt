@@ -251,4 +251,14 @@ public class MechanicalCrafterBlock extends HorizontalKineticBlock implements IC
         }
         super.breakBlock(world, pos, state);
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return 0.75F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return 0.85F;
+    }
 }

@@ -168,4 +168,14 @@ public class CogWheelBlock extends AbstractSimpleShaftBlock implements ICogWheel
         }
         return false;
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return this.isLargeCog() ? 1.0F : 0.75F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return this.isLargeCog() ? 1.125F : 0.65F;
+    }
 }

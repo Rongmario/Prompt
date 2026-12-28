@@ -124,4 +124,14 @@ public class WaterWheelBlock extends DirectionalKineticBlock {
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new WaterWheelBlockEntity();
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return 1.0F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return 1.125F;
+    }
 }

@@ -5,8 +5,15 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+
 /**
- * The flash a component gives when its network becomes overstressed or recovers. Client only.
+ * The flash and puffs a component gives when its network overstresses or recovers, on the client,
+ * and the ring of sparks that shows which way it turns, started on the server.
  */
 public final class KineticEffectHandler {
 
@@ -16,13 +23,29 @@ public final class KineticEffectHandler {
 
     private float overStressedEffect;
 
+    private int particleCountdown;
+
     KineticEffectHandler(KineticBlockEntity blockEntity) {
         this.blockEntity = blockEntity;
     }
 
     void tick() {
+        if (!this.blockEntity.getWorld().isRemote) {
+            if (this.particleCountdown > 0 && --this.particleCountdown == 0 && this.blockEntity.getSpeed() != 0) {
+                PromptNetwork.sendToClientsTracking(this.blockEntity.getWorld(), this.blockEntity.getPos(),
+                    new RotationIndicatorPacket(this.blockEntity.getPos()));
+            }
+            return;
+        }
+
         if (this.overStressedTime > 0 && --this.overStressedTime == 0) {
-            this.overStressedEffect = this.blockEntity.isOverStressed() ? 1 : -1;
+            if (this.blockEntity.isOverStressed()) {
+                this.overStressedEffect = 1;
+                this.puff(EnumParticleTypes.SMOKE_NORMAL, 0.2F, 5);
+            } else {
+                this.overStressedEffect = -1;
+                this.puff(EnumParticleTypes.CLOUD, 0.075F, 2);
+            }
         }
         if (this.overStressedEffect != 0) {
             this.overStressedEffect -= this.overStressedEffect * 0.1F;
@@ -30,6 +53,20 @@ public final class KineticEffectHandler {
                 this.overStressedEffect = 0;
             }
         }
+    }
+
+    private void puff(EnumParticleTypes type, float maxMotion, int amount) {
+        World world = this.blockEntity.getWorld();
+        Vec3d center = VecHelper.getCenterOf(this.blockEntity.getPos());
+        for (int i = 0; i < amount; i++) {
+            Vec3d motion = VecHelper.offsetRandomly(Vec3d.ZERO, world.rand, maxMotion);
+            world.spawnParticle(type, center.x, center.y, center.z, motion.x, motion.y, motion.z);
+        }
+    }
+
+    /** Two ticks later, so the new speed has reached the clients first. */
+    void queueRotationIndicators() {
+        this.particleCountdown = 2;
     }
 
     void triggerOverStressedEffect() {

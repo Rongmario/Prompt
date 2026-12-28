@@ -74,4 +74,14 @@ public class FlywheelBlock extends AbstractSimpleShaftBlock {
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new FlywheelBlockEntity();
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return 1.75F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return 2.0F;
+    }
 }

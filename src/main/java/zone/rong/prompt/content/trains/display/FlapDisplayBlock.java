@@ -167,4 +167,14 @@ public class FlapDisplayBlock extends HorizontalKineticBlock implements ICogWhee
         }
         return EnumActionResult.SUCCESS;
     }
+
+    @Override
+    public float getParticleInitialRadius(IBlockState state) {
+        return 0.75F;
+    }
+
+    @Override
+    public float getParticleTargetRadius(IBlockState state) {
+        return 0.85F;
+    }
 }

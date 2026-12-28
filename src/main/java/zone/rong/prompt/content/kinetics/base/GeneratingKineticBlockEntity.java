@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
+import zone.rong.prompt.content.kinetics.base.IRotate.SpeedLevel;
 import java.util.List;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextFormatting;
@@ -69,6 +70,9 @@ public abstract class GeneratingKineticBlockEntity extends KineticBlockEntity {
         }
 
         if (prevSpeed != speed) {
+            if (!this.hasSource() && SpeedLevel.of(prevSpeed) != SpeedLevel.of(speed)) {
+                this.effects.queueRotationIndicators();
+            }
             this.applyNewSpeed(prevSpeed, speed);
         }
 
