@@ -1163,6 +1163,9 @@ private static void pistons() {
         for (int frame = 0; frame < 8; frame++) {
             VERBATIM.add("assets/create/textures/particle/soul_base_" + frame + ".png");
         }
+        for (int frame = 0; frame < 23; frame++) {
+            VERBATIM.add("assets/create/textures/particle/steam_jet_" + frame + ".png");
+        }
     }
 
     private static void specialTextures() {
@@ -1314,14 +1317,18 @@ private static void pistons() {
         VERBATIM.add("assets/create/models/block/flywheel/flywheel_shaftless.obj");
         blockTexture("flywheel");
 
-        for (String part : new String[] {
-            "block_large_floor", "block_large_wall", "item", "large_mouth" }) {
-            blockModel("steam_whistle/" + part);
+        blockModel("steam_whistle/item");
+        for (String size : new String[] {"small", "medium", "large"}) {
+            for (String mount : new String[] {"floor", "wall"}) {
+                blockModel("steam_whistle/block_" + size + "_" + mount);
+                blockModel("steam_whistle/block_" + size + "_" + mount + "_powered");
+            }
+            blockModel("steam_whistle/" + size + "_mouth");
+            for (String part : new String[] {"single", "double", "top_rim", "bottom_rim"}) {
+                blockModel("steam_whistle/extension/" + size + "_" + part);
+            }
         }
-        blockModel("steam_whistle/extension/large_single");
-        blockModel("steam_whistle/extension/large_top_rim");
-        blockModel("steam_whistle/extension/large_bottom_rim");
-        blockModel("steam_whistle/extension/large_double");
+        blockTexture("copper_redstone_plate_powered");
         blockTexture("whistle");
         blockTexture("whistle_particle");
         blockTexture("copper_redstone_plate");

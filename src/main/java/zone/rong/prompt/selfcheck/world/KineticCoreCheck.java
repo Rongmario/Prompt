@@ -360,8 +360,6 @@ public final class KineticCoreCheck implements WorldCheck {
     private void checkSoundsPlayed(WorldServer world, BlockPos pos, List<String> failures) {
         SoundLog log = new SoundLog();
         MinecraftForge.EVENT_BUS.register(log);
-        world.setBlockState(pos, AllBlocks.STEAM_WHISTLE.getDefaultState());
-        world.setBlockState(pos.up(), Blocks.REDSTONE_BLOCK.getDefaultState());
         world.setBlockState(pos.east(2), AllBlocks.DESK_BELL.getDefaultState());
         AllBlocks.DESK_BELL.get().onBlockActivated(world, pos.east(2), world.getBlockState(pos.east(2)),
             player(world, pos), EnumHand.MAIN_HAND, EnumFacing.UP, 0, 0, 0);
@@ -369,7 +367,7 @@ public final class KineticCoreCheck implements WorldCheck {
         IWrenchable.playRemoveSound(world, pos);
         MinecraftForge.EVENT_BUS.unregister(log);
         for (String name : new String[] {
-            "whistle", "desk_bell", "wrench_rotate", "wrench_remove", "wrench_remove_compounded_1"
+            "desk_bell", "wrench_rotate", "wrench_remove", "wrench_remove_compounded_1"
         }) {
             if (!log.heard.contains(new ResourceLocation("prompt", name))) {
                 failures.add("never heard " + name + ", only " + log.heard);

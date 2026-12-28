@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlockEntity;
 import zone.rong.prompt.content.schematics.cannon.SchematicannonBlockEntity;
 import zone.rong.prompt.content.schematics.SchematicTableBlockEntity;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
@@ -138,6 +139,11 @@ public final class AllBlockEntityTypes {
     public static final BlockEntityEntry<HauntedBellBlockEntity> HAUNTED_BELL = Prompt.REGISTRATE
         .blockEntity("haunted_bell", HauntedBellBlockEntity.class, HauntedBellBlockEntity::new)
         .validBlocks(AllBlocks.HAUNTED_BELL)
+        .register();
+
+    public static final BlockEntityEntry<WhistleBlockEntity> STEAM_WHISTLE = Prompt.REGISTRATE
+        .blockEntity("steam_whistle", WhistleBlockEntity.class, WhistleBlockEntity::new)
+        .validBlocks(AllBlocks.STEAM_WHISTLE)
         .register();
 
     public static final BlockEntityEntry<ClipboardBlockEntity> CLIPBOARD = Prompt.REGISTRATE

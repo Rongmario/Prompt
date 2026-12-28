@@ -249,6 +249,10 @@ public final class AllPartialModels {
 
     public static final PartialModel STICKER_HEAD = block("sticker/head");
 
+    public static final PartialModel WHISTLE_MOUTH_SMALL = block("steam_whistle/small_mouth");
+    public static final PartialModel WHISTLE_MOUTH_MEDIUM = block("steam_whistle/medium_mouth");
+    public static final PartialModel WHISTLE_MOUTH_LARGE = block("steam_whistle/large_mouth");
+
     public static final PartialModel TOOLBOX_DRAWER = block("toolbox/drawer");
 
     public static final PartialModel PECULIAR_BELL = block("peculiar_bell");

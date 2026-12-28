@@ -65,7 +65,7 @@ public class FluidTankBlockEntity extends SmartBlockEntity
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        this.registerAwardables(behaviours, AllAdvancements.STEAM_ENGINE_MAXED);
+        this.registerAwardables(behaviours, AllAdvancements.STEAM_ENGINE_MAXED, AllAdvancements.PIPE_ORGAN);
     }
 
     @Override

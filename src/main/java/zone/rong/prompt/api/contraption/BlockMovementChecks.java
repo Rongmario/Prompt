@@ -270,8 +270,11 @@ public final class BlockMovementChecks {
             || block instanceof BlockFlowerPot || block instanceof BlockRedstoneDiode
             || block instanceof BlockRedstoneWire || block instanceof BlockCarpet
             || block instanceof BlockRailBase || block instanceof AbstractDiodeBlock
-            || block instanceof WhistleBlock || block instanceof WhistleExtensionBlock) {
+ || block instanceof WhistleExtensionBlock) {
             return direction == EnumFacing.DOWN;
+        }
+        if (block instanceof WhistleBlock) {
+            return direction == WhistleBlock.getAttachedDirection(state);
         }
         if (block instanceof BlockDoor) {
             return state.getValue(BlockDoor.HALF) == BlockDoor.EnumDoorHalf.LOWER

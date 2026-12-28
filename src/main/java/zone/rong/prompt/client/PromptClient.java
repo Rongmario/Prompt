@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlockEntity;
 import zone.rong.prompt.content.schematics.cannon.SchematicannonBlockEntity;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
 import net.minecraftforge.client.event.ColorHandlerEvent;
@@ -266,6 +267,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(ToolboxBlockEntity.class, new ToolboxRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(LecternBlockEntity.class, new LecternRenderer());
         BlockEntityRenderers.register(TableClothBlockEntity.class, new TableClothRenderer());
+        BlockEntityRenderers.register(WhistleBlockEntity.class, new WhistleRenderer());
         BlockEntityRenderers.register(ArmBlockEntity.class, new ArmRenderer());
         BlockEntityRenderers.register(PumpBlockEntity.class, new PumpRenderer());
         BlockEntityRenderers.register(SchematicannonBlockEntity.class, new SchematicannonRenderer());
@@ -409,6 +411,9 @@ public final class PromptClient {
         }
         for (int frame = 0; frame < WiFiParticle.frames(); frame++) {
             event.getMap().registerSprite(WiFiParticle.texture(frame));
+        }
+        for (int frame = 0; frame < SteamJetParticle.FRAMES; frame++) {
+            event.getMap().registerSprite(SteamJetParticle.sprite(frame));
         }
         for (String sprite : SoulParticle.sprites()) {
             event.getMap().registerSprite(new ResourceLocation("create", "particle/" + sprite));

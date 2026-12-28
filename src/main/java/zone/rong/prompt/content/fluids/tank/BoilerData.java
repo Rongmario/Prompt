@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.fluids.tank;
 
+import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlockEntity;
+import java.util.Set;
+import java.util.HashSet;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
@@ -124,7 +127,7 @@ public class BoilerData {
                     engines++;
                 }
                 if (attached.getBlock() instanceof WhistleBlock
-                    && attached.getValue(WhistleBlock.FACING) == side) {
+                    && WhistleBlock.getAttachedDirection(attached) == side.getOpposite()) {
                     whistles++;
                 }
             }
@@ -134,6 +137,32 @@ public class BoilerData {
         this.attachedWhistles = whistles;
         this.ticksUntilSample = 0;
         return changed;
+    }
+
+    public boolean isHeated() {
+        return this.passiveHeat || this.activeHeat > 0;
+    }
+
+    /** Twelve whistles of different notes on one tank. */
+    public void checkPipeOrganAdvancement(FluidTankBlockEntity controller) {
+        World world = controller.getWorld();
+        Set<Integer> notes = new HashSet<>();
+        int width = controller.getWidth();
+        for (BlockPos pos : BlockPos.getAllInBox(controller.getPos(),
+            controller.getPos().add(width - 1, controller.getHeight() - 1, width - 1))) {
+            for (EnumFacing side : EnumFacing.VALUES) {
+                BlockPos at = pos.offset(side);
+                IBlockState attached = world.getBlockState(at);
+                if (attached.getBlock() instanceof WhistleBlock
+                    && WhistleBlock.getAttachedDirection(attached) == side.getOpposite()
+                    && world.getTileEntity(at) instanceof WhistleBlockEntity whistle) {
+                    notes.add(whistle.getPitchId());
+                }
+            }
+        }
+        if (notes.size() >= 12) {
+            controller.award(AllAdvancements.PIPE_ORGAN);
+        }
     }
 
     private int levelForSize(int blocks) {
