@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.kinetics.belt.BeltPart;
+import net.minecraftforge.client.model.IModel;
+import java.util.function.UnaryOperator;
 import net.minecraft.util.EnumFacing;
 import java.util.stream.IntStream;
 import java.util.HashMap;
@@ -76,6 +79,14 @@ public final class AllPartialModels {
     public static final PartialModel MECHANICAL_PUMP_COG = block("mechanical_pump/cog");
 
     public static final PartialModel FLUID_PIPE_CASING = block("fluid_pipe/casing");
+
+    public static final PartialModel ANDESITE_BELT_COVER_X = block("belt_cover/andesite_belt_cover_x");
+
+    public static final PartialModel ANDESITE_BELT_COVER_Z = block("belt_cover/andesite_belt_cover_z");
+
+    public static final PartialModel BRASS_BELT_COVER_X = block("belt_cover/brass_belt_cover_x");
+
+    public static final PartialModel BRASS_BELT_COVER_Z = block("belt_cover/brass_belt_cover_z");
 
     public static final PartialModel COPPER_BACKTANK_SHAFT = block("copper_backtank/block_shaft_input");
 
@@ -332,6 +343,15 @@ public final class AllPartialModels {
      */
     private static final Map<EnumDyeColor, PartialModel> VALVE_HANDLES = valveHandles();
 
+    /** A belt's casings, named by how it runs and which part of the run it is, such as "diagonal_end". */
+    public static final Map<String, PartialModel> BRASS_BELT_CASINGS = beltCasings(UnaryOperator.identity());
+
+    /** The brass casings' models wearing andesite. Their sheet sits under one of these keys in each. */
+    public static final Map<String, PartialModel> ANDESITE_BELT_CASINGS = beltCasings(model -> {
+        String sheet = Prompt.ID + ":block/belt/andesite_belt_casing";
+        return model.retexture(ImmutableMap.of("3", sheet, "4", sheet, "7", sheet, "10", sheet));
+    });
+
     public static final Map<EnumFacing, PartialModel> PIPE_CONNECTION = pipeParts("connection");
     public static final Map<EnumFacing, PartialModel> PIPE_RIM_CONNECTOR = pipeParts("rim_connector");
     public static final Map<EnumFacing, PartialModel> PIPE_RIM = pipeParts("rim");
@@ -339,6 +359,10 @@ public final class AllPartialModels {
 
     private static final ResourceLocation[] TEXTURES = {
         texture("pipes"),
+        texture("belt/brass_belt_casing"),
+        texture("belt/andesite_belt_casing"),
+        texture("brass_belt_cover"),
+        texture("andesite_belt_cover"),
         texture("redstone_antenna_powered"),
         texture("hose"),
         texture("hose_pulley_coil"),
@@ -600,6 +624,17 @@ public final class AllPartialModels {
     private static PartialModel couplingPart(String name) {
         return PartialModel.of(Prompt.ID, "block/track/bogey/" + name,
             model -> model.retexture(ImmutableMap.of("0", "prompt:block/bogey/wheel")));
+    }
+
+    private static Map<String, PartialModel> beltCasings(UnaryOperator<IModel> customizer) {
+        Map<String, PartialModel> casings = new HashMap<>();
+        for (String run : new String[] { "horizontal", "diagonal", "sideways" }) {
+            for (BeltPart part : BeltPart.values()) {
+                String name = run + "_" + part.getName();
+                casings.put(name, PartialModel.of(Prompt.ID, "block/belt_casing/" + name, customizer));
+            }
+        }
+        return casings;
     }
 
     private static Map<EnumFacing, PartialModel> pipeParts(String part) {

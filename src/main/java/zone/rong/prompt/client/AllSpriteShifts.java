@@ -5,11 +5,16 @@
 
 package zone.rong.prompt.client;
 
+import java.util.EnumMap;
+import java.util.Map;
+
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.render.SpriteShift;
+import zone.rong.prompt.foundation.utility.DyeNames;
 
 /**
  * Scrolling surfaces, mirroring Create's own {@code AllSpriteShifts}. The offset belt shares the
@@ -24,6 +29,11 @@ public final class AllSpriteShifts {
     public static final SpriteShift BELT = shift("belt", "belt_scroll");
     public static final SpriteShift BELT_OFFSET = shift("belt_offset", "belt_scroll");
     public static final SpriteShift BELT_DIAGONAL = shift("belt_diagonal", "belt_diagonal_scroll");
+
+    public static final Map<EnumDyeColor, SpriteShift> DYED_BELTS = dyed("belt", "scroll");
+    public static final Map<EnumDyeColor, SpriteShift> DYED_OFFSET_BELTS = dyed("belt_offset", "scroll");
+    public static final Map<EnumDyeColor, SpriteShift> DYED_DIAGONAL_BELTS =
+        dyed("belt_diagonal", "diagonal_scroll");
 
     public static final SpriteShift ROPE_PULLEY_COIL =
         shift("rope_pulley_coil", "rope_pulley_coil_scroll");
@@ -43,6 +53,9 @@ public final class AllSpriteShifts {
         BELT.invalidate();
         BELT_OFFSET.invalidate();
         BELT_DIAGONAL.invalidate();
+        DYED_BELTS.values().forEach(SpriteShift::invalidate);
+        DYED_OFFSET_BELTS.values().forEach(SpriteShift::invalidate);
+        DYED_DIAGONAL_BELTS.values().forEach(SpriteShift::invalidate);
         ROPE_PULLEY_COIL.invalidate();
         HOSE_PULLEY_COIL.invalidate();
         ELEVATOR_COIL.invalidate();
@@ -53,6 +66,14 @@ public final class AllSpriteShifts {
 
     private static SpriteShift shift(String original, String target) {
         return SpriteShift.of(block(original), block(target), FRAMES);
+    }
+
+    private static Map<EnumDyeColor, SpriteShift> dyed(String original, String target) {
+        Map<EnumDyeColor, SpriteShift> shifts = new EnumMap<>(EnumDyeColor.class);
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            shifts.put(color, shift(original, "belt/" + DyeNames.of(color) + "_" + target));
+        }
+        return shifts;
     }
 
     private static SpriteShift flame(String target) {

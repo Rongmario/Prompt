@@ -5,6 +5,16 @@
 
 package zone.rong.prompt.content.kinetics.belt;
 
+import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlock;
+import zone.rong.prompt.content.logistics.funnel.AbstractFunnelBlock;
+import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity.CasingType;
+import net.minecraftforge.oredict.DyeUtils;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraft.block.SoundType;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.SoundEvents;
@@ -275,6 +285,39 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
         return EnumBlockRenderType.ENTITYBLOCK_ANIMATED;
     }
 
+    private static boolean holdsWater(ItemStack stack) {
+        FluidStack held = FluidUtil.getFluidContained(stack);
+        return held != null && held.getFluid() == FluidRegistry.WATER;
+    }
+
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos) {
+        super.neighborChanged(state, world, pos, block, fromPos);
+        if (!world.isRemote && fromPos.equals(pos.up())) {
+            updateCover(world, pos, state);
+        }
+    }
+
+    /** A cased flat belt covers itself under a block that would otherwise sit in its casing. */
+    private static void updateCover(World world, BlockPos pos, IBlockState state) {
+        if (getSlope(state) != BeltSlope.HORIZONTAL
+            || !(world.getTileEntity(pos) instanceof BeltBlockEntity belt) || belt.casing == CasingType.NONE) {
+            return;
+        }
+        IBlockState above = world.getBlockState(pos.up());
+        AxisAlignedBB bounds = above.getCollisionBoundingBox(world, pos.up());
+        belt.setCovered(bounds != null && bounds.maxX - bounds.minX >= 0.5 && bounds.maxZ - bounds.minZ >= 0.5
+            && bounds.minY <= 0 && above.getBlock() != AllBlocks.CRUSHING_WHEEL_CONTROLLER.get()
+            && !(above.getBlock() instanceof BeltTunnelBlock)
+            && !(AbstractFunnelBlock.isFunnel(above) && AbstractFunnelBlock.getFunnelFacing(above) != EnumFacing.UP));
+    }
+
+    /** The belt's own shape, and its casing's below that where it wears one. */
+    private static VoxelShape shape(IBlockState state, IBlockAccess world, BlockPos pos, VoxelShape belt) {
+        return world.getTileEntity(pos) instanceof BeltBlockEntity segment && segment.casing != CasingType.NONE
+            ? Shapes.or(belt, BeltShapes.casing(state)) : belt;
+    }
+
     @Override
     public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area,
                                       List<AxisAlignedBB> boxes, Entity entity, boolean isActualState) {
@@ -283,18 +326,19 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
             BeltBlockEntity controller = BeltHelper.getControllerBE(world, pos);
             newcomer = controller != null && !controller.isCarrying(entity);
         }
-        (newcomer ? BeltShapes.getForNewcomers(state) : BeltShapes.get(state)).addBoxesTo(pos, area, boxes);
+        shape(state, world, pos, newcomer ? BeltShapes.getForNewcomers(state) : BeltShapes.get(state))
+            .addBoxesTo(pos, area, boxes);
     }
 
     @Override
     public RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos, Vec3d start,
                                             Vec3d end) {
-        return BeltShapes.get(state).clip(start, end, pos);
+        return shape(state, world, pos, BeltShapes.get(state)).clip(start, end, pos);
     }
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return BeltShapes.get(state).bounds();
+        return shape(state, world, pos, BeltShapes.get(state)).bounds();
     }
 
     /** Catches what comes down on a slope above its block. */
@@ -388,6 +432,21 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
         if (belt == null) {
             return false;
         }
+        if (DyeUtils.isDye(held) || holdsWater(held)) {
+            return belt.applyColor(DyeUtils.colorFromStack(held).orElse(null));
+        }
+        CasingType casing = held.getItem() == Item.getItemFromBlock(AllBlocks.BRASS_CASING.get()) ? CasingType.BRASS
+            : held.getItem() == Item.getItemFromBlock(AllBlocks.ANDESITE_CASING.get()) ? CasingType.ANDESITE : null;
+        if (casing != null) {
+            if (!world.isRemote) {
+                belt.setCasingType(casing);
+                updateCover(world, pos, state);
+                SoundType sound = Block.getBlockFromItem(held.getItem()).getSoundType();
+                world.playSound(null, pos, sound.getPlaceSound(), SoundCategory.BLOCKS,
+                    (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+            }
+            return true;
+        }
         if (PackageItem.isPackage(held)) {
             IItemHandler handler =
                 belt.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
@@ -434,6 +493,10 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
     @Override
     public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing side,
                                        EntityPlayer player) {
+        if (world.getTileEntity(pos) instanceof BeltBlockEntity belt && belt.casing != CasingType.NONE) {
+            belt.setCasingType(CasingType.NONE);
+            return EnumActionResult.SUCCESS;
+        }
         if (state.getValue(PART) != BeltPart.PULLEY) {
             return EnumActionResult.PASS;
         }

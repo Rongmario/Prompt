@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.kinetics.belt;
 
+import zone.rong.prompt.AllBlocks;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.block.Block;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
 import java.util.HashMap;
 import java.util.Map;
@@ -46,6 +49,17 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
  * answering with a ratio of 1 for any belt sharing a controller, rather than from any geometry.
  */
 public class BeltBlockEntity extends KineticBlockEntity {
+
+    public enum CasingType {
+        NONE, ANDESITE, BRASS
+    }
+
+    public CasingType casing = CasingType.NONE;
+
+    /** Whether a block standing on a cased belt calls for the cover over it. */
+    public boolean covered;
+
+    public @Nullable EnumDyeColor color;
 
     /** For the inventory behind a funnel that last refused what rides this belt. */
     public VersionedInventoryTrackerBehaviour versions;
@@ -176,10 +190,26 @@ public class BeltBlockEntity extends KineticBlockEntity {
         tag.setBoolean("IsController", this.isController());
         tag.setInteger("Length", this.beltLength);
         tag.setInteger("Index", this.index);
+        this.writeLook(tag);
         if (this.isController()) {
             tag.setTag("Inventory", this.getInventory().write());
         }
         return super.write(tag, clientPacket);
+    }
+
+    /** A schematic carries what the belt wears, not what rides it. */
+    @Override
+    public void writeSafe(NBTTagCompound tag) {
+        super.writeSafe(tag);
+        this.writeLook(tag);
+    }
+
+    private void writeLook(NBTTagCompound tag) {
+        tag.setString("Casing", this.casing.name());
+        tag.setBoolean("Covered", this.covered);
+        if (this.color != null) {
+            tag.setInteger("Dye", this.color.getMetadata());
+        }
     }
 
     @Override
@@ -189,6 +219,9 @@ public class BeltBlockEntity extends KineticBlockEntity {
         if (tag.getBoolean("IsController")) {
             this.controller = this.pos;
         }
+        this.casing = tag.hasKey("Casing") ? CasingType.valueOf(tag.getString("Casing")) : CasingType.NONE;
+        this.covered = tag.getBoolean("Covered");
+        this.color = tag.hasKey("Dye") ? EnumDyeColor.byMetadata(tag.getInteger("Dye")) : null;
 
         if (!this.wasMoved) {
             if (!this.isController()) {
@@ -371,6 +404,47 @@ public class BeltBlockEntity extends KineticBlockEntity {
             offset *= -1;
         }
         return this.getBeltMovementSpeed() * offset;
+    }
+
+    /** Dyes the whole run, or washes it with no colour. Says whether that changed anything. */
+    public boolean applyColor(@Nullable EnumDyeColor dye) {
+        if (this.color == dye) {
+            return false;
+        }
+        if (this.world.isRemote) {
+            return true;
+        }
+        for (BlockPos segment : BeltBlock.getBeltChain(this.world, this.getController())) {
+            BeltBlockEntity belt = BeltHelper.getSegmentBE(this.world, segment);
+            if (belt != null) {
+                belt.color = dye;
+                belt.markDirty();
+                belt.sendData();
+            }
+        }
+        return true;
+    }
+
+    public void setCasingType(CasingType type) {
+        if (this.casing == type || this.world.isRemote) {
+            return;
+        }
+        if (this.casing != CasingType.NONE) {
+            Block worn = this.casing == CasingType.ANDESITE
+                ? AllBlocks.ANDESITE_CASING.get() : AllBlocks.BRASS_CASING.get();
+            this.world.playEvent(2001, this.pos, Block.getStateId(worn.getDefaultState()));
+        }
+        this.casing = type;
+        this.markDirty();
+        this.sendData();
+    }
+
+    public void setCovered(boolean covered) {
+        if (this.covered != covered) {
+            this.covered = covered;
+            this.markDirty();
+            this.sendData();
+        }
     }
 
     public boolean hasPulley() {

@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.logistics.tunnel;
 
+import zone.rong.prompt.content.kinetics.belt.BeltHelper;
+import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity.CasingType;
+import zone.rong.prompt.content.kinetics.belt.BeltBlockEntity;
+import net.minecraft.item.ItemStack;
 import java.util.List;
 import net.minecraft.entity.Entity;
 import java.util.Locale;
@@ -123,6 +127,16 @@ public class BeltTunnelBlock extends BaseBlock implements IWrenchable {
                                             float hitX, float hitY, float hitZ, int meta,
                                             EntityLivingBase placer, EnumHand hand) {
         return this.getTunnelState(world, pos);
+    }
+
+    /** A tunnel cases the bare belt it is stood on. */
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer,
+                                ItemStack stack) {
+        if (!world.isRemote && BeltHelper.getSegmentBE(world, pos.down()) instanceof BeltBlockEntity belt
+            && belt.casing == CasingType.NONE) {
+            belt.setCasingType(this == AllBlocks.ANDESITE_TUNNEL.get() ? CasingType.ANDESITE : CasingType.BRASS);
+        }
     }
 
     @Override

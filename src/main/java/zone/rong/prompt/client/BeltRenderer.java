@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -96,8 +97,11 @@ public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {
         for (int pass = 0; pass < 2; pass++) {
             boolean bottom = pass == 0;
             PartialModel model = beltPartial(diagonal, start, end, bottom);
-            SpriteShift shift = diagonal ? AllSpriteShifts.BELT_DIAGONAL
-                : bottom ? AllSpriteShifts.BELT_OFFSET : AllSpriteShifts.BELT;
+            EnumDyeColor dye = blockEntity.color;
+            SpriteShift shift = diagonal
+                ? dye == null ? AllSpriteShifts.BELT_DIAGONAL : AllSpriteShifts.DYED_DIAGONAL_BELTS.get(dye)
+                : bottom ? dye == null ? AllSpriteShifts.BELT_OFFSET : AllSpriteShifts.DYED_OFFSET_BELTS.get(dye)
+                : dye == null ? AllSpriteShifts.BELT : AllSpriteShifts.DYED_BELTS.get(dye);
 
             float speed = blockEntity.getSpeed();
             if (diagonal && (downward ^ alongX) || !sideways && !diagonal && alongX
@@ -140,7 +144,46 @@ public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {
 
         pose.popPose();
 
+        if (blockEntity.casing != BeltBlockEntity.CasingType.NONE) {
+            renderCasing(blockEntity, slope, part, facing, pose,
+                buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight, packedOverlay);
+        }
+
         this.renderItems(blockEntity, partialTick, pose);
+    }
+
+    /** The casing under a belt, turned as Create's blockstate turns it, and its cover. */
+    private static void renderCasing(BeltBlockEntity belt, BeltSlope slope, BeltPart part, EnumFacing facing,
+                                     PoseStack pose, VertexConsumer consumer, int packedLight, int packedOverlay) {
+        boolean negative = facing.getAxisDirection() == EnumFacing.AxisDirection.NEGATIVE;
+        boolean swapped = slope == BeltSlope.DOWNWARD
+            || negative && (slope == BeltSlope.SIDEWAYS || slope == BeltSlope.VERTICAL);
+        BeltPart shown = !swapped ? part
+            : part == BeltPart.START ? BeltPart.END : part == BeltPart.END ? BeltPart.START : part;
+        String run = switch (slope) {
+            case HORIZONTAL -> "horizontal";
+            case UPWARD, DOWNWARD -> "diagonal";
+            case SIDEWAYS, VERTICAL -> "sideways";
+        };
+        float yaw = facing.getHorizontalAngle()
+            + (slope == BeltSlope.UPWARD ? 180 : slope == BeltSlope.VERTICAL ? 90 : 0);
+        float pitch = slope == BeltSlope.VERTICAL ? 90 : slope == BeltSlope.SIDEWAYS && negative ? 180 : 0;
+        boolean brass = belt.casing == BeltBlockEntity.CasingType.BRASS;
+
+        pose.pushPose();
+        pose.translate(0.5F, 0.5F, 0.5F);
+        pose.mulPose(new Quaternionf().rotateY(radians(-yaw)).rotateX(radians(-pitch)));
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        ModelBuffer.emit((brass ? AllPartialModels.BRASS_BELT_CASINGS : AllPartialModels.ANDESITE_BELT_CASINGS)
+            .get(run + "_" + shown.getName()).get(), pose, consumer, packedLight, packedOverlay);
+        pose.popPose();
+
+        if (belt.covered) {
+            PartialModel cover = facing.getAxis() == EnumFacing.Axis.X
+                ? brass ? AllPartialModels.BRASS_BELT_COVER_X : AllPartialModels.ANDESITE_BELT_COVER_X
+                : brass ? AllPartialModels.BRASS_BELT_COVER_Z : AllPartialModels.ANDESITE_BELT_COVER_Z;
+            ModelBuffer.emit(cover.get(), pose, consumer, packedLight, packedOverlay);
+        }
     }
 
     static PartialModel beltPartial(boolean diagonal, boolean start, boolean end, boolean bottom) {

@@ -2201,6 +2201,21 @@ private static void pistons() {
         blockModel("belt/diagonal_middle");
         blockModel("belt/diagonal_end");
         blockModel("belt_pulley");
+        for (String run : new String[] { "horizontal", "diagonal", "sideways" }) {
+            for (String part : new String[] { "start", "middle", "end", "pulley" }) {
+                blockModel("belt_casing/" + run + "_" + part);
+            }
+        }
+        for (String metal : new String[] { "andesite", "brass" }) {
+            blockModel("belt_cover/" + metal + "_belt_cover_x");
+            blockModel("belt_cover/" + metal + "_belt_cover_z");
+            blockTexture(metal + "_belt_cover");
+        }
+        blockTexture("belt/brass_belt_casing");
+        for (String color : DYE_NAMES) {
+            blockTexture("belt/" + color + "_scroll");
+            blockTexture("belt/" + color + "_diagonal_scroll");
+        }
 
         itemModel("belt_connector");
 

@@ -52,6 +52,10 @@ public final class BeltSlicer {
             return EnumActionResult.PASS;
         }
         BeltPart part = state.getValue(BeltBlock.PART);
+        // The side of a cased belt is the casing's, which the wrench takes off.
+        if (segment.casing != BeltBlockEntity.CasingType.NONE && side != EnumFacing.UP) {
+            return EnumActionResult.PASS;
+        }
         if (part == BeltPart.PULLEY && !side.getAxis().isVertical()) {
             return EnumActionResult.PASS;
         }

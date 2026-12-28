@@ -56,6 +56,24 @@ public final class BeltShapes {
             key -> Shapes.join(BELOW_RIDERS, get(key), BooleanOp.AND));
     }
 
+    /** What a casing fills under a belt. Upright and sideways belts have none to speak of. */
+    public static VoxelShape casing(IBlockState state) {
+        EnumFacing facing = state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
+        BeltPart part = state.getValue(BeltBlock.PART);
+        BeltSlope slope = BeltBlock.getSlope(state);
+        VoxelShape full = Shapes.boxPixels(0, 0, 0, 16, 11, 16);
+        if (slope == BeltSlope.VERTICAL || slope == BeltSlope.SIDEWAYS) {
+            return Shapes.empty();
+        }
+        boolean upward = slope == BeltSlope.UPWARD;
+        if (slope == BeltSlope.HORIZONTAL || part == BeltPart.START && upward
+            || part == BeltPart.END && !upward) {
+            return full;
+        }
+        boolean forward = part == BeltPart.END || part != BeltPart.START && upward;
+        return Shapes.forHorizontal(Shapes.boxPixels(0, 0, 5, 16, 11, 16)).get(forward ? facing : facing.getOpposite());
+    }
+
     private static VoxelShape create(IBlockState state) {
         EnumFacing facing = state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
         BeltPart part = state.getValue(BeltBlock.PART);
