@@ -9,9 +9,12 @@ import java.util.List;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.client.AirParticle;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
  * Pumps air while it is turned. The air goes with the tank when it is picked up.
@@ -61,7 +64,16 @@ public class BacktankBlockEntity extends KineticBlockEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.getSpeed() == 0 || this.world.isRemote) {
+        if (this.getSpeed() == 0) {
+            return;
+        }
+        if (this.world.isRemote) {
+            // Air is drawn in from all about while the tank fills.
+            if (this.airLevel != this.maxAir()) {
+                Vec3d center = VecHelper.getCenterOf(this.pos);
+                Vec3d from = VecHelper.offsetRandomly(center, this.world.rand, 0.65F);
+                AirParticle.spawn(this.world, from, center.subtract(from), 1, 0.05F);
+            }
             return;
         }
         if (this.airLevelTimer > 0) {

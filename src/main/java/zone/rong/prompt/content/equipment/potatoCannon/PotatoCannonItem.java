@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.equipment.potatoCannon;
 
+import net.minecraft.util.EnumParticleTypes;
+import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.client.AirParticle;
 import java.util.Map;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -65,6 +68,17 @@ public class PotatoCannonItem extends Item {
 
         PotatoProjectileType type = AllPotatoProjectileTypes.find(ammo);
         if (world.isRemote) {
+            // The muzzle throws crumbs of the shot ahead of a puff of air.
+            Vec3d ahead = player.getLookVec();
+            Vec3d muzzle = player.getPositionEyes(1).add(ahead).subtract(0, 0.25D, 0);
+            Vec3d thrown = ahead.scale(2.0F * type.getVelocity());
+            for (int i = 0; i < 2; i++) {
+                Vec3d crumb = VecHelper.offsetRandomly(thrown.scale(0.1D), world.rand, 0.025F);
+                world.spawnParticle(EnumParticleTypes.ITEM_CRACK, muzzle.x, muzzle.y, muzzle.z,
+                    crumb.x, crumb.y, crumb.z, Item.getIdFromItem(ammo.getItem()), ammo.getMetadata());
+                AirParticle.spawn(world, muzzle,
+                    VecHelper.offsetRandomly(thrown.scale(2), world.rand, 0.5F), 1, 0.25F);
+            }
             return new ActionResult<>(EnumActionResult.SUCCESS, cannon);
         }
 

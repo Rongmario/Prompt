@@ -5,15 +5,14 @@
 
 package zone.rong.prompt.content.logistics.chute;
 
+import zone.rong.prompt.client.AirParticle;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.inventory.VersionedInventoryTrackerBehaviour;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import net.minecraft.util.text.TextFormatting;
 import zone.rong.prompt.foundation.utility.PromptLang;
-import zone.rong.prompt.infrastructure.config.ClientConfig;
 import zone.rong.prompt.infrastructure.config.KineticsConfig;
-import net.minecraft.util.EnumParticleTypes;
 import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
 import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
 import zone.rong.prompt.content.kinetics.fan.AirCurrent;
@@ -290,18 +289,43 @@ public class ChuteBlockEntity extends SmartBlockEntity
         }
     }
 
-    private void spawnAirParticles(float motion) {
+    /** Client only. Air drawn through the chute, in at one end and out of the other. */
+    private void spawnAirParticles(float itemMotion) {
         IBlockState state = this.getBlockState();
-        if (this.push == 0 && this.pull == 0 || !AbstractChuteBlock.isChute(state)
-            || this.world.rand.nextFloat() >= ClientConfig.FAN_PARTICLE_DENSITY) {
+        if (!AbstractChuteBlock.isChute(state) || this.push == 0 && this.pull == 0) {
             return;
         }
-        double depth = motion > 0 ? this.bottomPullDistance + 0.5 : 0.5;
-        this.world.spawnParticle(EnumParticleTypes.CLOUD,
-            this.pos.getX() + 0.25 + this.world.rand.nextFloat() / 2,
-            this.pos.getY() + (motion > 0 ? 1 - depth : 0),
-            this.pos.getZ() + 0.25 + this.world.rand.nextFloat() / 2,
-            0, motion / 4, 0);
+        boolean up = itemMotion > 0;
+        float speed = Math.abs(itemMotion);
+        if (up && AbstractChuteBlock.isOpenChute(state) && this.isClear(this.pos.up())) {
+            this.spawnAirFlow(1, 2, speed, 0.5F);
+        }
+        if (AbstractChuteBlock.getChuteFacing(state) != EnumFacing.DOWN) {
+            return;
+        }
+        if (AbstractChuteBlock.isTransparentChute(state)) {
+            this.spawnAirFlow(up ? 0 : 1, up ? 1 : 0, speed, 1);
+        }
+        if (!up && this.isClear(this.pos.down())) {
+            this.spawnAirFlow(0, -1, speed, 0.5F);
+        }
+        if (up && this.canActivate() && this.bottomPullDistance > 0) {
+            this.spawnAirFlow(-this.bottomPullDistance, 0, speed, 2);
+            this.spawnAirFlow(-this.bottomPullDistance, 0, speed, 2);
+        }
+    }
+
+    private boolean isClear(BlockPos at) {
+        return this.world.getCollisionBoxes(null, new AxisAlignedBB(at)).isEmpty();
+    }
+
+    private void spawnAirFlow(float from, float to, float speed, float drag) {
+        if (this.world.rand.nextFloat() >= 2 * speed) {
+            return;
+        }
+        Vec3d at = new Vec3d(this.pos.getX() + 0.25D + this.world.rand.nextFloat() / 2, this.pos.getY() + from,
+            this.pos.getZ() + 0.25D + this.world.rand.nextFloat() / 2);
+        AirParticle.spawn(this.world, at, new Vec3d(0, to - from, 0), drag, speed);
     }
 
     private boolean handleUpwardOutput(boolean simulate) {
