@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.client.CarriageParticles;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 import net.minecraft.entity.player.EntityPlayerMP;
 import zone.rong.prompt.client.CarriageSounds;
@@ -101,6 +102,9 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
 
     @SideOnly(Side.CLIENT)
     private CarriageSounds sounds;
+
+    @SideOnly(Side.CLIENT)
+    private CarriageParticles particles;
     private int hudCooldown;
 
     /** How far off the station was when the driver began to be brought into it. */
@@ -188,15 +192,19 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             this.firstPositionUpdate = false;
         }
         this.validForRender = true;
-        this.tickSounds();
+        this.tickEffects();
     }
 
     @SideOnly(Side.CLIENT)
-    private void tickSounds() {
+    private void tickEffects() {
         if (this.sounds == null) {
             this.sounds = new CarriageSounds(this);
         }
         this.sounds.tick();
+        if (this.particles == null) {
+            this.particles = new CarriageParticles(this);
+        }
+        this.particles.tick();
     }
 
     /** The carriage leading a train into a station plays the train's bells and whistles in turn. */
