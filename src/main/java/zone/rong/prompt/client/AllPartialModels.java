@@ -80,6 +80,16 @@ public final class AllPartialModels {
 
     public static final PartialModel FLUID_PIPE_CASING = block("fluid_pipe/casing");
 
+    public static final PartialModel ENGINE_PISTON = block("steam_engine/piston");
+
+    public static final PartialModel ENGINE_LINKAGE = block("steam_engine/linkage");
+
+    public static final PartialModel ENGINE_CONNECTOR = block("steam_engine/shaft_connector");
+
+    public static final PartialModel BOILER_GAUGE = block("steam_engine/gauge");
+
+    public static final PartialModel BOILER_GAUGE_DIAL = block("steam_engine/gauge_dial");
+
     public static final PartialModel ANDESITE_BELT_COVER_X = block("belt_cover/andesite_belt_cover_x");
 
     public static final PartialModel ANDESITE_BELT_COVER_Z = block("belt_cover/andesite_belt_cover_z");
@@ -359,6 +369,8 @@ public final class AllPartialModels {
 
     private static final ResourceLocation[] TEXTURES = {
         texture("pipes"),
+        texture("boiler_gauge"),
+        texture("cam_linkage"),
         texture("belt/brass_belt_casing"),
         texture("belt/andesite_belt_casing"),
         texture("brass_belt_cover"),

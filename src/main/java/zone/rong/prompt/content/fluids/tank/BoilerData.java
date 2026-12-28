@@ -5,6 +5,15 @@
 
 package zone.rong.prompt.content.fluids.tank;
 
+import zone.rong.prompt.backport.animation.LerpedFloat;
+import zone.rong.prompt.AllSoundEvents;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.init.SoundEvents;
+import java.util.Map;
+import java.util.EnumMap;
+import java.util.Collections;
+import java.util.ArrayList;
 import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlockEntity;
 import java.util.Set;
 import java.util.HashSet;
@@ -55,6 +64,17 @@ public class BoilerData {
     private float waterSupply;
     private int attachedEngines;
     private int attachedWhistles;
+
+    /** Client only. Where the needles of the gauges stand, from 0 to 1. */
+    public final LerpedFloat gauge = LerpedFloat.linear();
+
+    /** Client only. The sides, by horizontal index, with something in the way of a gauge. */
+    public final boolean[] occluded = { true, true, true, true };
+
+    /** Client only. The engines on each side that have puffed since its sound last played. */
+    private final Map<EnumFacing, List<BlockPos>> puffs = new EnumMap<>(EnumFacing.class);
+
+    private int puffTicks;
 
     public boolean isActive() {
         return this.attachedEngines > 0 || this.attachedWhistles > 0;
@@ -274,6 +294,61 @@ public class BoilerData {
 
     private static LangBuilder bars(int count, TextFormatting color) {
         return PromptLang.text("|".repeat(Math.max(0, count))).style(color);
+    }
+
+    void clientTick(FluidTankBlockEntity controller) {
+        if (!this.isActive()) {
+            return;
+        }
+        int size = controller.getWidth() * controller.getWidth() * controller.getHeight();
+        int forSize = this.levelForSize(size);
+        float target = this.isPassive(size) ? PASSIVE_EFFICIENCY : forSize == 0 ? 0
+            : Math.min(this.activeHeat, Math.min(this.levelForWater(), forSize)) / (float) forSize;
+        this.gauge.chase(target, 0.125D, LerpedFloat.Chaser.EXP);
+        this.gauge.tickChaser();
+        World world = controller.getWorld();
+        float needle = this.gauge.getValue(1);
+        if (needle > 1 && world.rand.nextBoolean()) {
+            this.gauge.setValue(needle - (needle - 1) * world.rand.nextFloat());
+        }
+
+        // Engines that puff together share a few sounds, rather than saturating the mixer.
+        if (this.puffs.isEmpty() || ++this.puffTicks < 2) {
+            return;
+        }
+        this.puffTicks = 0;
+        float volume = 3.0F / Math.max(2, this.attachedEngines / 6);
+        this.puffs.values().forEach(positions -> {
+            Collections.shuffle(positions, world.rand);
+            for (BlockPos pos : positions.subList(0, Math.min(4, positions.size()))) {
+                world.playSound(pos.getX(), pos.getY(), pos.getZ(), SoundEvents.BLOCK_FIRE_EXTINGUISH,
+                    SoundCategory.BLOCKS, volume / 8, 1.18F - world.rand.nextFloat() * 0.25F, false);
+                AllSoundEvents.STEAM.playAt(world, pos, volume / 16, 0.8F, false);
+            }
+        });
+        this.puffs.clear();
+    }
+
+    /** Client only. */
+    public void queuePuff(BlockPos pos, EnumFacing side) {
+        this.puffs.computeIfAbsent(side, key -> new ArrayList<>()).add(pos);
+    }
+
+    /** Client only. */
+    void updateOcclusion(FluidTankBlockEntity controller) {
+        if (!this.isActive()) {
+            return;
+        }
+        float half = controller.getWidth() / 2.0F;
+        for (EnumFacing side : EnumFacing.HORIZONTALS) {
+            AxisAlignedBB room = new AxisAlignedBB(controller.getPos())
+                .offset(half - 0.5D, 0, half - 0.5D)
+                .shrink(5 / 8.0D)
+                .offset(side.getXOffset() * (half + 0.25D), 0, side.getZOffset() * (half + 0.25D))
+                .grow(Math.abs(side.getZOffset()) / 2.0D, 0.25D, Math.abs(side.getXOffset()) / 2.0D);
+            this.occluded[side.getHorizontalIndex()] =
+                !controller.getWorld().getCollisionBoxes(null, room).isEmpty();
+        }
     }
 
     NBTTagCompound write() {

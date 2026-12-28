@@ -1329,6 +1329,7 @@ private static void pistons() {
         }
         blockTexture("engine");
         blockTexture("cam_linkage");
+        blockTexture("boiler_gauge");
         itemModel("steam_engine");
 
         blockModel("flywheel/flywheel");

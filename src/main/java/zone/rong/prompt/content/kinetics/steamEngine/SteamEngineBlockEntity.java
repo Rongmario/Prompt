@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.kinetics.steamEngine;
 
+import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.foundation.utility.AngleHelper;
+import zone.rong.prompt.client.SteamJetParticle;
+import zone.rong.prompt.client.KineticBlockEntityRenderer;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.AxisAlignedBB;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.ITextComponent;
@@ -34,8 +40,80 @@ public class SteamEngineBlockEntity extends SmartBlockEntity
         this.registerAwardables(behaviours, AllAdvancements.STEAM_ENGINE);
     }
 
+    /** Client only. The crank's last angle, to tell when it passes the point it puffs at. */
+    private float previousCrank;
+
     public SteamEngineBlockEntity() {
         this.setLazyTickRate(5);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.world.isRemote) {
+            this.puff();
+        }
+    }
+
+    /** The axis of the shaft this engine turns, or null without one. */
+    public @Nullable EnumFacing.Axis getShaftAxis() {
+        PoweredShaftBlockEntity shaft = this.findShaft();
+        return shaft == null ? null : KineticBlockEntityRenderer.axisOf(shaft.getBlockState());
+    }
+
+    /**
+     * Client only. How far round the crank stands in degrees, turned the way the engine faces, or
+     * null when there is no shaft to work.
+     */
+    public @Nullable Float getCrankAngle(float partialTick) {
+        PoweredShaftBlockEntity shaft = this.findShaft();
+        if (shaft == null) {
+            return null;
+        }
+        EnumFacing facing = this.getBlockState().getValue(SteamEngineBlock.FACING);
+        EnumFacing.Axis axis = KineticBlockEntityRenderer.axisOf(shaft.getBlockState());
+        if (axis == facing.getAxis()) {
+            return null;
+        }
+        float angle = (KineticBlockEntityRenderer.angle(partialTick, shaft.getSpeed())
+            + KineticBlockEntityRenderer.shaftOffset(shaft, axis)) % 360;
+        if (axis.isHorizontal()
+            && (facing.getAxis() == EnumFacing.Axis.X ^ facing.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE)) {
+            angle = -angle;
+        }
+        return axis == EnumFacing.Axis.X && facing == EnumFacing.DOWN ? -angle : angle;
+    }
+
+    /** A jet of steam and its hiss, once a turn of a shaft this engine drives. */
+    private void puff() {
+        Float angle = this.getCrankAngle(0);
+        PoweredShaftBlockEntity shaft = this.findShaft();
+        if (angle == null || shaft == null || shaft.getSpeed() == 0 || !shaft.isPoweredBy(this.pos)) {
+            return;
+        }
+        float crank = (angle + (angle < 0 ? -105 : 285)) % 360;
+        boolean passed = crank >= 0 ? this.previousCrank > 180 && crank < 180
+            : this.previousCrank < -180 && crank > -180;
+        this.previousCrank = crank;
+        FluidTankBlockEntity tank = this.findTank();
+        if (!passed || tank == null) {
+            return;
+        }
+        EnumFacing facing = this.getBlockState().getValue(SteamEngineBlock.FACING);
+        tank.getBoiler().queuePuff(this.pos, facing);
+
+        Vec3d spread = VecHelper.offsetRandomly(Vec3d.ZERO, this.world.rand, 1);
+        Vec3d offset = new Vec3d(spread.x, spread.y, 0).normalize().scale(0.5D).add(0, 0, 1);
+        offset = VecHelper.rotate(offset, AngleHelper.verticalAngle(facing), EnumFacing.Axis.X);
+        offset = VecHelper.rotate(offset, AngleHelper.horizontalAngle(facing), EnumFacing.Axis.Y);
+        SteamJetParticle.spawn(this.world, VecHelper.getCenterOf(this.pos).add(offset.scale(0.5D)),
+            offset.subtract(new Vec3d(facing.getDirectionVec()).scale(0.75D)));
+    }
+
+    /** The piston and rod reach out to the shaft, two blocks off. */
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        return new AxisAlignedBB(this.pos).grow(2);
     }
 
     @Override

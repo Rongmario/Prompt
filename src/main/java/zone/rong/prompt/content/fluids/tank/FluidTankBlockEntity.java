@@ -91,6 +91,9 @@ public class FluidTankBlockEntity extends SmartBlockEntity
             if (this.fluidLevel != null) {
                 this.fluidLevel.tickChaser();
             }
+            if (this.isController()) {
+                this.boiler.clientTick(this);
+            }
             return;
         }
         if (this.updateConnectivity) {
@@ -110,6 +113,14 @@ public class FluidTankBlockEntity extends SmartBlockEntity
             this.updateComparators = false;
             this.forEachPart(part -> this.world.updateComparatorOutputLevel(part,
                 this.world.getBlockState(part).getBlock()));
+        }
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (this.world.isRemote && this.isController()) {
+            this.boiler.updateOcclusion(this);
         }
     }
 

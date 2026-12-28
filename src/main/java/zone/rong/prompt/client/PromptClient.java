@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlockEntity;
 import zone.rong.prompt.content.equipment.armor.BacktankBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.StraightPipeBlockEntity;
 import zone.rong.prompt.client.connected.ConnectedTextures;
@@ -343,6 +344,7 @@ public final class PromptClient {
             new KineticBlockEntityRenderer<>();
         BlockEntityRenderers.register(GantryShaftBlockEntity.class, wholeBlock);
         BlockEntityRenderers.register(PoweredShaftBlockEntity.class, wholeBlock);
+        BlockEntityRenderers.register(SteamEngineBlockEntity.class, new SteamEngineRenderer());
         BlockEntityRenderers.register(TurntableBlockEntity.class, wholeBlock);
         BlockEntityRenderers.register(FlywheelBlockEntity.class, new FlywheelRenderer());
         BlockEntityRenderers.register(GantryCarriageBlockEntity.class, new GantryCarriageRenderer());
