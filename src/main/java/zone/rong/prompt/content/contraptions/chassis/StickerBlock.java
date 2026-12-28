@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.contraptions.chassis;
 
+import net.minecraft.init.Blocks;
+import net.minecraft.world.WorldServer;
+import net.minecraft.util.EnumParticleTypes;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
@@ -158,6 +161,30 @@ public class StickerBlock extends BaseBlock implements TransformableBlock, IWren
             entity.motionZ *= drag;
         }
         super.onEntityWalk(world, pos, entity);
+    }
+
+    @Override
+    public boolean addLandingEffects(IBlockState state, WorldServer world, BlockPos pos, IBlockState landed,
+                                     EntityLivingBase entity, int count) {
+        if (!isUpright(world, pos)) {
+            return false;
+        }
+        world.spawnParticle(EnumParticleTypes.BLOCK_CRACK, entity.posX, entity.posY, entity.posZ, count,
+            0, 0, 0, 0.15D, Block.getStateId(Blocks.SLIME_BLOCK.getDefaultState()));
+        return true;
+    }
+
+    @Override
+    public boolean addRunningEffects(IBlockState state, World world, BlockPos pos, Entity entity) {
+        if (state.getValue(FACING) != EnumFacing.UP) {
+            return false;
+        }
+        world.spawnParticle(EnumParticleTypes.BLOCK_CRACK,
+            entity.posX + (world.rand.nextFloat() - 0.5D) * entity.width, entity.posY + 0.1D,
+            entity.posZ + (world.rand.nextFloat() - 0.5D) * entity.width,
+            entity.motionX * -4, 1.5D, entity.motionZ * -4,
+            Block.getStateId(Blocks.SLIME_BLOCK.getDefaultState()));
+        return true;
     }
 
     private static boolean isUpright(IBlockAccess world, BlockPos pos) {
