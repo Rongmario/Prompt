@@ -17,7 +17,13 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IShearable;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import zone.rong.prompt.backport.render.MultiBufferSource;
+import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.client.HarvesterRenderer;
+import zone.rong.prompt.content.contraptions.ContraptionWorld;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.foundation.utility.VecHelper;
@@ -87,5 +93,17 @@ public class HarvesterMovementBehaviour implements MovementBehaviour {
             }
             this.collectOrDropItem(context, drop);
         }
+    }
+
+    @Override
+    public boolean disableBlockEntityRendering() {
+        return true;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void renderInContraption(MovementContext context, ContraptionWorld renderWorld, PoseStack pose,
+                                    MultiBufferSource buffer, float partialTick, int packedLight) {
+        HarvesterRenderer.renderInContraption(context, pose, buffer, partialTick, packedLight);
     }
 }

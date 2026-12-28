@@ -21,12 +21,18 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import zone.rong.prompt.backport.render.MultiBufferSource;
+import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.client.DeployerRenderer;
 import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.Contraption;
+import zone.rong.prompt.content.contraptions.ContraptionWorld;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.contraptions.mounted.MountedContraption;
 import zone.rong.prompt.content.kinetics.belt.BeltBlock;
@@ -269,5 +275,17 @@ public class DeployerMovementBehaviour implements MovementBehaviour {
     private Mode getMode(MovementContext context) {
         return context.blockEntityData == null ? Mode.USE
             : Mode.values()[context.blockEntityData.getInteger("Mode")];
+    }
+
+    @Override
+    public boolean disableBlockEntityRendering() {
+        return true;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void renderInContraption(MovementContext context, ContraptionWorld renderWorld, PoseStack pose,
+                                    MultiBufferSource buffer, float partialTick, int packedLight) {
+        DeployerRenderer.renderInContraption(context, pose, buffer, partialTick, packedLight);
     }
 }

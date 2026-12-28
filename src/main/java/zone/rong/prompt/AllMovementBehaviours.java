@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.contraptions.bearing.StabilizedBearingMovementBehaviour;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorMovementBehaviour;
 import zone.rong.prompt.backport.registrate.BlockEntry;
 import zone.rong.prompt.content.contraptions.behaviour.BellMovementBehaviour;
@@ -55,6 +56,8 @@ public final class AllMovementBehaviours {
         }
         MovementBehaviour.register(AllBlocks.BASIN.get(), new BasinMovementBehaviour());
         MovementBehaviour.register(AllBlocks.MECHANICAL_ROLLER.get(), new RollerMovementBehaviour());
+        MovementBehaviour.register(AllBlocks.MECHANICAL_BEARING.get(),
+            new StabilizedBearingMovementBehaviour());
         MovementBehaviour.register(AllBlocks.MECHANICAL_PLOUGH.get(),
             new PloughMovementBehaviour());
         MovementBehaviour.register(AllBlocks.REDSTONE_CONTACT.get(),

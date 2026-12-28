@@ -14,8 +14,11 @@ import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
+import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
 import zone.rong.prompt.content.contraptions.bearing.BearingBlock;
 import zone.rong.prompt.content.contraptions.bearing.IBearingBlockEntity;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 
@@ -36,7 +39,7 @@ public final class BearingRenderer<T extends KineticBlockEntity & IBearingBlockE
 
         float speed = blockEntity.getSpeed();
         if (speed != 0) {
-            this.emitOriented(AllPartialModels.SHAFT_HALF.get(), facing.getOpposite(),
+            emitOriented(AllPartialModels.SHAFT_HALF.get(), facing.getOpposite(),
                 KineticBlockEntityRenderer.angle(blockEntity, partialTick, speed), facing.getAxis(),
                 pose, buffer, packedLight, packedOverlay);
         }
@@ -44,12 +47,33 @@ public final class BearingRenderer<T extends KineticBlockEntity & IBearingBlockE
         // One tick behind, because the angle this plate shows is the one the structure was handed
         // last tick.
         float angle = blockEntity.getInterpolatedAngle(partialTick - 1);
-        this.emitOriented(blockEntity.isWoodenTop() ? AllPartialModels.BEARING_TOP_WOODEN.get()
+        emitOriented(blockEntity.isWoodenTop() ? AllPartialModels.BEARING_TOP_WOODEN.get()
             : AllPartialModels.BEARING_TOP.get(), facing, angle, facing.getAxis(), pose, buffer,
             packedLight, packedOverlay);
     }
 
-    private void emitOriented(IBakedModel model, EnumFacing facing, float angle,
+    /** A carried bearing's top stays put in the world while the structure turns under it. */
+    public static void renderInContraption(MovementContext context, PoseStack pose, MultiBufferSource buffer,
+                                           float partialTick, int packedLight) {
+        EnumFacing facing = context.state.getValue(BearingBlock.FACING);
+        float angle = 0;
+        if (context.contraption.canBeStabilized(facing, context.localPos)) {
+            if (context.contraption.entity instanceof ControlledContraptionEntity controlled) {
+                angle = -controlled.getAngle(partialTick);
+            } else if (context.contraption.entity instanceof OrientedContraptionEntity oriented) {
+                if (facing.getAxis().isVertical()) {
+                    angle = -oriented.getViewYaw(partialTick);
+                } else if (oriented.isInitialOrientationPresent()
+                    && oriented.getInitialOrientation().getAxis() == facing.getAxis()) {
+                    angle = -oriented.getViewPitch(partialTick);
+                }
+            }
+        }
+        emitOriented(AllPartialModels.BEARING_TOP.get(), facing, angle, facing.getAxis(), pose, buffer,
+            packedLight, 0);
+    }
+
+    private static void emitOriented(IBakedModel model, EnumFacing facing, float angle,
                               EnumFacing.Axis spinAxis,
                               PoseStack pose, MultiBufferSource buffer, int packedLight,
                               int packedOverlay) {

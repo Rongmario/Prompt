@@ -11,7 +11,13 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.ItemHandlerHelper;
+import zone.rong.prompt.backport.render.MultiBufferSource;
+import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.client.SawRenderer;
+import zone.rong.prompt.content.contraptions.ContraptionWorld;
 import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.content.kinetics.base.BlockBreakingMovementBehaviour;
 import zone.rong.prompt.foundation.damageTypes.PromptDamageSources;
@@ -69,5 +75,17 @@ public class SawMovementBehaviour extends BlockBreakingMovementBehaviour {
         }
         TreeCutter.fell(context.world, pos, brokenState, (from, stack) -> this.collectOrDropItem(context,
             ItemHandlerHelper.insertItemStacked(context.contraption.getStorage().getItems(), stack, false)));
+    }
+
+    @Override
+    public boolean disableBlockEntityRendering() {
+        return true;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void renderInContraption(MovementContext context, ContraptionWorld renderWorld, PoseStack pose,
+                                    MultiBufferSource buffer, float partialTick, int packedLight) {
+        SawRenderer.renderInContraption(context, pose, buffer, packedLight);
     }
 }

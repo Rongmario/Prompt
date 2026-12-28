@@ -16,7 +16,9 @@ import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.content.contraptions.actors.AttachedActorBlock;
 import zone.rong.prompt.content.contraptions.actors.harvester.HarvesterBlockEntity;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.foundation.utility.AngleHelper;
+import zone.rong.prompt.foundation.utility.VecHelper;
 
 /**
  * The blade. The arm it hangs from is chunk geometry.
@@ -34,6 +36,21 @@ public final class HarvesterRenderer extends BlockEntityRenderer<HarvesterBlockE
         double time = AnimationTickHolder.getRenderTime(partialTick) / 20.0D;
         float angle = (float) (time * blockEntity.getAnimatedSpeed() % 360.0D);
 
+        draw(facing, angle, pose, buffer, packedLight, packedOverlay);
+    }
+
+    public static void renderInContraption(MovementContext context, PoseStack pose, MultiBufferSource buffer,
+                                           float partialTick, int packedLight) {
+        EnumFacing facing = context.state.getValue(AttachedActorBlock.FACING);
+        float speed = context.contraption.stalled
+            || VecHelper.isVecPointingTowards(context.relativeMotion, facing.getOpposite())
+            ? 0 : context.getAnimationSpeed();
+        float angle = (float) (AnimationTickHolder.getRenderTime(partialTick) / 20.0D * speed % 360.0D);
+        draw(facing, angle, pose, buffer, packedLight, 0);
+    }
+
+    private static void draw(EnumFacing facing, float angle, PoseStack pose, MultiBufferSource buffer,
+                             int packedLight, int packedOverlay) {
         pose.pushPose();
         transform(pose, facing, angle, PIVOT_Y, PIVOT_Z);
         ModelBuffer.emit(AllPartialModels.HARVESTER_BLADE.get(), pose,

@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import java.nio.FloatBuffer;
 
 import net.minecraft.client.Minecraft;
@@ -50,9 +53,24 @@ public final class SawRenderer extends BlockEntityRenderer<SawBlockEntity> {
 
     private void renderBlade(SawBlockEntity blockEntity, PoseStack pose, MultiBufferSource buffer,
                              int packedLight, int packedOverlay) {
-        IBlockState state = blockEntity.getBlockState();
+        draw(blockEntity.getBlockState(), blockEntity.getSpeed(), pose, buffer, packedLight, packedOverlay);
+    }
+
+    public static void renderInContraption(MovementContext context, PoseStack pose, MultiBufferSource buffer,
+                                           int packedLight) {
+        EnumFacing facing = context.state.getValue(DirectionalKineticBlock.FACING);
+        Vec3d turned = context.rotation.apply(new Vec3d(facing.getDirectionVec()));
+        boolean horizontal = EnumFacing.getFacingFromVector((float) turned.x, (float) turned.y,
+            (float) turned.z).getAxis().isHorizontal();
+        boolean running = context.contraption.stalled ? horizontal
+            : context.getAnimationSpeed() != 0
+                && !VecHelper.isVecPointingTowards(context.relativeMotion, facing.getOpposite());
+        draw(context.state, running ? 1 : 0, pose, buffer, packedLight, 0);
+    }
+
+    private static void draw(IBlockState state, float speed, PoseStack pose, MultiBufferSource buffer,
+                             int packedLight, int packedOverlay) {
         EnumFacing facing = state.getValue(DirectionalKineticBlock.FACING);
-        float speed = blockEntity.getSpeed();
         boolean horizontal = facing.getAxis().isHorizontal();
 
         PartialModel blade;

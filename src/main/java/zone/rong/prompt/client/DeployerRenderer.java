@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import java.nio.FloatBuffer;
 
 import net.minecraft.block.state.IBlockState;
@@ -61,13 +65,40 @@ public final class DeployerRenderer extends BlockEntityRenderer<DeployerBlockEnt
         float offsetY = facing.getYOffset() * distance;
         float offsetZ = facing.getZOffset() * distance;
 
-        this.part(AllPartialModels.DEPLOYER_POLE, state, facing, true, pose, buffer, packedLight,
+        part(AllPartialModels.DEPLOYER_POLE, state, facing, true, pose, buffer, packedLight,
             packedOverlay, offsetX, offsetY, offsetZ);
-        this.part(handPose(blockEntity), state, facing, false, pose, buffer, packedLight, packedOverlay,
+        part(handPose(blockEntity), state, facing, false, pose, buffer, packedLight, packedOverlay,
             offsetX, offsetY, offsetZ);
 
         this.renderHeldItem(blockEntity, partialTick, facing, offsetX, offsetY, offsetZ, pose,
             packedLight);
+    }
+
+    /** The hand reaches out as the block ahead comes level, and works in place while stalled. */
+    public static void renderInContraption(MovementContext context, PoseStack pose, MultiBufferSource buffer,
+                                           float partialTick, int packedLight) {
+        EnumFacing facing = context.state.getValue(DirectionalKineticBlock.FACING);
+        float factor;
+        if (context.contraption.stalled || context.position == null) {
+            factor = MathHelper.sin((float) (AnimationTickHolder.getRenderTime(partialTick) * 0.5D)) * 0.25F + 0.25F;
+        } else {
+            Vec3d centre = new Vec3d(new BlockPos(context.position)).add(0.5, 0.5, 0.5);
+            double distance = context.position.distanceTo(centre);
+            double next = context.position.add(context.motion).distanceTo(centre);
+            factor = 0.5F - (float) MathHelper.clamp(distance + (next - distance) * partialTick, 0, 1);
+        }
+        if (context.disabled) {
+            factor = 0;
+        }
+        boolean punching = context.blockEntityData != null
+            && context.blockEntityData.getInteger("Mode") == Mode.PUNCH.ordinal();
+
+        float x = facing.getXOffset() * factor;
+        float y = facing.getYOffset() * factor;
+        float z = facing.getZOffset() * factor;
+        part(AllPartialModels.DEPLOYER_POLE, context.state, facing, true, pose, buffer, packedLight, 0, x, y, z);
+        part(punching ? AllPartialModels.DEPLOYER_HAND_PUNCHING : AllPartialModels.DEPLOYER_HAND_POINTING,
+            context.state, facing, false, pose, buffer, packedLight, 0, x, y, z);
     }
 
     private static PartialModel handPose(DeployerBlockEntity blockEntity) {
@@ -81,7 +112,7 @@ public final class DeployerRenderer extends BlockEntityRenderer<DeployerBlockEnt
     /**
      * The pole's cross section follows the shaft's alignment, so it alone takes the roll.
      */
-    private void part(PartialModel model, IBlockState state, EnumFacing facing, boolean roll,
+    private static void part(PartialModel model, IBlockState state, EnumFacing facing, boolean roll,
                       PoseStack pose, MultiBufferSource buffer, int packedLight, int packedOverlay,
                       float offsetX, float offsetY, float offsetZ) {
         pose.pushPose();
