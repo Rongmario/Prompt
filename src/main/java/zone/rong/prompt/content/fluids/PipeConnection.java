@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids;
 
+import zone.rong.prompt.client.FluidParticle;
 import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
@@ -33,6 +34,9 @@ public class PipeConnection {
 
     /** The open end that was here, whose buffer the next one takes over. */
     private @Nullable FluidStack openBuffer;
+
+    /** Set when a flow first reaches here, until the client has splashed it. */
+    private boolean arrived;
 
     PipeConnection(EnumFacing side) {
         this.side = side;
@@ -164,6 +168,14 @@ public class PipeConnection {
         return true;
     }
 
+    /** Client only. */
+    void spawnParticles(World world, BlockPos pos) {
+        if (this.flow != null) {
+            FluidParticle.atPipe(world, pos, this.side, this.flow, this.arrived);
+        }
+        this.arrived = false;
+    }
+
     void tickFlowProgress() {
         if (this.flow == null) {
             return;
@@ -204,6 +216,7 @@ public class PipeConnection {
         this.source = null;
         this.openBuffer = FluidStack.loadFluidStackFromNBT(tag.getCompoundTag("OpenEnd"));
         NBTTagCompound data = tag.getCompoundTag("Flow");
+        boolean dry = this.flow == null;
         FluidStack fluid = tag.hasKey("Flow") ? FluidStack.loadFluidStackFromNBT(data) : null;
         if (fluid == null) {
             this.flow = null;
@@ -213,6 +226,7 @@ public class PipeConnection {
         this.flow.complete = data.getBoolean("Complete");
         this.flow.progress = data.getFloat("Progress");
         this.flow.previousProgress = this.flow.progress;
+        this.arrived |= dry;
     }
 
     /** Positive when the pressure out of this side is the greater. */

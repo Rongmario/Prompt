@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.fluids.spout;
 
+import net.minecraft.util.math.Vec3d;
+import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.client.FluidParticle;
 import zone.rong.prompt.foundation.advancement.AdvancementBehaviour;
 import zone.rong.prompt.AllItems;
 import net.minecraft.item.Item;
@@ -76,6 +79,9 @@ public class SpoutBlockEntity extends SmartBlockEntity
 
     private boolean pouringOntoBlock;
 
+    /** The fluid of a pour the clients have yet to hear of. */
+    private @Nullable FluidStack splash;
+
     /** The three treats one spout has made, for whoever placed it. */
     private boolean filledBerries;
 
@@ -112,6 +118,11 @@ public class SpoutBlockEntity extends SmartBlockEntity
         if (this.world.isRemote) {
             if (this.processingTicks > 0) {
                 this.processingTicks--;
+            }
+            FluidStack pouring = this.getRenderedFluid();
+            if (this.processingTicks >= 8 && pouring != null) {
+                FluidParticle.spawn(this.world, pouring, VecHelper.getCenterOf(this.pos).subtract(0, 0.5D, 0),
+                    new Vec3d(0, -0.1D, 0));
             }
             return;
         }
@@ -156,6 +167,7 @@ public class SpoutBlockEntity extends SmartBlockEntity
             AllSoundEvents.SPOUTING.playOnServer(this.world, this.pos, 0.75F,
                 0.9F + 0.2F * this.world.rand.nextFloat());
         } else if (this.processingTicks == POUR_TIME) {
+            this.splash = tank.getFluid().copy();
             handler.processOne(transported, this.fill(transported.stack), false);
             this.sendData();
         }
@@ -255,8 +267,10 @@ public class SpoutBlockEntity extends SmartBlockEntity
         } else if (this.pouringOntoBlock && this.processingTicks == POUR_TIME) {
             int cost = this.pourOntoBlock(true);
             if (cost > 0 && this.tank.getPrimaryHandler().getFluidAmount() >= cost) {
+                this.splash = this.getRenderedFluid().copy();
                 this.pourOntoBlock(false);
                 this.tank.getPrimaryHandler().drain(cost, true);
+                this.sendData();
                 AllSoundEvents.SPOUTING.playOnServer(this.world, this.pos, 0.75F,
                     0.9F + 0.2F * this.world.rand.nextFloat());
             }
@@ -289,6 +303,10 @@ public class SpoutBlockEntity extends SmartBlockEntity
         tag.setBoolean("FilledApple", this.filledApple);
         tag.setBoolean("FilledRoll", this.filledRoll);
         tag.setInteger("ProcessingTicks", this.processingTicks);
+        if (clientPacket && this.splash != null) {
+            tag.setTag("Splash", this.splash.writeToNBT(new NBTTagCompound()));
+            this.splash = null;
+        }
         return super.write(tag, clientPacket);
     }
 
@@ -299,6 +317,12 @@ public class SpoutBlockEntity extends SmartBlockEntity
         this.filledRoll = tag.getBoolean("FilledRoll");
         super.read(tag, clientPacket);
         this.processingTicks = tag.getInteger("ProcessingTicks");
+        if (clientPacket && this.world != null && tag.hasKey("Splash")) {
+            FluidStack splashed = FluidStack.loadFluidStackFromNBT(tag.getCompoundTag("Splash"));
+            if (splashed != null) {
+                FluidParticle.spoutSplash(this.world, this.pos, splashed);
+            }
+        }
     }
 
     @Override

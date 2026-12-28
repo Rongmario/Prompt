@@ -18,6 +18,8 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.IFluidBlock;
 import org.jspecify.annotations.Nullable;
+import zone.rong.prompt.content.fluids.transfer.FluidSplashPacket;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /** Fluids as they lie in the world. */
 public final class FluidBlocks {
@@ -54,6 +56,9 @@ public final class FluidBlocks {
     public static void playSound(World world, BlockPos pos, Fluid fluid, boolean fill) {
         world.playSound(null, pos, fill ? fluid.getFillSound() : fluid.getEmptySound(),
             SoundCategory.BLOCKS, 0.3F, 1.0F);
+        if (!world.isRemote) {
+            PromptNetwork.sendToClientsTracking(world, pos, new FluidSplashPacket(pos, fluid.getName()));
+        }
     }
 
     /** Water put somewhere too hot for it. */

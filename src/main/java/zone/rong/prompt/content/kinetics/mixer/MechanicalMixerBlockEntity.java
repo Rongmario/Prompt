@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.mixer;
 
+import zone.rong.prompt.client.FluidParticle;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.AllSoundEvents;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -15,7 +16,6 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -193,43 +193,36 @@ public class MechanicalMixerBlockEntity extends BasinOperatingBlockEntity {
             for (int slot = 0; slot < inventory.getSlots(); slot++) {
                 ItemStack stack = inventory.getStackInSlot(slot);
                 if (!stack.isEmpty()) {
-                    this.spillParticle(EnumParticleTypes.ITEM_CRACK, null,
-                        Item.getIdFromItem(stack.getItem()), stack.getMetadata());
+                    this.spill(null, Item.getIdFromItem(stack.getItem()), stack.getMetadata());
                 }
             }
         }
         for (SmartFluidTankBehaviour tanks : new SmartFluidTankBehaviour[] { basin.getInputTanks(),
             basin.getOutputTanks() }) {
-            tanks.forEach(segment -> this.spillFluid(segment.getTank().getFluid()));
+            tanks.forEach(segment -> {
+                FluidStack fluid = segment.getTank().getFluid();
+                if (fluid != null && fluid.amount > 0) {
+                    this.spill(fluid);
+                }
+            });
         }
     }
 
-    /** An untinted fluid with a block throws that block's texture, a tinted one swirls its colour. */
-    private void spillFluid(@Nullable FluidStack fluid) {
-        if (fluid == null || fluid.amount <= 0) {
-            return;
-        }
-        int color = fluid.getFluid().getColor(fluid);
-        Block block = fluid.getFluid().getBlock();
-        if ((color & 0xFFFFFF) == 0xFFFFFF && block != null) {
-            this.spillParticle(EnumParticleTypes.BLOCK_CRACK, null, Block.getStateId(block.getDefaultState()));
-            return;
-        }
-        this.spillParticle(EnumParticleTypes.SPELL_MOB, new Vec3d((color >> 16 & 0xFF) / 255.0D,
-            (color >> 8 & 0xFF) / 255.0D, (color & 0xFF) / 255.0D));
-    }
-
-    private void spillParticle(EnumParticleTypes type, @Nullable Vec3d speed, int... data) {
+    /** Throws drops of the fluid, or crumbs of the item the data names. */
+    private void spill(@Nullable FluidStack fluid, int... data) {
         float angle = this.world.rand.nextFloat() * 360.0F;
         Vec3d offset = VecHelper.rotate(new Vec3d(0, 0, 0.25D), angle, EnumFacing.Axis.Y);
-        Vec3d target = VecHelper.rotate(offset, this.getSpeed() > 0 ? 25 : -25, EnumFacing.Axis.Y)
+        Vec3d motion = VecHelper.rotate(offset, this.getSpeed() > 0 ? 25 : -25, EnumFacing.Axis.Y)
             .add(0, 0.25D, 0)
             .subtract(offset);
-
-        Vec3d motion = speed != null ? speed : target;
-        this.world.spawnParticle(type,
-            this.pos.getX() + 0.5D + offset.x, this.pos.getY() - 1.25D, this.pos.getZ() + 0.5D + offset.z,
-            motion.x, motion.y, motion.z, data);
+        Vec3d at = new Vec3d(this.pos.getX() + 0.5D + offset.x, this.pos.getY() - 1.25D,
+            this.pos.getZ() + 0.5D + offset.z);
+        if (fluid == null) {
+            this.world.spawnParticle(EnumParticleTypes.ITEM_CRACK, at.x, at.y, at.z,
+                motion.x, motion.y, motion.z, data);
+        } else {
+            FluidParticle.spawn(this.world, fluid, at, motion);
+        }
     }
 
     @Override

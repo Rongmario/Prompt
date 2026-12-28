@@ -5,6 +5,17 @@
 
 package zone.rong.prompt.content.processing.basin;
 
+import zone.rong.prompt.foundation.utility.VecHelper;
+import zone.rong.prompt.content.kinetics.mixer.MechanicalMixerBlockEntity;
+import zone.rong.prompt.backport.animation.AnimationTickHolder;
+import zone.rong.prompt.client.BasinFluidParticle;
+import zone.rong.prompt.client.FluidParticle;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.common.util.Constants;
+import net.minecraft.nbt.NBTBase;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import net.minecraft.util.text.TextFormatting;
@@ -68,6 +79,12 @@ public class BasinBlockEntity extends SmartBlockEntity
 
     private final List<ItemStack> spoutItems = new ArrayList<>();
     private final List<FluidStack> spoutFluids = new ArrayList<>();
+
+    /** Fluids just poured out of the spout, on their way to the clients. */
+    private final List<FluidStack> poured = new ArrayList<>();
+
+    /** Client only. Each fluid seen leaving the spout, and the ticks it has left to show. */
+    private final Map<FluidStack, Integer> pouring = new LinkedHashMap<>();
     private final Set<EnumFacing> disabledSpouts = EnumSet.noneOf(EnumFacing.class);
     private @Nullable EnumFacing preferredSpout;
 
@@ -287,12 +304,16 @@ public class BasinBlockEntity extends SmartBlockEntity
                 if (tank.fill(fluid.copy(), false) == fluid.amount) {
                     tank.fill(fluid.copy(), true);
                     iterator.remove();
+                    this.poured.add(fluid);
                     moved = true;
                 }
             }
         }
         if (moved) {
             this.notifyChangeOfContents();
+        }
+        if (!this.poured.isEmpty()) {
+            this.sendData();
         }
     }
 
@@ -382,6 +403,7 @@ public class BasinBlockEntity extends SmartBlockEntity
         super.tick();
         if (this.world != null && this.world.isRemote) {
             this.tickIngredientAnimation();
+            this.spawnFluidParticles();
         }
     }
 
@@ -408,6 +430,55 @@ public class BasinBlockEntity extends SmartBlockEntity
             && this.inputTanks.isEmpty() && this.outputTanks.isEmpty();
     }
 
+    /** Blots on the surface where the basin holds two fluids, and drops from the spout. */
+    private void spawnFluidParticles() {
+        EnumFacing facing = this.getBlockState().getValue(BasinBlock.FACING);
+        if (facing != EnumFacing.DOWN) {
+            Vec3d direction = new Vec3d(facing.getDirectionVec());
+            Vec3d lip = VecHelper.getCenterOf(this.pos).add(direction.scale(0.65D)).subtract(0, 0.25D, 0);
+            Vec3d motion = direction.scale(1 / 16.0D).subtract(0, 1 / 16.0D, 0);
+            this.pouring.keySet().forEach(fluid -> {
+                for (int i = 0; i < 2; i++) {
+                    FluidParticle.spawn(this.world, fluid, lip,
+                        VecHelper.offsetRandomly(motion, this.world.rand, 1 / 16.0F));
+                }
+            });
+        }
+        this.pouring.entrySet().removeIf(entry -> entry.setValue(entry.getValue() - 1) <= 1);
+
+        boolean stirred = this.getOperator() instanceof MechanicalMixerBlockEntity mixer && mixer.running
+            && mixer.runningTicks <= 20;
+        if (!stirred && this.world.rand.nextInt(8) != 0) {
+            return;
+        }
+        List<FluidStack> held = new ArrayList<>();
+        for (SmartFluidTankBehaviour tanks : new SmartFluidTankBehaviour[] { this.inputTanks, this.outputTanks }) {
+            tanks.forEach(segment -> {
+                FluidStack fluid = segment.getTank().getFluid();
+                if (fluid != null && fluid.amount > 0) {
+                    held.add(fluid);
+                }
+            });
+        }
+        if (held.size() < 2) {
+            return;
+        }
+        float surface = this.pos.getY() + 2 / 16.0F + 1 / 32.0F
+            + 12 / 16.0F * MathHelper.clamp(this.getTotalFluidUnits(0) / 2000, 0, 1);
+        for (int i = 0; i < held.size(); i++) {
+            if (stirred) {
+                float angle = 360.0F / held.size() * (1 + i) + AnimationTickHolder.getTicks() * 18 % 360;
+                Vec3d offset = VecHelper.rotate(new Vec3d(1 / 16.0D, 0, 0), angle, EnumFacing.Axis.Y);
+                BasinFluidParticle.spawn(this.world, held.get(i),
+                    new Vec3d(this.pos.getX() + 0.5D + offset.x, surface, this.pos.getZ() + 0.5D + offset.z), true);
+            } else {
+                BasinFluidParticle.spawn(this.world, held.get(i), new Vec3d(
+                    this.pos.getX() + 2 / 16.0D + 12 / 16.0D * this.world.rand.nextFloat(), surface,
+                    this.pos.getZ() + 2 / 16.0D + 12 / 16.0D * this.world.rand.nextFloat()), false);
+            }
+        }
+    }
+
     /**
      * The items float and turn while a machine is working, and settle when it stops.
      */
@@ -431,6 +502,12 @@ public class BasinBlockEntity extends SmartBlockEntity
         NBTTagList fluids = new NBTTagList();
         this.spoutFluids.forEach(stack -> fluids.appendTag(stack.writeToNBT(new NBTTagCompound())));
         result.setTag("SpoutFluids", fluids);
+        if (clientPacket && !this.poured.isEmpty()) {
+            NBTTagList out = new NBTTagList();
+            this.poured.forEach(stack -> out.appendTag(stack.writeToNBT(new NBTTagCompound())));
+            result.setTag("Poured", out);
+            this.poured.clear();
+        }
         if (this.preferredSpout != null) {
             result.setInteger("PreferredSpout", this.preferredSpout.getIndex());
         }
@@ -442,6 +519,14 @@ public class BasinBlockEntity extends SmartBlockEntity
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
+        if (clientPacket) {
+            for (NBTBase entry : tag.getTagList("Poured", Constants.NBT.TAG_COMPOUND)) {
+                FluidStack fluid = FluidStack.loadFluidStackFromNBT((NBTTagCompound) entry);
+                if (fluid != null && this.pouring.size() < 3) {
+                    this.pouring.put(fluid, 10);
+                }
+            }
+        }
         this.inputInventory.deserializeNBT(tag.getCompoundTag("InputItems"));
         this.outputInventory.deserializeNBT(tag.getCompoundTag("OutputItems"));
         this.spoutItems.clear();

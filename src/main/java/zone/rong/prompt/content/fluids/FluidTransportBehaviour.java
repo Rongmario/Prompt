@@ -84,7 +84,10 @@ public abstract class FluidTransportBehaviour extends BlockEntityBehaviour {
         World world = this.getWorld();
         BlockPos pos = this.getPos();
         if (world.isRemote) {
-            this.interfaces.values().forEach(PipeConnection::tickFlowProgress);
+            this.interfaces.values().forEach(connection -> {
+                connection.spawnParticles(world, pos);
+                connection.tickFlowProgress();
+            });
             return;
         }
 
