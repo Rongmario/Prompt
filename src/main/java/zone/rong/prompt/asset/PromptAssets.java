@@ -670,6 +670,12 @@ private static void pistons() {
     private static void minecartItems() {
         itemModel("minecart_coupling");
         VERBATIM.add("assets/create/textures/item/minecart_coupling.png");
+        for (String part : new String[] {"attachment", "ring", "connector"}) {
+            String path = "assets/create/models/entity/minecart_coupling/" + part + ".json";
+            VERBATIM.add(path);
+            RENAMED.put(path, "assets/create/models/block/entity/minecart_coupling/" + part + ".json");
+        }
+        VERBATIM.add("assets/create/textures/entity/coupling.png");
         itemModel("schedule");
         VERBATIM.add("assets/create/textures/item/schedule.png");
         for (String name : new String[] { "minecart_contraption", "furnace_minecart_contraption",
@@ -2084,6 +2090,9 @@ private static void pistons() {
      */
     private static void bogeys() {
         blockModel("track/bogey/top");
+        blockModel("track/bogey/textures");
+        blockModel("track/bogey/coupling_head");
+        blockModel("track/bogey/coupling_cable");
 
         for (String part : new String[] { "bogey_frame", "bogey_wheel", "bogey_drive",
             "bogey_drive_belt", "bogey_drive_piston", "bogey_drive_wheel",

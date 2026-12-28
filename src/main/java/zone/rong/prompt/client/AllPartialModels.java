@@ -249,6 +249,12 @@ public final class AllPartialModels {
 
     public static final PartialModel STICKER_HEAD = block("sticker/head");
 
+    public static final PartialModel COUPLING_ATTACHMENT = block("entity/minecart_coupling/attachment");
+    public static final PartialModel COUPLING_RING = block("entity/minecart_coupling/ring");
+    public static final PartialModel COUPLING_CONNECTOR = block("entity/minecart_coupling/connector");
+    public static final PartialModel TRAIN_COUPLING_HEAD = couplingPart("coupling_head");
+    public static final PartialModel TRAIN_COUPLING_CABLE = couplingPart("coupling_cable");
+
     public static final PartialModel ANALOG_LEVER_HANDLE = block("analog_lever/handle");
     public static final PartialModel ANALOG_LEVER_INDICATOR = block("analog_lever/indicator");
     public static final PartialModel DESK_BELL_PLUNGER = block("desk_bell/plunger");
@@ -415,6 +421,7 @@ public final class AllPartialModels {
         texture("packager_details"), texture("packager_iris_open"), texture("vault/vault_front_small"),
         texture("portable_fluid_interface"), texture("fluid_chute_powered"), texture("copper_casing"),
         texture("table_cloth/price_tag"),
+        new ResourceLocation(Prompt.ID, "entity/coupling"),
     };
 
     private AllPartialModels() {}
@@ -570,6 +577,12 @@ public final class AllPartialModels {
                     ImmutableMap.of("0", "prompt:block/" + sheet))));
         }
         return models;
+    }
+
+    /** Its texture names a key only the parent has, which 1.12 cannot follow. */
+    private static PartialModel couplingPart(String name) {
+        return PartialModel.of(Prompt.ID, "block/track/bogey/" + name,
+            model -> model.retexture(ImmutableMap.of("0", "prompt:block/bogey/wheel")));
     }
 
     private static PartialModel block(String path) {

@@ -523,6 +523,8 @@ public final class PromptClient {
         renderOutlines(event.getPartialTicks());
         GhostBlocks.render(cameraPosition());
         SchematicHandler.render(cameraPosition(), event.getPartialTicks());
+        CouplingRenderer.render(cameraPosition(), event.getPartialTicks());
+        CarriageCouplingRenderer.render(cameraPosition(), event.getPartialTicks());
         BlockEntityRenderers.flush(0.0D, 0.0D, 0.0D);
         ValueBoxRenderer.render(cameraPosition());
     }
