@@ -49,7 +49,7 @@ public enum FanProcessingType {
     /**
      * Lava or a burner at fading heat and up. Smelts, and burns up food and whatever no furnace takes.
      */
-    BLASTING(EnumParticleTypes.FLAME) {
+    BLASTING {
 
         @Override
         public boolean isValidAt(World world, BlockPos pos) {
@@ -80,7 +80,7 @@ public enum FanProcessingType {
     },
 
     /** Water below the current. Washes items, and puts out anything burning. */
-    SPLASHING(EnumParticleTypes.WATER_SPLASH) {
+    SPLASHING {
 
         @Override
         public boolean isValidAt(World world, BlockPos pos) {
@@ -117,7 +117,7 @@ public enum FanProcessingType {
      * A burner lit with soul fire. Haunts items, slows and blinds whoever stands in it, and turns a
      * horse into a skeleton horse.
      */
-    HAUNTING(EnumParticleTypes.SMOKE_NORMAL) {
+    HAUNTING {
 
         @Override
         public boolean isValidAt(World world, BlockPos pos) {
@@ -146,7 +146,7 @@ public enum FanProcessingType {
     },
 
     /** Fire or a burner that only smoulders. Cooks food, two damage at a time to whoever stands in it. */
-    SMOKING(EnumParticleTypes.SMOKE_NORMAL) {
+    SMOKING {
 
         @Override
         public boolean isValidAt(World world, BlockPos pos) {
@@ -201,12 +201,6 @@ public enum FanProcessingType {
         world.spawnEntity(skeleton);
     }
 
-    private final EnumParticleTypes particle;
-
-    FanProcessingType(EnumParticleTypes particle) {
-        this.particle = particle;
-    }
-
     private static @Nullable List<ItemStack> apply(ProcessingRecipes recipes, ItemStack stack, World world) {
         ProcessingRecipe recipe = recipes.find(stack);
         if (recipe == null) {
@@ -228,10 +222,6 @@ public enum FanProcessingType {
 
     public boolean canProcess(ItemStack stack, World world) {
         return this.process(stack, world) != null;
-    }
-
-    public EnumParticleTypes getParticle() {
-        return this.particle;
     }
 
     /** One in eight ticks, over an item the current is working on. */

@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.kinetics.fan;
 
+import net.minecraft.entity.player.EntityPlayerMP;
+import zone.rong.prompt.client.AirFlowParticle;
 import zone.rong.prompt.client.AirCurrentSounds;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayList;
@@ -352,27 +354,16 @@ public class AirCurrent {
         this.tickHandlers(world);
     }
 
-    /**
-     * One particle per tick somewhere along the column, coloured by whatever that stretch does.
-     */
+    /** A wisp at the end the air starts from, which finds its own way along the column. */
     private void spawnParticles(World world) {
         if (world.rand.nextFloat() >= ClientConfig.FAN_PARTICLE_DENSITY) {
             return;
         }
-
-        float distance = 0.5F + world.rand.nextFloat() * this.maxDistance;
+        float offset = this.pushing ? 0.5F : this.maxDistance + 0.5F;
         BlockPos pos = this.source.getPos();
-        Vec3d at = new Vec3d(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D)
-            .add(this.direction.getXOffset() * distance, this.direction.getYOffset() * distance,
-                this.direction.getZOffset() * distance);
-
-        FanProcessingType type = this.typeAt(distance - 0.5F);
-        EnumFacing flow = this.pushing ? this.direction : this.direction.getOpposite();
-        double speed = 0.25D;
-
-        world.spawnParticle(type == null ? net.minecraft.util.EnumParticleTypes.CLOUD : type.getParticle(),
-            at.x, at.y, at.z,
-            flow.getXOffset() * speed, flow.getYOffset() * speed, flow.getZOffset() * speed);
+        AirFlowParticle.spawn(world, this.source, new Vec3d(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D)
+            .add(this.direction.getXOffset() * offset, this.direction.getYOffset() * offset,
+                this.direction.getZOffset() * offset));
     }
 
     private void tickEntities(World world) {
@@ -436,6 +427,10 @@ public class AirCurrent {
         entity.motionY += motionY / 8.0D;
         entity.motionZ += motionZ / 8.0D;
         entity.fallDistance = 0;
+        if (entity instanceof EntityPlayerMP player) {
+            // Or the server kicks a player for flying who is only held up by the air.
+            player.connection.floatingTickCount = 0;
+        }
     }
 
     /**
@@ -498,7 +493,7 @@ public class AirCurrent {
         }
     }
 
-    private @Nullable FanProcessingType typeAt(float distance) {
+    public @Nullable FanProcessingType typeAt(float distance) {
         for (Segment segment : this.segments) {
             if (distance >= Math.min(segment.start, segment.end)
                 && distance <= Math.max(segment.start, segment.end)) {

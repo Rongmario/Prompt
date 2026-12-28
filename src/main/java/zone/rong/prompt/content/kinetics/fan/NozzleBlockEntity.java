@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.kinetics.fan;
 
+import zone.rong.prompt.infrastructure.config.KineticsConfig;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.EnumParticleTypes;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -23,9 +26,6 @@ import zone.rong.prompt.foundation.utility.VecHelper;
 /**
  * A nozzle. It turns the fan behind it into a sphere, so entities are pulled in from or pushed out
  * in every direction.
- *
- * <p>Create's nozzle also throws particles about and blows up when too many entities pile into it.
- * Prompt moves the entities only.
  */
 public class NozzleBlockEntity extends SmartBlockEntity {
 
@@ -63,6 +63,14 @@ public class NozzleBlockEntity extends SmartBlockEntity {
         }
 
         Vec3d center = VecHelper.getCenterOf(this.pos);
+        if (this.world.isRemote && this.world.rand.nextInt(
+            MathHelper.clamp(KineticsConfig.FAN_PUSH_DISTANCE - (int) range, 1, 10)) == 0) {
+            Vec3d start = VecHelper.offsetRandomly(center, this.world.rand, this.pushing ? 1 : range / 2);
+            Vec3d motion = center.subtract(start).normalize()
+                .scale(MathHelper.clamp(range * (this.pushing ? 0.025F : 1), 0, 0.5F) * (this.pushing ? -1 : 1));
+            this.world.spawnParticle(EnumParticleTypes.EXPLOSION_NORMAL, start.x, start.y, start.z,
+                motion.x, motion.y, motion.z);
+        }
         for (Iterator<Entity> iterator = this.pushingEntities.iterator(); iterator.hasNext();) {
             Entity entity = iterator.next();
             Vec3d diff = entity.getPositionVector().subtract(center);
@@ -106,6 +114,18 @@ public class NozzleBlockEntity extends SmartBlockEntity {
             }
         }
         this.pushingEntities.removeIf(entity -> entity.isDead);
+
+        // Too much pulled onto one nozzle bursts, and takes what it holds with it.
+        if (!this.pushing && this.pushingEntities.size() > 256 && !this.world.isRemote) {
+            this.world.createExplosion(null, center.x, center.y, center.z, 2, false);
+            this.pushingEntities.removeIf(entity -> {
+                if (entity instanceof EntityPlayer) {
+                    return false;
+                }
+                entity.setDead();
+                return true;
+            });
+        }
     }
 
     public void setRange(float range) {
