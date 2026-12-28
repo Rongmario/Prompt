@@ -544,6 +544,12 @@ private static void pistons() {
         blockTexture("chute_large");
         blockTexture("elevator_pulley");
         blockTexture("elevator_pulley_coil");
+        blockTexture("elevator_pulley_coil_scroll");
+        blockTexture("elevator_pulley_belt");
+        blockTexture("elevator_pulley_belt_scroll");
+        for (String part : new String[] {"rope_coil", "pulley_magnet", "rope", "rope_half"}) {
+            blockModel("elevator_pulley/" + part);
+        }
         blockTexture("pulley_magnet");
         blockTexture("pulley_rope");
         blockTexture("rope_pulley");
@@ -927,6 +933,7 @@ private static void pistons() {
         itemModel("redstone_link");
         blockTexture("redstone_antenna");
         blockTexture("redstone_bridge");
+        blockTexture("redstone_bridge_powered");
 
         itemModel("linked_controller");
         itemModel("linked_controller/item");
@@ -1251,6 +1258,8 @@ private static void pistons() {
         blockModel("contraption_controls/item");
         blockTexture("contraption_controls");
         blockTexture("contraption_controls_frame");
+        blockTexture("contraption_controls_indicator");
+        blockTexture("fluid_chute_powered");
         itemModel("contraption_controls");
 
         blockModel("mechanical_plough");
@@ -1363,6 +1372,8 @@ private static void pistons() {
         }
         blockTexture("hose_pulley");
         blockTexture("hose_pulley_coil");
+        blockTexture("hose_pulley_coil_scroll");
+        blockTexture("hose");
         itemModel("hose_pulley");
 
         for (String name : new String[] {

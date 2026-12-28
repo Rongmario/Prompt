@@ -27,6 +27,12 @@ public final class AllSpriteShifts {
 
     public static final SpriteShift ROPE_PULLEY_COIL =
         shift("rope_pulley_coil", "rope_pulley_coil_scroll");
+    public static final SpriteShift HOSE_PULLEY_COIL =
+        shift("hose_pulley_coil", "hose_pulley_coil_scroll");
+    public static final SpriteShift ELEVATOR_COIL =
+        shift("elevator_pulley_coil", "elevator_pulley_coil_scroll");
+    public static final SpriteShift ELEVATOR_BELT =
+        shift("elevator_pulley_belt", "elevator_pulley_belt_scroll");
 
     public static final SpriteShift BURNER_FLAME = flame("blaze_burner_flame_scroll");
     public static final SpriteShift SUPER_BURNER_FLAME = flame("blaze_burner_flame_superheated_scroll");
@@ -38,6 +44,9 @@ public final class AllSpriteShifts {
         BELT_OFFSET.invalidate();
         BELT_DIAGONAL.invalidate();
         ROPE_PULLEY_COIL.invalidate();
+        HOSE_PULLEY_COIL.invalidate();
+        ELEVATOR_COIL.invalidate();
+        ELEVATOR_BELT.invalidate();
         BURNER_FLAME.invalidate();
         SUPER_BURNER_FLAME.invalidate();
     }

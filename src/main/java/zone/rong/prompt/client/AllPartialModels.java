@@ -272,6 +272,17 @@ public final class AllPartialModels {
     public static final PartialModel ROPE_HALF = block("rope_pulley/rope_half");
     public static final PartialModel ROPE_HALF_MAGNET = block("rope_pulley/rope_half_magnet");
 
+    public static final PartialModel HOSE_COIL = block("hose_pulley/hose_coil");
+    public static final PartialModel HOSE = block("hose_pulley/rope");
+    public static final PartialModel HOSE_MAGNET = block("hose_pulley/pulley_magnet");
+    public static final PartialModel HOSE_HALF = block("hose_pulley/rope_half");
+    public static final PartialModel HOSE_HALF_MAGNET = block("hose_pulley/rope_half_magnet");
+
+    public static final PartialModel ELEVATOR_COIL = block("elevator_pulley/rope_coil");
+    public static final PartialModel ELEVATOR_MAGNET = block("elevator_pulley/pulley_magnet");
+    public static final PartialModel ELEVATOR_BELT = block("elevator_pulley/rope");
+    public static final PartialModel ELEVATOR_BELT_HALF = block("elevator_pulley/rope_half");
+
     public static final PartialModel HAND_CRANK_BASE = block("hand_crank/block");
     public static final PartialModel HAND_CRANK_HANDLE = block("hand_crank/handle");
 
@@ -306,6 +317,10 @@ public final class AllPartialModels {
 
     private static final ResourceLocation[] TEXTURES = {
         texture("redstone_antenna_powered"),
+        texture("hose"),
+        texture("hose_pulley_coil"),
+        texture("elevator_pulley_coil"),
+        texture("elevator_pulley_belt"),
         texture("nixie_tube"),
         texture("signal_glow"),
         texture("signal_glow_2"),
@@ -396,6 +411,10 @@ public final class AllPartialModels {
         texture("elevator_pulley"),
         texture("brass_casing"),
         texture("fluid_valve"),
+        texture("contraption_controls_indicator"), texture("port"), texture("port2"), texture("froggles"),
+        texture("packager_details"), texture("packager_iris_open"), texture("vault/vault_front_small"),
+        texture("portable_fluid_interface"), texture("fluid_chute_powered"), texture("copper_casing"),
+        texture("table_cloth/price_tag"),
     };
 
     private AllPartialModels() {}

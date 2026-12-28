@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.fluids.hosePulley;
 
+import zone.rong.prompt.foundation.utility.ServerSpeedProvider;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraft.util.math.AxisAlignedBB;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 
@@ -44,6 +48,7 @@ public class HosePulleyBlockEntity extends KineticBlockEntity {
     private HosePulleyFluidHandler handler;
 
     private float offset;
+    private float previousOffset;
     private boolean moving = true;
     private boolean infinite;
 
@@ -61,6 +66,17 @@ public class HosePulleyBlockEntity extends KineticBlockEntity {
 
     public float getOffset() {
         return this.offset;
+    }
+
+    public float getInterpolatedOffset(float partialTicks) {
+        float at = this.previousOffset + (this.offset - this.previousOffset) * partialTicks;
+        return Math.max(at, 3 / 16.0F);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        return new AxisAlignedBB(this.pos).expand(0, -this.offset, 0);
     }
 
     private BlockPos getRoot() {
@@ -96,10 +112,12 @@ public class HosePulleyBlockEntity extends KineticBlockEntity {
     @Override
     public void tick() {
         super.tick();
+        float speed = this.getSpeed() / 512.0F;
         if (this.world.isRemote) {
-            return;
+            speed *= ServerSpeedProvider.get();
         }
-        float next = this.offset + this.getSpeed() / 512.0F;
+        this.previousOffset = this.offset;
+        float next = this.offset + speed;
         if (next < 0) {
             next = 0;
             this.moving = false;

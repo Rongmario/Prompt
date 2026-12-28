@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.fluids.hosePulley.HosePulleyBlockEntity;
 import zone.rong.prompt.content.redstone.deskBell.DeskBellBlockEntity;
 import zone.rong.prompt.content.redstone.analogLever.AnalogLeverBlockEntity;
 import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlockEntity;
@@ -369,7 +370,8 @@ public final class PromptClient {
         BlockEntityRenderers.register(MechanicalPistonBlockEntity.class,
             new MechanicalPistonRenderer());
         BlockEntityRenderers.register(PulleyBlockEntity.class, new PulleyRenderer());
-        BlockEntityRenderers.register(ElevatorPulleyBlockEntity.class, new PulleyRenderer());
+        BlockEntityRenderers.register(ElevatorPulleyBlockEntity.class, new ElevatorPulleyRenderer());
+        BlockEntityRenderers.register(HosePulleyBlockEntity.class, new HosePulleyRenderer());
         // One renderer serves both bearings, since the only difference is which top plate it
         // draws. Registered twice, because 1.12.2's dispatcher keys on the exact class.
         BearingRenderer<MechanicalBearingBlockEntity> bearings = new BearingRenderer<>();
