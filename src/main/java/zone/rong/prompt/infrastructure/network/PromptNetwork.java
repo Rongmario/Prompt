@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.compat.trainmap.TrainMapRequestPacket;
+import zone.rong.prompt.compat.trainmap.TrainMapPacket;
 import zone.rong.prompt.content.trains.station.StationMapPacket;
 import zone.rong.prompt.infrastructure.command.ClientCommandPacket;
 import zone.rong.prompt.content.schematics.cannon.ConfigureSchematicannonPacket;
@@ -216,7 +218,9 @@ public final class PromptNetwork {
         toServer(SchematicInstantPacket.class, id++);
         toServer(ConfigureSchematicannonPacket.class, id++);
         toClient(ClientCommandPacket.class, id++);
-        toClient(StationMapPacket.class, id);
+        toClient(StationMapPacket.class, id++);
+        toServer(TrainMapRequestPacket.class, id++);
+        toClient(TrainMapPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

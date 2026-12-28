@@ -23,6 +23,12 @@ public final class ClientConfig {
         NONE
     }
 
+    public enum TrainMapTheme {
+        RED,
+        GREY,
+        WHITE
+    }
+
     private static Configuration file;
 
     public static SearchSync SYNC_RECIPE_VIEWER_SEARCH;
@@ -41,6 +47,9 @@ public final class ClientConfig {
     public static int OVERLAY_OFFSET_X;
     public static int OVERLAY_OFFSET_Y;
 
+    public static boolean SHOW_TRAIN_MAP_OVERLAY;
+    public static TrainMapTheme TRAIN_MAP_THEME;
+
     // An empty configuration answers with the defaults.
     static {
         load(new Configuration());
@@ -53,6 +62,17 @@ public final class ClientConfig {
         SYNC_RECIPE_VIEWER_SEARCH = modes[(SYNC_RECIPE_VIEWER_SEARCH.ordinal() + 1) % modes.length];
         searchSync(file).set(SYNC_RECIPE_VIEWER_SEARCH.name());
         file.save();
+    }
+
+    public static void toggleTrainMapOverlay() {
+        SHOW_TRAIN_MAP_OVERLAY = !SHOW_TRAIN_MAP_OVERLAY;
+        trainMapOverlay(file).set(SHOW_TRAIN_MAP_OVERLAY);
+        file.save();
+    }
+
+    private static Property trainMapOverlay(Configuration config) {
+        return config.get(CLIENT, "showTrainMapOverlay", true,
+            "Draw the train network over the map of JourneyMap or Xaero's World Map.");
     }
 
     public static void saveOverlayOffset() {
@@ -97,6 +117,13 @@ public final class ClientConfig {
 
         ROTATE_WHEN_SEATED = config.getBoolean("rotateWhenSeated", CLIENT, true,
             "Turn the view with the structure you sit on.");
+
+        SHOW_TRAIN_MAP_OVERLAY = trainMapOverlay(config).getBoolean();
+        String theme = config.getString("trainMapColorTheme", CLIENT, TrainMapTheme.RED.name(),
+            "Colour of the tracks on a map: RED, GREY or WHITE.");
+        TRAIN_MAP_THEME = Arrays.stream(TrainMapTheme.values())
+            .filter(each -> each.name().equalsIgnoreCase(theme))
+            .findFirst().orElse(TrainMapTheme.RED);
 
         OVERLAY_OFFSET_X = overlayOffsetX(config).getInt();
         OVERLAY_OFFSET_Y = overlayOffsetY(config).getInt();

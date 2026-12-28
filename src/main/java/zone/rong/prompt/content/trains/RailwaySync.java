@@ -48,10 +48,17 @@ public final class RailwaySync {
 
     private static int ticks;
 
+    private static int clientVersion;
+
     private RailwaySync() {}
 
     public static Map<UUID, TrackGraph> clientGraphs() {
         return CLIENT_GRAPHS;
+    }
+
+    /** Counts the changes to the client's graphs. */
+    public static int clientVersion() {
+        return clientVersion;
     }
 
     /** "Groups" and "Trains", as the server last described them. */
@@ -94,6 +101,7 @@ public final class RailwaySync {
     @SubscribeEvent
     public static void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         CLIENT_GRAPHS.clear();
+        clientVersion++;
         clientSummary = new NBTTagCompound();
     }
 
@@ -134,8 +142,10 @@ public final class RailwaySync {
             clientSummary = tag == null ? new NBTTagCompound() : tag;
         } else if (tag == null) {
             CLIENT_GRAPHS.remove(id);
+            clientVersion++;
         } else {
             CLIENT_GRAPHS.put(id, TrackGraph.read(tag));
+            clientVersion++;
         }
     }
 }

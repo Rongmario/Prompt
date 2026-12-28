@@ -64,6 +64,17 @@ repositories {
     exclusiveContent {
         forRepository {
             maven {
+                name 'Modrinth'
+                url 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
                 name 'CleanroomMC'
                 url 'https://maven.cleanroommc.com'
             }
@@ -139,7 +150,9 @@ dependencies {
          'curse.maven:immersive_engineering-231951:2974106',
          'curse.maven:ae2-extended-life-570458:4553942',
          'curse.maven:aether-255308:3280119',
-         'curse.maven:botania-225643:3330934'].each { runtimeOnly cleanroom.deobf(it) }
+         'curse.maven:botania-225643:3330934',
+         'maven.modrinth:journeymap:pRRSLHVt', 'maven.modrinth:xaeros-world-map:qRwIl1WB',
+         'maven.modrinth:xaerolib:Y5dHdJLq'].each { runtimeOnly cleanroom.deobf(it) }
     }
 }
 

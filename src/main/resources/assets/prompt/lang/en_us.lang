@@ -82,6 +82,21 @@ prompt.threshold_switch.thresholds=On above %s, off below %s
 
 prompt.train.status.collision.where=In %1$s near [%2$s]
 
+prompt.train_map.cannot_traverse_section=  Cannot fully traverse
+prompt.train_map.conductor_missing= <!> Conductor Missing
+prompt.train_map.derailed= <!> Derailed
+prompt.train_map.for_other_train=  for %1$s
+prompt.train_map.fuel_boosted= Fuel boosted ✔
+prompt.train_map.navigation_failed= <!> Navigation Failed
+prompt.train_map.player_controlled= -> Controlled by Player
+prompt.train_map.redstone_powered=  Redstone Powered
+prompt.train_map.schedule_interrupted= <!> Schedule Interrupted
+prompt.train_map.section_reserved=  Section reserved
+prompt.train_map.toggle=Train network overlay
+prompt.train_map.train_at_station= >| %1$s
+prompt.train_map.train_moving_to_station= >> %1$s (%2$sm)
+prompt.train_map.train_owned_by=by %1$s
+prompt.train_map.waiting_at_signal= Waiting at Signal
 prompt.weighted_ejector.distance=%s forward, %s up
 prompt.table_cloth.price_per_order=Price per Order
 prompt.table_cloth.amount=Amount

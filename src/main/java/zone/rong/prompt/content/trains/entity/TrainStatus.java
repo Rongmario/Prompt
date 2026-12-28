@@ -41,6 +41,14 @@ public class TrainStatus {
         this.train = train;
     }
 
+    public boolean lacksConductor() {
+        return this.conductor;
+    }
+
+    public boolean lostItsWay() {
+        return this.navigation;
+    }
+
     public void foundConductor() {
         if (this.conductor) {
             this.queue(List.of(line(TextFormatting.GREEN, "found_driver")));
