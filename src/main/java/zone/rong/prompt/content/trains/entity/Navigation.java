@@ -59,6 +59,8 @@ public class Navigation {
     public double distanceToDestination;
     public double distanceStartedAt;
     public boolean destinationBehindTrain;
+    /** Set on setting out on a long run, so the train sounds its tune as it arrives. */
+    public boolean announceArrival;
 
     /** The edges still to take, as node pairs, in order. Consumed as the train crosses them. */
     public final List<TrackNode[]> currentPath = new ArrayList<>();
@@ -382,6 +384,9 @@ public class Navigation {
 
         double distance = Math.abs(path.distance);
         this.distanceToDestination = distance;
+        if (distance > 100) {
+            this.announceArrival = true;
+        }
         this.currentPath.clear();
         this.currentPath.addAll(path.path);
         this.destinationBehindTrain = path.distance < 0;
@@ -853,6 +858,7 @@ public class Navigation {
         tag.setDouble("DistanceToDestination", this.distanceToDestination);
         tag.setDouble("DistanceStartedAt", this.distanceStartedAt);
         tag.setBoolean("BehindTrain", this.destinationBehindTrain);
+        tag.setBoolean("AnnounceArrival", this.announceArrival);
         if (this.destination != null && this.destination.getId() != null) {
             tag.setUniqueId("Destination", this.destination.getId());
         }
@@ -878,6 +884,7 @@ public class Navigation {
         this.distanceToDestination = tag.getDouble("DistanceToDestination");
         this.distanceStartedAt = tag.getDouble("DistanceStartedAt");
         this.destinationBehindTrain = tag.getBoolean("BehindTrain");
+        this.announceArrival = tag.getBoolean("AnnounceArrival");
         this.currentPath.clear();
         this.destination = null;
         this.waitingForSignal = null;

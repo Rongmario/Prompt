@@ -43,6 +43,8 @@ public class CarriageContraption extends Contraption {
     private int bogeys;
     private @Nullable BlockPos secondBogeyPos;
 
+    public final ArrivalSoundQueue soundQueue = new ArrivalSoundQueue();
+
     /** Bits saying which way along the train someone or something can drive. */
     public static final int FORWARD = 1;
     public static final int BACKWARD = 2;
@@ -141,6 +143,11 @@ public class CarriageContraption extends Contraption {
                 this.secondBogeyPos = pos;
             }
         }
+        if (ArrivalSoundQueue.isPlayable(state) && this.assemblyDirection != null) {
+            BlockPos local = this.toLocalPos(pos);
+            this.soundQueue.add(local.getX() * this.assemblyDirection.getXOffset()
+                + local.getZ() * this.assemblyDirection.getZOffset(), local);
+        }
         return super.capture(world, pos);
     }
 
@@ -178,6 +185,7 @@ public class CarriageContraption extends Contraption {
             seats.appendTag(entry);
         });
         written.setTag("ConductorSeats", seats);
+        written.setTag("SoundQueue", this.soundQueue.write());
         return written;
     }
 
@@ -192,6 +200,7 @@ public class CarriageContraption extends Contraption {
             NBTTagCompound entry = (NBTTagCompound) seat;
             this.conductorSeats.put(NBTUtil.getPosFromTag(entry), entry.getInteger("Sides"));
         }
+        this.soundQueue.read(tag.getCompoundTag("SoundQueue"));
         super.readNBT(world, tag, spawnPacket);
     }
 }

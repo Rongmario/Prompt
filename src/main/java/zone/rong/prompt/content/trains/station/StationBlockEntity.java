@@ -569,6 +569,8 @@ public class StationBlockEntity extends SmartBlockEntity {
                 return;
             }
 
+            contraption.soundQueue.offset = this.bogeyLocations[index] + 1;
+
             CarriageBogey firstBogey = new CarriageBogey(this.bogeyTypes[index],
                 this.bogeyData(contraption.anchor), points.get(pointIndex),
                 points.get(pointIndex + 1));

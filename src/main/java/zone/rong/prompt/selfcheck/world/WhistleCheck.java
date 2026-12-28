@@ -16,11 +16,14 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
 import zone.rong.prompt.AllBlocks;
+import zone.rong.prompt.content.contraptions.AssemblyException;
 import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlock;
 import zone.rong.prompt.content.kinetics.steamWhistle.WhistleBlockEntity;
 import zone.rong.prompt.content.kinetics.steamWhistle.WhistleExtensionBlock;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
 import zone.rong.prompt.content.processing.burner.HeatLevel;
+import zone.rong.prompt.content.trains.entity.ArrivalSoundQueue;
+import zone.rong.prompt.content.trains.entity.CarriageContraption;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
@@ -78,6 +81,8 @@ public final class WhistleCheck implements WorldCheck {
             failures.add("a powered whistle the player placed earned them nothing");
         }
 
+        checkSoundQueue(world, plot.add(6, 1, 6), failures);
+
         whistle.cycleSize();
         IBlockState resized = world.getBlockState(pos.up(2));
         if (!resized.getPropertyKeys().contains(WhistleBlock.SIZE)
@@ -87,6 +92,35 @@ public final class WhistleCheck implements WorldCheck {
         world.setBlockToAir(tank);
         if (!world.isAirBlock(pos) || !world.isAirBlock(pos.up()) || !world.isAirBlock(pos.up(2))) {
             failures.add("a whistle stayed up without its tank: " + world.getBlockState(pos));
+        }
+    }
+
+    /** A carriage lines up its note blocks and whistles from back to front, and keeps the order. */
+    private static void checkSoundQueue(WorldServer world, BlockPos base, List<String> failures) {
+        world.setBlockState(base, Blocks.SLIME_BLOCK.getDefaultState());
+        world.setBlockState(base.west(), Blocks.NOTEBLOCK.getDefaultState());
+        world.setBlockState(base.east(), Blocks.NOTEBLOCK.getDefaultState());
+        world.setBlockState(base.up(), AllBlocks.FLUID_TANK.getDefaultState());
+        world.setBlockState(base.up().east(), AllBlocks.STEAM_WHISTLE.getDefaultState()
+            .withProperty(WhistleBlock.WALL, true)
+            .withProperty(WhistleBlock.FACING, EnumFacing.WEST));
+
+        CarriageContraption contraption = new CarriageContraption(EnumFacing.EAST);
+        try {
+            contraption.searchMovedStructure(world, base, null);
+        } catch (AssemblyException exception) {
+            failures.add("a carriage of note blocks did not assemble: " + exception.component);
+            return;
+        }
+        ArrivalSoundQueue queue = new ArrivalSoundQueue();
+        queue.read(contraption.soundQueue.write());
+        if (queue.size() != 3 || queue.firstTick() == null || queue.firstTick() != -1 || queue.lastTick() != 1) {
+            failures.add("two note blocks and a whistle queued " + queue.size() + " sounds from "
+                + queue.firstTick() + " to " + queue.lastTick());
+        }
+        ArrivalSoundQueue.Whistle whistle = queue.firstWhistle(contraption.getBlocks());
+        if (whistle == null || whistle.low() || whistle.semitones() != 0) {
+            failures.add("the horn of a carriage with a medium whistle is " + whistle);
         }
     }
 

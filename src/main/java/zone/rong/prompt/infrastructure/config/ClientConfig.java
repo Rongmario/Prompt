@@ -48,6 +48,7 @@ public final class ClientConfig {
     public static int OVERLAY_OFFSET_Y;
 
     public static boolean SHOW_TRAIN_MAP_OVERLAY;
+    public static float MOUNTED_ZOOM;
     public static TrainMapTheme TRAIN_MAP_THEME;
 
     // An empty configuration answers with the defaults.
@@ -119,6 +120,8 @@ public final class ClientConfig {
             "Turn the view with the structure you sit on.");
 
         SHOW_TRAIN_MAP_OVERLAY = trainMapOverlay(config).getBoolean();
+        MOUNTED_ZOOM = config.getFloat("mountedZoomMultiplier", CLIENT, 3, 0, Float.MAX_VALUE,
+            "How far away the camera zooms when seated on a train.");
         String theme = config.getString("trainMapColorTheme", CLIENT, TrainMapTheme.RED.name(),
             "Colour of the tracks on a map: RED, GREY or WHITE.");
         TRAIN_MAP_THEME = Arrays.stream(TrainMapTheme.values())

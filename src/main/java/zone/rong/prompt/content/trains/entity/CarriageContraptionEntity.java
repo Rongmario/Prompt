@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.client.CarriageSounds;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
 import net.minecraft.nbt.NBTUtil;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.AllItems;
@@ -89,6 +92,13 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         Fields.find(EntityLivingBase.class, "isJumping", "field_70703_bu");
 
     private boolean driven;
+
+    private boolean playingTune;
+    private boolean tuneBackwards;
+    private int tuneTick;
+
+    @SideOnly(Side.CLIENT)
+    private CarriageSounds sounds;
     private @Nullable UUID stationPrompt;
 
     public CarriageContraptionEntity(World world) {
@@ -155,6 +165,7 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             this.dataManager.set(CARRIAGE_YAW, this.yaw);
             this.dataManager.set(CARRIAGE_PITCH, this.pitch);
             this.syncBogeys();
+            this.tickTune();
             return;
         }
 
@@ -172,6 +183,60 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             this.firstPositionUpdate = false;
         }
         this.validForRender = true;
+        this.tickSounds();
+    }
+
+    @SideOnly(Side.CLIENT)
+    private void tickSounds() {
+        if (this.sounds == null) {
+            this.sounds = new CarriageSounds(this);
+        }
+        this.sounds.tick();
+    }
+
+    /** The carriage leading a train into a station plays the train's bells and whistles in turn. */
+    private void tickTune() {
+        Train train = this.carriage.train;
+        Navigation navigation = train.navigation;
+        if (navigation.announceArrival && Math.abs(navigation.distanceToDestination) < 60
+            && this.carriageIndex == (train.speed < 0 ? train.carriages.size() - 1 : 0)) {
+            navigation.announceArrival = false;
+            this.playingTune = true;
+            this.tuneBackwards = train.speed < 0;
+            this.tuneTick = Integer.MIN_VALUE;
+        }
+        if (!this.playingTune) {
+            return;
+        }
+        if (this.tuneTick == Integer.MIN_VALUE) {
+            Integer start = null;
+            for (int i = 0; i < train.carriages.size() && start == null; i++) {
+                CarriageContraptionEntity entity = train.carriages
+                    .get(this.tuneBackwards ? train.carriages.size() - 1 - i : i).getEntity();
+                if (entity == null || !(entity.getContraption() instanceof CarriageContraption contraption)) {
+                    break;
+                }
+                start = this.tuneBackwards ? contraption.soundQueue.lastTick() : contraption.soundQueue.firstTick();
+            }
+            if (start == null) {
+                this.playingTune = false;
+                return;
+            }
+            this.tuneTick = start;
+        }
+        if (this.ticksExisted % 2 == 0) {
+            return;
+        }
+        boolean more = false;
+        for (Carriage each : train.carriages) {
+            CarriageContraptionEntity entity = each.getEntity();
+            if (entity != null && entity.getContraption() instanceof CarriageContraption contraption) {
+                more |= contraption.soundQueue.tick(entity, contraption.getBlocks(), this.tuneTick,
+                    this.tuneBackwards);
+            }
+        }
+        this.playingTune = more;
+        this.tuneTick += this.tuneBackwards ? -1 : 1;
     }
 
     private void syncBogeys() {
