@@ -1,0 +1,25 @@
+{
+  "type": "prompt:filling",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "immersiveengineering"
+    }
+  ],
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "plankWood"
+    },
+    {
+      "fluid": "creosote",
+      "amount": 125
+    }
+  ],
+  "results": [
+    {
+      "item": "immersiveengineering:treated_wood",
+      "data": 0
+    }
+  ]
+}

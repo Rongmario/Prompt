@@ -1,0 +1,21 @@
+{
+  "type": "prompt:milling",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "appliedenergistics2"
+    }
+  ],
+  "processing_time": 300,
+  "ingredients": [
+    {
+      "item": "appliedenergistics2:sky_stone_block"
+    }
+  ],
+  "results": [
+    {
+      "item": "appliedenergistics2:material",
+      "data": 45
+    }
+  ]
+}

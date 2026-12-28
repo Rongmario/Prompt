@@ -1,0 +1,32 @@
+{
+  "type": "prompt:crushing",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "aether_legacy"
+    }
+  ],
+  "processing_time": 150,
+  "ingredients": [
+    {
+      "item": "aether_legacy:ambrosium_ore"
+    }
+  ],
+  "results": [
+    {
+      "item": "aether_legacy:ambrosium_shard"
+    },
+    {
+      "item": "aether_legacy:ambrosium_shard",
+      "chance": 0.75
+    },
+    {
+      "item": "aether_legacy:holystone",
+      "chance": 0.125
+    },
+    {
+      "item": "prompt:experience_nugget",
+      "chance": 0.75
+    }
+  ]
+}

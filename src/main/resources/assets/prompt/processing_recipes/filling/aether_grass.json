@@ -1,0 +1,23 @@
+{
+  "type": "prompt:filling",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "aether_legacy"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "aether_legacy:aether_dirt"
+    },
+    {
+      "fluid": "water",
+      "amount": 500
+    }
+  ],
+  "results": [
+    {
+      "item": "aether_legacy:aether_grass"
+    }
+  ]
+}

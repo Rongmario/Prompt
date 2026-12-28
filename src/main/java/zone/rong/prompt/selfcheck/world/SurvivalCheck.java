@@ -305,7 +305,10 @@ public final class SurvivalCheck implements WorldCheck {
                 }
             }
             IRecipe found = CraftingManager.findMatchingRecipe(grid, this.world);
-            if (found != recipe && (found == null || !ItemStack.areItemStacksEqual(
+            // Another mod may want the same grid, as two that add copper do.
+            boolean foreign = found != null && !found.getRegistryName().getNamespace().equals(Prompt.ID)
+                && !found.getRegistryName().getNamespace().equals("minecraft");
+            if (found != recipe && !foreign && (found == null || !ItemStack.areItemStacksEqual(
                 found.getRecipeOutput(), recipe.getRecipeOutput()))) {
                 failures.add("the grid of " + recipe.getRegistryName() + " makes "
                     + (found == null ? "nothing" : found.getRegistryName()));

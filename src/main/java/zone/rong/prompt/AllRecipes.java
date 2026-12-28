@@ -24,6 +24,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.oredict.DyeUtils;
 import net.minecraftforge.oredict.OreDictionary;
+import net.minecraftforge.oredict.OreIngredient;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 import zone.rong.prompt.content.equipment.clipboard.ClipboardBlockItem;
 import zone.rong.prompt.content.equipment.toolbox.ToolboxBlock;
@@ -31,6 +32,7 @@ import zone.rong.prompt.content.logistics.filter.FilterItem;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipe;
 import zone.rong.prompt.content.processing.recipe.ProcessingRecipes;
 import zone.rong.prompt.content.trains.schedule.ScheduleItem;
+import zone.rong.prompt.foundation.utility.DyeNames;
 
 /** The recipes that cannot be written as JSON, which are the furnace's and two crafting ones. */
 @Mod.EventBusSubscriber(modid = Prompt.ID)
@@ -39,6 +41,18 @@ public final class AllRecipes {
     /** The metals Create crushes for other mods. */
     private static final List<String> COMPAT_METALS = List.of("aluminum", "lead", "nickel", "osmium",
         "platinum", "quicksilver", "silver", "tin", "uranium");
+
+    /** The gems whose ores Create crushes for other mods. */
+    private static final List<String> COMPAT_GEMS = List.of("alexandrite", "ammolite", "aquamarine",
+        "black_diamond", "carnelian", "citrine", "garnet", "heliodor", "iolite", "kyanite", "moldavite",
+        "opal", "pearl", "peridot", "rose_quartz", "ruby", "sapphire", "tanzanite", "topaz", "turquoise",
+        "white_diamond");
+
+    private static final List<String> PLATE_METALS = List.of("Aluminum", "Constantan", "Electrum",
+        "Lead", "Nickel", "Silver", "Steel", "Uranium");
+
+    private static final List<String> WIRE_METALS =
+        List.of("Aluminum", "Copper", "Electrum", "Lead", "Steel");
 
     private AllRecipes() {}
 
@@ -73,6 +87,70 @@ public final class AllRecipes {
                 ProcessingRecipes.SPLASHING.add(ProcessingRecipe.builder().require(crushed(metal))
                     .output(ItemHandlerHelper.copyStackWithSize(nugget, 9)).build());
             }
+        }
+        registerCompat();
+    }
+
+    /** Create's recipes for other mods that go by ore name, so any mod that uses the name gets them. */
+    private static void registerCompat() {
+        for (String gem : COMPAT_GEMS) {
+            String name = CaseFormat.LOWER_UNDERSCORE.to(CaseFormat.UPPER_CAMEL, gem);
+            crushGemOre("ore" + name, "gem" + name);
+        }
+        crushGemOre("oreApatite", "gemApatite");
+        crushGemOre("oreCinnabar", "crystalCinnabar");
+        crushGemOre("oreSaltpeter", "dustSaltpeter");
+        crushGemOre("oreSulfur", "dustSulfur");
+
+        convert(ProcessingRecipes.MILLING, "crystalCertusQuartz", "dustCertusQuartz", 1, 200);
+        convert(ProcessingRecipes.MILLING, "crystalFluix", "dustFluix", 1, 200);
+        convert(ProcessingRecipes.MILLING, "enderpearl", "dustEnderPearl", 1, 100);
+        convert(ProcessingRecipes.CRUSHING, "fuelCoke", "dustCoke", 1, 200);
+        convert(ProcessingRecipes.CRUSHING, "blockFuelCoke", "dustCoke", 9, 200);
+        for (String metal : PLATE_METALS) {
+            convert(ProcessingRecipes.PRESSING, "ingot" + metal, "plate" + metal, 1, 0);
+        }
+        for (String metal : WIRE_METALS) {
+            convert(ProcessingRecipes.CUTTING, "plate" + metal, "wire" + metal, 2, 50);
+        }
+
+        for (EnumDyeColor colour : EnumDyeColor.values()) {
+            String petal = "petal" + CaseFormat.LOWER_UNDERSCORE.to(CaseFormat.UPPER_CAMEL,
+                DyeNames.of(colour));
+            if (!firstOre(petal).isEmpty()) {
+                ProcessingRecipes.MILLING.add(ProcessingRecipe.builder().require(new OreIngredient(petal))
+                    .output(new ItemStack(Items.DYE, 1, colour.getDyeDamage())).duration(50).build());
+            }
+        }
+        if (!firstOre("boneWithered").isEmpty()) {
+            ItemStack meal = new ItemStack(Items.DYE, 3, EnumDyeColor.WHITE.getDyeDamage());
+            ProcessingRecipes.MILLING.add(ProcessingRecipe.builder()
+                .require(new OreIngredient("boneWithered"))
+                .output(meal)
+                .output(new ItemStack(Items.DYE, 1, EnumDyeColor.BLACK.getDyeDamage()), 0.25F)
+                .output(meal.copy(), 0.25F)
+                .duration(100).build());
+        }
+    }
+
+    private static void convert(ProcessingRecipes machine, String input, String output, int count,
+                                int duration) {
+        ItemStack result = firstOre(output);
+        if (!result.isEmpty() && !firstOre(input).isEmpty()) {
+            machine.add(ProcessingRecipe.builder().require(new OreIngredient(input))
+                .output(ItemHandlerHelper.copyStackWithSize(result, count)).duration(duration).build());
+        }
+    }
+
+    private static void crushGemOre(String ore, String gem) {
+        ItemStack result = firstOre(gem);
+        if (!result.isEmpty() && !firstOre(ore).isEmpty()) {
+            ProcessingRecipes.CRUSHING.add(ProcessingRecipe.builder().require(new OreIngredient(ore))
+                .output(ItemHandlerHelper.copyStackWithSize(result, 2))
+                .output(ItemHandlerHelper.copyStackWithSize(result, 1), 0.25F)
+                .output(AllItems.EXPERIENCE_NUGGET.asStack(), 0.75F)
+                .output(new ItemStack(Blocks.COBBLESTONE), 0.12F)
+                .duration(350).build());
         }
     }
 

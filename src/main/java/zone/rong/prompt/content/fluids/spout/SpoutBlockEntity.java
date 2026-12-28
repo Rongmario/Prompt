@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.fluids.spout;
 
+import zone.rong.prompt.infrastructure.config.RecipesConfig;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.content.equipment.goggles.IHaveGoggleInformation;
 import java.util.List;
@@ -61,6 +64,9 @@ public class SpoutBlockEntity extends SmartBlockEntity
     private static final int FARMLAND_STEP = 100;
 
     private static final int CAULDRON_LEVEL = 250;
+
+    /** Tinkers' casting table and basin share a block. */
+    private static final ResourceLocation CASTING = new ResourceLocation("tconstruct", "casting");
 
     private int processingTicks = -1;
 
@@ -157,16 +163,23 @@ public class SpoutBlockEntity extends SmartBlockEntity
 
     /**
      * Water wets farmland a step of moisture at a time, and raises a cauldron a level at a time.
+     * Any fluid a casting table takes goes into it.
      *
      * @return what one step costs, or 0 when the block takes nothing
      */
     private int pourOntoBlock(boolean simulate) {
         FluidStack fluid = this.getRenderedFluid();
-        if (fluid == null || fluid.getFluid() != FluidRegistry.WATER) {
+        if (fluid == null) {
             return 0;
         }
         BlockPos target = this.pos.down(2);
         IBlockState state = this.world.getBlockState(target);
+        if (RecipesConfig.ALLOW_CASTING_BY_SPOUT && CASTING.equals(state.getBlock().getRegistryName())) {
+            return this.cast(target, fluid, simulate);
+        }
+        if (fluid.getFluid() != FluidRegistry.WATER) {
+            return 0;
+        }
         if (state.getBlock() == Blocks.FARMLAND && state.getValue(BlockFarmland.MOISTURE) < 7) {
             if (!simulate) {
                 this.world.setBlockState(target, state.cycleProperty(BlockFarmland.MOISTURE), 2);
@@ -180,6 +193,25 @@ public class SpoutBlockEntity extends SmartBlockEntity
             return CAULDRON_LEVEL;
         }
         return 0;
+    }
+
+    private int cast(BlockPos target, FluidStack fluid, boolean simulate) {
+        TileEntity table = this.world.getTileEntity(target);
+        IFluidHandler handler = table == null ? null
+            : table.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.UP);
+        if (handler == null || handler.getTankProperties().length != 1) {
+            return 0;
+        }
+        FluidStack contained = handler.getTankProperties()[0].getContents();
+        if (contained != null && !contained.isFluidEqual(fluid)) {
+            return 0;
+        }
+        // Less than a bucket waits for more, so long as the table has room for more than that.
+        if (fluid.amount < 1000
+            && handler.fill(new FluidStack(fluid, fluid.amount + 1), false) > fluid.amount) {
+            return 0;
+        }
+        return handler.fill(fluid.copy(), !simulate);
     }
 
     private void tickBlockPouring() {

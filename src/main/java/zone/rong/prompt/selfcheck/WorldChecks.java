@@ -6,6 +6,7 @@
 package zone.rong.prompt.selfcheck;
 
 import zone.rong.prompt.selfcheck.world.CommandCheck;
+import zone.rong.prompt.selfcheck.world.CompatCheck;
 import zone.rong.prompt.selfcheck.world.SchematicannonCheck;
 import zone.rong.prompt.selfcheck.world.DisplayLinkCheck;
 import zone.rong.prompt.selfcheck.world.LecternControllerCheck;
@@ -76,7 +77,7 @@ final class WorldChecks {
     private static final int SPACING = 32;
 
     /** Every row stays inside the player's view distance and clear of the builds at the origin. */
-    private static final int[] ROWS = { 48, 80, -56, -88, 112, -120, 144, -152, 176, -184, 208 };
+    private static final int[] ROWS = { 48, 80, -56, -88, 112, -120, 144, -152, 176, -184, 208, -216 };
 
     private static final List<WorldCheck> CHECKS = List.of(
         new BlockEntityLifecycleCheck(),
@@ -102,6 +103,7 @@ final class WorldChecks {
         new DecorationCheck(),
         new SchematicCheck(),
         new SchematicannonCheck(),
+        new CompatCheck(),
         new CommandCheck(),
         new ClientBaseCheck(),
         new RelayRenderingCheck(),
