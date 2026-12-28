@@ -16,6 +16,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.block.Surroundings;
 
 /**
  * A block with a grain, laid along the axis it was placed against. Create's pillars, layered
@@ -33,7 +34,7 @@ public class LayeredBlock extends BaseBlock {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, AXIS);
+        return Surroundings.container(this, AXIS);
     }
 
     @Override

@@ -1470,6 +1470,8 @@ private static void pistons() {
             blockTexture("ladder_" + metal + "_hoop");
             blockTexture("scaffold/" + metal + "_scaffold");
             blockTexture("scaffold/" + metal + "_scaffold_inside");
+            blockTexture("scaffold/" + metal + "_scaffold_connected");
+            blockTexture("scaffold/" + metal + "_scaffold_inside_connected");
             blockTexture("funnel/" + metal + "_funnel_frame");
             blockTexture(metal + "_door_bottom");
             blockTexture(metal + "_door_top");
@@ -1532,14 +1534,29 @@ private static void pistons() {
         blockTexture("palettes/industrial_iron_window_end");
         blockTexture("palettes/ornate_iron_window_end");
 
-        // The weathered window's cap comes in four numbered forms, and the first is the one used.
-        blockTexture("palettes/weathered_iron_window_1_end");
+        for (int variant = 1; variant <= 4; variant++) {
+            blockTexture("palettes/weathered_iron_window_" + variant + "_end");
+        }
         blockTexture("palettes/framed_glass_pane_top");
+
+        for (String window : new String[] {
+            "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo",
+            "crimson", "warped", "industrial_iron", "ornate_iron", "weathered_iron_window_1",
+            "weathered_iron_window_2", "weathered_iron_window_3", "weathered_iron_window_4" }) {
+            blockTexture("palettes/" + (window.startsWith("weathered") ? window : window + "_window")
+                + "_connected");
+        }
+        for (String glass : new String[] {
+            "framed_glass", "horizontal_framed_glass", "vertical_framed_glass" }) {
+            blockTexture("palettes/" + glass + "_connected");
+        }
         for (String age : new String[] {
             "copper", "exposed_copper", "weathered_copper", "oxidized_copper" }) {
             blockTexture("copper/" + age + "_roof_top");
             blockTexture("copper/" + age + "_shingles");
             blockTexture("copper/" + age + "_tiles");
+            blockTexture("copper/" + age + "_shingles_top_connected");
+            blockTexture("copper/" + age + "_tiles_top_connected");
         }
     }
 
@@ -1556,6 +1573,9 @@ private static void pistons() {
             paletteTexture("layered/" + palette + "_cut_layered");
             paletteTexture("pillar/" + palette + "_cut_pillar");
             paletteTexture("cap/" + palette + "_cut_cap");
+            paletteTexture("layered/" + palette + "_cut_layered_connected");
+            paletteTexture("pillar/" + palette + "_cut_pillar_connected");
+            paletteTexture("cap/" + palette + "_cut_cap_connected");
         }
         for (String stone : new String[] { "asurine", "crimsite", "ochrum", "veridium" }) {
             for (int index = 0; index < 4; index++) {

@@ -1,7 +1,10 @@
 {
   "variants": {
-    "normal": {
-      "model": "prompt:weathered_iron_window"
-    }
+    "normal": [
+      { "model": "prompt:weathered_iron_window" },
+      { "model": "prompt:weathered_iron_window_2" },
+      { "model": "prompt:weathered_iron_window_3" },
+      { "model": "prompt:weathered_iron_window_4" }
+    ]
   }
 }

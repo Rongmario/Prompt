@@ -6,6 +6,7 @@
 package zone.rong.prompt.client.connected;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -19,6 +20,22 @@ public abstract class CTBehaviour {
 
     /** Null leaves the face as the model has it. */
     public abstract @Nullable CTShift getShift(IBlockState state, EnumFacing face);
+
+    /** For a behaviour that picks by the sprite of the quad, or at random for the position. */
+    public @Nullable CTShift getShift(IBlockState state, EnumFacing face, TextureAtlasSprite sprite,
+                                      long rand) {
+        return this.getShift(state, face);
+    }
+
+    /**
+     * @param sideways the step the neighbour is taken across the sheet, or null for none
+     * @param vertical the step it is taken up or down the sheet, or null for none
+     */
+    protected boolean connectsTo(IBlockState state, IBlockState other, IBlockAccess world, BlockPos pos,
+                                 BlockPos otherPos, EnumFacing face, @Nullable EnumFacing sideways,
+                                 @Nullable EnumFacing vertical) {
+        return this.connectsTo(state, other, world, pos, otherPos, face);
+    }
 
     public boolean connectsTo(IBlockState state, IBlockState other, IBlockAccess world, BlockPos pos,
                               BlockPos otherPos, EnumFacing face) {
@@ -67,7 +84,7 @@ public abstract class CTBehaviour {
     }
 
     /** The {@link CTType} bits of the neighbours a face joins. */
-    public final int joined(IBlockAccess world, BlockPos pos, IBlockState state, EnumFacing face) {
+    public int joined(IBlockAccess world, BlockPos pos, IBlockState state, EnumFacing face) {
         EnumFacing right = this.right(state, face);
         EnumFacing up = this.up(state, face);
         if (face.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE) {
@@ -87,38 +104,42 @@ public abstract class CTBehaviour {
         int joined = 0;
         EnumFacing left = right.getOpposite();
         EnumFacing down = up.getOpposite();
-        if (this.test(world, pos, state, face, pos.offset(up))) {
+        if (this.test(world, pos, state, face, null, up)) {
             joined |= CTType.UP;
         }
-        if (this.test(world, pos, state, face, pos.offset(down))) {
+        if (this.test(world, pos, state, face, null, down)) {
             joined |= CTType.DOWN;
         }
-        if (this.test(world, pos, state, face, pos.offset(left))) {
+        if (this.test(world, pos, state, face, left, null)) {
             joined |= CTType.LEFT;
         }
-        if (this.test(world, pos, state, face, pos.offset(right))) {
+        if (this.test(world, pos, state, face, right, null)) {
             joined |= CTType.RIGHT;
         }
-        joined |= this.corner(world, pos, state, face, up, left, joined,
+        joined |= this.corner(world, pos, state, face, left, up, joined,
             CTType.UP | CTType.LEFT, CTType.TOP_LEFT);
-        joined |= this.corner(world, pos, state, face, up, right, joined,
+        joined |= this.corner(world, pos, state, face, right, up, joined,
             CTType.UP | CTType.RIGHT, CTType.TOP_RIGHT);
-        joined |= this.corner(world, pos, state, face, down, left, joined,
+        joined |= this.corner(world, pos, state, face, left, down, joined,
             CTType.DOWN | CTType.LEFT, CTType.BOTTOM_LEFT);
-        joined |= this.corner(world, pos, state, face, down, right, joined,
+        joined |= this.corner(world, pos, state, face, right, down, joined,
             CTType.DOWN | CTType.RIGHT, CTType.BOTTOM_RIGHT);
         return joined;
     }
 
     private int corner(IBlockAccess world, BlockPos pos, IBlockState state, EnumFacing face,
-                       EnumFacing vertical, EnumFacing horizontal, int joined, int sides, int corner) {
-        return (joined & sides) == sides
-            && this.test(world, pos, state, face, pos.offset(vertical).offset(horizontal)) ? corner : 0;
+                       EnumFacing sideways, EnumFacing vertical, int joined, int sides, int corner) {
+        return (joined & sides) == sides && this.test(world, pos, state, face, sideways, vertical)
+            ? corner : 0;
     }
 
     private boolean test(IBlockAccess world, BlockPos pos, IBlockState state, EnumFacing face,
-                         BlockPos target) {
+                         @Nullable EnumFacing sideways, @Nullable EnumFacing vertical) {
+        BlockPos target = sideways == null ? pos : pos.offset(sideways);
+        if (vertical != null) {
+            target = target.offset(vertical);
+        }
         IBlockState other = world.getBlockState(target).getActualState(world, target);
-        return this.connectsTo(state, other, world, pos, target, face);
+        return this.connectsTo(state, other, world, pos, target, face, sideways, vertical);
     }
 }

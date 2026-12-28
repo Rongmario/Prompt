@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.decoration.palettes;
 
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
@@ -12,6 +13,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.block.Surroundings;
 
 /**
  * A pane of Create's own glass. It hides the face it shares with another block of the same kind,
@@ -43,5 +45,10 @@ public class GlassBlock extends BaseBlock {
                                         EnumFacing side) {
         return world.getBlockState(pos.offset(side)).getBlock() != this
             && super.shouldSideBeRendered(state, world, pos, side);
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return Surroundings.container(this);
     }
 }

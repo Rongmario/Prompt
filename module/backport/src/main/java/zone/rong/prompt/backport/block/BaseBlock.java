@@ -19,7 +19,6 @@ import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.common.property.IExtendedBlockState;
 import zone.rong.prompt.backport.blockentity.BlockEntityHooks;
 
 /**
@@ -78,9 +77,7 @@ public class BaseBlock extends Block {
 
     @Override
     public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return state instanceof IExtendedBlockState extended
-            && extended.getUnlistedNames().contains(Surroundings.PROPERTY)
-            ? extended.withProperty(Surroundings.PROPERTY, new Surroundings(world, pos)) : state;
+        return Surroundings.fill(state, world, pos);
     }
 
     /** 1.12.2 leaves the state alone, and a facing or an axis has to turn with a structure. */

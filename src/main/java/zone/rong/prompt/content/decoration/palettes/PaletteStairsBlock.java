@@ -6,8 +6,12 @@
 package zone.rong.prompt.content.decoration.palettes;
 
 import net.minecraft.block.BlockStairs;
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.block.Surroundings;
 
 /**
  * Stairs of one of Create's stones. 1.12.2 stairs take the block they are cut from, which is what
@@ -20,5 +24,15 @@ public class PaletteStairsBlock extends BlockStairs {
         this.setSoundType(properties.soundValue());
         properties.applyTo(this);
         this.useNeighborBrightness = true;
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return Surroundings.container(this, FACING, HALF, SHAPE);
+    }
+
+    @Override
+    public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return Surroundings.fill(state, world, pos);
     }
 }

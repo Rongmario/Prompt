@@ -1,16 +1,7 @@
 {
   "variants": {
-    "axis=x": {
-      "model": "prompt:copper_shingles",
-      "x": 90,
-      "y": 90
-    },
-    "axis=y": {
+    "normal": {
       "model": "prompt:copper_shingles"
-    },
-    "axis=z": {
-      "model": "prompt:copper_shingles",
-      "x": 90
     }
   }
 }

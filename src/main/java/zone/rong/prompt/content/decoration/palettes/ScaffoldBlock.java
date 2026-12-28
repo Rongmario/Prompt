@@ -20,6 +20,7 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.block.Surroundings;
 
 /**
  * Scaffolding. A player walks into it, climbs with jump, sinks with sneak and can stand on top.
@@ -44,7 +45,7 @@ public class ScaffoldBlock extends BaseBlock {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, BOTTOM);
+        return Surroundings.container(this, BOTTOM);
     }
 
     @Override

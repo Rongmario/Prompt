@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.content.decoration.palettes.RoofingBlock;
 import zone.rong.prompt.content.decoration.copper.CopperWeathering;
 import zone.rong.prompt.content.schematics.cannon.SchematicannonBlock;
 import zone.rong.prompt.content.materials.ExperienceBlock;
@@ -1958,8 +1959,8 @@ public final class AllBlocks {
                 boolean waxed = cover.startsWith("waxed_");
                 String name = waxed ? "waxed_" + age + "_" + cover.substring(6) : age + "_" + cover;
                 boolean weathers = !waxed && !age.equals("oxidized_copper");
-                BlockEntry<LayeredBlock> full = Prompt.REGISTRATE
-                    .block(name + "s", p -> weathers ? new CopperWeathering.Full(p) : new LayeredBlock(p))
+                BlockEntry<RoofingBlock> full = Prompt.REGISTRATE
+                    .block(name + "s", p -> weathers ? new CopperWeathering.Full(p) : new RoofingBlock(p))
                     .transform(metal())
                     .simpleItem()
                     .register();

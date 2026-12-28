@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.decoration.palettes;
 
+import net.minecraft.world.IBlockAccess;
+import zone.rong.prompt.backport.block.Surroundings;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -60,8 +62,13 @@ public abstract class PaletteSlabBlock extends BlockSlab {
     @Override
     protected BlockStateContainer createBlockState() {
         return this.isDouble()
-            ? new BlockStateContainer(this, VARIANT)
-            : new BlockStateContainer(this, HALF, VARIANT);
+            ? Surroundings.container(this, VARIANT)
+            : Surroundings.container(this, HALF, VARIANT);
+    }
+
+    @Override
+    public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return Surroundings.fill(state, world, pos);
     }
 
     @Override

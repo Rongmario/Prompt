@@ -7,9 +7,13 @@ package zone.rong.prompt.client.connected;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import net.minecraft.block.Block;
@@ -55,6 +59,11 @@ public final class ConnectedTextures {
         casing(AllBlocks.COPPER_CASING.get(), COPPER);
         casing(AllBlocks.SHADOW_STEEL_CASING.get(), SHADOW_STEEL);
         casing(AllBlocks.REFINED_RADIANCE_CASING.get(), REFINED_RADIANCE);
+        glass();
+        stones();
+        scaffolding();
+        roofing();
+
         BEHAVIOURS.put(AllBlocks.RAILWAY_CASING.get(), new HorizontalCTBehaviour(RAILWAY_SIDE, RAILWAY));
         wears(AllBlocks.RAILWAY_CASING.get(), RAILWAY_SIDE, (state, face) -> true);
 
@@ -120,13 +129,84 @@ public final class ConnectedTextures {
             && here.sides.test(state, face) && there.sides.test(other, face);
     }
 
+    private static void glass() {
+        CTShift framed = shift(CTType.OMNIDIRECTIONAL, "palettes/framed_glass");
+        CTShift horizontal = shift(CTType.HORIZONTAL_KRYPPERS, "palettes/framed_glass",
+            "palettes/horizontal_framed_glass_connected");
+        CTShift vertical = shift(CTType.VERTICAL, "palettes/framed_glass",
+            "palettes/vertical_framed_glass_connected");
+        BEHAVIOURS.put(block("framed_glass"), new SimpleCTBehaviour(framed));
+        BEHAVIOURS.put(block("horizontal_framed_glass"), new HorizontalCTBehaviour(horizontal, framed));
+        BEHAVIOURS.put(block("vertical_framed_glass"), new HorizontalCTBehaviour(vertical, null));
+        BEHAVIOURS.put(block("framed_glass_pane"), new GlassPaneCTBehaviour(framed));
+        BEHAVIOURS.put(block("horizontal_framed_glass_pane"), new GlassPaneCTBehaviour(horizontal));
+        BEHAVIOURS.put(block("vertical_framed_glass_pane"), new GlassPaneCTBehaviour(vertical));
+
+        for (String window : AllBlocks.WINDOWS) {
+            if (window.equals("weathered_iron")) {
+                CTShift[] weathered = IntStream.rangeClosed(1, 4)
+                    .mapToObj(variant -> shift(CTType.RECTANGLE, "palettes/weathered_iron_window",
+                        "palettes/weathered_iron_window_" + variant + "_connected"))
+                    .toArray(CTShift[]::new);
+                BEHAVIOURS.put(block("weathered_iron_window"), new SimpleCTBehaviour(weathered));
+                BEHAVIOURS.put(block("weathered_iron_window_pane"), new GlassPaneCTBehaviour(weathered));
+                continue;
+            }
+            CTShift sheet = shift(window.equals("industrial_iron") ? CTType.RECTANGLE : CTType.VERTICAL,
+                "palettes/" + window + "_window");
+            BEHAVIOURS.put(block(window + "_window"), new HorizontalCTBehaviour(sheet, null));
+            BEHAVIOURS.put(block(window + "_window_pane"), new GlassPaneCTBehaviour(sheet));
+        }
+    }
+
+    private static void stones() {
+        for (String palette : AllBlocks.PALETTES) {
+            String textures = "palettes/stone_types/";
+            CTShift cap = shift(CTType.OMNIDIRECTIONAL, textures + "cap/" + palette + "_cut_cap");
+            BEHAVIOURS.put(block("layered_" + palette), new HorizontalCTBehaviour(
+                shift(CTType.HORIZONTAL_KRYPPERS, textures + "layered/" + palette + "_cut_layered"), cap));
+            BEHAVIOURS.put(block(palette + "_pillar"), new RotatedPillarCTBehaviour(
+                shift(CTType.RECTANGLE, textures + "pillar/" + palette + "_cut_pillar"), cap));
+        }
+    }
+
+    private static void scaffolding() {
+        Map<String, CTShift> casings = Map.of("andesite", ANDESITE, "brass", BRASS, "copper", COPPER);
+        for (String metal : AllBlocks.METALS) {
+            String scaffold = "scaffold/" + metal + "_scaffold";
+            BEHAVIOURS.put(block(metal + "_scaffolding"), new MetalScaffoldingCTBehaviour(
+                shift(CTType.HORIZONTAL, scaffold), shift(CTType.HORIZONTAL, scaffold + "_inside"),
+                casings.get(metal)));
+        }
+    }
+
+    private static void roofing() {
+        Set<Block> roofing = new HashSet<>();
+        AllBlocks.allRoofingBlocks().forEach(entry -> roofing.add(entry.get()));
+        for (String age : AllBlocks.COPPER_AGES) {
+            for (String cover : new String[] {"shingle", "tile"}) {
+                String original = "copper/" + age + "_roof_top";
+                String connected = "copper/" + age + "_" + cover + "s_top_connected";
+                RoofCTBehaviour behaviour = new RoofCTBehaviour(shift(CTType.ROOF, original, connected),
+                    shift(CTType.ROOF_STAIR, original, connected), roofing);
+                for (String name : new String[] {age + "_" + cover, "waxed_" + age + "_" + cover}) {
+                    for (String shape : new String[] {"s", "_slab", "_slab_double", "_stairs"}) {
+                        BEHAVIOURS.put(block(name + shape), behaviour);
+                    }
+                }
+            }
+        }
+    }
+
+    private static Block block(String name) {
+        return Objects.requireNonNull(Block.REGISTRY.getObject(new ResourceLocation(Prompt.ID, name)));
+    }
+
     private static CTShift[] vaultSheets(String size) {
-        return Stream.of("front", "top", "bottom", "side").map(face -> {
-            CTShift sheet = new CTShift(CTType.RECTANGLE, "vault/vault_" + face + "_small",
-                "vault/vault_" + face + "_" + size);
-            SHIFTS.add(sheet);
-            return sheet;
-        }).toArray(CTShift[]::new);
+        return Stream.of("front", "top", "bottom", "side")
+            .map(face -> shift(CTType.RECTANGLE, "vault/vault_" + face + "_small",
+                "vault/vault_" + face + "_" + size))
+            .toArray(CTShift[]::new);
     }
 
     private static void casing(Block block, CTShift shift) {
@@ -164,11 +244,15 @@ public final class ConnectedTextures {
     }
 
     private static CTShift omni(String name) {
-        return new CTShift(CTType.OMNIDIRECTIONAL, name);
+        return new CTShift(CTType.OMNIDIRECTIONAL, name, name + "_connected");
     }
 
     private static CTShift shift(CTType type, String name) {
-        CTShift shift = new CTShift(type, name);
+        return shift(type, name, name + "_connected");
+    }
+
+    private static CTShift shift(CTType type, String original, String connected) {
+        CTShift shift = new CTShift(type, original, connected);
         SHIFTS.add(shift);
         return shift;
     }

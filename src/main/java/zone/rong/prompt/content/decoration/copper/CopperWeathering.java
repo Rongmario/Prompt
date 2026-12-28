@@ -27,9 +27,9 @@ import org.apache.commons.lang3.ArrayUtils;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.content.decoration.palettes.LayeredBlock;
 import zone.rong.prompt.content.decoration.palettes.PaletteSlabBlock;
 import zone.rong.prompt.content.decoration.palettes.PaletteStairsBlock;
+import zone.rong.prompt.content.decoration.palettes.RoofingBlock;
 
 /**
  * The copper roofing greens over time as vanilla's copper does from 1.17. Honeycomb waxes it, which
@@ -164,7 +164,7 @@ public final class CopperWeathering {
         return block.getStateFromMeta(state.getBlock().getMetaFromState(state));
     }
 
-    public static class Full extends LayeredBlock {
+    public static class Full extends RoofingBlock {
 
         public Full(BlockProperties properties) {
             super(properties);

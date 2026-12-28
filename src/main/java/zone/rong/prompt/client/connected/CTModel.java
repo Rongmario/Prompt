@@ -45,7 +45,7 @@ public class CTModel extends BakedModelWrapper<IBakedModel> {
         }
         List<BakedQuad> result = new ArrayList<>(quads.size());
         for (BakedQuad quad : quads) {
-            CTShift shift = this.behaviour.getShift(listed, quad.getFace());
+            CTShift shift = this.behaviour.getShift(listed, quad.getFace(), quad.getSprite(), rand);
             if (shift == null || quad.getSprite() != shift.originalSprite()) {
                 result.add(quad);
                 continue;

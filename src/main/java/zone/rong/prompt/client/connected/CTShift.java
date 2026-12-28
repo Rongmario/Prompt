@@ -23,10 +23,6 @@ public final class CTShift {
     private TextureAtlasSprite originalSprite;
     private TextureAtlasSprite connectedSprite;
 
-    CTShift(CTType type, String name) {
-        this(type, name, name + "_connected");
-    }
-
     CTShift(CTType type, String original, String connected) {
         this.type = type;
         this.original = new ResourceLocation(Prompt.ID, "block/" + original);

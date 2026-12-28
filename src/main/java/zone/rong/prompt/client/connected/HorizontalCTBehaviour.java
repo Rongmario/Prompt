@@ -9,21 +9,22 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jspecify.annotations.Nullable;
 
-/** A block whose sides run on sideways only, and whose ends join with their own texture. */
+/** A block whose sides run on sideways, and whose ends may join with their own texture. */
 @SideOnly(Side.CLIENT)
 public class HorizontalCTBehaviour extends CTBehaviour {
 
     private final CTShift side;
-    private final CTShift end;
+    private final @Nullable CTShift end;
 
-    public HorizontalCTBehaviour(CTShift side, CTShift end) {
+    public HorizontalCTBehaviour(CTShift side, @Nullable CTShift end) {
         this.side = side;
         this.end = end;
     }
 
     @Override
-    public CTShift getShift(IBlockState state, EnumFacing face) {
+    public @Nullable CTShift getShift(IBlockState state, EnumFacing face) {
         return face.getAxis().isHorizontal() ? this.side : this.end;
     }
 }
