@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
+import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.GlStateManager;
+import org.lwjgl.BufferUtils;
+import java.nio.FloatBuffer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -62,6 +69,8 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
 
     private static final Map<Contraption, Baked> CACHE = new WeakHashMap<>();
 
+    private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
+
     @Override
     public boolean shouldRender(T entity) {
         return entity.getContraption() != null && entity.isReadyForRender();
@@ -118,7 +127,9 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
         for (Map.Entry<BlockPos, TileEntity> entry : baked.blockEntities.entrySet()) {
             TileEntity blockEntity = entry.getValue();
             BlockEntityRenderer<TileEntity> renderer = BlockEntityRenderers.rendererFor(blockEntity);
-            if (renderer == null) {
+            TileEntitySpecialRenderer<TileEntity> special = renderer != null ? null
+                : TileEntityRendererDispatcher.instance.getRenderer(blockEntity);
+            if (renderer == null && special == null) {
                 continue;
             }
 
@@ -128,10 +139,30 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
             pose.pushPose();
             pose.translate(local.getX(), local.getY(), local.getZ());
             this.poseBlockEntity(entity, local, blockEntity, pose, partialTick);
-            renderer.render(blockEntity, partialTick, pose, buffer, light,
-                OverlayTexture.NO_OVERLAY);
+            if (renderer != null) {
+                renderer.render(blockEntity, partialTick, pose, buffer, light,
+                    OverlayTexture.NO_OVERLAY);
+            } else {
+                renderImmediately(special, blockEntity, partialTick, pose, light);
+            }
             pose.popPose();
         }
+    }
+
+    /** Chests, signs, banners and the like draw with their own game renderers, under the same pose. */
+    private static void renderImmediately(TileEntitySpecialRenderer<TileEntity> renderer,
+                                          TileEntity blockEntity, float partialTick, PoseStack pose, int light) {
+        MATRIX.clear();
+        pose.last().pose().get(MATRIX);
+
+        GlStateManager.pushMatrix();
+        GlStateManager.multMatrix(MATRIX);
+        RenderHelper.enableStandardItemLighting();
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light % 65536, light / 65536);
+        GlStateManager.color(1, 1, 1, 1);
+        renderer.render(blockEntity, 0, 0, 0, partialTick, -1, 1);
+        RenderHelper.disableStandardItemLighting();
+        GlStateManager.popMatrix();
     }
 
     private static void renderActors(Contraption contraption, Baked baked, float partialTick,
