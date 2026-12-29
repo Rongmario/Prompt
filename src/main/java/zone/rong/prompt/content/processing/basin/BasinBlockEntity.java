@@ -23,6 +23,7 @@ import zone.rong.prompt.foundation.utility.LangBuilder;
 import zone.rong.prompt.foundation.utility.PromptLang;
 import zone.rong.prompt.content.logistics.filter.FilterSlots;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
@@ -104,6 +105,7 @@ public class BasinBlockEntity extends SmartBlockEntity
     private SmartFluidTankBehaviour outputTanks;
 
     private CombinedTankWrapper inputFluidTanks;
+    private CombinedTankWrapper recipeFluidTanks;
     private CombinedTankWrapper outputFluidTanks;
 
     private final BasinItemHandler itemCapability = new BasinItemHandler();
@@ -135,16 +137,16 @@ public class BasinBlockEntity extends SmartBlockEntity
         behaviours.add(new DirectBeltInputBehaviour(this));
 
         this.inputFluidTanks = wrap(this.inputTanks);
+        // A recipe may use what an earlier one left in the output tanks.
+        this.recipeFluidTanks = wrap(this.outputTanks, this.inputTanks);
         this.outputFluidTanks = wrap(this.outputTanks);
     }
 
-    private static CombinedTankWrapper wrap(SmartFluidTankBehaviour behaviour) {
-        TankSegment[] segments = behaviour.getTanks();
-        SmartFluidTank[] tanks = new SmartFluidTank[segments.length];
-        for (int index = 0; index < segments.length; index++) {
-            tanks[index] = segments[index].getTank();
-        }
-        return new CombinedTankWrapper(tanks);
+    private static CombinedTankWrapper wrap(SmartFluidTankBehaviour... behaviours) {
+        return new CombinedTankWrapper(Arrays.stream(behaviours)
+            .flatMap(behaviour -> Arrays.stream(behaviour.getTanks()))
+            .map(TankSegment::getTank)
+            .toArray(SmartFluidTank[]::new));
     }
 
     public FilteringBehaviour getFiltering() {
@@ -167,8 +169,8 @@ public class BasinBlockEntity extends SmartBlockEntity
         return this.outputTanks;
     }
 
-    public CombinedTankWrapper getInputFluidTanks() {
-        return this.inputFluidTanks;
+    public CombinedTankWrapper getRecipeFluidTanks() {
+        return this.recipeFluidTanks;
     }
 
     public boolean isContentsChanged() {

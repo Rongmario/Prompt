@@ -67,7 +67,7 @@ public final class BasinRecipe {
         }
 
         IItemHandler items = basin.getInputInventory();
-        CombinedTankWrapper fluids = basin.getInputFluidTanks();
+        CombinedTankWrapper fluids = basin.getRecipeFluidTanks();
 
         List<ItemStack> outputItems = new ArrayList<>();
         List<FluidStack> outputFluids = new ArrayList<>();
