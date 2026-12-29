@@ -640,6 +640,7 @@ public final class PromptClient {
                 PotatoCannonItemRenderer.tick();
                 ExtendoGripItemRenderer.tick();
                 WorldshaperItemRenderer.tick();
+                WorldshaperRenderHandler.tick();
                 SymmetryMirrorRenderer.tick();
                 GhostBlocks.tick();
                 PlacementClient.tick();

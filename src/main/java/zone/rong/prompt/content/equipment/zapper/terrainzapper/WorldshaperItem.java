@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.equipment.zapper.terrainzapper;
 
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import zone.rong.prompt.content.equipment.zapper.ZapperBeamPacket;
+import zone.rong.prompt.AllSoundEvents;
+import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.tileentity.TileEntitySign;
@@ -183,7 +187,7 @@ public class WorldshaperItem extends Item {
             return new ActionResult<>(EnumActionResult.SUCCESS, shaper);
         }
 
-        net.minecraft.util.math.Vec3d origin = player.getPositionEyes(1.0F);
+        Vec3d origin = player.getPositionEyes(1.0F);
         RayTraceResult hit = world.rayTraceBlocks(origin,
             RaycastHelper.getTraceTarget(player, RANGE, origin), false, false, false);
         if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
@@ -204,6 +208,18 @@ public class WorldshaperItem extends Item {
         if (!(player instanceof FakePlayer)) {
             player.getCooldownTracker().setCooldown(this, 2);
         }
+        fireBeam(world, player, hand, hit.hitVec);
         return new ActionResult<>(EnumActionResult.SUCCESS, shaper);
+    }
+
+    private static void fireBeam(World world, EntityPlayer player, EnumHand hand, Vec3d end) {
+        boolean mainHand = hand == EnumHand.MAIN_HAND;
+        int side = mainHand == (player.getPrimaryHand() == EnumHandSide.RIGHT) ? -1 : 1;
+        Vec3d barrel = player.getPositionEyes(1.0F).add(new Vec3d(side * 0.35, -0.1, 1)
+            .rotatePitch((float) Math.toRadians(-player.rotationPitch))
+            .rotateYaw((float) Math.toRadians(-player.rotationYaw)));
+        AllSoundEvents.WORLDSHAPER_PLACE.playOnServer(world, player.getPosition(), 0.1F, mainHand ? 0.1F : 0.9F);
+        PromptNetwork.sendToClientsTracking(world, player.getPosition(),
+            new ZapperBeamPacket(player.getEntityId(), barrel, end));
     }
 }

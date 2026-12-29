@@ -29,10 +29,10 @@ public final class WorldshaperItemRenderer extends CustomItemRenderer {
     public static void tick() {
         lastFlare = flare;
         flare *= 0.8F;
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.player != null && mc.player.isSwingInProgress && mc.player.swingProgressInt == 0) {
-            flare = 1;
-        }
+    }
+
+    public static void fire() {
+        flare = 1;
     }
 
     @Override
