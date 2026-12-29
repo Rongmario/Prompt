@@ -239,6 +239,7 @@ public final class PromptClient {
     private static final LinkedControllerItemRenderer CONTROLLER = new LinkedControllerItemRenderer();
 
     private static final Map<ItemEntry<?>, CustomItemRenderer> CUSTOM_ITEMS = Map.of(
+        AllItems.EXTENDO_GRIP, new ExtendoGripItemRenderer(),
         AllItems.LINKED_CONTROLLER, CONTROLLER,
         AllItems.WRENCH, new WrenchItemRenderer(),
         AllItems.POTATO_CANNON, new PotatoCannonItemRenderer());
@@ -632,6 +633,7 @@ public final class PromptClient {
                 Outliner.getInstance().tick();
                 WrenchItemRenderer.tick();
                 PotatoCannonItemRenderer.tick();
+                ExtendoGripItemRenderer.tick();
                 GhostBlocks.tick();
                 PlacementClient.tick();
                 SchematicHandler.tick();

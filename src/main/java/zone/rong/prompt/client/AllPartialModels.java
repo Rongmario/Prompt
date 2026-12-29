@@ -346,6 +346,16 @@ public final class AllPartialModels {
     public static final PartialModel SIGNAL_YELLOW_GLOW = block("track_signal/yellow_glow");
     public static final PartialModel SIGNAL_YELLOW = block("track_signal/yellow_tube");
 
+    public static final PartialModel EXTENDO_COG = PartialModel.of(Prompt.ID, "item/extendo_grip/cog");
+
+    public static final PartialModel EXTENDO_THIN_SHORT = PartialModel.of(Prompt.ID, "item/extendo_grip/thin_short");
+
+    public static final PartialModel EXTENDO_THIN_LONG = PartialModel.of(Prompt.ID, "item/extendo_grip/thin_long");
+
+    public static final PartialModel EXTENDO_WIDE_SHORT = PartialModel.of(Prompt.ID, "item/extendo_grip/wide_short");
+
+    public static final PartialModel EXTENDO_WIDE_LONG = PartialModel.of(Prompt.ID, "item/extendo_grip/wide_long");
+
     public static final PartialModel WRENCH_GEAR = PartialModel.of(Prompt.ID, "item/wrench/gear");
 
     public static final PartialModel POTATO_CANNON_COG = PartialModel.of(Prompt.ID, "item/potato_cannon/cog");
@@ -472,6 +482,7 @@ public final class AllPartialModels {
         texture("bogey/wheel"),
         new ResourceLocation("block/dark_oak_log"),
         new ResourceLocation("block/dark_oak_log_top"),
+        new ResourceLocation("block/stripped_dark_oak_log"),
         texture("crafter_thingies"),
         texture("mechanical_arm"), texture("hat_test"),
         texture("blaze_inert"), texture("blaze_idle"), texture("blaze_active"), texture("blaze_super"),

@@ -44,9 +44,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import zone.rong.prompt.Prompt;
-import zone.rong.prompt.backport.render.PoseStack;
 
 /**
  * Reads the item models of Create that 1.12.2 cannot.
@@ -65,13 +63,14 @@ final class CreateItemModelLoader implements ICustomModelLoader {
         "mechanical_roller", "water_wheel");
 
     private static final Map<String, List<Part>> TOOLS = Map.of(
-        "wrench", parts("wrench/gear"),
-        "potato_cannon", parts("potato_cannon/cog"),
+        // The moving parts of these are drawn by their item renderers.
+        "wrench", List.of(),
+        "potato_cannon", List.of(),
+        "extendo_grip", List.of(),
         "handheld_worldshaper", parts("handheld_worldshaper/core",
             "handheld_worldshaper/core_glow", "handheld_worldshaper/accelerator"),
         "wand_of_symmetry", parts("wand_of_symmetry/core", "wand_of_symmetry/bits",
-            "wand_of_symmetry/core_glow"),
-        "extendo_grip", extendoGrip());
+            "wand_of_symmetry/core_glow"));
 
     private static final String SWORD = "cardboard_sword";
 
@@ -166,64 +165,6 @@ final class CreateItemModelLoader implements ICustomModelLoader {
             parts.add(new Part(model, TRSRTransformation.identity()));
         }
         return parts;
-    }
-
-    /** The scissor linkage as Create draws it when the grip is not reaching. */
-    private static List<Part> extendoGrip() {
-        float reach = 0.25F * 0.25F * 0.25F;
-        float extension = 24 + (156 - 24) * reach;
-        float half = extension / 2;
-        float opposite = 180 - extension;
-
-        List<Part> parts = new ArrayList<>(parts("extendo_grip/cog"));
-        PoseStack ms = new PoseStack();
-        ms.translate(0, 1 / 16F, -7 / 16F);
-        ms.scale(1, 1, 1 + reach);
-
-        ms.pushPose();
-        link(parts, ms, "thin_short", -half, 0);
-        ms.translate(0, 5.5F / 16, 0);
-        link(parts, ms, "wide_long", -opposite, 0);
-        ms.translate(0, 11 / 16F, 0);
-        link(parts, ms, "thin_short", opposite, 0.5F / 16);
-        ms.popPose();
-
-        link(parts, ms, "wide_short", half - 180, 0);
-        ms.translate(0, 5.5F / 16, 0);
-        link(parts, ms, "thin_long", opposite, 0);
-        ms.translate(0, 11 / 16F, 0);
-        link(parts, ms, "wide_short", -opposite, 0.5F / 16);
-
-        ms.translate(0, 5.5F / 16, 0);
-        rotateX(ms, 180 - half);
-        ms.mulPose(new Quaternionf().rotationY((float) Math.PI));
-        ms.translate(0, 0, -4 / 16F);
-        ms.scale(1, 1, 1 / (1 + reach));
-        parts.add(new Part("block/deployer/hand_pointing", place(ms)));
-        return parts;
-    }
-
-    /** Turns to the next link and adds it. The turn stays, and {@code gap} moves what follows too. */
-    private static void link(List<Part> parts, PoseStack ms, String model, float degrees, float gap) {
-        rotateX(ms, degrees);
-        ms.translate(0, gap, 0);
-        ms.pushPose();
-        ms.translate(0, 0.5F, 0.5F);
-        parts.add(new Part("extendo_grip/" + model, place(ms)));
-        ms.popPose();
-    }
-
-    private static void rotateX(PoseStack ms, float degrees) {
-        ms.mulPose(new Quaternionf().rotationX((float) Math.toRadians(degrees)));
-    }
-
-    private static TRSRTransformation place(PoseStack ms) {
-        Matrix4f m = ms.last().pose();
-        return TRSRTransformation.blockCenterToCorner(new TRSRTransformation(new javax.vecmath.Matrix4f(
-            m.m00(), m.m10(), m.m20(), m.m30(),
-            m.m01(), m.m11(), m.m21(), m.m31(),
-            m.m02(), m.m12(), m.m22(), m.m32(),
-            m.m03(), m.m13(), m.m23(), m.m33())));
     }
 
     /** A model with its own default placement, and the parts drawn along with it. */
