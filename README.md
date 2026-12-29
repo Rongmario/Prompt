@@ -36,10 +36,7 @@ Every processing and recipe package on the backlog is done.
 ### Known limits
 
 - Ponder scenes are not in.
-- There are no in-game config screens and no Create main menu screen.
-- Trains have one track material and no upside-down bogeys. Girders do not shape themselves under rails.
-- Flap display boards do not animate.
-- Belts and presses on moving contraptions stay still, and their translucent blocks are unsorted.
+- Belts and presses on moving contraptions stay still.
 - Block entity models are instanced through CrankShaft. Belts, scrolling textures and contraptions
   are still drawn the ordinary way.
 

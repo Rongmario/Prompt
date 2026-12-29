@@ -13,6 +13,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jspecify.annotations.Nullable;
+import zone.rong.prompt.content.decoration.copycat.CopycatBlock;
 
 /** Which of a block's textures join up, and with which neighbours. */
 @SideOnly(Side.CLIENT)
@@ -53,7 +54,7 @@ public abstract class CTBehaviour {
             || along(axis, pos) != along(axis, otherPos)) {
             return false;
         }
-        return this.connectsTo(state, blocking.getActualState(world, blockingPos), world, pos,
+        return this.connectsTo(state, CopycatBlock.appearance(world, blockingPos, pos, face), world, pos,
             blockingPos, face);
     }
 
@@ -139,7 +140,7 @@ public abstract class CTBehaviour {
         if (vertical != null) {
             target = target.offset(vertical);
         }
-        IBlockState other = world.getBlockState(target).getActualState(world, target);
+        IBlockState other = CopycatBlock.appearance(world, target, pos, face);
         return this.connectsTo(state, other, world, pos, target, face, sideways, vertical);
     }
 }

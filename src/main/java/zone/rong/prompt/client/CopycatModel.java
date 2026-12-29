@@ -42,6 +42,13 @@ import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.content.decoration.copycat.CopycatBlock;
+import net.minecraft.init.Blocks;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.WorldType;
+import net.minecraft.world.biome.Biome;
+import zone.rong.prompt.backport.block.Surroundings;
 
 /**
  * Draws a copycat out of the block it wears: that block's own model, cut down to the copycat's
@@ -82,11 +89,18 @@ public class CopycatModel implements IBakedModel {
         if (state.getBlock() instanceof CopycatBarsBlock) {
             return this.bars(state, side, rand, material, model);
         }
+        // A material that connects its textures looks round from where the copycat stands.
+        IBlockState placed = material;
+        Surroundings around = extended.getValue(Surroundings.PROPERTY);
+        if (around != null && state.getBlock() instanceof CopycatBlock copycat) {
+            placed = Surroundings.fill(material,
+                new Reach(around.world(), copycat, extended.getClean(), around.pos()), around.pos());
+        }
         if (state.getBlock() instanceof CopycatStepBlock) {
-            return cut(model, material, side, rand, step(state));
+            return cut(model, placed, side, rand, step(state));
         }
         if (material.getBlock() instanceof BlockTrapDoor) {
-            return model.getQuads(material, side, rand);
+            return model.getQuads(placed, side, rand);
         }
         if (material.getBlock() instanceof BlockPane) {
             IBlockState bars = AllBlocks.COPYCAT_BARS.getDefaultState()
@@ -95,7 +109,7 @@ public class CopycatModel implements IBakedModel {
                 return frame.bars(bars, side, rand, material, model);
             }
         }
-        return cut(model, material, side, rand, panel(state));
+        return cut(model, placed, side, rand, panel(state));
     }
 
     /** A solid material goes in the mipped cutout layer, because a copycat never asks for solid. */
@@ -316,4 +330,50 @@ public class CopycatModel implements IBakedModel {
 
     /** A part of the material's block, where it goes, and the faces it does not bring. */
     private record Slice(AxisAlignedBB box, Vec3d move, Set<EnumFacing> skipped) {}
+
+    /** The world as the material of a copycat sees it, with what it may not connect to left out. */
+    private record Reach(IBlockAccess world, CopycatBlock copycat, IBlockState state, BlockPos from)
+        implements IBlockAccess {
+
+        @Override
+        public IBlockState getBlockState(BlockPos pos) {
+            return this.copycat.connectsTexturesToward(this.world, this.from, pos, this.state)
+                ? this.world.getBlockState(pos) : Blocks.AIR.getDefaultState();
+        }
+
+        @Override
+        public @Nullable TileEntity getTileEntity(BlockPos pos) {
+            return this.world.getTileEntity(pos);
+        }
+
+        @Override
+        public int getCombinedLight(BlockPos pos, int lightValue) {
+            return this.world.getCombinedLight(pos, lightValue);
+        }
+
+        @Override
+        public boolean isAirBlock(BlockPos pos) {
+            return this.getBlockState(pos).getBlock().isAir(this.getBlockState(pos), this, pos);
+        }
+
+        @Override
+        public Biome getBiome(BlockPos pos) {
+            return this.world.getBiome(pos);
+        }
+
+        @Override
+        public int getStrongPower(BlockPos pos, EnumFacing direction) {
+            return this.world.getStrongPower(pos, direction);
+        }
+
+        @Override
+        public WorldType getWorldType() {
+            return this.world.getWorldType();
+        }
+
+        @Override
+        public boolean isSideSolid(BlockPos pos, EnumFacing side, boolean otherwise) {
+            return this.getBlockState(pos).isSideSolid(this, pos, side);
+        }
+    }
 }

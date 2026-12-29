@@ -49,6 +49,7 @@ import zone.rong.prompt.AllOreDictionary;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.backport.block.Surroundings;
 
 /**
  * What every copycat shares: a block it wears, and that block's sound, light, grip and strength.
@@ -66,7 +67,7 @@ public abstract class CopycatBlock extends BaseBlock implements IWrenchable {
 
     /** The copycat's own properties, with the material slot added. */
     protected BlockStateContainer extendedState(IProperty<?>... listed) {
-        return new ExtendedBlockState(this, listed, new IUnlistedProperty<?>[] { MATERIAL });
+        return new ExtendedBlockState(this, listed, new IUnlistedProperty<?>[] { MATERIAL, Surroundings.PROPERTY });
     }
 
     @Override
@@ -112,7 +113,33 @@ public abstract class CopycatBlock extends BaseBlock implements IWrenchable {
     @Override
     public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
         return state instanceof IExtendedBlockState extended
-            ? extended.withProperty(MATERIAL, getMaterial(world, pos)) : state;
+            ? Surroundings.fill(extended.withProperty(MATERIAL, getMaterial(world, pos)), world, pos)
+            : state;
+    }
+
+    /**
+     * How the block at {@code at} looks to a texture connecting from {@code from}, which for a
+     * copycat may be what it wears.
+     */
+    public static IBlockState appearance(IBlockAccess world, BlockPos at, BlockPos from, EnumFacing face) {
+        IBlockState state = world.getBlockState(at).getActualState(world, at);
+        if (!(state.getBlock() instanceof CopycatBlock copycat)
+            || copycat.ignoresConnectivity(world, state, face, at, from)) {
+            return state;
+        }
+        IBlockState material = getMaterial(world, at);
+        return material == null ? state : material;
+    }
+
+    /** Whether a texture connecting from {@code to} sees this copycat and not what it wears. */
+    protected boolean ignoresConnectivity(IBlockAccess world, IBlockState state, EnumFacing face,
+                                          BlockPos from, BlockPos to) {
+        return true;
+    }
+
+    /** Whether what the copycat at {@code from} wears may connect its texture toward {@code to}. */
+    public boolean connectsTexturesToward(IBlockAccess world, BlockPos from, BlockPos to, IBlockState state) {
+        return false;
     }
 
     /** What the copycat there is wearing, or null. */

@@ -44,6 +44,38 @@ public class CopycatPanelBlock extends CopycatBlock {
     }
 
     @Override
+    protected boolean ignoresConnectivity(IBlockAccess world, IBlockState state, EnumFacing face,
+                                          BlockPos from, BlockPos to) {
+        EnumFacing support = state.getValue(FACING);
+        IBlockState other = world.getBlockState(to);
+        if (other.getBlock() != this) {
+            return face != support;
+        }
+        return support.getOpposite() == other.getValue(FACING) && ahead(support, from, to) <= 0;
+    }
+
+    @Override
+    public boolean connectsTexturesToward(IBlockAccess world, BlockPos from, BlockPos to, IBlockState state) {
+        EnumFacing support = state.getValue(FACING);
+        if (to.equals(from.offset(support.getOpposite()))) {
+            return false;
+        }
+        IBlockState other = world.getBlockState(to);
+        if (other.getBlock() != this) {
+            return ahead(support, from, to) != -1;
+        }
+        return other.getValue(FACING) == support.getOpposite()
+            || other == state && ahead(support, from, to) == 0;
+    }
+
+    /** How far {@code from} lies from {@code to}, going away from the support. */
+    private static int ahead(EnumFacing support, BlockPos from, BlockPos to) {
+        BlockPos step = from.subtract(to);
+        return -(step.getX() * support.getXOffset() + step.getY() * support.getYOffset()
+            + step.getZ() * support.getZOffset());
+    }
+
+    @Override
     protected BlockStateContainer createBlockState() {
         return this.extendedState(FACING);
     }

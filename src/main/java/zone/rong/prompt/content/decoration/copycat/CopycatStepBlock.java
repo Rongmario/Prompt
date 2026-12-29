@@ -40,6 +40,38 @@ public class CopycatStepBlock extends CopycatBlock {
     }
 
     @Override
+    protected boolean ignoresConnectivity(IBlockAccess world, IBlockState state, EnumFacing face,
+                                          BlockPos from, BlockPos to) {
+        IBlockState other = world.getBlockState(to);
+        if (other.getBlock() != this) {
+            return true;
+        }
+        BlockPos step = from.subtract(to);
+        if (!state.getValue(TOP).equals(other.getValue(TOP))) {
+            return step.getY() == 0;
+        }
+        EnumFacing facing = state.getValue(FACING);
+        return facing == other.getValue(FACING).getOpposite()
+            && step.getX() * facing.getXOffset() + step.getZ() * facing.getZOffset() >= 0;
+    }
+
+    @Override
+    public boolean connectsTexturesToward(IBlockAccess world, BlockPos from, BlockPos to, IBlockState state) {
+        EnumFacing facing = state.getValue(FACING);
+        IBlockState other = world.getBlockState(to);
+        if (from.equals(to.offset(facing)) || other.getBlock() != this) {
+            return false;
+        }
+        BlockPos step = from.subtract(to);
+        boolean sameHalf = state.getValue(TOP).equals(other.getValue(TOP));
+        if (step.getY() != 0) {
+            return !sameHalf && step.getY() > 0 == other.getValue(TOP);
+        }
+        return sameHalf && other.getValue(FACING) == facing.getOpposite()
+            || other == state && step.getX() * facing.getXOffset() + step.getZ() * facing.getZOffset() == 0;
+    }
+
+    @Override
     protected BlockStateContainer createBlockState() {
         return this.extendedState(FACING, TOP);
     }
