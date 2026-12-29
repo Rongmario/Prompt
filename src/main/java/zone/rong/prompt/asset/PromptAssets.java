@@ -1751,6 +1751,9 @@ private static void pistons() {
         blockModel("mechanical_pump/item");
         itemModel("mechanical_pump");
         blockModel("spout/block");
+        blockModel("spout/top");
+        blockModel("spout/middle");
+        blockModel("spout/bottom");
         blockModel("spout/item");
         itemModel("spout");
         blockModel("item_drain");

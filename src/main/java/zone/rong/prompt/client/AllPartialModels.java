@@ -80,6 +80,12 @@ public final class AllPartialModels {
 
     public static final PartialModel FLUID_PIPE_CASING = block("fluid_pipe/casing");
 
+    public static final PartialModel SPOUT_TOP = block("spout/top");
+
+    public static final PartialModel SPOUT_MIDDLE = block("spout/middle");
+
+    public static final PartialModel SPOUT_BOTTOM = block("spout/bottom");
+
     public static final PartialModel ENGINE_PISTON = block("steam_engine/piston");
 
     public static final PartialModel ENGINE_LINKAGE = block("steam_engine/linkage");

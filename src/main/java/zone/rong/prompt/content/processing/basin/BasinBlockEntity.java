@@ -80,8 +80,15 @@ public class BasinBlockEntity extends SmartBlockEntity
     private final List<ItemStack> spoutItems = new ArrayList<>();
     private final List<FluidStack> spoutFluids = new ArrayList<>();
 
-    /** Fluids just poured out of the spout, on their way to the clients. */
+    /** How many ticks a fluid or item shows leaving the spout. */
+    public static final int LEAVING_TIME = 10;
+
+    /** What just left the spout, on its way to the clients. */
     private final List<FluidStack> poured = new ArrayList<>();
+    private final List<ItemStack> dropped = new ArrayList<>();
+
+    /** Client only. Each item seen leaving the spout, and the ticks it has left to show. */
+    private final Map<ItemStack, Integer> leaving = new LinkedHashMap<>();
 
     /** Client only. Each fluid seen leaving the spout, and the ticks it has left to show. */
     private final Map<FluidStack, Integer> pouring = new LinkedHashMap<>();
@@ -293,6 +300,11 @@ public class BasinBlockEntity extends SmartBlockEntity
             ItemStack stack = this.spoutItems.get(index);
             ItemStack left = this.pourItem(stack, target, facing);
             moved |= left.getCount() != stack.getCount();
+            if (left.getCount() != stack.getCount()) {
+                ItemStack gone = stack.copy();
+                gone.shrink(left.getCount());
+                this.dropped.add(gone);
+            }
             this.spoutItems.set(index, left);
         }
         this.spoutItems.removeIf(ItemStack::isEmpty);
@@ -312,7 +324,7 @@ public class BasinBlockEntity extends SmartBlockEntity
         if (moved) {
             this.notifyChangeOfContents();
         }
-        if (!this.poured.isEmpty()) {
+        if (!this.poured.isEmpty() || !this.dropped.isEmpty()) {
             this.sendData();
         }
     }
@@ -430,6 +442,11 @@ public class BasinBlockEntity extends SmartBlockEntity
             && this.inputTanks.isEmpty() && this.outputTanks.isEmpty();
     }
 
+    /** Client only. */
+    public Map<ItemStack, Integer> getLeavingItems() {
+        return this.leaving;
+    }
+
     /** Blots on the surface where the basin holds two fluids, and drops from the spout. */
     private void spawnFluidParticles() {
         EnumFacing facing = this.getBlockState().getValue(BasinBlock.FACING);
@@ -445,6 +462,7 @@ public class BasinBlockEntity extends SmartBlockEntity
             });
         }
         this.pouring.entrySet().removeIf(entry -> entry.setValue(entry.getValue() - 1) <= 1);
+        this.leaving.entrySet().removeIf(entry -> entry.setValue(entry.getValue() - 1) <= 1);
 
         boolean stirred = this.getOperator() instanceof MechanicalMixerBlockEntity mixer && mixer.running
             && mixer.runningTicks <= 20;
@@ -508,6 +526,12 @@ public class BasinBlockEntity extends SmartBlockEntity
             result.setTag("Poured", out);
             this.poured.clear();
         }
+        if (clientPacket && !this.dropped.isEmpty()) {
+            NBTTagList out = new NBTTagList();
+            this.dropped.forEach(stack -> out.appendTag(stack.serializeNBT()));
+            result.setTag("Dropped", out);
+            this.dropped.clear();
+        }
         if (this.preferredSpout != null) {
             result.setInteger("PreferredSpout", this.preferredSpout.getIndex());
         }
@@ -523,7 +547,12 @@ public class BasinBlockEntity extends SmartBlockEntity
             for (NBTBase entry : tag.getTagList("Poured", Constants.NBT.TAG_COMPOUND)) {
                 FluidStack fluid = FluidStack.loadFluidStackFromNBT((NBTTagCompound) entry);
                 if (fluid != null && this.pouring.size() < 3) {
-                    this.pouring.put(fluid, 10);
+                    this.pouring.put(fluid, LEAVING_TIME);
+                }
+            }
+            for (NBTBase entry : tag.getTagList("Dropped", Constants.NBT.TAG_COMPOUND)) {
+                if (this.leaving.size() < 3) {
+                    this.leaving.put(new ItemStack((NBTTagCompound) entry), LEAVING_TIME);
                 }
             }
         }
