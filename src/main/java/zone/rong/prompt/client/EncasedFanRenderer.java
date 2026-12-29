@@ -7,6 +7,7 @@ package zone.rong.prompt.client;
 
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
@@ -34,14 +35,20 @@ public final class EncasedFanRenderer extends BlockEntityRenderer<EncasedFanBloc
         EnumFacing facing = blockEntity.getBlockState().getValue(DirectionalKineticBlock.FACING);
         EnumFacing.Axis axis = facing.getAxis();
         float speed = blockEntity.getSpeed();
+        // The casing takes the block's own light, so each part reads it from the side it shows on.
+        World world = blockEntity.getWorld();
+        int behind = world == null ? packedLight
+            : world.getCombinedLight(blockEntity.getPos().offset(facing.getOpposite()), 0);
+        int inFront = world == null ? packedLight
+            : world.getCombinedLight(blockEntity.getPos().offset(facing), 0);
 
         this.part(AllPartialModels.SHAFT_HALF, facing, axis,
             KineticBlockEntityRenderer.angle(blockEntity, partialTick, speed),
-            pose, buffer, packedLight, packedOverlay);
+            pose, buffer, behind, packedOverlay);
 
         this.part(AllPartialModels.ENCASED_FAN_INNER, facing, axis,
             KineticBlockEntityRenderer.angle(partialTick, propellerSpeed(speed)),
-            pose, buffer, packedLight, packedOverlay);
+            pose, buffer, inFront, packedOverlay);
     }
 
     private static float propellerSpeed(float speed) {
