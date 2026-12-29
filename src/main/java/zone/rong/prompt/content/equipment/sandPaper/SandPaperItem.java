@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.equipment.sandPaper;
 
+import net.minecraft.util.SoundCategory;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.entity.EntityLivingBase;
@@ -142,6 +143,26 @@ public class SandPaperItem extends Item {
         paper.damageItem(1, player);
         AllSoundEvents.SANDING_SHORT.playOnServer(world, player.getPosition());
         return paper;
+    }
+
+    /** Grit flies off what is being polished, and the sanding is heard every seventh tick. */
+    @Override
+    public void onUsingTick(ItemStack paper, EntityLivingBase entity, int count) {
+        ItemStack polished = polishing(paper);
+        if (!entity.world.isRemote || polished.isEmpty()) {
+            return;
+        }
+        Vec3d look = entity.getLookVec();
+        Vec3d at = entity.getPositionEyes(1.0F).add(look.scale(0.5)).subtract(0, 0.2, 0);
+        entity.world.spawnParticle(EnumParticleTypes.ITEM_CRACK, at.x, at.y, at.z,
+            look.x * 0.1 + (entity.world.rand.nextDouble() - 0.5) * 0.1, 0.05,
+            look.z * 0.1 + (entity.world.rand.nextDouble() - 0.5) * 0.1,
+            Item.getIdFromItem(polished.getItem()), polished.getMetadata());
+        if ((USE_TICKS - count - 6) % 7 == 0) {
+            entity.world.playSound(entity.posX, entity.posY, entity.posZ,
+                AllSoundEvents.SANDING_SHORT.getMainEvent(), SoundCategory.PLAYERS,
+                0.9F + 0.2F * entity.world.rand.nextFloat(), 0.9F + 0.2F * entity.world.rand.nextFloat(), false);
+        }
     }
 
     /** Letting go early hands the item back unpolished. */

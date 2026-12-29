@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.util.EnumHand;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraft.util.EnumHandSide;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.client.model.ModelBiped;
 import zone.rong.prompt.content.kinetics.steamEngine.SteamEngineBlockEntity;
 import zone.rong.prompt.content.equipment.armor.BacktankBlockEntity;
 import zone.rong.prompt.content.fluids.pipes.StraightPipeBlockEntity;
@@ -567,6 +572,29 @@ public final class PromptClient {
         }
         Outliner.getInstance().render(BlockEntityRenderers.pose(), BlockEntityRenderers.buffers(),
             cameraPosition(), viewer.getPositionEyes(partialTicks), partialTicks);
+    }
+
+    /**
+     * Raises a player's arms to the potato cannon and worldshaper. The player renderer has chosen its
+     * poses by the time this fires, so what is set here stands.
+     */
+    @SubscribeEvent
+    public static void onRenderLiving(RenderLivingEvent.Pre<EntityLivingBase> event) {
+        if (!(event.getEntity() instanceof EntityPlayer player) || player.isSwingInProgress
+            || !(event.getRenderer().getMainModel() instanceof ModelBiped model)) {
+            return;
+        }
+        for (EnumHand hand : EnumHand.values()) {
+            Item held = player.getHeldItem(hand).getItem();
+            if (held != AllItems.POTATO_CANNON.get() && held != AllItems.WORLDSHAPER.get()) {
+                continue;
+            }
+            if (hand == EnumHand.MAIN_HAND == (player.getPrimaryHand() == EnumHandSide.RIGHT)) {
+                model.rightArmPose = ModelBiped.ArmPose.BOW_AND_ARROW;
+            } else {
+                model.leftArmPose = ModelBiped.ArmPose.BOW_AND_ARROW;
+            }
+        }
     }
 
     /** Jump climbs scaffolding, which has nothing to walk into the way a ladder has. */
