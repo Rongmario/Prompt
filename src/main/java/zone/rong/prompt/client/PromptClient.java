@@ -171,6 +171,7 @@ import zone.rong.prompt.content.kinetics.transmission.ClutchBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.GearshiftBlockEntity;
 import zone.rong.prompt.content.kinetics.transmission.sequencer.SequencedGearshiftBlockEntity;
 import zone.rong.prompt.selfcheck.TrainWorldSelfCheck;
+import zone.rong.prompt.selfcheck.gametest.GameTestSelfCheck;
 import zone.rong.prompt.selfcheck.WorldSelfCheck;
 import zone.rong.prompt.content.contraptions.ControlledContraptionEntity;
 import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
@@ -736,6 +737,9 @@ public final class PromptClient {
         }
         if (WorldSelfCheck.enabled()) {
             WorldSelfCheck.onClientTick(event);
+        }
+        if (GameTestSelfCheck.enabled()) {
+            GameTestSelfCheck.onClientTick(event);
         }
     }
 

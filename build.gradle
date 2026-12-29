@@ -172,6 +172,14 @@ cleanroom {
                 if (project.hasProperty('traincheck')) {
                     jvmArgs '-Dprompt.traincheck=true'
                 }
+                // -Pgametest=<dir> runs Create's game tests, see
+                // zone.rong.prompt.selfcheck.gametest.GameTestSelfCheck.
+                if (project.hasProperty('gametest')) {
+                    jvmArgs "-Dprompt.gametest=${project.property('gametest')}"
+                }
+                if (project.hasProperty('gametestOnly')) {
+                    jvmArgs "-Dprompt.gametest.only=${project.property('gametestOnly')}"
+                }
             }
         }
         server {
