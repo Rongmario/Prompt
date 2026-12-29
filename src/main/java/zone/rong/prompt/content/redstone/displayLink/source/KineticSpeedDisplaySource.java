@@ -31,6 +31,11 @@ public class KineticSpeedDisplaySource extends SingleLineDisplaySource {
     }
 
     @Override
+    protected String flapCycle(DisplayLinkContext context) {
+        return "numeric";
+    }
+
+    @Override
     protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
         if (!(context.getSourceBlockEntity() instanceof SpeedGaugeBlockEntity gauge)) {
             return "0";

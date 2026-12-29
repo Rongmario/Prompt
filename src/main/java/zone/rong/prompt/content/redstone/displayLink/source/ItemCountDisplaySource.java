@@ -27,6 +27,11 @@ public class ItemCountDisplaySource extends SingleLineDisplaySource {
     }
 
     @Override
+    protected String flapCycle(DisplayLinkContext context) {
+        return "numeric";
+    }
+
+    @Override
     protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
         if (!(context.getSourceBlockEntity() instanceof SmartObserverBlockEntity observer)) {
             return "0";

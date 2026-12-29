@@ -27,6 +27,12 @@ public class NixieTubeDisplaySource extends SingleLineDisplaySource {
     }
 
     @Override
+    protected String flapCycle(DisplayLinkContext context) {
+        return context.getSourceBlockEntity() instanceof NixieTubeBlockEntity nixie
+            && nixie.getFullText().matches("-?\\d+") ? "numeric" : "alphabet";
+    }
+
+    @Override
     protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
         return context.getSourceBlockEntity() instanceof NixieTubeBlockEntity nixie
             ? nixie.getFullText() : "";

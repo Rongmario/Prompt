@@ -36,6 +36,13 @@ prompt.backtank.air=空氣：%s / %s
 
 
 prompt.flap_display.line_cleared=已清除第 %s 行
+prompt.flap_display.cycles.alphabet= ;A;B;C;D;E;F;G;H;I;J;K;L;M;N;O;P;Q;R;S;T;U;V;W;X;Y;Z
+prompt.flap_display.cycles.numeric= ;0;1;2;3;4;5;6;7;8;9
+prompt.flap_display.cycles.arrival_time=   ; 分;現在;15 秒;30 秒;45 秒
+prompt.flap_display.cycles.instant= ; 
+prompt.flap_display.cycles.pixel=█;▓;▒
+prompt.flap_display.cycles.shortened_numbers= ;K;M
+prompt.flap_display.cycles.fluid_units=mB;B 
 
 prompt.fluid_tank.contents=%s/%s mB %s
 
@@ -135,6 +142,7 @@ prompt.display_text.time.pm=下午
 prompt.display_text.departure.now=即将
 prompt.display_text.departure.minutes=%s分
 prompt.display_text.departure.seconds=%s秒
+prompt.display_text.departure.min=分
 prompt.display_text.duration.minute=分鐘
 prompt.display_text.duration.minutes=分鐘
 prompt.display_text.duration.second=秒

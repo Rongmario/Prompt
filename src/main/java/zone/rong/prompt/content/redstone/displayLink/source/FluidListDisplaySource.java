@@ -65,4 +65,16 @@ public class FluidListDisplaySource extends ValueListDisplaySource {
         return this.shortenNumbers(context) && amount >= 1000
             ? amount / 100 / 10.0F + "B" : amount + "mB";
     }
+
+    @Override
+    protected List<String> flapValue(DisplayLinkContext context, long amount) {
+        return this.shortenNumbers(context) && amount >= 1000
+            ? List.of(String.valueOf(amount / 100 / 10.0F), "B")
+            : List.of(Long.toString(amount), "mB");
+    }
+
+    @Override
+    protected String flapUnitCycle() {
+        return "fluid_units";
+    }
 }

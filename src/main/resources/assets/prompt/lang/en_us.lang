@@ -36,6 +36,13 @@ prompt.backtank.air=Air: %s / %s
 
 
 prompt.flap_display.line_cleared=Line %s cleared
+prompt.flap_display.cycles.alphabet= ;A;B;C;D;E;F;G;H;I;J;K;L;M;N;O;P;Q;R;S;T;U;V;W;X;Y;Z
+prompt.flap_display.cycles.numeric= ;0;1;2;3;4;5;6;7;8;9
+prompt.flap_display.cycles.arrival_time=   ; min;now;15s;30s;45s
+prompt.flap_display.cycles.instant= ; 
+prompt.flap_display.cycles.pixel=█;▓;▒
+prompt.flap_display.cycles.shortened_numbers= ;K;M
+prompt.flap_display.cycles.fluid_units=mB;B 
 
 prompt.fluid_tank.contents=%s/%s mB of %s
 
@@ -135,6 +142,7 @@ prompt.display_text.time.pm=pm
 prompt.display_text.departure.now=now
 prompt.display_text.departure.minutes=%s min
 prompt.display_text.departure.seconds=%ss
+prompt.display_text.departure.min=min
 prompt.display_text.duration.minute=Minute
 prompt.display_text.duration.minutes=Minutes
 prompt.display_text.duration.second=Second

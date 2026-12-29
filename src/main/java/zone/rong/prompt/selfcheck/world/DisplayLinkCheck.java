@@ -29,6 +29,11 @@ import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlock;
 import zone.rong.prompt.content.redstone.displayLink.DisplayLinkBlockEntity;
 import zone.rong.prompt.content.redstone.lectern.LecternBlockEntity;
 import zone.rong.prompt.content.redstone.smartObserver.SmartObserverBlock;
+import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.content.kinetics.motor.CreativeMotorBlockEntity;
+import zone.rong.prompt.content.trains.display.FlapDisplayBlock;
+import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
+import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.selfcheck.WorldCheck;
 
 /** A link placed by two clicks, writing to signs and a lectern from a distance. */
@@ -52,6 +57,18 @@ public class DisplayLinkCheck implements WorldCheck {
         world.setBlockState(plot.add(9, 1, 7), Blocks.STANDING_SIGN.getDefaultState(), 2);
         world.setBlockState(plot.add(12, 1, 7), Blocks.STANDING_SIGN.getDefaultState(), 2);
         world.setBlockState(plot.add(9, 1, 11), AllBlocks.LECTERN.get().getDefaultState());
+
+        for (BlockPos board : BlockPos.getAllInBox(plot.add(15, 1, 3), plot.add(16, 2, 3))) {
+            world.setBlockState(board, AllBlocks.DISPLAY_BOARD.get().getDefaultState()
+                .withProperty(FlapDisplayBlock.HORIZONTAL_FACING, EnumFacing.SOUTH));
+        }
+        BlockPos cog = plot.add(14, 1, 3);
+        BlockPos motor = cog.north();
+        world.setBlockState(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.SOUTH));
+        ((CreativeMotorBlockEntity) world.getTileEntity(motor)).setGeneratedSpeed(64);
+        world.setBlockState(cog, AllBlocks.COGWHEEL.getDefaultState()
+            .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Z));
 
         world.setBlockState(plot.add(2, 1, 12), Blocks.COMMAND_BLOCK.getDefaultState());
         BlockPos table = plot.add(15, 1, 15);
@@ -93,6 +110,8 @@ public class DisplayLinkCheck implements WorldCheck {
         this.expectLine(world, sign, 0, "7 Cobblestone", failures);
         this.expectLine(world, sign, 1, "Total 12", failures);
 
+        this.readBoard(world, plot, observer, failures);
+
         BlockPos stand = plot.add(9, 1, 11);
         LecternBlockEntity lectern = (LecternBlockEntity) world.getTileEntity(stand);
         lectern.setBook(new ItemStack(Items.WRITABLE_BOOK));
@@ -133,6 +152,34 @@ public class DisplayLinkCheck implements WorldCheck {
         this.link(world, plot.add(15, 2, 15), EnumFacing.UP, board)
             .configure("max_enchant_level", new NBTTagCompound(), 1);
         this.expectLine(world, board, 1, "30", failures);
+    }
+
+    /** Seen from the south the west column is on the left, and its top block holds the text. */
+    private void readBoard(WorldServer world, BlockPos plot, BlockPos observer, List<String> failures) {
+        BlockPos corner = plot.add(15, 2, 3);
+        FlapDisplayBlockEntity controller =
+            ((FlapDisplayBlockEntity) world.getTileEntity(plot.add(16, 1, 3))).getController();
+        if (!controller.getPos().equals(corner) || controller.xSize != 2 || controller.ySize != 2) {
+            failures.add("four boards join as " + controller.xSize + "x" + controller.ySize
+                + " held at " + controller.getPos());
+            return;
+        }
+        this.link(world, observer.north(), EnumFacing.NORTH, corner)
+            .configure("list_items", new NBTTagCompound(), 0);
+        // Loading the saved board lays the text out on its flaps as a client would.
+        FlapDisplayBlockEntity loaded = new FlapDisplayBlockEntity();
+        loaded.setWorld(world);
+        loaded.readFromNBT(controller.writeToNBT(new NBTTagCompound()));
+        List<String> flaps = loaded.getLines().get(0).getSections().stream()
+            .map(section -> section.shown)
+            .toList();
+        if (!flaps.equals(List.of("   7", "", "CO"))) {
+            failures.add("a board lays seven cobblestone out as " + flaps);
+        }
+        int digits = loaded.getLines().get(0).getSections().getFirst().options().length;
+        if (digits != 11) {
+            failures.add("a number flap turns through " + digits + " characters");
+        }
     }
 
     private DisplayLinkBlockEntity link(WorldServer world, BlockPos pos, EnumFacing facing,

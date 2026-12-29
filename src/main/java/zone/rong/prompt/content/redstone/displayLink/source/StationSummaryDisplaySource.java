@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.redstone.displayLink.source;
 
+import zone.rong.prompt.content.trains.display.FlapDisplaySection;
+import zone.rong.prompt.content.trains.display.FlapDisplayLayout;
+import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,12 +42,19 @@ public class StationSummaryDisplaySource extends DisplaySource {
 
     @Override
     public List<String> provideText(DisplayLinkContext context, DisplayTargetStats stats) {
-        String filter = context.config().getString("Filter");
-        if (filter.isEmpty()
-            && context.getSourceBlockEntity() instanceof StationBlockEntity block) {
-            GlobalStation station = block.getStation();
-            filter = station == null ? "" : station.name;
-        }
+        return this.provideFlapDisplayText(context, stats).stream()
+            .map(row -> {
+                String minutes = row.getFirst();
+                String time = minutes.isEmpty() ? row.get(1) : text("departure.minutes", minutes);
+                return time + " " + String.join(" ", row.subList(2, row.size()));
+            })
+            .toList();
+    }
+
+    /** Minutes and the rest of the time, the train, its title, and the platform where they differ. */
+    @Override
+    public List<List<String>> provideFlapDisplayText(DisplayLinkContext context, DisplayTargetStats stats) {
+        String filter = filter(context);
         String regex = Glob.toRegexPattern(filter, "");
         List<ScheduleRuntime.Departure> due = new ArrayList<>();
         for (Train train : GlobalRailwayManager.get().trains().values()) {
@@ -58,13 +68,14 @@ public class StationSummaryDisplaySource extends DisplaySource {
             departure.ticks() < 0 ? Integer.MAX_VALUE : Math.max(departure.ticks(), 199))
             .thenComparing(ScheduleRuntime.Departure::train));
 
-        List<String> lines = new ArrayList<>();
+        List<List<String>> rows = new ArrayList<>();
         for (ScheduleRuntime.Departure departure : due) {
-            if (lines.size() >= stats.maxRows()) {
+            if (rows.size() >= stats.maxRows()) {
                 break;
             }
-            String line = time(departure.ticks()) + " " + departure.train() + " "
-                + departure.title();
+            List<String> row = new ArrayList<>(time(departure.ticks()));
+            row.add(departure.train());
+            row.add(departure.title());
             // With a wildcard, what differs between the matches is the platform.
             if (filter.contains("*")) {
                 String platform = departure.destination();
@@ -73,22 +84,62 @@ public class StationSummaryDisplaySource extends DisplaySource {
                         platform = platform.replace(part, "");
                     }
                 }
-                line += " " + platform.replace("*", "?").trim();
+                row.add(platform.replace("*", "?").trim());
             }
-            lines.add(line);
+            rows.add(row);
         }
-        if (!lines.isEmpty()) {
+        if (!rows.isEmpty()) {
             context.link().award(AllAdvancements.DISPLAY_BOARD);
         }
-        return lines;
+        return rows;
     }
 
-    private static String time(int ticks) {
+    @Override
+    public void loadFlapDisplayLayout(DisplayLinkContext context, FlapDisplayBlockEntity display,
+                                      FlapDisplayLayout layout, List<List<String>> rows, int row) {
+        boolean platforms = filter(context).contains("*");
+        String key = "StationSummary_" + platforms;
+        if (layout.isLayout(key)) {
+            return;
+        }
+        float space = FlapDisplaySection.MONOSPACE;
+        float gap = 8;
+        float timeWidth = 20;
+        float total = display.xSize * 32.0F - 4 - gap * 2 - timeWidth - space;
+        float platformWidth = 0;
+        if (platforms) {
+            platformWidth = (int) (Math.min(3 * space, total - gap) / space) * space;
+            total -= platformWidth > 0 ? platformWidth + gap : 0;
+        }
+        int name = (int) (total / 2 / space);
+        int title = Math.round(total / 2 / space);
+        List<FlapDisplaySection> sections = new ArrayList<>(List.of(
+            new FlapDisplaySection(space, "numeric", false, false),
+            new FlapDisplaySection(timeWidth, "arrival_time", true, true),
+            new FlapDisplaySection(name * space, "alphabet", false, name > 0),
+            new FlapDisplaySection(title * space, "alphabet", false, platforms && title > 0 && platformWidth > 0)));
+        if (platforms) {
+            sections.add(new FlapDisplaySection(platformWidth, "numeric", false, false).rightAligned());
+        }
+        layout.configure(key, sections);
+    }
+
+    private static String filter(DisplayLinkContext context) {
+        String filter = context.config().getString("Filter");
+        if (filter.isEmpty()
+            && context.getSourceBlockEntity() instanceof StationBlockEntity block) {
+            GlobalStation station = block.getStation();
+            filter = station == null ? "" : station.name;
+        }
+        return filter;
+    }
+
+    private static List<String> time(int ticks) {
         if (ticks < 0 || ticks >= 12000 - 15 * 20) {
-            return "~";
+            return List.of("", "~");
         }
         if (ticks < 200) {
-            return text("departure.now");
+            return List.of("", text("departure.now"));
         }
         int minutes = ticks / 1200;
         int seconds = (ticks / 20 % 60 + 14) / 15 * 15;
@@ -96,7 +147,7 @@ public class StationSummaryDisplaySource extends DisplaySource {
             minutes++;
             seconds = 0;
         }
-        return minutes > 0 ? text("departure.minutes", minutes)
-            : text("departure.seconds", seconds);
+        return minutes > 0 ? List.of(Integer.toString(minutes), text("departure.min"))
+            : List.of("", text("departure.seconds", seconds));
     }
 }

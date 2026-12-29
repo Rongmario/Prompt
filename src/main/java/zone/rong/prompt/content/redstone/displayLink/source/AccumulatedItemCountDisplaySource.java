@@ -28,6 +28,11 @@ public class AccumulatedItemCountDisplaySource extends SingleLineDisplaySource {
     }
 
     @Override
+    protected String flapCycle(DisplayLinkContext context) {
+        return "numeric";
+    }
+
+    @Override
     protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
         return String.valueOf(context.config().getInteger("Collected"));
     }

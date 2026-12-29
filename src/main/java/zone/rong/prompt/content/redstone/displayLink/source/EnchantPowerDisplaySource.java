@@ -29,6 +29,11 @@ public class EnchantPowerDisplaySource extends SingleLineDisplaySource {
     }
 
     @Override
+    protected String flapCycle(DisplayLinkContext context) {
+        return "numeric";
+    }
+
+    @Override
     protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
         World world = context.world();
         BlockPos table = context.sourcePos();

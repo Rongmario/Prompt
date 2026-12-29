@@ -36,6 +36,11 @@ public class TimeOfDayDisplaySource extends SingleLineDisplaySource {
     }
 
     @Override
+    protected String flapCycle(DisplayLinkContext context) {
+        return "instant";
+    }
+
+    @Override
     protected String provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
         if (!(context.getSourceBlockEntity() instanceof CuckooClockBlockEntity clock)
             || clock.getSpeed() == 0) {

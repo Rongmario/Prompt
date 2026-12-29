@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.foundation.blockEntity.behaviour.display;
 
+import zone.rong.prompt.content.trains.display.FlapDisplayLayout;
+import zone.rong.prompt.content.trains.display.FlapDisplayBlockEntity;
 import java.util.List;
 import zone.rong.prompt.foundation.utility.PromptLang;
 
@@ -24,6 +26,19 @@ public abstract class DisplaySource {
     public abstract boolean isValidFor(DisplayLinkContext context);
 
     public abstract List<String> provideText(DisplayLinkContext context, DisplayTargetStats stats);
+
+    /** The rows a display board takes, each split into the text of its sections. */
+    public List<List<String>> provideFlapDisplayText(DisplayLinkContext context, DisplayTargetStats stats) {
+        return this.provideText(context, stats).stream().map(List::of).toList();
+    }
+
+    /** Splits a board's line into the sections that row's text goes in. */
+    public void loadFlapDisplayLayout(DisplayLinkContext context, FlapDisplayBlockEntity display,
+                                      FlapDisplayLayout layout, List<List<String>> rows, int row) {
+        if (!layout.isDefault()) {
+            layout.loadDefault(display.getMaxCharCount());
+        }
+    }
 
     public List<DisplayOption> options(DisplayLinkContext context) {
         return List.of();
