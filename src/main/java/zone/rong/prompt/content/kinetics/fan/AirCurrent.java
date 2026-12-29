@@ -35,6 +35,7 @@ import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
 import zone.rong.prompt.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
+import zone.rong.prompt.content.decoration.copycat.CopycatBlockEntity;
 import zone.rong.prompt.content.decoration.palettes.MetalBarsBlock;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlock;
@@ -194,7 +195,13 @@ public class AirCurrent {
             }
 
             IBlockState state = world.getBlockState(pos);
-            if (alwaysPasses(state)) {
+            // A copycat counts as what it wears, and an empty one as the copycat base.
+            IBlockState worn = state;
+            if (world.getTileEntity(pos) instanceof CopycatBlockEntity copycat) {
+                worn = copycat.hasMaterial() ? copycat.getMaterial()
+                    : AllBlocks.COPYCAT_BASE.getDefaultState();
+            }
+            if (alwaysPasses(worn)) {
                 continue;
             }
             boxes.clear();
