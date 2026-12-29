@@ -80,7 +80,7 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
             resolved.finish2, t);
     }
 
-    private Vec3d derivative(double t) {
+    Vec3d derivative(double t) {
         Runtime resolved = this.resolve();
         return VecHelper.bezierDerivative(this.starts.first(), this.starts.second(),
             resolved.finish1, resolved.finish2, t);
@@ -92,7 +92,7 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
         return derivative.crossProduct(normal);
     }
 
-    private Vec3d faceNormal(double t) {
+    Vec3d faceNormal(double t) {
         Vec3d first = this.normals.first();
         Vec3d second = this.normals.second();
         return first.equals(second) ? first : VecHelper.slerp(t, first, second);

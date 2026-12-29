@@ -139,6 +139,13 @@ public final class CurvedTrackCheck implements WorldCheck {
             failures.add("a three block turn: " + tight.message);
         }
 
+        player.setHeldItem(EnumHand.OFF_HAND, new ItemStack(AllBlocks.METAL_GIRDER.get()));
+        TrackPlacement.Info shortfall = TrackPlacement.tryConnect(world, player, end, along, stack, false, false);
+        if (shortfall.curve == null || !shortfall.curve.girder
+            || !"prompt.track.not_enough_pavement".equals(shortfall.message)) {
+            failures.add("one girder for a whole girder curve: " + shortfall.message);
+        }
+
         ItemStack paving = new ItemStack(Blocks.STONE, 64);
         player.setHeldItem(EnumHand.OFF_HAND, paving);
         world.setBlockToAir(start.east().down());

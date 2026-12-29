@@ -31,7 +31,50 @@ public final class TrackRenderer extends BlockEntityRenderer<TrackBlockEntity> {
         for (BezierConnection curve : track.getConnections().values()) {
             if (curve.primary) {
                 renderCurve(track, curve, pose, consumer);
+                if (curve.girder) {
+                    renderGirder(track, curve, pose, consumer);
+                }
             }
+        }
+    }
+
+    /** A girder under each rail, a beam with a cap above and below it. */
+    private static void renderGirder(TrackBlockEntity track, BezierConnection curve, PoseStack pose,
+                                     VertexConsumer consumer) {
+        BlockPos origin = curve.positions.first();
+        Vec3d[][] previous = null;
+        for (BezierConnection.Segment segment : curve) {
+            Vec3d drop = segment.derivative().normalize().crossProduct(segment.normal());
+            Vec3d[][] ends = new Vec3d[2][3];
+            for (int rail = 0; rail < 2; rail++) {
+                Vec3d top = segment.position().add(segment.normal().scale(rail == 0 ? 1 : -1))
+                    .add(drop.scale(-8 / 16.0D));
+                Vec3d bottom = top.add(drop.scale(-10 / 16.0D));
+                ends[rail] = new Vec3d[] { top.add(bottom).scale(0.5D), top, bottom };
+            }
+            if (previous != null) {
+                int light = track.getWorld().getCombinedLight(
+                    origin.add(new BlockPos(ends[0][0].add(ends[1][0]).scale(0.5D))), 0);
+                float stretch = segment.index() == curve.getSegmentCount() ? 2.3F : 2.2F;
+                // Neighbouring pieces overlap, so every other one sits a hair higher.
+                float lift = 2 / 16.0F + (segment.index() % 2 == 0 ? 1 : -1) / 2048.0F - 1 / 1024.0F;
+                for (int rail = 0; rail < 2; rail++) {
+                    for (int part = 0; part < 3; part++) {
+                        Vec3d along = ends[rail][part].subtract(previous[rail][part]);
+                        pose.pushPose();
+                        orient(pose, previous[rail][part], segment.normal(), along);
+                        pose.translate(0, lift, -1 / 32.0F);
+                        pose.scale(1, 1, (float) along.length() * stretch);
+                        SuperByteBufferCache.partial(part == 0 ? AllPartialModels.GIRDER_SEGMENT_MIDDLE
+                                : part == 1 ? AllPartialModels.GIRDER_SEGMENT_TOP
+                                : AllPartialModels.GIRDER_SEGMENT_BOTTOM)
+                            .light(light)
+                            .renderInto(pose, consumer);
+                        pose.popPose();
+                    }
+                }
+            }
+            previous = ends;
         }
     }
 

@@ -290,6 +290,9 @@ public final class AllPartialModels {
     public static final PartialModel TRACK_TIE = trackPart("tie");
     public static final PartialModel TRACK_SEGMENT_LEFT = trackPart("segment_left");
     public static final PartialModel TRACK_SEGMENT_RIGHT = trackPart("segment_right");
+    public static final PartialModel GIRDER_SEGMENT_TOP = block("metal_girder/segment_top");
+    public static final PartialModel GIRDER_SEGMENT_MIDDLE = block("metal_girder/segment_middle");
+    public static final PartialModel GIRDER_SEGMENT_BOTTOM = block("metal_girder/segment_bottom");
 
     public static final PartialModel STICKER_HEAD = block("sticker/head");
 

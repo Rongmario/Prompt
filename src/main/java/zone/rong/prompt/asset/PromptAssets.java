@@ -1407,7 +1407,7 @@ private static void pistons() {
     private static void girdersAndPlacards() {
         for (String part : new String[] {
             "block_pole", "block_x", "block_z", "block_top", "block_bottom", "block_cross",
-            "item" }) {
+            "item", "segment_top", "segment_middle", "segment_bottom" }) {
             blockModel("metal_girder/" + part);
         }
         itemModel("metal_girder");

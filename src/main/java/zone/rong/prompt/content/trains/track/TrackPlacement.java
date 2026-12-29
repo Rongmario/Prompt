@@ -5,8 +5,7 @@
 
 package zone.rong.prompt.content.trains.track;
 
-import java.util.Set;
-import java.util.LinkedHashSet;
+import java.util.Map;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.state.IBlockState;
@@ -296,40 +295,29 @@ public final class TrackPlacement {
             info.curve = new BezierConnection(
                 new Couple<>(pos1.add(new BlockPos(offset1)), pos2.add(new BlockPos(offset2))),
                 new Couple<>(end1.add(offset1), end2.add(offset2)), new Couple<>(normed1, normed2),
-                new Couple<>(normal1, normal2), true, false);
+                new Couple<>(normal1, normal2), true,
+                player.getHeldItemOffhand().getItem() == Item.getItemFromBlock(AllBlocks.METAL_GIRDER.get()));
         }
 
         placeTracks(world, info, state1, state2, false);
         if (!player.capabilities.isCreativeMode && countTracks(player) < info.requiredTracks) {
             return info.fail("not_enough_tracks");
         }
-        IBlockState paving = TrackPaver.paving(player);
-        Set<BlockPos> pavement =
-            paving == null ? Set.of() : TrackPaver.free(world, under(info));
+        TrackPaver.Paving paving = TrackPaver.paving(world, player);
+        Map<BlockPos, IBlockState> pavement =
+            paving == null ? Map.of() : TrackPaver.plan(world, paving, info);
+        int owed = pavement.values().stream().mapToInt(TrackPaver::cost).sum()
+            + (info.curve == null ? 0 : info.curve.getGirderItemCost());
         ItemStack offhand = player.getHeldItemOffhand();
-        if (!player.capabilities.isCreativeMode && paving != null
-            && countOf(player, offhand) < pavement.size()) {
+        if (!player.capabilities.isCreativeMode && countOf(player, offhand) < owed) {
             return info.fail("not_enough_pavement");
         }
         info.valid = true;
         if (apply) {
             placeTracks(world, info, state1, state2, true);
-            if (paving != null) {
-                pave(world, player, paving, pavement);
-            }
+            pave(world, player, pavement, owed);
         }
         return info;
-    }
-
-    private static Set<BlockPos> under(Info info) {
-        Set<BlockPos> under = new LinkedHashSet<>();
-        boolean curved = info.curve != null;
-        TrackPaver.straight(under, info.pos1, info.axis1, curved ? info.extent1 + 1 : info.extent1);
-        TrackPaver.straight(under, info.pos2, info.axis2, curved ? info.extent2 + 1 : info.extent2);
-        if (curved) {
-            TrackPaver.curve(under, info.curve);
-        }
-        return under;
     }
 
     private static int countOf(EntityPlayer player, ItemStack like) {
@@ -343,11 +331,9 @@ public final class TrackPlacement {
     }
 
     /** Places the pavement, spending the rest of the inventory before the hand that chose it. */
-    private static void pave(World world, EntityPlayer player, IBlockState paving,
-                             Set<BlockPos> pavement) {
+    private static void pave(World world, EntityPlayer player, Map<BlockPos, IBlockState> pavement, int owed) {
         ItemStack chosen = player.getHeldItemOffhand().copy();
-        int owed = pavement.size();
-        pavement.forEach(pos -> world.setBlockState(pos, paving, 3));
+        pavement.forEach((pos, state) -> world.setBlockState(pos, state, 3));
         if (player.capabilities.isCreativeMode) {
             return;
         }

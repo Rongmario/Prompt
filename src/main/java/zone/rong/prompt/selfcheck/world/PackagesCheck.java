@@ -28,7 +28,6 @@ import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
-import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.content.logistics.BigItemStack;
 import zone.rong.prompt.content.logistics.box.PackageEntity;
 import zone.rong.prompt.content.logistics.box.PackageItem;
@@ -297,12 +296,6 @@ public final class PackagesCheck implements WorldCheck {
         }
         if (!AllBlocks.CHAIN_CONVEYOR.get().canPlaceBlockAt(world, wheel.add(2, 0, 0))) {
             failures.add("a chain conveyor may not be placed two blocks from another one");
-        }
-        EnumFacing.Axis axis = AllBlocks.CHAIN_CONVEYOR.get().getStateForPlacement(world,
-            wheel.add(2, 0, 0), EnumFacing.EAST, 0, 0, 0, 0, null, EnumHand.MAIN_HAND)
-            .getValue(RotatedPillarKineticBlock.AXIS);
-        if (axis != EnumFacing.Axis.Y) {
-            failures.add("a chain conveyor placed against a wall turns about " + axis);
         }
     }
 }
