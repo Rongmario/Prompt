@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.kinetics.base;
 
+import zone.rong.prompt.content.trains.entity.CarriageContraption;
+import zone.rong.prompt.content.contraptions.mounted.MountedContraption;
+import zone.rong.prompt.content.contraptions.OrientedContraptionEntity;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -64,6 +67,9 @@ public class BlockBreakingMovementBehaviour implements MovementBehaviour {
      * Anything standing in the way is hurt and thrown clear, so a moving drill is not a free ride.
      */
     public void damageEntities(MovementContext context, BlockPos pos, World world) {
+        if (context.contraption.entity instanceof OrientedContraptionEntity oriented && oriented.nonDamageTicks > 0) {
+            return;
+        }
         DamageSource damageSource = this.getDamageSource();
         if (damageSource == null && !this.throwsEntities()) {
             return;
@@ -229,7 +235,10 @@ public class BlockBreakingMovementBehaviour implements MovementBehaviour {
     }
 
     protected float getBlockBreakingSpeed(MovementContext context) {
-        return MathHelper.clamp(Math.abs(context.getAnimationSpeed()) / 500.0F, 1 / 128.0F, 16.0F);
+        // A cart or train rolls on slowly, so its actors have a floor to keep them from holding it up.
+        float slowest = context.contraption instanceof CarriageContraption ? 2.0F
+            : context.contraption instanceof MountedContraption ? 1.0F : 1 / 128.0F;
+        return MathHelper.clamp(Math.abs(context.getAnimationSpeed()) / 500.0F, slowest, 16.0F);
     }
 
     protected boolean shouldDestroyStartBlock(IBlockState stateToBreak) {

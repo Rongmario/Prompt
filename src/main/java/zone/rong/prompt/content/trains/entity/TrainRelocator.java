@@ -85,6 +85,12 @@ public final class TrainRelocator {
             return;
         }
         if (train.relocate(player.world, pos, player.getLookVec(), false)) {
+            for (Carriage carriage : train.carriages) {
+                CarriageContraptionEntity entity = carriage.getEntity();
+                if (entity != null) {
+                    entity.nonDamageTicks = 10;
+                }
+            }
             RELOCATING.remove(player.getUniqueID());
             tell(player, TextFormatting.GREEN, "prompt.train.relocate.success");
         } else {
