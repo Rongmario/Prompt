@@ -60,13 +60,21 @@ public class MechanicalCrafterBlock extends HorizontalKineticBlock implements IC
     public IBlockState getStateFromMeta(int meta) {
         return this.getDefaultState()
             .withProperty(HORIZONTAL_FACING, EnumFacing.byHorizontalIndex(meta & 3))
-            .withProperty(POINTING, Pointing.values()[(meta >> 2) & 3]);
+            .withProperty(POINTING, Pointing.values()[flipSideways((meta >> 2) & 3)]);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
         return state.getValue(HORIZONTAL_FACING).getHorizontalIndex()
-            | state.getValue(POINTING).ordinal() << 2;
+            | flipSideways(state.getValue(POINTING).ordinal()) << 2;
+    }
+
+    /**
+     * The metadata counts clockwise from up, and {@link Pointing} the other way. This keeps the
+     * crafters of existing worlds pointing where they did.
+     */
+    private static int flipSideways(int pointing) {
+        return (4 - pointing) % 4;
     }
 
     @Override

@@ -14,9 +14,9 @@ import net.minecraft.util.IStringSerializable;
 public enum Pointing implements IStringSerializable {
 
     UP(0),
-    LEFT(90),
+    LEFT(270),
     DOWN(180),
-    RIGHT(270);
+    RIGHT(90);
 
     private final int xRotation;
 
