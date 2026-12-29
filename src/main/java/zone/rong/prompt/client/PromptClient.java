@@ -610,6 +610,9 @@ public final class PromptClient {
 
     @SubscribeEvent
     public static void onKeyInput(InputEvent.KeyInputEvent event) {
+        if (ROTATE_MENU.isPressed()) {
+            RadialWrenchMenu.open();
+        }
         if (TOOLBOX_MENU.isPressed()) {
             RadialToolboxMenu.open();
         }

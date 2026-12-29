@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.equipment.wrench.RadialWrenchPacket;
 import zone.rong.prompt.content.equipment.zapper.ZapperBeamPacket;
 import zone.rong.prompt.content.fluids.transfer.FluidSplashPacket;
 import zone.rong.prompt.content.kinetics.base.RotationIndicatorPacket;
@@ -240,6 +241,7 @@ public final class PromptNetwork {
         toClient(RotationIndicatorPacket.class, id++);
         toClient(FluidSplashPacket.class, id++);
         toClient(ZapperBeamPacket.class, id++);
+        toServer(RadialWrenchPacket.class, id++);
         toClient(ServerSpeedPacket.class, id);
     }
 

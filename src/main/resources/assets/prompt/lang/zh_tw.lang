@@ -176,3 +176,5 @@ prompt.gui.config.overlay5=按下ESC鍵退出目前介面
 prompt.gui.config.overlay6=並儲存新的位置
 prompt.gui.config.overlay7=輸入 /create overlay reset
 prompt.gui.config.overlay8=重設到預設位置
+prompt.wrench.radial.changing=正在變更：
+prompt.wrench.radial.scroll=滾動以查看更多

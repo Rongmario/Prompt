@@ -176,3 +176,5 @@ prompt.gui.config.overlay5=Press ESC to exit this screen
 prompt.gui.config.overlay6=and save the new position
 prompt.gui.config.overlay7=Run /create overlay reset
 prompt.gui.config.overlay8=to reset to the default position
+prompt.wrench.radial.changing=Changing:
+prompt.wrench.radial.scroll=Scroll for more
