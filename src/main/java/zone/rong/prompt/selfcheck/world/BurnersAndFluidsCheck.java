@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import net.minecraftforge.fluids.FluidUtil;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -434,6 +435,13 @@ public final class BurnersAndFluidsCheck implements WorldCheck {
             waiting.lazyTick();
         }
         this.expect("a basin asks for another look by itself", waiting.isContentsChanged(), true);
+
+        waiting.getInputTanks().getTanks()[0].getTank()
+            .setFluid(new FluidStack(FluidRegistry.WATER, 1000));
+        this.expect("a bucket takes a basin's ingredient back", FluidUtil.tryFillContainer(
+            new ItemStack(Items.BUCKET), waiting.getCapability(
+                CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.UP), 1000, null, true)
+            .isSuccess(), true);
     }
 
     /** For each pipe axis, a valve in the middle of a run with a motor on its shaft. */
