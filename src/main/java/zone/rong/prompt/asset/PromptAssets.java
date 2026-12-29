@@ -1841,6 +1841,9 @@ private static void pistons() {
         blockModel("table_cloth/block");
         blockModel("table_cloth/item");
         blockModel("table_cloth/price_tag_top");
+        for (String corner : new String[] { "south_west", "north_west", "north_east", "south_east" }) {
+            blockModel("table_cloth/" + corner);
+        }
         blockTexture("table_cloth/price_tag");
         for (String name : CLOTH_NAMES) {
             blockModel(name + "_table_cloth");

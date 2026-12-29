@@ -7,6 +7,9 @@ package zone.rong.prompt.content.logistics.tableCloth;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.properties.PropertyInteger;
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -20,6 +23,12 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.property.ExtendedBlockState;
+import net.minecraftforge.common.property.IExtendedBlockState;
+import net.minecraftforge.common.property.IUnlistedProperty;
+import net.minecraftforge.common.property.Properties;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
@@ -30,8 +39,49 @@ public class TableClothBlock extends BaseBlock implements IWrenchable {
     private static final AxisAlignedBB SHAPE =
         new AxisAlignedBB(0, 0, 0, 1, 1 / 16.0D, 1);
 
+    /** Which horizontal neighbours hide the cloth's side, a bit for each, for the model. */
+    public static final IUnlistedProperty<Integer> COVERED =
+        new Properties.PropertyAdapter<>(PropertyInteger.create("covered", 0, 15));
+
     public TableClothBlock(BlockProperties properties) {
         super(properties);
+    }
+
+    @Override
+    protected BlockStateContainer createBlockState() {
+        return new ExtendedBlockState(this, new IProperty<?>[0], new IUnlistedProperty<?>[] { COVERED });
+    }
+
+    @Override
+    public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        if (!(state instanceof IExtendedBlockState extended)) {
+            return state;
+        }
+        int covered = 0;
+        for (EnumFacing side : EnumFacing.HORIZONTALS) {
+            if (isCovered(world, pos, side)) {
+                covered |= 1 << side.getHorizontalIndex();
+            }
+        }
+        return extended.withProperty(COVERED, covered);
+    }
+
+    /** Cloths laid side by side do not hang into each other. */
+    private static boolean isCovered(IBlockAccess world, BlockPos pos, EnumFacing side) {
+        BlockPos next = pos.offset(side);
+        IBlockState neighbour = world.getBlockState(next);
+        return neighbour.getBlock() instanceof TableClothBlock
+            || neighbour.doesSideBlockRendering(world, next, side.getOpposite());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean shouldSideBeRendered(IBlockState state, IBlockAccess world, BlockPos pos,
+                                        EnumFacing side) {
+        if (side.getAxis() != EnumFacing.Axis.Y) {
+            return !isCovered(world, pos, side);
+        }
+        return super.shouldSideBeRendered(state, world, pos, side);
     }
 
     @Override

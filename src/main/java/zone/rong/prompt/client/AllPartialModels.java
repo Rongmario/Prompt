@@ -164,6 +164,10 @@ public final class AllPartialModels {
     public static final PartialModel POSTBOX_FLAG = block("package_postbox/flag");
 
     public static final PartialModel TABLE_CLOTH_PRICE_TOP = block("table_cloth/price_tag_top");
+    public static final PartialModel TABLE_CLOTH_SOUTH_WEST = block("table_cloth/south_west");
+    public static final PartialModel TABLE_CLOTH_NORTH_WEST = block("table_cloth/north_west");
+    public static final PartialModel TABLE_CLOTH_NORTH_EAST = block("table_cloth/north_east");
+    public static final PartialModel TABLE_CLOTH_SOUTH_EAST = block("table_cloth/south_east");
     public static final PartialModel PACKAGER_HATCH_OPEN = block("packager/hatch_open");
     public static final PartialModel PACKAGER_HATCH_CLOSED = block("packager/hatch_closed");
     public static final PartialModel PACKAGER_TRAY_REGULAR = block("packager/tray");

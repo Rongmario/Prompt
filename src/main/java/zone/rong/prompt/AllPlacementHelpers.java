@@ -55,6 +55,9 @@ public final class AllPlacementHelpers {
     private static final double SHAFT_RADIUS = 2 / 16.0D + 0.001D;
 
     public static final List<PlacementHelper> ALL = List.of(
+        new PlacementHelper(held -> held instanceof TableClothBlock,
+            state -> state.getBlock() instanceof TableClothBlock,
+            PlacementHelpers.beside(state -> EnumFacing.Axis.Y)),
         cog(false),
         cog(true),
         new PlacementHelper(

@@ -485,6 +485,7 @@ public final class PromptClient {
     public static void onModelBake(ModelBakeEvent event) {
         PartialModel.bakeAll();
         wrapCopycats(event);
+        wrapTableCloths(event);
         ConnectedTextures.wrap(event);
         PipeAttachmentModel.wrap(event);
         CUSTOM_ITEMS.forEach((item, renderer) -> {
@@ -497,6 +498,19 @@ public final class PromptClient {
         });
         fixParticles(event);
         SuperByteBufferCache.invalidate();
+    }
+
+    private static void wrapTableCloths(ModelBakeEvent event) {
+        for (ModelResourceLocation location : new ArrayList<>(event.getModelRegistry().getKeys())) {
+            if (!Prompt.ID.equals(location.getNamespace()) || !location.getPath().endsWith("_table_cloth")
+                || "inventory".equals(location.getVariant())) {
+                continue;
+            }
+            IBakedModel baked = event.getModelRegistry().getObject(location);
+            if (baked != null) {
+                event.getModelRegistry().putObject(location, new TableClothModel(baked));
+            }
+        }
     }
 
     /**
