@@ -162,6 +162,8 @@ cleanroom {
             configure {
                 username = minecraft_username
                 jvmArgs extra_jvm_args.tokenize()
+                // A dev run has no jar manifest to name the Mixin config.
+                jvmArgs '-Dcrl.dev.mixin=mixins.prompt.json'
                 // ./gradlew runClient -Pworldcheck drives the client through the in-world checks
                 // and quits, see zone.rong.prompt.selfcheck.WorldSelfCheck.
                 if (project.hasProperty('worldcheck')) {
@@ -185,6 +187,7 @@ cleanroom {
         server {
             configure {
                 jvmArgs extra_jvm_args.tokenize()
+                jvmArgs '-Dcrl.dev.mixin=mixins.prompt.json'
             }
         }
     }
@@ -198,6 +201,7 @@ tokenEnvoy {
 
 jar {
     manifest {
+        attributes 'MixinConfigs': 'mixins.prompt.json'
         if (accessTransformerNames) {
             attributes 'FMLAT': accessTransformerNames.join(' ')
         }

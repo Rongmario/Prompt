@@ -1,0 +1,8 @@
+{
+  "package": "zone.rong.prompt.mixin",
+  "refmap": "mixins.prompt.refmap.json",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BlockDynamicLiquidMixin"
+  ]
+}

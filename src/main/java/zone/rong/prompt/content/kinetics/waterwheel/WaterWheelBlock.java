@@ -16,6 +16,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.kinetics.base.DirectionalKineticBlock;
+import zone.rong.prompt.content.kinetics.base.IRotate;
 
 /**
  * A wheel driven by the water flowing past the four blocks around its rim.
@@ -133,5 +134,25 @@ public class WaterWheelBlock extends DirectionalKineticBlock {
     @Override
     public float getParticleTargetRadius(IBlockState state) {
         return 1.125F;
+    }
+
+    /**
+     * Liquid on top of a wheel may not leave along its axle, so that it runs down the wheel.
+     */
+    public static boolean blocksSpill(IBlockAccess world, BlockPos from, BlockPos to) {
+        if (to.getY() != from.getY()) {
+            return false;
+        }
+        BlockPos pos = from.down();
+        IBlockState below = world.getBlockState(pos);
+        if (below.getBlock() instanceof WaterWheelStructuralBlock structure) {
+            if (structure.stillValid(world, pos, below, false)) {
+                below = world.getBlockState(WaterWheelStructuralBlock.getMaster(world, pos, below));
+            }
+        } else if (!(below.getBlock() instanceof WaterWheelBlock)) {
+            return false;
+        }
+        EnumFacing.Axis flow = from.getX() == to.getX() ? EnumFacing.Axis.Z : EnumFacing.Axis.X;
+        return below.getBlock() instanceof IRotate wheel && wheel.getRotationAxis(below) == flow;
     }
 }
