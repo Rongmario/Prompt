@@ -32,6 +32,8 @@ import zone.rong.prompt.content.trains.graph.TrackGraph;
  */
 public class CarriageBogey {
 
+    public static final String UPSIDE_DOWN_KEY = "UpsideDown";
+
     private static final Random RANDOM = new Random();
 
     public @Nullable Carriage carriage;
@@ -50,6 +52,8 @@ public class CarriageBogey {
 
     private boolean leading;
 
+    private final boolean upsideDown;
+
     public CarriageBogey(AbstractBogeyBlock type, NBTTagCompound bogeyData) {
         this(type, bogeyData, new TravellingPoint(), new TravellingPoint());
     }
@@ -62,6 +66,8 @@ public class CarriageBogey {
         this.derailAngle = RANDOM.nextInt(60) - 30;
         this.bogeyData = bogeyData == null || bogeyData.isEmpty()
             ? this.createBogeyData() : bogeyData;
+        this.upsideDown = type.canBeUpsideDown() && this.bogeyData.getBoolean(UPSIDE_DOWN_KEY);
+        point1.upsideDown = point2.upsideDown = this.upsideDown;
     }
 
     public TravellingPoint leading() {
@@ -74,6 +80,10 @@ public class CarriageBogey {
 
     public TravellingPoint point(boolean first) {
         return this.points[first ? 0 : 1];
+    }
+
+    public boolean isUpsideDown() {
+        return this.upsideDown;
     }
 
     public AbstractBogeyBlock getType() {
@@ -117,10 +127,20 @@ public class CarriageBogey {
 
     /** The middle of the bogey, which is where the carriage rests on it. */
     public @Nullable Vec3d getAnchorPosition() {
+        return this.getAnchorPosition(false);
+    }
+
+    /** With {@code flip}, the anchor on the other side of the track. */
+    public @Nullable Vec3d getAnchorPosition(boolean flip) {
         if (this.leading().edge == null || this.trailing().edge == null) {
             return null;
         }
-        return this.leading().getPosition().add(this.trailing().getPosition()).scale(0.5D);
+        Vec3d anchor = this.leading().getPosition().add(this.trailing().getPosition()).scale(0.5D);
+        if (!flip) {
+            return anchor;
+        }
+        Vec3d lift = this.leading().edge.getNormal(0).scale(this.upsideDown ? 2 : -2);
+        return anchor.add(lift);
     }
 
     /** Turns the wheels and points the bogey along the line between its two points. */

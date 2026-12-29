@@ -890,7 +890,8 @@ public class Train {
             }
 
             BlockPos target = pos.offset(assemblyDirection,
-                backwards ? offset + carriage.bogeySpacing : offset);
+                    backwards ? offset + carriage.bogeySpacing : offset)
+                .down(carriage.leadingBogey().isUpsideDown() ? 2 : 0);
             entity.setPosition(target.getX(), target.getY(), target.getZ());
             entity.disassemble();
 

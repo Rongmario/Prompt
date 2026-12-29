@@ -82,6 +82,7 @@ public class StationBlockEntity extends SmartBlockEntity {
     private final int[] bogeyLocations = new int[TrainsConfig.MAX_BOGEY_COUNT];
     private final AbstractBogeyBlock[] bogeyTypes =
         new AbstractBogeyBlock[TrainsConfig.MAX_BOGEY_COUNT];
+    private final boolean[] upsideDownBogeys = new boolean[TrainsConfig.MAX_BOGEY_COUNT];
     private int bogeyCount;
 
     private @Nullable NBTTagCompound disassembledIdentity;
@@ -419,11 +420,20 @@ public class StationBlockEntity extends SmartBlockEntity {
             }
 
             IBlockState above = this.world.getBlockState(bogeyOffset.add(current));
-            if (bogeyIndex < this.bogeyLocations.length
-                && above.getBlock() instanceof AbstractBogeyBlock bogey) {
-                this.bogeyTypes[bogeyIndex] = bogey;
-                this.bogeyLocations[bogeyIndex] = i;
-                bogeyIndex++;
+            if (bogeyIndex < this.bogeyLocations.length) {
+                IBlockState found = above;
+                boolean upsideDown = !(above.getBlock() instanceof AbstractBogeyBlock bogey
+                    && !bogey.isUpsideDown(above));
+                if (upsideDown) {
+                    found = this.world.getBlockState(current.subtract(bogeyOffset));
+                }
+                if (found.getBlock() instanceof AbstractBogeyBlock bogey
+                    && bogey.isUpsideDown(found) == upsideDown) {
+                    this.bogeyTypes[bogeyIndex] = bogey;
+                    this.bogeyLocations[bogeyIndex] = i;
+                    this.upsideDownBogeys[bogeyIndex] = upsideDown;
+                    bogeyIndex++;
+                }
             }
 
             current = current.offset(direction);
@@ -556,8 +566,7 @@ public class StationBlockEntity extends SmartBlockEntity {
             }
 
             CarriageContraption contraption = new CarriageContraption(direction);
-            BlockPos bogeyPos =
-                trackPosition.add(bogeyOffset).offset(direction, this.bogeyLocations[index] + 1);
+            BlockPos bogeyPos = this.bogeyPos(trackPosition, bogeyOffset, direction, index);
 
             try {
                 if (!contraption.assemble(this.world, bogeyPos)) {
@@ -580,10 +589,8 @@ public class StationBlockEntity extends SmartBlockEntity {
             BlockPos secondBogeyPos = contraption.getSecondBogeyPos();
 
             if (secondBogeyPos != null) {
-                BlockPos expected = trackPosition.add(bogeyOffset)
-                    .offset(direction, index + 1 < this.bogeyCount
-                        ? this.bogeyLocations[index + 1] + 1 : -1);
-                if (index == this.bogeyCount - 1 || !secondBogeyPos.equals(expected)) {
+                if (index == this.bogeyCount - 1 || !secondBogeyPos.equals(
+                    this.bogeyPos(trackPosition, bogeyOffset, direction, index + 1))) {
                     this.exception(PromptLang.translateDirect("train_assembly.not_connected_in_order"));
                     return;
                 }
@@ -651,10 +658,20 @@ public class StationBlockEntity extends SmartBlockEntity {
         this.exitAssemblyMode();
     }
 
+    private BlockPos bogeyPos(BlockPos track, BlockPos up, EnumFacing direction, int index) {
+        BlockPos beside = this.upsideDownBogeys[index] ? track.subtract(up) : track.add(up);
+        return beside.offset(direction, this.bogeyLocations[index] + 1);
+    }
+
     private NBTTagCompound bogeyData(@Nullable BlockPos pos) {
         if (pos != null
             && this.world.getTileEntity(pos) instanceof AbstractBogeyBlockEntity bogey) {
-            return bogey.getBogeyData();
+            NBTTagCompound data = bogey.getBogeyData().copy();
+            IBlockState state = this.world.getBlockState(pos);
+            if (state.getBlock() instanceof AbstractBogeyBlock block && block.isUpsideDown(state)) {
+                data.setBoolean(CarriageBogey.UPSIDE_DOWN_KEY, true);
+            }
+            return data;
         }
         return new NBTTagCompound();
     }

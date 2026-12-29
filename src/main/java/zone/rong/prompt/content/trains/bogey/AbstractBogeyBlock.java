@@ -189,6 +189,20 @@ public abstract class AbstractBogeyBlock extends BaseBlock implements IWrenchabl
         return state.getValue(AXIS) == EnumFacing.Axis.X ? 1 : 0;
     }
 
+    /** Whether a station or casing may hang this bogey under its track. Prompt's own do not. */
+    public boolean canBeUpsideDown() {
+        return false;
+    }
+
+    public boolean isUpsideDown(IBlockState state) {
+        return false;
+    }
+
+    /** The state to place, hanging or not. */
+    public IBlockState getVersion(IBlockState state, boolean upsideDown) {
+        return state;
+    }
+
     /** The type of track this bogey's wheels ride. */
     public ResourceLocation getTrackType(BogeyStyle style) {
         return TrackMaterial.STANDARD;

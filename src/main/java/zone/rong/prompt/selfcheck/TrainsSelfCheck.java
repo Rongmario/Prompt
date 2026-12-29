@@ -140,6 +140,12 @@ public final class TrainsSelfCheck {
 
         TrackEdge sideways = edgeBetween(new Vec3d(0.5D, 1.0D, 8.5D), new Vec3d(8.5D, 1.0D, 8.5D));
         assert !edge.canTravelTo(sideways) : "a right angle is not a through route";
+
+        // A wheel point rides a block above its rail, or a block under it when the bogey hangs.
+        TravellingPoint wheel = new TravellingPoint(edge.node1, edge.node2, edge, 4);
+        assert wheel.getPosition().y == 2.0D;
+        wheel.upsideDown = true;
+        assert wheel.getPosition().y == 0.0D;
     }
 
     private static void graphs() {

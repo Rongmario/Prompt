@@ -181,7 +181,15 @@ public class TrackBlock extends BaseBlock implements ITrackBlock, IMultiPosDestr
             return true;
         }
 
-        BlockPos bogeyPos = new BlockPos(this.getUpNormal(world, pos, state)).add(pos);
+        IBlockState anchor = this.getBogeyAnchor(world, pos, state);
+        BlockPos up = new BlockPos(this.getUpNormal(world, pos, state));
+        // Looking up at the track hangs a bogey that can under it.
+        boolean upsideDown = player.rotationPitch < 0
+            && anchor.getBlock() instanceof AbstractBogeyBlock bogey && bogey.canBeUpsideDown();
+        if (upsideDown) {
+            anchor = ((AbstractBogeyBlock) anchor.getBlock()).getVersion(anchor, true);
+        }
+        BlockPos bogeyPos = upsideDown ? pos.subtract(up) : pos.add(up);
         for (TileEntity tile : world.loadedTileEntityList) {
             if (tile instanceof StationBlockEntity station && station.coversAssemblyTrack(pos)
                 && !station.allowsBogey(pos, player)) {
@@ -192,7 +200,7 @@ public class TrackBlock extends BaseBlock implements ITrackBlock, IMultiPosDestr
             return true;
         }
 
-        world.setBlockState(bogeyPos, this.getBogeyAnchor(world, pos, state), 3);
+        world.setBlockState(bogeyPos, anchor, 3);
         if (!player.isCreative()) {
             held.shrink(1);
         }

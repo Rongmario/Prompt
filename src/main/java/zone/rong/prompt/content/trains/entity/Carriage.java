@@ -286,7 +286,8 @@ public class Carriage {
 
         if (this.isOnTwoBogeys()) {
             this.leadingAnchor = this.leadingBogey.getAnchorPosition();
-            this.trailingAnchor = trailing.getAnchorPosition();
+            this.trailingAnchor = trailing.getAnchorPosition(
+                trailing.isUpsideDown() != this.leadingBogey.isUpsideDown());
         } else {
             // One bogey, so the carriage lies along that bogey's own two points.
             this.leadingAnchor = this.leadingBogey.leading().getPosition();

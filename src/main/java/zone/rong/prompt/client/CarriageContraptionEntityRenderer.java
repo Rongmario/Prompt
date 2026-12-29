@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.contraptions.StructureBlockInfo;
+import zone.rong.prompt.content.trains.bogey.AbstractBogeyBlock;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import org.joml.Quaternionf;
@@ -29,6 +31,19 @@ public class CarriageContraptionEntityRenderer
         pose.translate(0.5F, 0.5F, 0.5F);
         pose.mulPose(new Quaternionf()
             .rotateY((float) Math.toRadians(entity.getBogeyTurn(leading))));
+        boolean upsideDown = isUpsideDown(entity, local);
+        if (upsideDown) {
+            pose.mulPose(new Quaternionf().rotateZ((float) Math.PI));
+        }
+        if (upsideDown != isUpsideDown(entity, BlockPos.ORIGIN)) {
+            pose.translate(0, 2, 0);
+        }
         pose.translate(-0.5F, -0.5F, -0.5F);
+    }
+
+    private static boolean isUpsideDown(CarriageContraptionEntity entity, BlockPos local) {
+        StructureBlockInfo info = entity.getContraption().getBlocks().get(local);
+        return info != null && info.state().getBlock() instanceof AbstractBogeyBlock bogey
+            && bogey.isUpsideDown(info.state());
     }
 }

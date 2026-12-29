@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.contraptions.StructureBlockInfo;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
@@ -144,6 +145,12 @@ public final class CarriageCouplingRenderer {
         double reach = front ? -offset.z : offset.z;
         Vec3d local = new Vec3d(bogey.getX() + 0.5 + back.getXOffset() * reach, bogey.getY() + offset.y,
             bogey.getZ() + 0.5 + back.getZOffset() * reach);
+        StructureBlockInfo leading = contraption.getBlocks().get(BlockPos.ORIGIN);
+        boolean upsideDown = type.isUpsideDown(contraption.getBlocks().get(bogey).state());
+        if (leading != null && leading.state().getBlock() instanceof AbstractBogeyBlock first
+            && first.isUpsideDown(leading.state()) != upsideDown) {
+            local = local.add(0, upsideDown ? -2 : 2, 0);
+        }
         Vec3d before = carriage.toGlobalVector(local, partialTick, true);
         return before.add(carriage.toGlobalVector(local, partialTick, false)
             .subtract(before)

@@ -47,6 +47,8 @@ public class TravellingPoint {
     /** Told how far ahead each curve is that a travel enters or starts on. */
     public @Nullable DoubleConsumer curveListener;
     public boolean blocked;
+    /** Set by a bogey that hangs under its track. */
+    public boolean upsideDown;
 
     /** A wheel never rolls through a portal, because the train jumps through whole. */
     boolean stopsAtPortals;
@@ -394,7 +396,8 @@ public class TravellingPoint {
         }
         double length = this.edge.getLength();
         double t = length == 0 ? 0 : (this.position + offset) / length;
-        return this.edge.getPosition(t).add(this.edge.getNormal(t));
+        Vec3d normal = this.edge.getNormal(t);
+        return this.edge.getPosition(t).add(this.upsideDown ? normal.scale(-1) : normal);
     }
 
     public void migrateTo(List<TrackGraphLocation> locations) {
