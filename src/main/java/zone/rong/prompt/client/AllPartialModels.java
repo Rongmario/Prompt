@@ -129,6 +129,8 @@ public final class AllPartialModels {
     public static final PartialModel BLAZE_ACTIVE = block("blaze_burner/blaze/active");
     public static final PartialModel BLAZE_SUPER = block("blaze_burner/blaze/super");
     public static final PartialModel BLAZE_SUPER_ACTIVE = block("blaze_burner/blaze/super_active");
+    public static final PartialModel TRAIN_HAT = PartialModel.of(Prompt.ID, "entity/train_hat");
+
     public static final PartialModel LOGISTICS_HAT =
         PartialModel.of(Prompt.ID, "entity/logistics_hat");
     public static final PartialModel BLAZE_GOGGLES = block("blaze_burner/goggles");

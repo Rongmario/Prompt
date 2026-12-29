@@ -68,6 +68,9 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         .createKey(CarriageContraptionEntity.class, DataSerializers.FLOAT);
 
     /** How far each bogey's wheels have rolled, and how far it is turned under the carriage. */
+    private static final DataParameter<Boolean> SCHEDULED = EntityDataManager
+        .createKey(CarriageContraptionEntity.class, DataSerializers.BOOLEAN);
+
     private static final List<DataParameter<Float>> BOGEY_WHEELS = bogeyKeys();
     private static final List<DataParameter<Float>> BOGEY_TURNS = bogeyKeys();
 
@@ -114,11 +117,16 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
         super(world);
     }
 
+    public boolean hasSchedule() {
+        return this.dataManager.get(SCHEDULED);
+    }
+
     @Override
     protected void entityInit() {
         super.entityInit();
         this.dataManager.register(CARRIAGE_YAW, 0.0F);
         this.dataManager.register(CARRIAGE_PITCH, 0.0F);
+        this.dataManager.register(SCHEDULED, false);
         for (int i = 0; i < 2; i++) {
             this.dataManager.register(BOGEY_WHEELS.get(i), 0.0F);
             this.dataManager.register(BOGEY_TURNS.get(i), 0.0F);
@@ -173,6 +181,7 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             this.carriage.stalled = this.isStalled();
             this.dataManager.set(CARRIAGE_YAW, this.yaw);
             this.dataManager.set(CARRIAGE_PITCH, this.pitch);
+            this.dataManager.set(SCHEDULED, this.carriage.train.runtime.getSchedule() != null);
             this.syncBogeys();
             this.tickTune();
             return;

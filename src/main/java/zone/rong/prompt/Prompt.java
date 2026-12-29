@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.client.HatLayer;
 import zone.rong.prompt.client.BacktankArmorLayer;
 import zone.rong.prompt.compat.computercraft.ComputerCraftCompat;
 import net.minecraftforge.fml.common.Loader;
@@ -130,6 +131,7 @@ public final class Prompt {
         ProcessingRecipeLoader.loadAll();
         if (event.getSide().isClient()) {
             BacktankArmorLayer.registerOnAll();
+            HatLayer.registerOnAll();
         }
     }
 

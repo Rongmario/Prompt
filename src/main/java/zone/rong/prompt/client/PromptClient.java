@@ -669,6 +669,7 @@ public final class PromptClient {
                 ExtendoGripItemRenderer.tick();
                 WorldshaperItemRenderer.tick();
                 WorldshaperRenderHandler.tick();
+                HatLayer.tick();
                 SymmetryMirrorRenderer.tick();
                 GhostBlocks.tick();
                 PlacementClient.tick();
