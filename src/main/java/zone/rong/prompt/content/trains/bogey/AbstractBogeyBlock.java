@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.trains.bogey;
 
+import net.minecraft.util.ResourceLocation;
+import zone.rong.prompt.content.trains.track.TrackMaterial;
 import java.util.EnumSet;
 import java.util.Random;
 
@@ -185,5 +187,10 @@ public abstract class AbstractBogeyBlock extends BaseBlock implements IWrenchabl
     @Override
     public int getMetaFromState(IBlockState state) {
         return state.getValue(AXIS) == EnumFacing.Axis.X ? 1 : 0;
+    }
+
+    /** The type of track this bogey's wheels ride. */
+    public ResourceLocation getTrackType(BogeyStyle style) {
+        return TrackMaterial.STANDARD;
     }
 }

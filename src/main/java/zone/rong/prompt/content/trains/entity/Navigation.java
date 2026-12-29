@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import net.minecraft.util.ResourceLocation;
 import zone.rong.prompt.content.trains.signal.SignalType;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -622,6 +623,18 @@ public class Navigation {
             }
         }
 
+        Set<ResourceLocation> validTypes = new HashSet<>();
+        for (Carriage carriage : this.train.carriages) {
+            for (CarriageBogey bogey : new CarriageBogey[] { carriage.leadingBogey(), carriage.trailingBogey() }) {
+                ResourceLocation type = bogey.getType().getTrackType(bogey.getStyle());
+                if (carriage == this.train.carriages.getFirst() && bogey == carriage.leadingBogey()) {
+                    validTypes.add(type);
+                } else {
+                    validTypes.retainAll(Set.of(type));
+                }
+            }
+        }
+
         TravellingPoint startingPoint = forward ? this.train.carriages.get(0).getLeadingPoint()
             : this.train.carriages.get(this.train.carriages.size() - 1).getTrailingPoint();
 
@@ -696,7 +709,8 @@ public class Navigation {
                 if (connection.getKey() == entry.node1) {
                     continue;
                 }
-                if (entry.edge.canTravelTo(connection.getValue())) {
+                if (entry.edge.canTravelTo(connection.getValue())
+                    && validTypes.contains(connection.getValue().getMaterial().type())) {
                     validTargets.add(connection);
                 }
             }

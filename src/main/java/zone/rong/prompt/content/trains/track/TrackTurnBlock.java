@@ -45,6 +45,12 @@ public class TrackTurnBlock extends TrackBlock {
     }
 
     @Override
+    public TrackMaterial getTrackMaterial(IBlockAccess world, BlockPos pos) {
+        return world.getTileEntity(pos) instanceof TrackBlockEntity track && !track.getConnections().isEmpty()
+            ? track.getConnections().values().iterator().next().material : TrackMaterial.ANDESITE;
+    }
+
+    @Override
     public Collection<DiscoveredLocation> getConnected(IBlockAccess world, BlockPos pos,
                                                        IBlockState state, int dimension,
                                                        @Nullable TrackNodeLocation fromEnd) {

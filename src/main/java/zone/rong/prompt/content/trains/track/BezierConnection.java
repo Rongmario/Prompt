@@ -30,6 +30,7 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
     public final Couple<Vec3d> normals;
     public final boolean primary;
     public final boolean girder;
+    public TrackMaterial material = TrackMaterial.ANDESITE;
 
     private volatile @Nullable Runtime runtime;
 
@@ -44,8 +45,10 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
     }
 
     public BezierConnection secondary() {
-        return new BezierConnection(this.positions.swap(), this.starts.swap(), this.axes.swap(),
-            this.normals.swap(), !this.primary, this.girder);
+        BezierConnection reverse = new BezierConnection(this.positions.swap(), this.starts.swap(),
+            this.axes.swap(), this.normals.swap(), !this.primary, this.girder);
+        reverse.material = this.material;
+        return reverse;
     }
 
     /** The block the other end is on. */
@@ -170,18 +173,21 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
         writeVec(tag, "Axis2", this.axes.second());
         writeVec(tag, "Normal1", this.normals.first());
         writeVec(tag, "Normal2", this.normals.second());
+        tag.setString("Material", this.material.id().toString());
         return tag;
     }
 
     public static BezierConnection read(NBTTagCompound tag, BlockPos localTo) {
         Vec3d origin = new Vec3d(localTo);
-        return new BezierConnection(
+        BezierConnection connection = new BezierConnection(
             new Couple<>(BlockPos.fromLong(tag.getLong("Position1")).add(localTo),
                 BlockPos.fromLong(tag.getLong("Position2")).add(localTo)),
             new Couple<>(readVec(tag, "Start1").add(origin), readVec(tag, "Start2").add(origin)),
             new Couple<>(readVec(tag, "Axis1"), readVec(tag, "Axis2")),
             new Couple<>(readVec(tag, "Normal1"), readVec(tag, "Normal2")),
             tag.getBoolean("Primary"), tag.getBoolean("Girder"));
+        connection.material = TrackMaterial.get(tag.getString("Material"));
+        return connection;
     }
 
     private static void writeVec(NBTTagCompound tag, String key, Vec3d vec) {

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.graph;
 
+import zone.rong.prompt.content.trains.track.TrackMaterial;
 import zone.rong.prompt.content.trains.track.BezierConnection;
 import java.util.Collection;
 import java.util.HashSet;
@@ -112,6 +113,7 @@ public class TrackNodeLocation extends Vec3i {
         private @Nullable BezierConnection turn;
         private @Nullable Vec3d direction;
         private Vec3d normal = new Vec3d(0, 1, 0);
+        private TrackMaterial material = TrackMaterial.ANDESITE;
 
         public DiscoveredLocation(int dimension, Vec3d vec) {
             super(vec);
@@ -133,9 +135,19 @@ public class TrackNodeLocation extends Vec3i {
             return this;
         }
 
+        public DiscoveredLocation withMaterial(TrackMaterial material) {
+            this.material = material;
+            return this;
+        }
+
+        public TrackMaterial getMaterial() {
+            return this.material;
+        }
+
         /** A curve always ends on a node. */
         public DiscoveredLocation viaTurn(BezierConnection turn) {
             this.turn = turn;
+            this.material = turn.material;
             this.forceNode = true;
             return this;
         }

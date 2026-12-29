@@ -53,8 +53,15 @@ public class TrackBlock extends BaseBlock implements ITrackBlock, IMultiPosDestr
     private static final AxisAlignedBB SLOPE_BOX = new AxisAlignedBB(0, 0, 0, 1, 1, 1);
     private static final AxisAlignedBB COLLISION_BOX = new AxisAlignedBB(0, 0, 0, 1, 2 / 16.0D, 1);
 
+    private final TrackMaterial material;
+
     public TrackBlock(BlockProperties properties) {
+        this(properties, TrackMaterial.ANDESITE);
+    }
+
+    public TrackBlock(BlockProperties properties, TrackMaterial material) {
         super(properties);
+        this.material = material;
         this.setDefaultState(this.blockState.getBaseState().withProperty(SHAPE, TrackShape.ZO));
     }
 
@@ -66,6 +73,11 @@ public class TrackBlock extends BaseBlock implements ITrackBlock, IMultiPosDestr
      * Laid along the way the player is looking, and turned into a slope when the block it would run
      * into is solid and the one above that is not.
      */
+    @Override
+    public TrackMaterial getTrackMaterial(IBlockAccess world, BlockPos pos) {
+        return this.material;
+    }
+
     @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
                                             float hitX, float hitY, float hitZ, int meta,

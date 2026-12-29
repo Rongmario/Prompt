@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.graph;
 
+import zone.rong.prompt.content.trains.track.TrackMaterial;
 import javax.annotation.Nullable;
 import net.minecraft.util.math.MathHelper;
 import zone.rong.prompt.content.trains.track.BezierConnection;
@@ -21,6 +22,7 @@ public class TrackEdge {
     public final TrackNode node2;
 
     private final @Nullable BezierConnection turn;
+    private final TrackMaterial material;
     private EdgeData edgeData;
 
     public TrackEdge(TrackNode node1, TrackNode node2) {
@@ -28,10 +30,20 @@ public class TrackEdge {
     }
 
     public TrackEdge(TrackNode node1, TrackNode node2, @Nullable BezierConnection turn) {
+        this(node1, node2, turn, turn == null ? TrackMaterial.ANDESITE : turn.material);
+    }
+
+    public TrackEdge(TrackNode node1, TrackNode node2, @Nullable BezierConnection turn,
+                     TrackMaterial material) {
+        this.material = material;
         this.node1 = node1;
         this.node2 = node2;
         this.turn = turn;
         this.edgeData = new EdgeData(this);
+    }
+
+    public TrackMaterial getMaterial() {
+        return this.material;
     }
 
     public @Nullable BezierConnection getTurn() {

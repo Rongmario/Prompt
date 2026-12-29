@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.graph;
 
+import zone.rong.prompt.content.trains.track.TrackMaterial;
 import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.content.trains.track.BezierConnection;
 import java.util.ArrayList;
@@ -235,9 +236,10 @@ public class TrackGraph {
             return;
         }
         BezierConnection turn = location2.getTurn();
-        this.putConnection(node1, node2, new TrackEdge(node1, node2, turn));
+        TrackMaterial material = location2.getMaterial();
+        this.putConnection(node1, node2, new TrackEdge(node1, node2, turn, material));
         this.putConnection(node2, node1,
-            new TrackEdge(node2, node1, turn == null ? null : turn.secondary()));
+            new TrackEdge(node2, node1, turn == null ? null : turn.secondary(), material));
         this.markDirty();
     }
 
@@ -399,7 +401,7 @@ public class TrackGraph {
         NBTTagList edgeList = new NBTTagList();
         this.connectionsByNode.forEach((node1, map) -> map.forEach((node2, edge) -> {
             EdgeData data = edge.getEdgeData();
-            if (edge.getTurn() == null && !data.hasPoints()
+            if (edge.getTurn() == null && edge.getMaterial() == TrackMaterial.ANDESITE && !data.hasPoints()
                 && EdgeData.PASSIVE_GROUP.equals(data.getSingleSignalGroup())) {
                 return;
             }
@@ -412,6 +414,7 @@ public class TrackGraph {
             if (edge.getTurn() != null) {
                 edgeTag.setTag("Turn", edge.getTurn().write(BlockPos.ORIGIN));
             }
+            edgeTag.setString("Material", edge.getMaterial().id().toString());
             edgeTag.setInteger("Node1", index1);
             edgeTag.setInteger("Node2", index2);
             edgeList.appendTag(edgeTag);
@@ -458,9 +461,11 @@ public class TrackGraph {
                 continue;
             }
             TrackEdge edge = graph.getConnection(node1, node2);
-            if (edge != null && edgeTag.hasKey("Turn")) {
-                edge = new TrackEdge(node1, node2,
-                    BezierConnection.read(edgeTag.getCompoundTag("Turn"), BlockPos.ORIGIN));
+            TrackMaterial material = TrackMaterial.get(edgeTag.getString("Material"));
+            if (edge != null && (edgeTag.hasKey("Turn") || material != TrackMaterial.ANDESITE)) {
+                edge = new TrackEdge(node1, node2, edgeTag.hasKey("Turn")
+                    ? BezierConnection.read(edgeTag.getCompoundTag("Turn"), BlockPos.ORIGIN) : null,
+                    material);
                 graph.putConnection(node1, node2, edge);
             }
             if (edge != null) {

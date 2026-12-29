@@ -321,7 +321,7 @@ public class Train {
 
             double actual = carriage.travel(this.graph, distance + totalStress,
                 toFollowForward, toFollowBackward, carriageType);
-            blocked |= carriage.blocked;
+            blocked |= carriage.blocked || carriage.isOnIncompatibleTrack();
             atPortal |= carriage.atPortal;
 
             maxStress = Math.max(maxStress, carriage.isOnTwoBogeys()

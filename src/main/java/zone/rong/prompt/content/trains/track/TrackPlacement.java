@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import net.minecraft.block.Block;
 import java.util.Map;
 import javax.annotation.Nullable;
 
@@ -297,6 +298,9 @@ public final class TrackPlacement {
                 new Couple<>(end1.add(offset1), end2.add(offset2)), new Couple<>(normed1, normed2),
                 new Couple<>(normal1, normal2), true,
                 player.getHeldItemOffhand().getItem() == Item.getItemFromBlock(AllBlocks.METAL_GIRDER.get()));
+            if (Block.getBlockFromItem(player.getHeldItemMainhand().getItem()) instanceof TrackBlock held) {
+                info.curve.material = held.getTrackMaterial(world, pos1);
+            }
         }
 
         placeTracks(world, info, state1, state2, false);

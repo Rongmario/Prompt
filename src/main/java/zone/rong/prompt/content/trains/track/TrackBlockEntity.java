@@ -76,12 +76,13 @@ public class TrackBlockEntity extends SmartBlockEntity {
 
     /** Drops one curve from this end, turning the block back into plain track with the last one. */
     public void removeConnection(BlockPos target) {
-        this.connections.remove(target);
+        BezierConnection removed = this.connections.remove(target);
         this.notifyUpdate();
 
         IBlockState state = this.world.getBlockState(this.pos);
         if (this.connections.isEmpty() && state.getBlock() == AllBlocks.TRACK_TURN.get()) {
-            this.world.setBlockState(this.pos, AllBlocks.TRACK.getDefaultState()
+            Block plain = removed == null ? AllBlocks.TRACK.get() : removed.material.block().get();
+            this.world.setBlockState(this.pos, plain.getDefaultState()
                 .withProperty(TrackBlock.SHAPE, state.getValue(TrackBlock.SHAPE)), 3);
         }
     }
@@ -145,7 +146,7 @@ public class TrackBlockEntity extends SmartBlockEntity {
                 continue;
             }
             Vec3d at = segment.position().add(origin);
-            this.spawnItem(at, new ItemStack(AllBlocks.TRACK.get()));
+            this.spawnItem(at, new ItemStack(connection.material.block().get()));
             if (connection.girder) {
                 this.spawnItem(at, new ItemStack(AllBlocks.METAL_GIRDER.get(), 2));
             }

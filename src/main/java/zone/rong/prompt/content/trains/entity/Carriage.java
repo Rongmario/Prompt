@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.content.trains.graph.TrackEdge;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.entity.player.EntityPlayerMP;
 import java.util.UUID;
@@ -108,6 +109,17 @@ public class Carriage {
 
     public boolean isOnTwoBogeys() {
         return this.trailingBogey != null;
+    }
+
+    /** Whether either bogey has been led onto track its wheels do not fit. */
+    public boolean isOnIncompatibleTrack() {
+        for (CarriageBogey bogey : new CarriageBogey[] { this.leadingBogey, this.trailingBogey() }) {
+            TrackEdge edge = bogey.leading().edge;
+            if (edge != null && !edge.getMaterial().type().equals(bogey.getType().getTrackType(bogey.getStyle()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public CarriageBogey leadingBogey() {

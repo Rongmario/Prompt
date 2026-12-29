@@ -37,6 +37,10 @@ public interface ITrackBlock {
     }
 
     /** Half a block up on a slope, because that is where its track crosses the block's centre. */
+    default TrackMaterial getTrackMaterial(IBlockAccess world, BlockPos pos) {
+        return TrackMaterial.ANDESITE;
+    }
+
     default double getElevationAtCenter(IBlockAccess world, BlockPos pos, IBlockState state) {
         return state.getValue(TrackBlock.SHAPE).isAscending() ? 0.5D : 0;
     }
@@ -71,7 +75,8 @@ public interface ITrackBlock {
                 Vec3d end = axis.scale(scale).add(center);
                 DiscoveredLocation location = new DiscoveredLocation(dimension, end)
                     .withNormal(normal)
-                    .withDirection(axis);
+                    .withDirection(axis)
+                    .withMaterial(this.getTrackMaterial(world, pos));
                 // A crossing has no single direction through it, so it always gets a node.
                 if (axes.size() > 1) {
                     location.forceNode();

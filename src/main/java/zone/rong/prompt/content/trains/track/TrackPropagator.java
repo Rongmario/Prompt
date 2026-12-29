@@ -258,7 +258,8 @@ public final class TrackPropagator {
             return true;
         }
         for (DiscoveredLocation end : next) {
-            if (end.shouldForceNode()) {
+            // An edge is of one material, so a change of it ends the edge.
+            if (end.shouldForceNode() || end.getMaterial() != location.getMaterial()) {
                 return true;
             }
         }

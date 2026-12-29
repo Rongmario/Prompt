@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.content.trains.track.TrackPropagator;
+import zone.rong.prompt.content.trains.track.TrackMaterial;
+import net.minecraft.util.ResourceLocation;
 import zone.rong.prompt.content.trains.signal.TrackCrossings;
 import java.util.List;
 import java.util.Set;
@@ -209,6 +212,23 @@ public final class TrainsSelfCheck {
         assert node != null;
         assert read.getConnectionsFrom(node).size() == 1;
         assert node.getNormal().equals(new Vec3d(0, 1, 0));
+        materials();
+    }
+
+    /** An edge keeps its material through a save, and a change of material takes a node. */
+    private static void materials() {
+        TrackMaterial narrow = TrackMaterial.register(new TrackMaterial(
+            new ResourceLocation("prompt_check", "narrow"), new ResourceLocation("prompt_check", "narrow"),
+            () -> null));
+        DiscoveredLocation first = location(0.5D, 1.0D, 0.5D);
+        DiscoveredLocation second = location(0.5D, 1.0D, 8.5D).withMaterial(narrow);
+        TrackGraph read = TrackGraph.read(straight(first, second).write());
+        TrackNode node = read.locateNode(first);
+        assert node != null;
+        assert read.getConnectionsFrom(node).values().iterator().next().getMaterial() == narrow;
+        assert TrackPropagator.isValidGraphNodeLocation(first, List.of(second), false);
+        assert !TrackPropagator.isValidGraphNodeLocation(second,
+            List.of(location(0.5D, 1.0D, 9.5D).withMaterial(narrow)), false);
     }
 
     /** The large bogey's wheels are the bigger pair, and cycling wraps back round to the small. */
