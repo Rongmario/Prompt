@@ -2143,6 +2143,7 @@ private static void pistons() {
         }
 
         blockTexture("bogey/belt");
+        blockTexture("bogey/belt_scroll");
         blockTexture("bogey/frame");
         blockTexture("bogey/frame2");
         blockTexture("bogey/piston");

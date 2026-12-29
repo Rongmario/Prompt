@@ -17,9 +17,6 @@ import zone.rong.prompt.backport.render.VertexConsumer;
 /**
  * The bogey Prompt ships. Both sizes draw a frame and a set of wheels that turn with travel; the
  * large one adds the drive it is named for.
- *
- * <p>Create scrolls the drive belt's texture along with the wheels. Prompt draws it still,
- * with no sprite shift applied.
  */
 @SideOnly(Side.CLIENT)
 public final class StandardBogeyRenderer {
@@ -54,8 +51,13 @@ public final class StandardBogeyRenderer {
             VertexConsumer consumer = buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT);
             ModelBuffer.emit(AllPartialModels.BOGEY_DRIVE.get(), pose, consumer, packedLight,
                 packedOverlay);
-            ModelBuffer.emit(AllPartialModels.BOGEY_DRIVE_BELT.get(), pose, consumer, packedLight,
-                packedOverlay);
+            // The belt runs on a five pixel wheel, so it travels that far round for each turn.
+            float scroll = (float) (Math.toRadians(wheelAngle) * 5 / 16);
+            scroll -= (float) Math.floor(scroll);
+            ModelBuffer.emit(AllPartialModels.BOGEY_DRIVE_BELT.get(), pose,
+                buffer.getBuffer(PromptRenderTypes.sheet(AllSpriteShifts.BOGEY_BELT.sheetTexture())), packedLight,
+                packedOverlay, 0xFFFFFFFF, AllSpriteShifts.BOGEY_BELT.scrolling(scroll * 0.5F));
+            consumer = buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT);
 
             pose.pushPose();
             pose.translate(0.0F, 0.0F,

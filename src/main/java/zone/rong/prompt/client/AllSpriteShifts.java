@@ -44,6 +44,8 @@ public final class AllSpriteShifts {
     public static final SpriteShift ELEVATOR_BELT =
         shift("elevator_pulley_belt", "elevator_pulley_belt_scroll");
 
+    public static final SpriteShift BOGEY_BELT = shift("bogey/belt", "bogey/belt_scroll");
+
     public static final SpriteShift BURNER_FLAME = flame("blaze_burner_flame_scroll");
     public static final SpriteShift SUPER_BURNER_FLAME = flame("blaze_burner_flame_superheated_scroll");
 
@@ -53,6 +55,7 @@ public final class AllSpriteShifts {
         BELT.invalidate();
         BELT_OFFSET.invalidate();
         BELT_DIAGONAL.invalidate();
+        BOGEY_BELT.invalidate();
         DYED_BELTS.values().forEach(SpriteShift::invalidate);
         DYED_OFFSET_BELTS.values().forEach(SpriteShift::invalidate);
         DYED_DIAGONAL_BELTS.values().forEach(SpriteShift::invalidate);
