@@ -16,6 +16,7 @@ import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.AllItems;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import java.util.List;
 import zone.rong.prompt.backport.util.Fields;
 import zone.rong.prompt.infrastructure.config.TrainsConfig;
@@ -113,6 +114,9 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
     /** How far off the station was when the driver began to be brought into it. */
     private double approachDistance;
 
+    private @Nullable Vec3d stoodAt;
+    private @Nullable Vec3d movedFrom;
+
     public CarriageContraptionEntity(World world) {
         super(world);
     }
@@ -162,6 +166,23 @@ public class CarriageContraptionEntity extends OrientedContraptionEntity {
             ? EnumFacing.SOUTH : assemblyDirection.rotateY());
         entity.startAtInitialYaw();
         return entity;
+    }
+
+    /**
+     * The train and the position packets move a carriage before its update, so vanilla's previous
+     * position is taken too late to show any movement.
+     */
+    @Override
+    public void onUpdate() {
+        this.movedFrom = this.stoodAt;
+        this.stoodAt = this.getPositionVector();
+        super.onUpdate();
+    }
+
+    @Override
+    public Vec3d getPrevAnchorVec() {
+        return this.movedFrom == null ? this.getAnchorVec()
+            : this.movedFrom.subtract(0.5D, 0.0D, 0.5D);
     }
 
     @Override

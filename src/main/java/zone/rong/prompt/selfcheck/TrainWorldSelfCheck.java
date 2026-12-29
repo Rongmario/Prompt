@@ -670,7 +670,7 @@ public final class TrainWorldSelfCheck {
             double front = train.carriages.get(0).getLeadingPoint().getPosition().z;
             if (pig == null && Math.abs(train.speed) > 0.4D && front > 8 && front < 26) {
                 pig = new EntityPig(world);
-                pig.setPosition(0.5D, Y + 0.25D, front + 6);
+                pig.setPosition(0.5D, Y + 0.25D, front + 10);
                 world.spawnEntity(pig);
             }
             GlobalStation near = stationPoint(world, STATION_C);
