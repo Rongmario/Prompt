@@ -1,5 +1,212 @@
 # Changelog
 
+## 0.2.0 - 2026-12-29
+
+> [!WARNING]
+> This version has breaking changes! More details below.
+
+### Breaking Changes
+
+- Give the legacy materials Create's behaviour *[commit by [@Rongmario](https://github.com/Rongmario) in [82870e8](https://github.com/Rongmario/Prompt/commit/82870e872d91bb2a55a978770c7ed48006ecd91e)]*
+  - Chromatic compound no longer turns into refined radiance just by lying in light.
+- Give girders, scaffolding and metal ladders Create's behaviour *[commit by [@Rongmario](https://github.com/Rongmario) in [484191d](https://github.com/Rongmario/Prompt/commit/484191dc1f3f6ea64543acba6d760d170514aa93)]*
+  - Girders already placed side by side stand as separate poles until set again.
+- Hang blueprints in three sizes with a recipe screen for each section *[commit by [@Rongmario](https://github.com/Rongmario) in [257d53a](https://github.com/Rongmario/Prompt/commit/257d53acedb358a0777ebb25fbdaf0b57b253a58)]*
+  - Recipes on blueprints hung before this are dropped, and sneaking no longer writes a held item into the recipe.
+- Give the worldshaper its brushes, tools, placement and patterns *[commit by [@Rongmario](https://github.com/Rongmario) in [ca1784e](https://github.com/Rongmario/Prompt/commit/ca1784ef9e1e94c50203dde0bf3854e01c4adc76)]*
+  - A configured worldshaper's saved size is dropped and it starts at three wide.
+- Finish the linked controller and put it on the lectern *[commit by [@Rongmario](https://github.com/Rongmario) in [ec5175c](https://github.com/Rongmario/Prompt/commit/ec5175c3af5ccc36dfcbc4fd98bb58a080973d66)]*
+  - Clicking a link no longer copies its frequencies into the next free key, and sneaking no longer clears the controller.
+- Finish the display links *[commit by [@Rongmario](https://github.com/Rongmario) in [9905f5d](https://github.com/Rongmario/Prompt/commit/9905f5d2def3538439f2a67f356049cb2dfdbb31)]*
+  - Links no longer look along their facing for a target, so links already placed have to be pointed again. Time of day now needs a cuckoo clock, and fill level is measured over the threshold switch's own range.
+- Give each potato cannon ammunition its own behaviour *[commit by [@Rongmario](https://github.com/Rongmario) in [13e8b68](https://github.com/Rongmario/Prompt/commit/13e8b68a5aaaebdf4ab253e1591596c628fc9510)]*
+  - Damage, reload and knockback follow Create, and a shot is no longer recovered without Potato Recovery.
+- Finish the redstone blocks' settings *[commit by [@Rongmario](https://github.com/Rongmario) in [bd0a7ba](https://github.com/Rongmario/Prompt/commit/bd0a7ba929b4c7bc6ee481a3340fb8a386a397b1)]*
+  - Placed content observers and threshold switches load with a new orientation. A switch watching a tank counts millibuckets, and on a rope pulley it reads the height of the rope's end.
+- Hand schedules to the conductor *[commit by [@Rongmario](https://github.com/Rongmario) in [809fe66](https://github.com/Rongmario/Prompt/commit/809fe669d9475c512261b604b82609eedec7d9b4)]*
+  - Clicking any part of a carriage no longer takes or returns a schedule.
+- Run a station from a screen *[commit by [@Rongmario](https://github.com/Rongmario) in [e255a71](https://github.com/Rongmario/Prompt/commit/e255a71c227c5eed0cb3ed71f70733ff979d36d2)]*
+  - Clicking a station no longer assembles or disassembles on its own.
+- Add the other schedule instructions and wait conditions *[commit by [@Rongmario](https://github.com/Rongmario) in [cb93a70](https://github.com/Rongmario/Prompt/commit/cb93a70a8b77403c41bc70cc8ac607926f5711d3)]*
+  - ScheduleEntry.conditions is now ScheduleEntry.columns.
+- Require train controls and a driver *[commit by [@Rongmario](https://github.com/Rongmario) in [5411d24](https://github.com/Rongmario/Prompt/commit/5411d24e69fa17275770326f0f0d0749f6140d56)]*
+  - Trains need Train Controls to assemble and a driver to follow a schedule.
+- Pick the track spot with stations, signals and observers *[commit by [@Rongmario](https://github.com/Rongmario) in [6637cc3](https://github.com/Rongmario/Prompt/commit/6637cc32ca85ac817be30320631106664c496f99)]*
+  - The items no longer place without a picked spot.
+- Lay track between two clicks, with curves and slopes *[commit by [@Rongmario](https://github.com/Rongmario) in [51f2f92](https://github.com/Rongmario/Prompt/commit/51f2f92a9ae96b18d82945c1dfc67e6451ef9f9c)]*
+  - Clicking track with track no longer crosses it. Lay a run across the line to make a crossing.
+- Port table cloth displays and shops *[commit by [@Rongmario](https://github.com/Rongmario) in [e151690](https://github.com/Rongmario/Prompt/commit/e151690d7db80efdfbe97c623032ecbd74e471a9)]*
+  - Table cloths now have a block entity, and shopping lists stack to one.
+- Port stock keeper categories and the network lock *[commit by [@Rongmario](https://github.com/Rongmario) in [ae4472c](https://github.com/Rongmario/Prompt/commit/ae4472c10eabae70855c046100353512ce4e5b2a)]*
+  - An empty hand on a manned stock ticker no longer reads out the stock. Sneak to read it.
+- Port stock link tuning feedback and request effects *[commit by [@Rongmario](https://github.com/Rongmario) in [d254ff5](https://github.com/Rongmario/Prompt/commit/d254ff5537f9b2434eeeb8d95d3cf3535ab8f8dd)]*
+  - The stock ticker, redstone requester and gauges no longer hand their frequency to anyone on a locked network.
+- Port package damage, breaking and chute intake *[commit by [@Rongmario](https://github.com/Rongmario) in [ad30103](https://github.com/Rongmario/Prompt/commit/ad30103dddb2fe3fabcf1a121541780ab760d3c6)]*
+  - Fire, water and /kill no longer treat a package like any other hit.
+- Deliver postbox mail by train *[commit by [@Rongmario](https://github.com/Rongmario) in [08b85bd](https://github.com/Rongmario/Prompt/commit/08b85bdf7f60ecf750af46297a9410584a6ead70)]*
+  - Postboxes now ask for a station when placed.
+- Port the package port screen and postbox flag *[commit by [@Rongmario](https://github.com/Rongmario) in [5096b9d](https://github.com/Rongmario/Prompt/commit/5096b9d376d0832090ad10048e6b8824c45c5542)]*
+  - A name tag no longer sets a port address and a click no longer hands out a package. A postbox is open only while viewed.
+- Port chain conveyor routing, port targeting and the frogport *[commit by [@Rongmario](https://github.com/Rongmario) in [b973780](https://github.com/Rongmario/Prompt/commit/b973780d97c6f6d99ecbd131f10016ab7213025b)]*
+  - Chains are strung with prompt:chain, one per 2.5 blocks, instead of a lead. Packages riding a chain in an old world are lost. A frogport serves only the inventory below it and the wrench no longer turns it. A chain conveyor no longer pushes into neighbouring inventories.
+- Port factory gauge connections and screens *[commit by [@Rongmario](https://github.com/Rongmario) in [a9c91ec](https://github.com/Rongmario/Prompt/commit/a9c91ec3805aa69086c0b2d53ec4261258f35499)]*
+  - Clicking a gauge panel now opens its screen, and sneaking with empty hands no longer clears its item.
+- Port stock keeper, redstone requester and factory gauge panels *[commit by [@Rongmario](https://github.com/Rongmario) in [a120185](https://github.com/Rongmario/Prompt/commit/a120185ad7499071c8e5d3fc978990c46b1256b3)]*
+  - Clicking items onto a redstone requester no longer builds an order, and a factory gauge off a packager watches its network without ordering.
+- Port package orders, logistics networks and package items *[commit by [@Rongmario](https://github.com/Rongmario) in [cce5fc3](https://github.com/Rongmario/Prompt/commit/cce5fc3a1c6d7b900844d3bee4b5c2162550bb25)]*
+  - Items buffered inside an existing repackager are no longer read. PackagingRequest and broadcastPackageRequest have new signatures.
+- Port contraption controls, elevator floors and blaze burner visuals *[commit by [@Rongmario](https://github.com/Rongmario) in [74e81e0](https://github.com/Rongmario/Prompt/commit/74e81e0255b2fd6180743d9438c7049db84bf72c)]*
+  - ClientMotionPacket carries limb swing and new contraption packets are registered, so clients and servers must run the same build.
+- Port contraption machines, sails, value boxes and wrench support *[commit by [@Rongmario](https://github.com/Rongmario) in [2d6557a](https://github.com/Rongmario/Prompt/commit/2d6557ac9bbe4bec38310bc7f38d101f51d16dca)]*
+  - Saved movement modes, windmill direction and chassis range reset to their defaults. Movers no longer cycle modes on sneak click, and their public cycle and flipDirection methods are removed. Obsidian is unmovable and carts holding a mob spawner cannot be picked up unless the config allows it.
+- Port glue selection, mounted storage and storage interfaces *[commit by [@Rongmario](https://github.com/Rongmario) in [a839f40](https://github.com/Rongmario/Prompt/commit/a839f403c8b1b93548327e5eef71725ac5215d31)]*
+  - A portable storage interface now needs a second one on the structure, facing it, before anything transfers. Machines on a contraption no longer reach into a carried dispenser or dropper.
+- Port Tier 4, fluids and steam power *[commit by [@Rongmario](https://github.com/Rongmario) in [cc050c7](https://github.com/Rongmario/Prompt/commit/cc050c7925ef5af34c51091665a23360ad2f92ed)]*
+  - Steam engines need water in their boiler and share its output. Pumps are slower, reach 16 pipes and always push towards their front. Fluid takes time to travel through pipes. Smart pipes placed earlier face the wrong way, because their mounting is stored differently.
+
+### Feature
+
+- Aim at the parts of a block that hang outside its cell *[commit by [@Rongmario](https://github.com/Rongmario) in [acec068](https://github.com/Rongmario/Prompt/commit/acec068864b4fbd253dced05ddd38f51830b0ed9)]*
+- Show a blocked frogport and a stock ticker's payments in the overlay *[commit by [@Rongmario](https://github.com/Rongmario) in [d3e2e76](https://github.com/Rongmario/Prompt/commit/d3e2e764cab621482019f6d9ebb42a6b0485eeb4)]*
+- Fit brackets onto straight pipes *[commit by [@Rongmario](https://github.com/Rongmario) in [9ecd263](https://github.com/Rongmario/Prompt/commit/9ecd263773c78b15616906110d5b201b4d6341bc)]*
+- Hint at a deployer that is holding overflow *[commit by [@Rongmario](https://github.com/Rongmario) in [0d1e634](https://github.com/Rongmario/Prompt/commit/0d1e634c63a1e6ffde6052eec00f8733b9c00dc3)]*
+- Colour signal blocks and add the track graph debug view *[commit by [@Rongmario](https://github.com/Rongmario) in [72b3c90](https://github.com/Rongmario/Prompt/commit/72b3c90d212f85f64e14f9f199b2e638d1c81eac)]*
+- Join neighbouring table cloths and lay them in a row *[commit by [@Rongmario](https://github.com/Rongmario) in [ffebb13](https://github.com/Rongmario/Prompt/commit/ffebb131cbd74025b6af280e87aa844b7f6fac05)]*
+- Show shop trades and shopping lists in the hotbar row *[commit by [@Rongmario](https://github.com/Rongmario) in [50eab0f](https://github.com/Rongmario/Prompt/commit/50eab0fa64ba5cfa857367c2de7ed385c0aee36c)]*
+- Cut copycats from the worn block's own model *[commit by [@Rongmario](https://github.com/Rongmario) in [efa13f0](https://github.com/Rongmario/Prompt/commit/efa13f06837d670cb30cbce99f3e19402bffa9f9)]*
+- Open the wrench's block rotation menu *[commit by [@Rongmario](https://github.com/Rongmario) in [c98625e](https://github.com/Rongmario/Prompt/commit/c98625e7984da08cd81552764a51a88dffe18fd3)]*
+- Put the OpenGL version and Flywheel backend in the debug report *[commit by [@Rongmario](https://github.com/Rongmario) in [71d09d5](https://github.com/Rongmario/Prompt/commit/71d09d570a616c596c6a549eb126664539bcfba3)]*
+- Add the kinetic debugger behind a client option *[commit by [@Rongmario](https://github.com/Rongmario) in [e8ead2b](https://github.com/Rongmario/Prompt/commit/e8ead2be407b75e23b05b554fb86bb99a638b78e)]*
+- Show what a blueprint crafts and what track and chain cost *[commit by [@Rongmario](https://github.com/Rongmario) in [9555519](https://github.com/Rongmario/Prompt/commit/9555519774ffe37d67338af658ca38d9bb25bc1e)]*
+- Hat train conductors and seated shopkeepers *[commit by [@Rongmario](https://github.com/Rongmario) in [42cc56b](https://github.com/Rongmario/Prompt/commit/42cc56ba9be0255e8963090d8aa25ffbcef8deb9)]*
+- Aim the potato cannon and worldshaper, and show grit while sanding *[commit by [@Rongmario](https://github.com/Rongmario) in [85f0528](https://github.com/Rongmario/Prompt/commit/85f0528782a863eb4654ae55b929d66136cfc839)]*
+- Outline the worldshaper's brush and draw its beam *[commit by [@Rongmario](https://github.com/Rongmario) in [9714732](https://github.com/Rongmario/Prompt/commit/971473224bc447d5626fea9f9e212dcff95220d9)]*
+- Draw the symmetry wand's mirror in the world *[commit by [@Rongmario](https://github.com/Rongmario) in [7ae2e16](https://github.com/Rongmario/Prompt/commit/7ae2e160b160b48f1c99239f3ed990360c09c975)]*
+- Animate the symmetry wand, worldshaper and sand paper in hand *[commit by [@Rongmario](https://github.com/Rongmario) in [500f6d7](https://github.com/Rongmario/Prompt/commit/500f6d753df97dadb120638a27e2fa13910fe5e9)]*
+- Reach the extendo grip's linkage out as its holder swings *[commit by [@Rongmario](https://github.com/Rongmario) in [6ea5aab](https://github.com/Rongmario/Prompt/commit/6ea5aab23905974940a3fd3b4d68d46f43676a65)]*
+- Fly potato cannon ammunition as Create does *[commit by [@Rongmario](https://github.com/Rongmario) in [65ba7a6](https://github.com/Rongmario/Prompt/commit/65ba7a6b6d7f4bbae10955c399701e2eccade83c)]*
+- Turn the wrench's cog and animate the potato cannon *[commit by [@Rongmario](https://github.com/Rongmario) in [53cb298](https://github.com/Rongmario/Prompt/commit/53cb298c0df58415c79e75ea23e1ad6041a31ed5)]*
+- Outline what a chassis will move while a wrench is on it *[commit by [@Rongmario](https://github.com/Rongmario) in [082f14f](https://github.com/Rongmario/Prompt/commit/082f14fda911b84277b5bda1f17ee632cada8267)]*
+- Scroll the large bogey's drive belt with its wheels *[commit by [@Rongmario](https://github.com/Rongmario) in [c857002](https://github.com/Rongmario/Prompt/commit/c857002a5170f88b2d197873c60a1977fe880127)]*
+- Stand vessels up on belts and depots and shadow belt items *[commit by [@Rongmario](https://github.com/Rongmario) in [8c56615](https://github.com/Rongmario/Prompt/commit/8c56615c3549fa5aa02778f08346664fac34ecd4)]*
+- Animate the spout nozzle and fill out the basin *[commit by [@Rongmario](https://github.com/Rongmario) in [c2a75da](https://github.com/Rongmario/Prompt/commit/c2a75da7fca67b0a783e74b8f5e0253fc5474eef)]*
+- Puff air from chutes, backtanks and potato cannons *[commit by [@Rongmario](https://github.com/Rongmario) in [30606b7](https://github.com/Rongmario/Prompt/commit/30606b76ec712b746a7c01e613e4b589b050a30a)]*
+- Throw sparks and steam from train wheels *[commit by [@Rongmario](https://github.com/Rongmario) in [fd38734](https://github.com/Rongmario/Prompt/commit/fd38734ee0184a13e7df586ddce0555f59578c4c)]*
+- Work steam engines and gauge boilers *[commit by [@Rongmario](https://github.com/Rongmario) in [581e248](https://github.com/Rongmario/Prompt/commit/581e248574604f45769c9f2ced344720eca8994d)]*
+- Give stickers their slime sound and particles *[commit by [@Rongmario](https://github.com/Rongmario) in [a309dfc](https://github.com/Rongmario/Prompt/commit/a309dfc55baddf687d469a9da1d65ca400f5c386)]*
+- Spray fluid particles from pipes, spouts, basins and hose pulleys *[commit by [@Rongmario](https://github.com/Rongmario) in [f87ed65](https://github.com/Rongmario/Prompt/commit/f87ed659ce4362065745668dad9c1df4131a2afe)]*
+- Puff on overstress and show which way components turn *[commit by [@Rongmario](https://github.com/Rongmario) in [d3b8eab](https://github.com/Rongmario/Prompt/commit/d3b8eabb02a89821683ec2d6632f16cc7a8ca483)]*
+- Carry wisps along a fan's air and give the nozzle its effects *[commit by [@Rongmario](https://github.com/Rongmario) in [0acad6f](https://github.com/Rongmario/Prompt/commit/0acad6f52bd321b0f55ec31b1e070e2a2f59707a)]*
+- Case and dye mechanical belts *[commit by [@Rongmario](https://github.com/Rongmario) in [baca7c0](https://github.com/Rongmario/Prompt/commit/baca7c010005ea6eb27bdf4d0206757e9d9e2811)]*
+- Show train drivers a speed bar, throttle mark and station prompts *[commit by [@Rongmario](https://github.com/Rongmario) in [6595ba4](https://github.com/Rongmario/Prompt/commit/6595ba49fd4c65eaf4f33ec7baae51cda91121fa)]*
+- Draw backtanks and show how much air is left *[commit by [@Rongmario](https://github.com/Rongmario) in [acc3a24](https://github.com/Rongmario/Prompt/commit/acc3a2411e66c946f0aeed16ae213bded4a70936)]*
+- Draw pipe rims, drains, collars and junction casings *[commit by [@Rongmario](https://github.com/Rongmario) in [97fe55f](https://github.com/Rongmario/Prompt/commit/97fe55f5bd2bbfe14750443217f991ca721aafaa)]*
+- Join tank walls and move the level smoothly *[commit by [@Rongmario](https://github.com/Rongmario) in [5444c56](https://github.com/Rongmario/Prompt/commit/5444c56ff62048cebe119b9d4874fc668c9d03b3)]*
+- Animate the crafter chain *[commit by [@Rongmario](https://github.com/Rongmario) in [6439bc4](https://github.com/Rongmario/Prompt/commit/6439bc410620dcddd6239ad562cb0ed8b98b1fb7)]*
+- Give machines their running sounds *[commit by [@Rongmario](https://github.com/Rongmario) in [81ffcd1](https://github.com/Rongmario/Prompt/commit/81ffcd1df04c30b3c58b5ee110c0e76f035426bd)]*
+- Animate drills, saws, harvesters and deployers on contraptions *[commit by [@Rongmario](https://github.com/Rongmario) in [3492567](https://github.com/Rongmario/Prompt/commit/3492567d94445d7eefacc6130d72a0745f137155)]*
+- Show the fluid creeping through glass pipes *[commit by [@Rongmario](https://github.com/Rongmario) in [4f8e0cc](https://github.com/Rongmario/Prompt/commit/4f8e0cc33c92d3eb7426ffdefbf5b231e1c66149)]*
+- Join framed glass trapdoors and girder poles *[commit by [@Rongmario](https://github.com/Rongmario) in [c4b90ce](https://github.com/Rongmario/Prompt/commit/c4b90cee8107d11b9d68c5ca1919ba41b637a0ba)]*
+- Join windows, glass, cut stones, scaffolding and copper roofing *[commit by [@Rongmario](https://github.com/Rongmario) in [36d1b33](https://github.com/Rongmario/Prompt/commit/36d1b33b86dfafc1c22cd0e8e46be690d51a39db)]*
+- Join the textures of linear chassis *[commit by [@Rongmario](https://github.com/Rongmario) in [efbec94](https://github.com/Rongmario/Prompt/commit/efbec94085fe804a0dc0761c4e6feb35466d1d93)]*
+- Join the textures of vaults, crafters and brass tunnels *[commit by [@Rongmario](https://github.com/Rongmario) in [0e2ae4e](https://github.com/Rongmario/Prompt/commit/0e2ae4e9351c7152f4cf37ab9579af062ca22f74)]*
+- Join the textures of casings, gearboxes and encased relays *[commit by [@Rongmario](https://github.com/Rongmario) in [e3f6b69](https://github.com/Rongmario/Prompt/commit/e3f6b6992de36c847fb9b23df652a0a252ddc91d)]*
+- Draw minecart and carriage couplings *[commit by [@Rongmario](https://github.com/Rongmario) in [5d16093](https://github.com/Rongmario/Prompt/commit/5d160932ee5908027aff567cadb3d5a9fef6e8cf)]*
+- Draw the hose and elevator pulleys, and turn every pulley's shaft *[commit by [@Rongmario](https://github.com/Rongmario) in [db0cd01](https://github.com/Rongmario/Prompt/commit/db0cd01aeb551028d61627a1901c623396f707d9)]*
+- Slow client movers to the server's tick rate *[commit by [@Rongmario](https://github.com/Rongmario) in [fce28b5](https://github.com/Rongmario/Prompt/commit/fce28b5d9069390b04d06a04a40901e0ac834cc0)]*
+- Move the analog lever and desk bell, and light powered redstone links *[commit by [@Rongmario](https://github.com/Rongmario) in [7315e8b](https://github.com/Rongmario/Prompt/commit/7315e8bd4f106fd65250707b7a842cea32a0f90b)]*
+- Give trains their sounds, horn and camera distance *[commit by [@Rongmario](https://github.com/Rongmario) in [58dd778](https://github.com/Rongmario/Prompt/commit/58dd778796a9d8388134f6d02068885bb934cc60)]*
+- Sound the steam whistle from its boiler *[commit by [@Rongmario](https://github.com/Rongmario) in [eb5f7b5](https://github.com/Rongmario/Prompt/commit/eb5f7b5ba49ca8aee90702704b2c67d5e0bd1843)]*
+- Add Create's advancements *[commit by [@Rongmario](https://github.com/Rongmario) in [8d04147](https://github.com/Rongmario/Prompt/commit/8d041478bc3339b7d19ea38ae9df496c9996daff)]*
+- Add waxed copper roofing and let the rest weather *[commit by [@Rongmario](https://github.com/Rongmario) in [5c825a4](https://github.com/Rongmario/Prompt/commit/5c825a4f66c6beb98287493f1b4365a9d8003d4f)]*
+- Show trains on JourneyMap and Xaero's World Map *[commit by [@Rongmario](https://github.com/Rongmario) in [83cde5a](https://github.com/Rongmario/Prompt/commit/83cde5a6c221186728c4a380113bc9e1def916e1)]*
+- Expose machines to ComputerCraft *[commit by [@Rongmario](https://github.com/Rongmario) in [e53c6db](https://github.com/Rongmario/Prompt/commit/e53c6dbe0a1f8d4e814d31eb04d155e1de166e0c)]*
+- Wear goggles and backtanks in Baubles slots *[commit by [@Rongmario](https://github.com/Rongmario) in [604e67c](https://github.com/Rongmario/Prompt/commit/604e67c55318ea80d8a1b996078c566468825017)]*
+- Work with the ores, dusts and casting tables of other mods *[commit by [@Rongmario](https://github.com/Rongmario) in [c6a224e](https://github.com/Rongmario/Prompt/commit/c6a224e4f84d1a16c328842ea93aa63c14aee5fe)]*
+- Let packs name windmill sails and wrenchable blocks *[commit by [@Rongmario](https://github.com/Rongmario) in [f68cb90](https://github.com/Rongmario/Prompt/commit/f68cb90b95b634b8d1675ec66d49f814cea6d3f9)]*
+- Print the entities of a schematic *[commit by [@Rongmario](https://github.com/Rongmario) in [6d3dbd0](https://github.com/Rongmario/Prompt/commit/6d3dbd0819bc10eb54f981d87a65bdbd298af173)]*
+- Mark stations on maps *[commit by [@Rongmario](https://github.com/Rongmario) in [97b7b8a](https://github.com/Rongmario/Prompt/commit/97b7b8ad537b2689a554ae396e2f1c6b07161c98)]*
+- Add the /create commands *[commit by [@Rongmario](https://github.com/Rongmario) in [d1f53b3](https://github.com/Rongmario/Prompt/commit/d1f53b3e1cfb6b2d22d02e9837554752916d9e21)]*
+- Let other mods say how their moved blocks turn *[commit by [@Rongmario](https://github.com/Rongmario) in [7b5d971](https://github.com/Rongmario/Prompt/commit/7b5d971acd70dc23cb3ab4049f197e4aeb8c3ccf)]*
+- Read Storage Drawers capacity in the threshold switch *[commit by [@Rongmario](https://github.com/Rongmario) in [db8fe7e](https://github.com/Rongmario/Prompt/commit/db8fe7ee26c46357be286c170e16c7fdf6ea3f92)]*
+- Fill ghost slots and blueprints from HEI *[commit by [@Rongmario](https://github.com/Rongmario) in [7942fb8](https://github.com/Rongmario/Prompt/commit/7942fb89dbbe160986572e66adfe34fa68af1167)]*
+- Build schematics with the schematicannon *[commit by [@Rongmario](https://github.com/Rongmario) in [9eb307a](https://github.com/Rongmario/Prompt/commit/9eb307a9a27dc74dbb063addabea886685097dc5)]*
+- Save schematics with the schematic and quill *[commit by [@Rongmario](https://github.com/Rongmario) in [4d92cfb](https://github.com/Rongmario/Prompt/commit/4d92cfb1bcd270681d97e6dfd9ed43b9642d7e92)]*
+- Print schematics with deployers on contraptions *[commit by [@Rongmario](https://github.com/Rongmario) in [dd2aac2](https://github.com/Rongmario/Prompt/commit/dd2aac231f97a9fc9878491192e8491c3975b997)]*
+- Print schematics, with their costs and safe block entity data *[commit by [@Rongmario](https://github.com/Rongmario) in [74385c4](https://github.com/Rongmario/Prompt/commit/74385c4c73b5cf380c9c079396fc41a0f3699d3d)]*
+- Preview held schematics and move them about *[commit by [@Rongmario](https://github.com/Rongmario) in [5e2ac73](https://github.com/Rongmario/Prompt/commit/5e2ac7309b40d8f9bb3a1c32f1cd5f73afe4f743)]*
+- Upload schematic files through the schematic table *[commit by [@Rongmario](https://github.com/Rongmario) in [0d23001](https://github.com/Rongmario/Prompt/commit/0d230018295cc7db06ddaef0ac63d7b9d8f50f03)]*
+- Read structure files saved by 1.12.2 or modern versions *[commit by [@Rongmario](https://github.com/Rongmario) in [4b7a1a3](https://github.com/Rongmario/Prompt/commit/4b7a1a371c46f4e36e0351f5664313ab159510d9)]*
+- Join the faces of neighbouring train trapdoors *[commit by [@Rongmario](https://github.com/Rongmario) in [8195b0d](https://github.com/Rongmario/Prompt/commit/8195b0d13666c6e929cc22490d60539cb750e55d)]*
+- Open doors at train stations and elevator floors *[commit by [@Rongmario](https://github.com/Rongmario) in [8ad1e50](https://github.com/Rongmario/Prompt/commit/8ad1e50919877f8a6f177893003a20ee58e521ed)]*
+- Slide and fold the doors open, with double doors moving together *[commit by [@Rongmario](https://github.com/Rongmario) in [8129ed7](https://github.com/Rongmario/Prompt/commit/8129ed799fb9724b1260000e27c46dedbfe5491f)]*
+- Add the mangrove, cherry, bamboo, crimson and warped windows *[commit by [@Rongmario](https://github.com/Rongmario) in [d0e27ac](https://github.com/Rongmario/Prompt/commit/d0e27ac5b9b7de1c22fdc3c8d08ab829a65b85d7)]*
+- Give cuckoo clocks their doors, figures and surprise *[commit by [@Rongmario](https://github.com/Rongmario) in [5955042](https://github.com/Rongmario/Prompt/commit/5955042e0a43d875c2d4c0a6fce4b515282cf34b)]*
+- Build water wheels from any planks *[commit by [@Rongmario](https://github.com/Rongmario) in [9c53a82](https://github.com/Rongmario/Prompt/commit/9c53a828bbf1e11b4607df0e1353d234ea48e495)]*
+- Fit brackets onto shafts and cogwheels *[commit by [@Rongmario](https://github.com/Rongmario) in [ddbe4dc](https://github.com/Rongmario/Prompt/commit/ddbe4dcc8831af64a0424fcddc784446b7a560b3)]*
+- Add placement helpers with a ghost preview *[commit by [@Rongmario](https://github.com/Rongmario) in [d650372](https://github.com/Rongmario/Prompt/commit/d65037258089d81ceda64533afae364fc6d4dfa3)]*
+- Give toolboxes their radial menu and dyeing in the world *[commit by [@Rongmario](https://github.com/Rongmario) in [63d9cc4](https://github.com/Rongmario/Prompt/commit/63d9cc4780ecf8cbd83438ee1f7a197e9fb79703)]*
+- Give the clipboard its full editor and let it copy machine settings *[commit by [@Rongmario](https://github.com/Rongmario) in [1b7f4ca](https://github.com/Rongmario/Prompt/commit/1b7f4ca5e4661c319210df701f940a3021939751)]*
+- Dye nixie tubes, reverse them on walls and light them as signals *[commit by [@Rongmario](https://github.com/Rongmario) in [ea0457e](https://github.com/Rongmario/Prompt/commit/ea0457e11456bf1175cb6a0bb75952eaeab6ecf6)]*
+- Run tools on backtank air and finish the diving gear *[commit by [@Rongmario](https://github.com/Rongmario) in [496f1a9](https://github.com/Rongmario/Prompt/commit/496f1a9ad55cadbe0677c501454967ac38e2841c)]*
+- Finish the wrench, bells, fertilizer and cardboard set *[commit by [@Rongmario](https://github.com/Rongmario) in [600d0f5](https://github.com/Rongmario/Prompt/commit/600d0f50d6fe33df669d8dc419c938468f4b2995)]*
+- Run trains through nether portals *[commit by [@Rongmario](https://github.com/Rongmario) in [fc4a191](https://github.com/Rongmario/Prompt/commit/fc4a191b9bc8f0268e873816c70c056c7fdd0d58)]*
+- Pave under placed track *[commit by [@Rongmario](https://github.com/Rongmario) in [83ba411](https://github.com/Rongmario/Prompt/commit/83ba4112d9e5e47bd186a2aa1997274dd576c328)]*
+- Hold both blocks where curves cross *[commit by [@Rongmario](https://github.com/Rongmario) in [d5513d6](https://github.com/Rongmario/Prompt/commit/d5513d632bbd0e354c12108c2e99e1de20a6227d)]*
+- Raise a station flag and hand out schedules on arrival *[commit by [@Rongmario](https://github.com/Rongmario) in [00b59bb](https://github.com/Rongmario/Prompt/commit/00b59bb855f6e7b672646a5a9e39d473957e9cf7)]*
+- Relocate trains with the wrench *[commit by [@Rongmario](https://github.com/Rongmario) in [b84dc1a](https://github.com/Rongmario/Prompt/commit/b84dc1ae34aff4cbd8a4349255d70f7e4363c8b9)]*
+- Roll and turn the bogeys of moving carriages *[commit by [@Rongmario](https://github.com/Rongmario) in [8fb350a](https://github.com/Rongmario/Prompt/commit/8fb350a75e5cd19680b5534e06daf3daf0809896)]*
+- Keep a copy of the railway on clients *[commit by [@Rongmario](https://github.com/Rongmario) in [381e7e3](https://github.com/Rongmario/Prompt/commit/381e7e3917d5b8d820428022a05b635b4ce4b9f3)]*
+- Edit schedules in a screen *[commit by [@Rongmario](https://github.com/Rongmario) in [a71deaa](https://github.com/Rongmario/Prompt/commit/a71deaa5511bebd1aef396d3a59cd376b75a9cfa)]*
+- Drive trains from the controls *[commit by [@Rongmario](https://github.com/Rongmario) in [550e124](https://github.com/Rongmario/Prompt/commit/550e12414a7ca6d1bdf85d081d2cacfe935887db)]*
+- Follow assembly rules when placing bogeys *[commit by [@Rongmario](https://github.com/Rongmario) in [db4c75b](https://github.com/Rongmario/Prompt/commit/db4c75b45bf0ccc10e6c888b29cafd7ea461d4f7)]*
+- Add cross signals *[commit by [@Rongmario](https://github.com/Rongmario) in [16b8d92](https://github.com/Rongmario/Prompt/commit/16b8d928a0a2613d16be6f0c60e0ea92ebb55471)]*
+- Run over entities with fast trains *[commit by [@Rongmario](https://github.com/Rongmario) in [bec67db](https://github.com/Rongmario/Prompt/commit/bec67db903ee4f9de1c04966b2d86588f085d24e)]*
+- Filter track observers by train cargo *[commit by [@Rongmario](https://github.com/Rongmario) in [4cb1add](https://github.com/Rongmario/Prompt/commit/4cb1add423d02360b2e4b14e13246b5d39b31829)]*
+- Keep a train's name, icon and map colour *[commit by [@Rongmario](https://github.com/Rongmario) in [cc0d5d8](https://github.com/Rongmario/Prompt/commit/cc0d5d8c1579b62edb00c3795274f3da20600982)]*
+- Wrench a bogey to change its size *[commit by [@Rongmario](https://github.com/Rongmario) in [ea8e808](https://github.com/Rongmario/Prompt/commit/ea8e808b78e073587855d7440d89a11f179344e5)]*
+- Burn fuel from train cargo *[commit by [@Rongmario](https://github.com/Rongmario) in [b6f25f4](https://github.com/Rongmario/Prompt/commit/b6f25f40a927235dd93a5e27e623805dccbf8c13)]*
+- Slow trains for curves *[commit by [@Rongmario](https://github.com/Rongmario) in [2b2f287](https://github.com/Rongmario/Prompt/commit/2b2f28755167933086e9b9af665519aa0b2774d6)]*
+- Outline and break curved track *[commit by [@Rongmario](https://github.com/Rongmario) in [2464e64](https://github.com/Rongmario/Prompt/commit/2464e64a62c77c8ba87224c34de4f364dad2dadb)]*
+- Draw curved track and use Create's track models *[commit by [@Rongmario](https://github.com/Rongmario) in [cd6aebf](https://github.com/Rongmario/Prompt/commit/cd6aebf23425ad7c0366af7a7a38ac6d3b9bef42)]*
+- Curved track data, curve end blocks and curved graph edges *[commit by [@Rongmario](https://github.com/Rongmario) in [5fba363](https://github.com/Rongmario/Prompt/commit/5fba363c9caf648bb6e8c734b93130c8eb00d6c0)]*
+- Order a clipboard list, sync the stock keeper search and dress the burner keeper *[commit by [@Rongmario](https://github.com/Rongmario) in [f05cbb4](https://github.com/Rongmario/Prompt/commit/f05cbb443439fea0f227e5051ca1368e6d51fe7e)]*
+- Port vault placement and comparator, cased chutes and chute shapes *[commit by [@Rongmario](https://github.com/Rongmario) in [93f7ff6](https://github.com/Rongmario/Prompt/commit/93f7ff6bfc823d07e5d1ba29f5b94de0bf6c76b9)]*
+- Draw the packager, table cloth price tags and shop prices *[commit by [@Rongmario](https://github.com/Rongmario) in [fcf5c2e](https://github.com/Rongmario/Prompt/commit/fcf5c2e560113b2d05ea2af8aa8694396bb04f1d)]*
+- Order crafting recipes from the stock keeper *[commit by [@Rongmario](https://github.com/Rongmario) in [9bf9028](https://github.com/Rongmario/Prompt/commit/9bf90288ed5355f6ae73c98f26f26d16d3f09bcb)]*
+- Ride a chain conveyor with the wrench *[commit by [@Rongmario](https://github.com/Rongmario) in [afa4a89](https://github.com/Rongmario/Prompt/commit/afa4a892d7670082c1e182798a0f3313ba22496d)]*
+- Read package addresses with a display link *[commit by [@Rongmario](https://github.com/Rongmario) in [c0d6ebe](https://github.com/Rongmario/Prompt/commit/c0d6ebec7c9967f762ad97486ae8b015a12f7324)]*
+- Port Tier 3, item movement and machine control *[commit by [@Rongmario](https://github.com/Rongmario) in [0e4eb9d](https://github.com/Rongmario/Prompt/commit/0e4eb9de0ee1382d1b47cee646dfc01534452bf1)]*
+
+### Bug Fix
+
+- Give breakers on carts and trains Create's minimum speed and grace period *[commit by [@Rongmario](https://github.com/Rongmario) in [368b648](https://github.com/Rongmario/Prompt/commit/368b648ba0591965e34f9e5fde402073626c43a0)]*
+- Light the encased fan's shaft and propeller from their own sides *[commit by [@Rongmario](https://github.com/Rongmario) in [c419ba3](https://github.com/Rongmario/Prompt/commit/c419ba31cb6fc6449dfbae151d11244743a19162)]*
+- Draw bare copycats as the copycat base cut to shape *[commit by [@Rongmario](https://github.com/Rongmario) in [6a3b3d3](https://github.com/Rongmario/Prompt/commit/6a3b3d38935f485178b8f4d528fc0e5d8128d3a4)]*
+- Match Create's shaft, cogwheel and gauge shapes *[commit by [@Rongmario](https://github.com/Rongmario) in [d785c68](https://github.com/Rongmario/Prompt/commit/d785c688c9f43a570995b7a621d97563811e32a3)]*
+- Sound the pickup when emptying a basin by hand *[commit by [@Rongmario](https://github.com/Rongmario) in [7411191](https://github.com/Rongmario/Prompt/commit/741119113e67b600f707faab69d23cbd528f4bb5)]*
+- Draw chests, signs and banners on moving structures *[commit by [@Rongmario](https://github.com/Rongmario) in [4240e4d](https://github.com/Rongmario/Prompt/commit/4240e4d131a6aa401a38966c47546c1c9efa503d)]*
+- Turn chassis and vault sheets the right way on every face *[commit by [@Rongmario](https://github.com/Rongmario) in [7db1326](https://github.com/Rongmario/Prompt/commit/7db132636e9d1e23c377430958ec5e4b7fc17205)]*
+- Draw large block entities from as far and as wide as Create does *[commit by [@Rongmario](https://github.com/Rongmario) in [eb432c1](https://github.com/Rongmario/Prompt/commit/eb432c10e14de308f3981d9e42895b20029a8773)]*
+- Keep javadoc off the sources inside CC: Tweaked's jar *[commit by [@Rongmario](https://github.com/Rongmario) in [60c9d5c](https://github.com/Rongmario/Prompt/commit/60c9d5cffe10aa787fce7ee9bc98ef9ca9070e8e)]*
+- Turn levers and other mounted blocks on tipped contraptions *[commit by [@Rongmario](https://github.com/Rongmario) in [6250c42](https://github.com/Rongmario/Prompt/commit/6250c428d459d5f97c7ffbae65c756e5445a28e2)]*
+- Keep a valve handle's setting when it is dyed *[commit by [@Rongmario](https://github.com/Rongmario) in [c952ebf](https://github.com/Rongmario/Prompt/commit/c952ebf3141db2b40069319b9bf22936a68e029f)]*
+- Correct light, beacon, fire and creative tab behaviour *[commit by [@Rongmario](https://github.com/Rongmario) in [79fdab8](https://github.com/Rongmario/Prompt/commit/79fdab8d1a52fcb7472a9f8edb977b0aa29b64c2)]*
+- Keep seated mobs with their carriage *[commit by [@Rongmario](https://github.com/Rongmario) in [c203a86](https://github.com/Rongmario/Prompt/commit/c203a86f0427e290840ac801b79e2201eac87548)]*
+- Signal turning, diagonal routing and saved signal waits *[commit by [@Rongmario](https://github.com/Rongmario) in [cdb0d8f](https://github.com/Rongmario/Prompt/commit/cdb0d8fd608c041c774f0119862c9f82ee730f36)]*
+- Give the item hatch its shape, sound and messages *[commit by [@Rongmario](https://github.com/Rongmario) in [103b3be](https://github.com/Rongmario/Prompt/commit/103b3be7bb00d93a297bd5a22166777db4bf7c6f)]*
+- **client**: Stop soul flame particles crashing the client *[commit by [@Rongmario](https://github.com/Rongmario) in [5adb24e](https://github.com/Rongmario/Prompt/commit/5adb24e5ca314a69efeb3e8b985b6d437342019b)]*
+
+### Documentation
+
+- Update the README for what has landed since 0.1.0-beta *[commit by [@Rongmario](https://github.com/Rongmario) in [2c19d01](https://github.com/Rongmario/Prompt/commit/2c19d018233fd7f1756c8cb514132d662ce4ad26)]*
+
+### Testing
+
+- Check that a basin gives its ingredient back *[commit by [@Rongmario](https://github.com/Rongmario) in [abe5e26](https://github.com/Rongmario/Prompt/commit/abe5e26f7ecfe5d863a14bd5c004d90ad2af17a1)]*
+
+**Full Changelog**: https://github.com/Rongmario/Prompt/compare/0.1.0-beta...0.2.0
+
 ## 0.1.0-beta - 2026-12-25
 
 > [!WARNING]
