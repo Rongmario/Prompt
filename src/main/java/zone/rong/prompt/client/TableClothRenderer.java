@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.util.math.Vec3d;
 import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import java.util.List;
 import java.util.Random;
@@ -51,7 +52,8 @@ public class TableClothRenderer extends BlockEntityRenderer<TableClothBlockEntit
                 pose.translate(0, index % 2 == 0 ? -0.005F : 0, 5 / 16.0F);
                 pose.mulPose(new Quaternionf().rotateY(-turn));
             }
-            DepotRenderer.renderItem(pose, items.get(index), 0, new Random(0), packedLight);
+            DepotRenderer.renderItem(pose, items.get(index), 0, new Random(0), packedLight,
+                new Vec3d(cloth.getPos()).add(0.5D, 0.5D, 0.5D));
             pose.popPose();
         }
         pose.popPose();

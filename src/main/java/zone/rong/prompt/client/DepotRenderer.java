@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.content.logistics.box.PackageItem;
+import net.minecraft.util.math.Vec3d;
 import java.nio.FloatBuffer;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
@@ -47,6 +49,7 @@ public final class DepotRenderer extends BlockEntityRenderer<DepotBlockEntity> {
 
     public static void renderItemsOf(DepotBehaviour behaviour, float partialTick, PoseStack pose,
                                      int packedLight) {
+        Vec3d at = new Vec3d(behaviour.getPos()).add(0.5D, 1.0D, 0.5D);
         pose.pushPose();
         pose.translate(0.5F, 15.0F / 16.0F, 0.5F);
 
@@ -62,7 +65,7 @@ public final class DepotRenderer extends BlockEntityRenderer<DepotBlockEntity> {
                 boolean alongX = held.insertedFrom.rotateY().getAxis() == EnumFacing.Axis.X;
                 pose.translate(alongX ? sideOffset : 0.0F, 0.0F, alongX ? 0.0F : -sideOffset);
             }
-            renderItem(pose, held.stack, held.angle, new Random(0), packedLight);
+            renderItem(pose, held.stack, held.angle, new Random(0), packedLight, at);
             pose.popPose();
         }
 
@@ -75,26 +78,34 @@ public final class DepotRenderer extends BlockEntityRenderer<DepotBlockEntity> {
             pose.translate(0.0F, slot / 256.0F, 0.0F);
             pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(360.0F / 8 * slot)));
             pose.translate(0.35F, 0.0F, 0.0F);
+            boolean upright = TransportedItemStack.isUpright(stack);
+            if (upright) {
+                pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-360.0F / 8 * slot)));
+            }
             Random jitter = new Random(slot + 1);
-            renderItem(pose, stack, (int) (360 * jitter.nextFloat()), jitter, packedLight);
+            int angle = (int) (360 * jitter.nextFloat());
+            renderItem(pose, stack, upright ? angle + 90 : angle, jitter, packedLight, at);
             pose.popPose();
         }
 
         pose.popPose();
     }
 
+    /**
+     * @param at where the stack is in the world, for a standing item to face the camera
+     */
     static void renderItem(PoseStack pose, ItemStack stack, int angle, Random jitter,
-                                   int packedLight) {
+                           int packedLight, Vec3d at) {
         IBakedModel model = Minecraft.getMinecraft().getRenderItem()
             .getItemModelWithOverrides(stack, null, null);
         boolean blockItem = model.isGui3d();
+        boolean upright = TransportedItemStack.isUpright(stack);
         int copies = MathHelper.log2(Math.max(1, stack.getCount())) / 2;
 
         pose.pushPose();
         pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(angle)));
-        if (!blockItem) {
-            pose.translate(0.0F, -0.09375F, 0.0F);
-            pose.mulPose(new Quaternionf().rotateX((float) Math.toRadians(90)));
+        if (upright) {
+            faceCamera(pose, at);
         }
         for (int copy = 0; copy <= copies; copy++) {
             pose.pushPose();
@@ -102,12 +113,35 @@ public final class DepotRenderer extends BlockEntityRenderer<DepotBlockEntity> {
                 pose.translate(jitter.nextFloat() * 0.0625F * copy, 0.0F,
                     jitter.nextFloat() * 0.0625F * copy);
             }
-            pose.scale(0.5F, 0.5F, 0.5F);
+            if (PackageItem.isPackage(stack)) {
+                pose.translate(0.0F, 4.0F / 16.0F, 0.0F);
+                pose.scale(1.5F, 1.5F, 1.5F);
+            } else {
+                pose.scale(0.5F, 0.5F, 0.5F);
+            }
+            if (!blockItem && !upright) {
+                pose.translate(0.0F, -3.0F / 16.0F, 0.0F);
+                pose.mulPose(new Quaternionf().rotateX((float) Math.toRadians(90)));
+            }
             drawItem(pose, stack, packedLight);
             pose.popPose();
-            pose.translate(0.0F, blockItem ? 1.0F / 64.0F : 1.0F / 16.0F, 0.0F);
+            if (upright) {
+                pose.translate(0.0F, 0.0F, -1.0F / 16.0F);
+            } else {
+                if (!blockItem) {
+                    pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(10)));
+                }
+                pose.translate(0.0F, blockItem ? 1.0F / 64.0F : 1.0F / 16.0F, 0.0F);
+            }
         }
         pose.popPose();
+    }
+
+    /** Turns a standing item about to meet the camera, then lifts it onto its base. */
+    static void faceCamera(PoseStack pose, Vec3d at) {
+        Vec3d camera = Minecraft.getMinecraft().getRenderViewEntity().getPositionEyes(1);
+        pose.mulPose(new Quaternionf().rotateY((float) (MathHelper.atan2(at.x - camera.x, at.z - camera.z) + Math.PI)));
+        pose.translate(0.0F, 3.0F / 32.0F, -1.0F / 16.0F);
     }
 
     static void drawItem(PoseStack pose, ItemStack stack, int packedLight) {

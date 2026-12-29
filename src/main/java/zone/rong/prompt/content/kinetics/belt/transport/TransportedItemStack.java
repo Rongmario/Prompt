@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.kinetics.belt.transport;
 
+import zone.rong.prompt.content.logistics.box.PackageItem;
+import zone.rong.prompt.AllItems;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraft.item.Item;
+import net.minecraft.init.Items;
 import java.util.Random;
 
 import javax.annotation.Nullable;
@@ -43,9 +48,30 @@ public class TransportedItemStack implements Comparable<TransportedItemStack> {
 
     public TransportedItemStack(ItemStack stack) {
         this.stack = stack;
-        this.angle = RANDOM.nextInt(360);
+        this.angle = randomAngle(stack);
         this.sideOffset = this.prevSideOffset = this.getTargetSideOffset();
         this.insertedFrom = EnumFacing.UP;
+    }
+
+    /** Standing items face the viewer, boxes sit roughly square and the rest lie any way round. */
+    public static int randomAngle(ItemStack stack) {
+        if (isUpright(stack)) {
+            return 180;
+        }
+        return PackageItem.isPackage(stack)
+            ? RANDOM.nextInt(4) * 90 + RANDOM.nextInt(20) - 10
+            : RANDOM.nextInt(360);
+    }
+
+    /** Vessels and cakes stand on a belt or depot, since they would spill lying down. */
+    public static boolean isUpright(ItemStack stack) {
+        Item item = stack.getItem();
+        return stack.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)
+            || item == Items.GLASS_BOTTLE || item == Items.POTIONITEM || item == Items.SPLASH_POTION
+            || item == Items.LINGERING_POTION || item == Items.CAKE || item == Items.BOWL
+            || item == Items.MUSHROOM_STEW || item == Items.RABBIT_STEW || item == Items.BEETROOT_SOUP
+            || item == AllItems.BLAZE_CAKE_BASE.get() || item == AllItems.BLAZE_CAKE.get()
+            || item == AllItems.CREATIVE_BLAZE_CAKE.get() || item == AllItems.BUILDERS_TEA.get();
     }
 
     public static TransportedItemStack read(NBTTagCompound tag) {

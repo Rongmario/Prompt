@@ -10,20 +10,24 @@ import java.util.Random;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.block.model.IBakedModel;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Quaternionf;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
@@ -39,6 +43,7 @@ import zone.rong.prompt.content.kinetics.belt.BeltPart;
 import zone.rong.prompt.content.kinetics.belt.BeltSlope;
 import zone.rong.prompt.content.kinetics.belt.transport.BeltInventory;
 import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
+import zone.rong.prompt.content.logistics.box.PackageItem;
 
 /**
  * Draws a belt segment, its pulley and the items the run carries.
@@ -55,6 +60,8 @@ import zone.rong.prompt.content.kinetics.belt.transport.TransportedItemStack;
 public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {
 
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
+
+    private static final ResourceLocation SHADOW = new ResourceLocation("textures/misc/shadow.png");
 
     @Override
     public void render(BeltBlockEntity blockEntity, float partialTick, PoseStack pose,
@@ -265,69 +272,102 @@ public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {
         pose.translate(-directionX * 0.5F + 0.5F, 15.0F / 16.0F, -directionZ * 0.5F + 0.5F);
         pose.translate(directionX * offset, verticalMovement, directionZ * offset);
         pose.translate(alongX ? sideOffset : 0.0F, 0.0F, alongX ? 0.0F : sideOffset);
-        if (slopeAngle != 0) {
-            pose.mulPose(slopeAlongX
-                ? new Quaternionf().rotateZ(radians(slopeAngle))
-                : new Quaternionf().rotateX(radians(slopeAngle)));
-            pose.translate(0.0F, 1.0F / 8.0F, 0.0F);
-        }
-
         ItemStack stack = transported.stack;
         Minecraft minecraft = Minecraft.getMinecraft();
         IBakedModel model = minecraft.getRenderItem()
             .getItemModelWithOverrides(stack, blockEntity.getWorld(), null);
         boolean blockItem = model.isGui3d();
+        boolean upright = TransportedItemStack.isUpright(stack);
 
         int segment = (int) Math.floor(offset);
         BlockPos lightPos = blockEntity.getPos()
             .add(directionX * segment, verticality * segment, directionZ * segment);
         int stackLight = blockEntity.getWorld().getCombinedLight(lightPos, 0);
 
+        Vec3d at = new Vec3d(blockEntity.getPos())
+            .add(0.5D + directionX * offset, 1 + verticalMovement, 0.5D + directionZ * offset);
         // A tall stack is drawn as a few copies, which is what makes a loaded belt read as loaded.
-        int copies = MathHelper.log2(Math.max(1, stack.getCount())) / 2;
+        int copies = minecraft.getRenderViewEntity().getDistanceSq(at.x, at.y, at.z) < 256
+            ? MathHelper.log2(Math.max(1, stack.getCount())) / 2 : 0;
         Random jitter = new Random(transported.angle);
+
+        // The shadow lies along a slope even under an item that stands.
+        pose.pushPose();
+        tilt(pose, slopeAlongX, slopeAngle);
+        pose.translate(0.0F, -1.0F / 8.0F + 0.005F, 0.0F);
+        drawShadow(pose);
+        pose.popPose();
+        if (!upright) {
+            tilt(pose, slopeAlongX, slopeAngle);
+        }
+        if (slopeAngle != 0) {
+            pose.translate(0.0F, 1.0F / 8.0F, 0.0F);
+        }
+        if (upright) {
+            DepotRenderer.faceCamera(pose, at);
+        }
 
         for (int i = 0; i <= copies; i++) {
             pose.pushPose();
             pose.mulPose(new Quaternionf().rotateY(radians(transported.angle)));
-            if (!blockItem) {
+            if (!blockItem && !upright) {
                 pose.translate(0.0F, -0.09375F, 0.0F);
                 pose.mulPose(new Quaternionf().rotateX(radians(90)));
             }
-            if (blockItem) {
-                pose.translate(jitter.nextFloat() * 0.0625F * i, 0.0F, jitter.nextFloat() * 0.0625F * i);
+            if (PackageItem.isPackage(stack)) {
+                pose.translate(0.0F, 4.0F / 16.0F, 0.0F);
+                pose.scale(1.5F, 1.5F, 1.5F);
+            } else {
+                if (blockItem) {
+                    pose.translate(jitter.nextFloat() * 0.0625F * i, 0.0F, jitter.nextFloat() * 0.0625F * i);
+                }
+                pose.scale(0.5F, 0.5F, 0.5F);
             }
-            pose.scale(0.5F, 0.5F, 0.5F);
 
-            drawItem(pose, stack, stackLight);
+            DepotRenderer.drawItem(pose, stack, stackLight);
             pose.popPose();
 
-            if (!blockItem) {
-                pose.mulPose(new Quaternionf().rotateY(radians(10)));
+            if (upright) {
+                pose.translate(0.0F, 0.0F, -1.0F / 16.0F);
+            } else {
+                if (!blockItem) {
+                    pose.mulPose(new Quaternionf().rotateY(radians(10)));
+                }
+                pose.translate(0.0F, blockItem ? 1.0F / 64.0F : 1.0F / 16.0F, 0.0F);
             }
-            pose.translate(0.0F, blockItem ? 1.0F / 64.0F : 1.0F / 16.0F, 0.0F);
         }
 
         pose.popPose();
     }
 
-    /**
-     * Vanilla's item renderer draws straight to the fixed pipeline, so the pose has to reach GL
-     * rather than a vertex buffer. The matrix already carries the camera relative offset the block
-     * entity pass handed over.
-     */
-    private static void drawItem(PoseStack pose, ItemStack stack, int packedLight) {
+    private static void tilt(PoseStack pose, boolean alongX, float degrees) {
+        if (degrees != 0) {
+            pose.mulPose(alongX
+                ? new Quaternionf().rotateZ(radians(degrees))
+                : new Quaternionf().rotateX(radians(degrees)));
+        }
+    }
+
+    /** The soft round shadow vanilla puts under entities. */
+    private static void drawShadow(PoseStack pose) {
         MATRIX.clear();
         pose.last().pose().get(MATRIX);
-
         GlStateManager.pushMatrix();
         GlStateManager.multMatrix(MATRIX);
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,
-            packedLight % 65536, packedLight / 65536);
-
-        Minecraft.getMinecraft().getRenderItem()
-            .renderItem(stack, ItemCameraTransforms.TransformType.FIXED);
-
+        GlStateManager.disableLighting();
+        GlStateManager.enableBlend();
+        GlStateManager.depthMask(false);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(SHADOW);
+        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        builder.pos(-0.2D, 0, -0.2D).tex(0, 0).color(1, 1, 1, 0.375F).endVertex();
+        builder.pos(-0.2D, 0, 0.2D).tex(0, 1).color(1, 1, 1, 0.375F).endVertex();
+        builder.pos(0.2D, 0, 0.2D).tex(1, 1).color(1, 1, 1, 0.375F).endVertex();
+        builder.pos(0.2D, 0, -0.2D).tex(1, 0).color(1, 1, 1, 0.375F).endVertex();
+        Tessellator.getInstance().draw();
+        GlStateManager.depthMask(true);
+        GlStateManager.disableBlend();
+        GlStateManager.enableLighting();
         GlStateManager.popMatrix();
     }
 

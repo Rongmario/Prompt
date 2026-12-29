@@ -64,7 +64,7 @@ public class TransportedItemStackHandlerBehaviour extends BlockEntityBehaviour {
             TransportedItemStack output = input.copy();
             output.stack = stack;
             output.locked = hold;
-            output.angle = this.getWorld().rand.nextInt(360);
+            output.angle = TransportedItemStack.randomAngle(stack);
             return output;
         }).toList();
 
