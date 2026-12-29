@@ -55,7 +55,8 @@ import zone.rong.prompt.infrastructure.worldgen.PromptWorldGenerator;
 import zone.rong.prompt.infrastructure.gui.PromptGuiHandler;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
-@Mod(modid = Prompt.ID, name = "@{MOD_NAME}", version = "@{MOD_VERSION}", dependencies = Prompt.DEPENDENCIES)
+@Mod(modid = Prompt.ID, name = "@{MOD_NAME}", version = "@{MOD_VERSION}", dependencies = Prompt.DEPENDENCIES,
+    guiFactory = "zone.rong.prompt.client.PromptGuiFactory")
 public final class Prompt {
 
     public static final String ID = "@{MOD_ID}";

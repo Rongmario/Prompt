@@ -186,3 +186,7 @@ prompt.gui.config.overlay7=輸入 /create overlay reset
 prompt.gui.config.overlay8=重設到預設位置
 prompt.wrench.radial.changing=正在變更：
 prompt.wrench.radial.scroll=滾動以查看更多
+prompt.menu.title=Prompt
+prompt.menu.configure=設定
+prompt.config.client=客戶端
+prompt.config.server=伺服器

@@ -9,11 +9,13 @@ import java.io.File;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
+import zone.rong.prompt.Prompt;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
@@ -24,6 +26,7 @@ import zone.rong.prompt.infrastructure.network.PromptNetwork;
  */
 public final class AllConfigs {
 
+    private static Configuration client = new Configuration();
     private static Configuration server = new Configuration();
 
     private AllConfigs() {}
@@ -31,12 +34,35 @@ public final class AllConfigs {
     /** Runs once the blocks are registered, and again whenever a world is about to start. */
     public static void load() {
         if (FMLCommonHandler.instance().getSide().isClient()) {
-            Configuration client = open("client");
+            client = open("client");
             ClientConfig.load(client);
             client.save();
         }
         server = open("server");
         applyServer(server);
+        server.save();
+    }
+
+    public static Configuration client() {
+        return client;
+    }
+
+    public static Configuration server() {
+        return server;
+    }
+
+    /** The config screen edits the loaded files, which then have to be kept and read again. */
+    @SubscribeEvent
+    public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
+        if (!Prompt.ID.equals(event.getModID())) {
+            return;
+        }
+        ClientConfig.load(client);
+        client.save();
+        // A remote server's values stay in force until the player leaves it.
+        if (!event.isWorldRunning() || FMLCommonHandler.instance().getMinecraftServerInstance() != null) {
+            applyServer(server);
+        }
         server.save();
     }
 
