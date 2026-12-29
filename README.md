@@ -6,8 +6,8 @@ Prompt is an unofficial slopped 1:1 recreation of [Create](https://github.com/Cr
 
 Build with shafts, cogs, belts and contraptions to turn rotational power into working, moving factories.
 
-> **Status: in development.** Most of Create's blocks and systems are in, but many
-> are trimmed. Expect missing screens, animations and behaviour.
+> **Status: in development.** Most of Create's blocks and systems are in. Ponder is not,
+> and some visuals still differ from Create.
 
 ## What is in so far
 
@@ -21,40 +21,38 @@ The reference version is Create 6.0.11.
 | Fluids | Pipes, pumps, multiblock tanks, spouts, item drains, hose pulleys, potions, tea and milk |
 | Item logistics | Funnels, tunnels, chutes, depots, weighted ejectors, vaults, crates, item hatches, filters |
 | Package logistics | Packagers, repackagers, stock links, stock ticker, postboxes, frogports, chain conveyors, redstone requester, factory gauge |
-| Contraptions | Pistons, pulleys, bearings, gantries, elevators, cart contraptions, chassis, super glue, mounted storage, moving drills, saws, harvesters and deployers |
-| Trains | Track, switches, bogeys, carriages, stations, signals, observers, schedules |
+| Contraptions | Pistons, pulleys, bearings, gantries, elevators, cart contraptions, chassis, sliding doors, super glue, mounted storage, moving drills, saws, harvesters and deployers |
+| Trains | Curved and sloped track, bogeys, carriages, stations, signals, observers, schedules and their screens, driving controls, nether portals, postbox mail |
 | Redstone and displays | Diodes, analog lever, redstone links, linked controller, display links, display board, nixie tubes, observers, threshold switch |
 | Equipment | Wrench, goggles, toolboxes, clipboard, extendo grip, potato cannon, symmetry wand, worldshaper, builder's tea, tree fertilizer |
-| Decoration | Building palettes, copycats, girders, casings, placards |
+| Decoration | Building palettes, connected textures, windows, copycats, girders, brackets, casings, table cloths, placards |
+| Schematics | Schematic and quill, schematic table, schematicannon, printing with deployers |
 | World and recipes | Zinc, copper and layered stone generation, survival crafting and smelting, recipes as JSON, [HEI](https://github.com/CleanroomMC/HadEnoughItems) recipe pages |
-| Other | Create's settings in `config/prompt`, Create's sounds, English and Traditional Chinese |
+| Other | Create's settings in `config/prompt`, sounds, particles, advancements and `/create` commands, English and Traditional Chinese |
+| Compatibility | Baubles, ComputerCraft, JourneyMap, Xaero's World Map, Storage Drawers, ores and casting tables of other mods |
 
 Every processing and recipe package on the backlog is done.
 
 ### Known limits
 
-- Trains run on straight, diagonal and sloped block track. Curved track is not in.
-- Trains have no station, assembly or schedule screens. You work them by clicking.
-- Ponder scenes and advancements are not in.
-- Schematics have only the table block.
-- Many machines do not animate or draw as they do in Create.
+- Ponder scenes are not in.
+- There are no in-game config screens and no Create main menu screen.
+- Trains have one track material and no upside-down bogeys. Girders do not shape themselves under rails.
+- Flap display boards do not animate.
+- Belts and presses on moving contraptions stay still, and their translucent blocks are unsorted.
 - Block entity models are instanced through CrankShaft. Belts, scrolling textures and contraptions
   are still drawn the ordinary way.
 
-## What comes next
+The full list of open work is in [docs/parity.md](docs/parity.md).
 
-The backlog is ranked by how much each item matters to gameplay.
+## What comes next
 
 | Order | Goal | Highlights |
 |---|---|---|
-| 1 | Close the last item loss bug | What automation can put into and take from ports |
-| 2 | Contraptions | Roller paving, contraption controls, elevator screen, storage you can open while it moves |
-| 3 | Package logistics | Stock keeper and requester screens, gauge panels and recipes, table cloth shops |
-| 4 | Trains | Curved track, station and schedule screens, driving controls, more signal types |
-| 5 | Redstone, displays and tools | Settings screens, more display sources, full potato cannon, toolbox menu |
-| 6 | Building, schematics and compatibility | Placement helpers, sliding doors, schematicannon, Baubles, ComputerCraft |
-| 7 | Ponder and advancements | The Ponder UI, Create's scenes and advancements |
-| 8 | Visuals, sounds and debug | Animations, particles, connected textures, instancing for belts and contraptions |
+| 1 | Ponder | The Ponder UI and Create's scenes |
+| 2 | Trains | Track materials, tilted track, upside-down bogeys, girders under track |
+| 3 | Visuals | Block entities on contraptions, flap display, signal lamps, instancing |
+| 4 | Screens and tests | Config screens, main menu screen, Create's game tests |
 
 ## Requirements
 
@@ -64,6 +62,7 @@ The backlog is ranked by how much each item matters to gameplay.
   first launch.
 - [CrankShaft](https://github.com/Warfactory-Official/CrankShaft), required.
 - HadEnoughItems, optional, for recipe pages.
+- Baubles, CC: Tweaked, JourneyMap and Xaero's World Map, all optional.
 
 ## Assets
 
