@@ -1,0 +1,21 @@
+{
+  "type": "prompt:filling",
+  "ingredients": [
+    {
+      "item": "prompt:cinder_flour"
+    },
+    {
+      "fluid": "potion",
+      "amount": 25,
+      "nbt": {
+        "Potion": "minecraft:harming",
+        "Bottle": "REGULAR"
+      }
+    }
+  ],
+  "results": [
+    {
+      "item": "minecraft:gunpowder"
+    }
+  ]
+}
