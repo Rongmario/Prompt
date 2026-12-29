@@ -69,9 +69,9 @@ public class CopycatModel implements IBakedModel {
         // The block asks for every layer, and only the model knows which the material draws in.
         BlockRenderLayer layer = MinecraftForgeClient.getRenderLayer();
         IBlockState material = extended.getValue(CopycatBlock.MATERIAL);
+        // A bare copycat wears the copycat base.
         if (material == null) {
-            return layer == null || layer == BlockRenderLayer.CUTOUT_MIPPED
-                ? this.base.getQuads(state, side, rand) : List.of();
+            material = AllBlocks.COPYCAT_BASE.getDefaultState();
         }
         if (layer != null && !draws(material, layer)) {
             return List.of();
