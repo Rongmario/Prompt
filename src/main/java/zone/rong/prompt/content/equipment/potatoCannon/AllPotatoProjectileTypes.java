@@ -50,9 +50,11 @@ public final class AllPotatoProjectileTypes {
         register(new PotatoProjectileType.Builder()
             .damage(4.0F).reloadTicks(12).velocity(1.45F).knockback(0.3F).soundPitch(1.5F)
             .onBlockHit(plant(Blocks.CARROTS))
+            .towardMotion(1)
             .items(Items.CARROT).build());
         register(new PotatoProjectileType.Builder()
             .damage(12.0F).reloadTicks(15).velocity(1.45F).knockback(0.5F).soundPitch(1.5F)
+            .towardMotion(2)
             .items(Items.GOLDEN_CARROT).build());
         register(new PotatoProjectileType.Builder()
             .damage(5.0F).reloadTicks(15).velocity(1.25F).knockback(0.05F)
@@ -82,6 +84,7 @@ public final class AllPotatoProjectileTypes {
             .items(Items.GOLDEN_APPLE).metas(1).build());
         register(new PotatoProjectileType.Builder()
             .damage(2.0F).reloadTicks(5).velocity(1.6F).knockback(0.1F).soundPitch(1.6F)
+            .towardMotion(2)
             .items(Items.BEETROOT).build());
         register(new PotatoProjectileType.Builder()
             .damage(3.0F).reloadTicks(8).velocity(1.45F).knockback(0.1F).soundPitch(1.5F)
@@ -113,15 +116,18 @@ public final class AllPotatoProjectileTypes {
         // Raw cod, salmon and clownfish. The fourth fish is the pufferfish.
         register(new PotatoProjectileType.Builder()
             .damage(4.0F).velocity(1.3F).knockback(0.6F).soundPitch(1.3F).sticky()
+            .towardMotion(1)
             .items(Items.FISH).metas(0, 1, 2).build());
         register(new PotatoProjectileType.Builder()
             .damage(4.0F).velocity(1.3F).knockback(0.6F).soundPitch(1.3F).sticky()
+            .towardMotion(1)
             .items(Items.COOKED_FISH).build());
         register(new PotatoProjectileType.Builder()
             .damage(4.0F).velocity(1.1F).knockback(0.4F).soundPitch(1.1F).sticky()
             .effects(true, MobEffects.POISON, 1200, 1)
             .effects(true, MobEffects.HUNGER, 300, 2)
             .effects(true, MobEffects.NAUSEA, 300, 0)
+            .towardMotion(1)
             .items(Items.FISH).metas(3).build());
     }
 

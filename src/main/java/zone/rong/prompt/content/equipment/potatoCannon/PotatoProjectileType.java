@@ -39,6 +39,7 @@ public class PotatoProjectileType {
     private int fireSeconds;
 
     private boolean sticky;
+    private int flightSpin;
 
     private ItemStack dropStack = ItemStack.EMPTY;
 
@@ -93,6 +94,11 @@ public class PotatoProjectileType {
     /** Whether a shot clings to what it hits and slides off. */
     public boolean isSticky() {
         return this.sticky;
+    }
+
+    /** Zero for ammunition that tumbles. */
+    public int getFlightSpin() {
+        return this.flightSpin;
     }
 
     /** What an unrecovered shot leaves behind, such as the bowl of a stew. */
@@ -151,6 +157,12 @@ public class PotatoProjectileType {
 
         public Builder fire(int seconds) {
             this.type.fireSeconds = seconds;
+            return this;
+        }
+
+        /** Flies point first, spinning this fast about its length, where other ammunition tumbles. */
+        public Builder towardMotion(int spin) {
+            this.type.flightSpin = spin;
             return this;
         }
 
