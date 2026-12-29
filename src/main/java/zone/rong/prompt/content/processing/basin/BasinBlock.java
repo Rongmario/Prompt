@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.processing.basin;
 
+import net.minecraft.util.SoundCategory;
+import net.minecraft.init.SoundEvents;
 import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.List;
 
@@ -107,8 +109,13 @@ public class BasinBlock extends BaseBlock implements IWrenchable {
             return true;
         }
 
-        if (emptyInto(player, basin.getOutputInventory())) {
-            emptyInto(player, basin.getInputInventory());
+        boolean empty = emptyInto(player, basin.getOutputInventory());
+        if (empty) {
+            empty = emptyInto(player, basin.getInputInventory());
+        }
+        if (!empty) {
+            world.playSound(null, pos, SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.2F,
+                1 + world.rand.nextFloat());
         }
         basin.notifyChangeOfContents();
         basin.sendData();
