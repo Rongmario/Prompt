@@ -37,8 +37,8 @@ Every processing and recipe package on the backlog is done.
 
 - Ponder scenes are not in.
 - Belts and presses on moving contraptions stay still.
-- Block entity models are instanced through CrankShaft. Belts, scrolling textures and contraptions
-  are still drawn the ordinary way.
+- Block entity models are instanced through CrankShaft. Contraptions are still drawn the ordinary
+  way.
 
 The full list of open work is in [docs/parity.md](docs/parity.md).
 
