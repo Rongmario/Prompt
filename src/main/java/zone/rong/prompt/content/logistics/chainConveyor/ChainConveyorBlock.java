@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.logistics.chainConveyor;
 
+import zone.rong.prompt.foundation.block.IHaveBigOutline;
+import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.backport.shape.Shapes;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.RayTraceResult;
+import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -30,11 +36,15 @@ import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
  * <p>Create also rides players on its chains and routes packages by address. Prompt carries a
  * package to the next wheel and hands it to whatever is next to it.
  */
-public class ChainConveyorBlock extends AbstractSimpleShaftBlock {
+public class ChainConveyorBlock extends AbstractSimpleShaftBlock implements IHaveBigOutline {
 
     /** The rim overhangs the block by ten pixels on each side. */
     private static final AxisAlignedBB OUTLINE =
         new AxisAlignedBB(-10 / 16.0D, 0, -10 / 16.0D, 26 / 16.0D, 1, 26 / 16.0D);
+
+    private static final VoxelShape INTERACTION = Shapes.or(Shapes.block(),
+        Shapes.boxPixels(-10, 2, 0, 26, 14, 16), Shapes.boxPixels(0, 2, -10, 16, 14, 26),
+        Shapes.boxPixels(-5, 2, -5, 21, 14, 21));
 
     public ChainConveyorBlock(BlockProperties properties) {
         super(properties);
@@ -109,6 +119,12 @@ public class ChainConveyorBlock extends AbstractSimpleShaftBlock {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return FULL_BLOCK_AABB;
+    }
+
+    @Override
+    public @Nullable RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos,
+                                                      Vec3d start, Vec3d end) {
+        return INTERACTION.clip(start, end, pos);
     }
 
     @Override

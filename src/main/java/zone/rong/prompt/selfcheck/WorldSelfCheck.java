@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.selfcheck;
 
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.block.BlockDoor;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -131,6 +133,8 @@ public final class WorldSelfCheck {
 
     private static final BlockPos WHEEL = new BlockPos(0, 5, 8);
 
+    private static final BlockPos OUTLINES = new BlockPos(-8, 30, 0);
+
     private static final double CAMERA_X = 3.5D;
 
     private static final double CAMERA_Y = 7.0D;
@@ -154,7 +158,7 @@ public final class WorldSelfCheck {
 
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
         FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_RELAYS,
-        RIDING_TURNTABLE, SHOOTING_GOGGLES, SHOOTING_TOOLBOX, SHOOTING_CLIPBOARD,
+        RIDING_TURNTABLE, SHOOTING_GOGGLES, AIMING_OUTLINES, SHOOTING_TOOLBOX, SHOOTING_CLIPBOARD,
         SHOOTING_RECIPES, DONE }
 
     private static Phase phase = Phase.MENU;
@@ -197,6 +201,7 @@ public final class WorldSelfCheck {
             case SHOOTING_RELAYS -> shootingRelays(mc);
             case RIDING_TURNTABLE -> ridingTurntable(mc);
             case SHOOTING_GOGGLES -> shootingGoggles(mc);
+            case AIMING_OUTLINES -> aimingOutlines(mc);
             case SHOOTING_TOOLBOX -> shootingToolbox(mc);
             case SHOOTING_CLIPBOARD -> shootingClipboard(mc);
             case SHOOTING_RECIPES -> shootingRecipes(mc);
@@ -780,7 +785,62 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-goggles.png", mc.displayWidth,
             mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck-goggles.png");
-        advance(Phase.SHOOTING_TOOLBOX);
+        advance(Phase.AIMING_OUTLINES);
+    }
+
+    /**
+     * Looks straight down past a block's own cell at the part that hangs out of it, high above
+     * everything else so that the game's own ray finds nothing there.
+     */
+    private static void aimingOutlines(Minecraft mc) {
+        BlockPos[] targets = { OUTLINES, OUTLINES.east(4), OUTLINES.east(8).up() };
+        if (ticksInPhase == 1) {
+            MinecraftServer server = server(mc);
+            if (server != null) {
+                server.addScheduledTask(() -> WorldChecks.guard("world self-check", FAILURES, () -> {
+                    WorldServer world = server.getWorld(0);
+                    world.setBlockState(targets[0], AllBlocks.CHAIN_CONVEYOR.getDefaultState());
+                    world.setBlockState(targets[1], AllBlocks.allTableCloths().iterator().next().getDefaultState());
+                    Block door = Block.getBlockFromName(Prompt.ID + ":train_door");
+                    world.setBlockState(targets[2].down(2), Blocks.STONE.getDefaultState());
+                    world.setBlockState(targets[2].down(), door.getDefaultState()
+                        .withProperty(BlockDoor.OPEN, true), 2);
+                    world.setBlockState(targets[2], door.getDefaultState()
+                        .withProperty(BlockDoor.HALF, BlockDoor.EnumDoorHalf.UPPER), 2);
+                }));
+            }
+        }
+
+        int index = ticksInPhase / 20;
+        if (index >= targets.length) {
+            advance(Phase.SHOOTING_TOOLBOX);
+            return;
+        }
+        BlockPos target = targets[index];
+        AxisAlignedBB box = mc.world.getBlockState(target).getSelectedBoundingBox(mc.world, target);
+        double x = box.minX < target.getX() ? (box.minX + target.getX()) / 2
+            : (box.maxX + target.getX() + 1) / 2;
+        double y = target.getY() + 1.5D;
+        double z = (box.minZ + box.maxZ) / 2;
+        aimAt(mc, x, y, z, 0.0F, 90.0F);
+        if (ticksInPhase % 20 == 0) {
+            MinecraftServer server = server(mc);
+            if (server != null) {
+                for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                    player.setPositionAndUpdate(x, y, z);
+                }
+            }
+        }
+        if (ticksInPhase % 20 == 19) {
+            RayTraceResult hit = mc.objectMouseOver;
+            if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK
+                || !hit.getBlockPos().equals(target)) {
+                FAILURES.add("aiming at what hangs out of " + mc.world.getBlockState(target) + " found " + hit);
+            } else {
+                LOGGER.info("aimed at what hangs out of {}", mc.world.getBlockState(target).getBlock()
+                    .getRegistryName());
+            }
+        }
     }
 
     /**

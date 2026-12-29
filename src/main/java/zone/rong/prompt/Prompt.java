@@ -5,6 +5,7 @@
 
 package zone.rong.prompt;
 
+import zone.rong.prompt.client.BigOutlines;
 import zone.rong.prompt.client.HatLayer;
 import zone.rong.prompt.client.BacktankArmorLayer;
 import zone.rong.prompt.compat.computercraft.ComputerCraftCompat;
@@ -130,6 +131,7 @@ public final class Prompt {
         AllInteractionBehaviours.registerDoors();
         ProcessingRecipeLoader.loadAll();
         if (event.getSide().isClient()) {
+            BigOutlines.install();
             BacktankArmorLayer.registerOnAll();
             HatLayer.registerOnAll();
         }

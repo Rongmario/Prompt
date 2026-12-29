@@ -21,6 +21,8 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.property.ExtendedBlockState;
@@ -32,12 +34,15 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.block.BaseBlock;
 import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
+import zone.rong.prompt.foundation.block.IHaveBigOutline;
 
 /** A cloth that shows goods off, or sells them once placed with an order written on it. */
-public class TableClothBlock extends BaseBlock implements IWrenchable {
+public class TableClothBlock extends BaseBlock implements IWrenchable, IHaveBigOutline {
 
     private static final AxisAlignedBB SHAPE =
         new AxisAlignedBB(0, 0, 0, 1, 1 / 16.0D, 1);
+    private static final AxisAlignedBB SKIRTED =
+        new AxisAlignedBB(-1 / 16.0D, -9 / 16.0D, -1 / 16.0D, 17 / 16.0D, 1 / 16.0D, 17 / 16.0D);
 
     /** Which horizontal neighbours hide the cloth's side, a bit for each, for the model. */
     public static final IUnlistedProperty<Integer> COVERED =
@@ -87,6 +92,18 @@ public class TableClothBlock extends BaseBlock implements IWrenchable {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return SHAPE;
+    }
+
+    /** The skirts hang below the block it lies in, and can be aimed at there. */
+    @Override
+    public @Nullable RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos,
+                                                      Vec3d start, Vec3d end) {
+        return this.rayTrace(pos, start, end, SKIRTED);
+    }
+
+    @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        return SKIRTED.offset(pos);
     }
 
     @Override

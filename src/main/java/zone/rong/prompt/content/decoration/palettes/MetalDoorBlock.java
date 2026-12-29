@@ -27,12 +27,13 @@ import zone.rong.prompt.backport.block.BlockProperties;
 import zone.rong.prompt.content.contraptions.ContraptionWorld;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorBlockEntity;
 import zone.rong.prompt.content.decoration.slidingDoor.SlidingDoorShapes;
+import zone.rong.prompt.foundation.block.IHaveBigOutline;
 
 /**
  * One of Create's doors. It slides into its frame or folds against it, and the other half of a
  * double door goes with it.
  */
-public class MetalDoorBlock extends BlockDoor {
+public class MetalDoorBlock extends BlockDoor implements IHaveBigOutline {
 
     /** False while the renderer draws the door. Worked out on the client, never stored. */
     public static final PropertyBool VISIBLE = PropertyBool.create("visible");
