@@ -22,7 +22,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.ArrayList;
@@ -1301,10 +1300,7 @@ public class Train {
         }
         for (int slot = 0; slot < items.getSlots(); slot++) {
             ItemStack found = items.extractItem(slot, 1, true);
-            int burnTime = found.isEmpty() ? 0 : ForgeEventFactory.getItemBurnTime(found);
-            if (burnTime == 0) {
-                burnTime = TileEntityFurnace.getItemBurnTime(found);
-            }
+            int burnTime = TileEntityFurnace.getItemBurnTime(found);
             if (burnTime <= 0) {
                 continue;
             }
