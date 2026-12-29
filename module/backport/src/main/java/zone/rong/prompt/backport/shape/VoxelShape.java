@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.DoubleStream;
 
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -62,6 +63,69 @@ public final class VoxelShape {
         for (AxisAlignedBB box : this.boxes) {
             action.accept(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
         }
+    }
+
+    /**
+     * The edges of the boxes taken as one solid, which is the outline modern Minecraft draws. A
+     * straight edge may come in several pieces.
+     */
+    public void forAllEdges(BoxConsumer action) {
+        double[][] cuts = new double[3][];
+        for (EnumFacing.Axis axis : EnumFacing.Axis.values()) {
+            cuts[axis.ordinal()] = this.boxes.stream()
+                .flatMapToDouble(box -> DoubleStream.of(Shapes.get(box, axis, false),
+                    Shapes.get(box, axis, true)))
+                .sorted()
+                .distinct()
+                .toArray();
+        }
+        for (int axis = 0; axis < 3; axis++) {
+            int first = (axis + 1) % 3;
+            int second = (axis + 2) % 3;
+            int[] cell = new int[3];
+            for (int i = 0; i + 1 < cuts[axis].length; i++) {
+                for (int j = 0; j < cuts[first].length; j++) {
+                    for (int k = 0; k < cuts[second].length; k++) {
+                        // The four cells meeting along this piece of a grid line.
+                        cell[axis] = i;
+                        boolean[] filled = new boolean[4];
+                        for (int side = 0; side < 4; side++) {
+                            cell[first] = j - (side & 1);
+                            cell[second] = k - (side >> 1);
+                            filled[side] = this.fills(cuts, cell);
+                        }
+                        // A line inside a flat face, or inside or outside the solid, is no edge.
+                        if (filled[0] == filled[1] && filled[2] == filled[3]
+                            || filled[0] == filled[2] && filled[1] == filled[3]) {
+                            continue;
+                        }
+                        double[] from = new double[3];
+                        from[axis] = cuts[axis][i];
+                        from[first] = cuts[first][j];
+                        from[second] = cuts[second][k];
+                        double[] to = from.clone();
+                        to[axis] = cuts[axis][i + 1];
+                        action.accept(from[0], from[1], from[2], to[0], to[1], to[2]);
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean fills(double[][] cuts, int[] cell) {
+        double[] centre = new double[3];
+        for (int axis = 0; axis < 3; axis++) {
+            if (cell[axis] < 0 || cell[axis] + 1 >= cuts[axis].length) {
+                return false;
+            }
+            centre[axis] = (cuts[axis][cell[axis]] + cuts[axis][cell[axis] + 1]) / 2;
+        }
+        for (AxisAlignedBB box : this.boxes) {
+            if (box.contains(new Vec3d(centre[0], centre[1], centre[2]))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

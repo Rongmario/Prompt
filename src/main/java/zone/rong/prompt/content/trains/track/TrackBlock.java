@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import org.jspecify.annotations.Nullable;
+import net.minecraft.util.math.RayTraceResult;
+import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.foundation.block.IHaveBigOutline;
 import net.minecraft.client.particle.ParticleManager;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -44,7 +48,8 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  * Train track. The block holds which way its track runs, and the graph is rebuilt around it
  * whenever one is placed or broken. Curves between distant blocks hang off {@link TrackTurnBlock}.
  */
-public class TrackBlock extends BaseBlock implements ITrackBlock, IMultiPosDestruction {
+public class TrackBlock extends BaseBlock
+    implements ITrackBlock, IMultiPosDestruction, IHaveBigOutline {
 
     public static final PropertyEnum<TrackShape> SHAPE =
         PropertyEnum.create("shape", TrackShape.class);
@@ -221,6 +226,22 @@ public class TrackBlock extends BaseBlock implements ITrackBlock, IMultiPosDestr
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return state.getValue(SHAPE).isAscending() ? SLOPE_BOX : FLAT_BOX;
+    }
+
+    @Override
+    public VoxelShape getOutline(IBlockState state) {
+        return TrackVoxelShapes.of(state.getValue(SHAPE));
+    }
+
+    @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        return this.getOutline(state).bounds().offset(pos);
+    }
+
+    @Override
+    public @Nullable RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos,
+                                                      Vec3d start, Vec3d end) {
+        return this.getOutline(state).clip(start, end, pos);
     }
 
     /** A slope has no collision at all, so a carriage riding up it is not stopped by its own rail. */

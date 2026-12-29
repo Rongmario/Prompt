@@ -5,6 +5,14 @@
 
 package zone.rong.prompt.client;
 
+import zone.rong.prompt.backport.shape.VoxelShape;
+import org.lwjgl.opengl.GL11;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.world.World;
+import net.minecraftforge.client.event.DrawBlockHighlightEvent;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ITickableTextureObject;
@@ -61,6 +69,54 @@ public final class BigOutlines {
     @SubscribeEvent
     public static void onCameraSetup(EntityViewRenderEvent.CameraSetup event) {
         pick((float) event.getRenderPartialTicks());
+    }
+
+    /** A shape of several boxes is outlined as one solid, as later Minecraft does. */
+    @SubscribeEvent
+    public static void onHighlight(DrawBlockHighlightEvent event) {
+        RayTraceResult target = event.getTarget();
+        if (event.getSubID() != 0 || target.typeOfHit != RayTraceResult.Type.BLOCK) {
+            return;
+        }
+        World world = event.getPlayer().world;
+        BlockPos pos = target.getBlockPos();
+        IBlockState state = world.getBlockState(pos);
+        if (!(state.getBlock() instanceof IHaveBigOutline big)
+            || !world.getWorldBorder().contains(pos)) {
+            return;
+        }
+        VoxelShape shape = big.getOutline(state);
+        if (shape == null) {
+            return;
+        }
+        event.setCanceled(true);
+
+        Entity viewer = event.getPlayer();
+        float partialTicks = event.getPartialTicks();
+        double x = pos.getX() - (viewer.lastTickPosX + (viewer.posX - viewer.lastTickPosX) * partialTicks);
+        double y = pos.getY() - (viewer.lastTickPosY + (viewer.posY - viewer.lastTickPosY) * partialTicks);
+        double z = pos.getZ() - (viewer.lastTickPosZ + (viewer.posZ - viewer.lastTickPosZ) * partialTicks);
+
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+            GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+            GlStateManager.DestFactor.ZERO);
+        GlStateManager.glLineWidth(2.0F);
+        GlStateManager.disableTexture2D();
+        GlStateManager.depthMask(false);
+
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION_COLOR);
+        shape.forAllEdges((x0, y0, z0, x1, y1, z1) -> {
+            buffer.pos(x + x0, y + y0 + 0.002D, z + z0).color(0.0F, 0.0F, 0.0F, 0.4F).endVertex();
+            buffer.pos(x + x1, y + y1 + 0.002D, z + z1).color(0.0F, 0.0F, 0.0F, 0.4F).endVertex();
+        });
+        tessellator.draw();
+
+        GlStateManager.depthMask(true);
+        GlStateManager.enableTexture2D();
+        GlStateManager.disableBlend();
     }
 
     private static void pick(float partialTicks) {

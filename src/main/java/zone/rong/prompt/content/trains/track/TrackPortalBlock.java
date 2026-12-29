@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import zone.rong.prompt.backport.shape.VoxelShape;
+import zone.rong.prompt.foundation.block.IHaveBigOutline;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -49,7 +51,7 @@ import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocatio
  * <p>Create keeps the four portal shapes on the track block itself. All but one of the sixteen
  * metadata values are taken, so this is a block of its own.
  */
-public class TrackPortalBlock extends BaseBlock implements ITrackBlock {
+public class TrackPortalBlock extends BaseBlock implements ITrackBlock, IHaveBigOutline {
 
     /** Towards the portal. */
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
@@ -125,6 +127,22 @@ public class TrackPortalBlock extends BaseBlock implements ITrackBlock {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return FLAT_BOX;
+    }
+
+    @Override
+    public VoxelShape getOutline(IBlockState state) {
+        return TrackVoxelShapes.PORTAL.get(state.getValue(FACING));
+    }
+
+    @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        return this.getOutline(state).bounds().offset(pos);
+    }
+
+    @Override
+    public @Nullable RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos,
+                                                      Vec3d start, Vec3d end) {
+        return this.getOutline(state).clip(start, end, pos);
     }
 
     @Override

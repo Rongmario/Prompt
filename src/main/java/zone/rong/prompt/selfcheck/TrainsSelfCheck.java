@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck;
 
+import zone.rong.prompt.content.trains.track.TrackVoxelShapes;
 import zone.rong.prompt.content.trains.track.TrackPropagator;
 import zone.rong.prompt.content.trains.track.TrackMaterial;
 import net.minecraft.util.ResourceLocation;
@@ -146,6 +147,12 @@ public final class TrainsSelfCheck {
         assert wheel.getPosition().y == 2.0D;
         wheel.upsideDown = true;
         assert wheel.getPosition().y == 0.0D;
+
+        // A crossing is outlined as one plus-shaped solid, with no lines where its halves meet.
+        int[] edges = { 0 };
+        TrackVoxelShapes.of(TrackShape.CR_O)
+            .forAllEdges((x0, y0, z0, x1, y1, z1) -> edges[0]++);
+        assert edges[0] == 36 : edges[0];
     }
 
     private static void graphs() {
