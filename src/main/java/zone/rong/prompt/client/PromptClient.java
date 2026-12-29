@@ -704,6 +704,7 @@ public final class PromptClient {
                 BlueprintOverlayRenderer.tick();
                 TableClothOverlayRenderer.tick();
                 KineticDebugger.tick();
+                TrackGraphView.tick();
                 SymmetryMirrorRenderer.tick();
                 GhostBlocks.tick();
                 PlacementClient.tick();

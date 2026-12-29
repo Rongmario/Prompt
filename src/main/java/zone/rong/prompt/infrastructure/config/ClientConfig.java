@@ -44,6 +44,8 @@ public final class ClientConfig {
 
     public static boolean RAINBOW_DEBUG;
 
+    public static boolean SHOW_TRACK_GRAPH_ON_F3;
+
     public static boolean OVERLAY_CUSTOM_COLOR;
     public static int OVERLAY_BACKGROUND_COLOR;
     public static int OVERLAY_BORDER_COLOR_TOP;
@@ -154,5 +156,7 @@ public final class ClientConfig {
         RAINBOW_DEBUG = config.getBoolean("rainbowDebug", CLIENT, false,
             "While the F3 screen is open, colour each kinetic network and outline where the one looked at"
                 + " takes its rotation from.");
+        SHOW_TRACK_GRAPH_ON_F3 = config.getBoolean("showTrackGraphOnF3", CLIENT, false,
+            "While the F3 screen is open, draw the nodes and edges of nearby railways.");
     }
 }
