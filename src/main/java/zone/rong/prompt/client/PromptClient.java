@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.block.state.IBlockState;
+import zone.rong.prompt.content.decoration.copycat.CopycatBlock;
+import net.minecraft.client.renderer.color.BlockColors;
 import net.minecraft.util.EnumHand;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraft.util.EnumHandSide;
@@ -465,6 +468,17 @@ public final class PromptClient {
     public static void onItemColors(ColorHandlerEvent.Item event) {
         event.getItemColors().registerItemColorHandler(new ChromaticCompoundColor(),
             AllItems.CHROMATIC_COMPOUND.get());
+    }
+
+    /** A copycat takes the tint of the block it wears. */
+    @SubscribeEvent
+    public static void onBlockColors(ColorHandlerEvent.Block event) {
+        BlockColors colors = event.getBlockColors();
+        colors.registerBlockColorHandler((state, world, pos, tint) -> {
+            IBlockState material = world == null || pos == null
+                ? null : CopycatBlock.getMaterial(world, pos);
+            return material == null ? -1 : colors.colorMultiplier(material, world, pos, tint);
+        }, AllBlocks.COPYCAT_PANEL.get(), AllBlocks.COPYCAT_STEP.get(), AllBlocks.COPYCAT_BARS.get());
     }
 
     @SubscribeEvent

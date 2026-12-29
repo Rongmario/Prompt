@@ -5,6 +5,11 @@
 
 package zone.rong.prompt.content.decoration.copycat;
 
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.block.BlockBreakable;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockCactus;
@@ -72,6 +77,36 @@ public abstract class CopycatBlock extends BaseBlock implements IWrenchable {
     @Override
     public TileEntity createTileEntity(World world, IBlockState state) {
         return new CopycatBlockEntity();
+    }
+
+    /** Every layer is asked for, because only the model knows what is worn. */
+    @Override
+    public boolean canRenderInLayer(IBlockState state, BlockRenderLayer layer) {
+        return layer != BlockRenderLayer.SOLID;
+    }
+
+    /** Two alike wearing the same glass drop the faces between them. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean shouldSideBeRendered(IBlockState state, IBlockAccess world, BlockPos pos,
+                                        EnumFacing side) {
+        IBlockState next = world.getBlockState(pos.offset(side));
+        IBlockState material = getMaterial(world, pos);
+        if (next.getBlock() == this && this.getMetaFromState(next) == this.getMetaFromState(state)
+            && material != null && material.getBlock() instanceof BlockBreakable
+            && material == getMaterial(world, pos.offset(side))) {
+            // The two only meet face to face where the shape runs the whole way across.
+            AxisAlignedBB box = this.getBoundingBox(state, world, pos);
+            double span = switch (side.getAxis()) {
+                case X -> box.maxX - box.minX;
+                case Y -> box.maxY - box.minY;
+                case Z -> box.maxZ - box.minZ;
+            };
+            if (span == 1) {
+                return false;
+            }
+        }
+        return super.shouldSideBeRendered(state, world, pos, side);
     }
 
     @Override

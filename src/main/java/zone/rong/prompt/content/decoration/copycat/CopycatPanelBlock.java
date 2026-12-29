@@ -103,6 +103,14 @@ public class CopycatPanelBlock extends CopycatBlock {
         }
     }
 
+    /** An opaque panel covers its face, so the block behind need not draw there. */
+    @Override
+    public boolean doesSideBlockRendering(IBlockState state, IBlockAccess world, BlockPos pos,
+                                          EnumFacing face) {
+        IBlockState material = getMaterial(world, pos);
+        return face == state.getValue(FACING) && material != null && material.isOpaqueCube();
+    }
+
     @Override
     public boolean isFullCube(IBlockState state) {
         return false;
