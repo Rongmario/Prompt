@@ -36,8 +36,7 @@ public final class PromptRenderTypes {
     /**
      * Translucent geometry from the block atlas, for a structure carrying glass or water.
      *
-     * <p>Not depth sorted. The batch is drawn in one go at the end of the frame, so two translucent
-     * faces of the same structure can draw in the wrong order.
+     * <p>Sorted back to front, since a structure's faces are baked in no order a camera knows.
      */
     public static final RenderType BLOCK_TRANSLUCENT_LIT = RenderType.builder("prompt:block_translucent_lit")
         .format(DefaultVertexFormats.BLOCK)
@@ -47,6 +46,7 @@ public final class PromptRenderTypes {
         .blend(RenderType.Blend.TRANSLUCENT)
         .lightmap()
         .order(1)
+        .sortOnUpload()
         .build();
 
     /** Glows drawn from the block atlas, which add their light to what is behind them. */
