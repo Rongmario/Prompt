@@ -9,7 +9,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.EnumSkyBlock;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -46,6 +49,15 @@ public final class InstancedRendering {
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
+            // Alfheim runs pending light updates on the next light read. CrankShaft collects the
+            // changed sections in plain sets that its workers iterate, so a read during the frame
+            // can crash a worker. Reading here runs the updates while the workers are idle.
+            Minecraft mc = Minecraft.getMinecraft();
+            if (mc.world != null && mc.player != null) {
+                BlockPos pos = new BlockPos(mc.player.posX, 0, mc.player.posZ);
+                mc.world.getLightFor(EnumSkyBlock.SKY, pos);
+                mc.world.getLightFor(EnumSkyBlock.BLOCK, pos);
+            }
             VISUALS.forEach(RecordedModelsVisual::apply);
         }
     }
