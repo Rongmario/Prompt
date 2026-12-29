@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.kinetics.deployer;
 
+import zone.rong.prompt.foundation.item.TooltipHelper;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.text.ITextComponent;
 import zone.rong.prompt.backport.text.Component;
@@ -139,6 +140,18 @@ public class DeployerBlockEntity extends KineticBlockEntity {
 
     public FilteringBehaviour getFiltering() {
         return this.filtering;
+    }
+
+    @Override
+    public boolean addToTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        if (super.addToTooltip(tooltip, sneaking)) {
+            return true;
+        }
+        if (this.getSpeed() == 0 || this.overflowItems.isEmpty()) {
+            return false;
+        }
+        TooltipHelper.addHint(tooltip, "hint.full_deployer");
+        return true;
     }
 
     @Override
