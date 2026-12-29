@@ -1257,7 +1257,7 @@ private static void pistons() {
     /** The controls, the plough and the chain conveyor. */
     private static void controlsAndConveyor() {
         for (String part : new String[] {
-            "block_closed", "block_open", "block_virtual", "item" }) {
+            "block_closed", "block_open", "block_virtual", "item", "train/cover", "train/lever" }) {
             blockModel("controls/" + part);
         }
         blockTexture("controls");
@@ -2126,10 +2126,11 @@ private static void pistons() {
             VERBATIM.add("assets/create/models/block/track/" + shape + ".obj");
         }
         obj("track/ascending");
-        for (String marker : new String[] { "station", "signal", "observer" }) {
+        for (String marker : new String[] { "station", "signal", "observer", "assembling" }) {
             blockModel("track_overlay/" + marker);
         }
         blockTexture("track_station_indicator");
+        blockTexture("track_assembly_overlay");
         blockTexture("track_signal_indicator");
         blockTexture("observer_indicator");
         blockTexture("depot_top");

@@ -52,6 +52,8 @@ public final class AllPartialModels {
     public static final PartialModel SCHEMATICANNON_CONNECTOR = block("schematicannon/connector");
     public static final PartialModel SCHEMATICANNON_PIPE = block("schematicannon/pipe");
 
+    public static final PartialModel TRAIN_CONTROLS_COVER = block("controls/train/cover");
+    public static final PartialModel TRAIN_CONTROLS_LEVER = block("controls/train/lever");
     public static final PartialModel CONTRAPTION_CONTROLS_BUTTON = block("contraption_controls/button");
     public static final PartialModel[] CONTRAPTION_CONTROLS_INDICATORS = IntStream.range(0, 8)
         .mapToObj(step -> block("contraption_controls/indicator_" + step))
@@ -285,6 +287,7 @@ public final class AllPartialModels {
     public static final PartialModel BOGEY_PIN = bogeyPart("bogey_drive_wheel_pin");
 
     public static final PartialModel TRACK_STATION_OVERLAY = block("track_overlay/station");
+    public static final PartialModel TRACK_ASSEMBLING_OVERLAY = block("track_overlay/assembling");
     public static final PartialModel TRACK_SIGNAL_OVERLAY = block("track_overlay/signal");
     public static final PartialModel TRACK_OBSERVER_OVERLAY = block("track_overlay/observer");
     public static final PartialModel TRACK_TIE = trackPart("tie");
@@ -485,6 +488,7 @@ public final class AllPartialModels {
         texture("standard_track_mip"),
         texture("standard_track_crossing"),
         texture("track_station_indicator"),
+        texture("track_assembly_overlay"),
         texture("station"),
         texture("indicator/0"),
         texture("indicator/6"),

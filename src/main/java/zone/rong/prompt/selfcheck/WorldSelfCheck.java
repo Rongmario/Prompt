@@ -18,6 +18,7 @@ import javax.vecmath.Point3f;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -97,6 +98,14 @@ import zone.rong.prompt.content.kinetics.chainDrive.ChainDriveBlockEntity;
 import zone.rong.prompt.content.kinetics.waterwheel.WaterWheelBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
 import zone.rong.prompt.selfcheck.world.RelayRenderingCheck;
+import org.lwjgl.input.Keyboard;
+import zone.rong.imaginebreaker.Index;
+import zone.rong.prompt.client.ScheduleScreen;
+import zone.rong.prompt.content.trains.schedule.Schedule;
+import zone.rong.prompt.content.trains.schedule.ScheduleEntry;
+import zone.rong.prompt.content.trains.schedule.condition.ScheduledDelay;
+import zone.rong.prompt.content.trains.schedule.destination.DestinationInstruction;
+import zone.rong.prompt.foundation.gui.AllGuiTextures;
 
 /**
  * Drives a client through a flat world, builds one kinetic chain and reads the speeds back.
@@ -159,13 +168,15 @@ public final class WorldSelfCheck {
     private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, LOADING_BELT, RIDING, READING,
         FRAMING, SHOOTING, SHOOTING_BELT, SHOOTING_WHEEL, SHOOTING_RELAYS,
         RIDING_TURNTABLE, SHOOTING_GOGGLES, AIMING_OUTLINES, SHOOTING_TOOLBOX, SHOOTING_CLIPBOARD,
-        SHOOTING_RECIPES, DONE }
+        SHOOTING_SCHEDULE, SHOOTING_RECIPES, DONE }
 
     private static Phase phase = Phase.MENU;
 
     private static int ticksInPhase;
 
     private static long verticesAtFraming;
+
+    private static Schedule scheduled;
 
     /** Both threads report here. */
     private static final List<String> FAILURES = Collections.synchronizedList(new ArrayList<>());
@@ -204,6 +215,7 @@ public final class WorldSelfCheck {
             case AIMING_OUTLINES -> aimingOutlines(mc);
             case SHOOTING_TOOLBOX -> shootingToolbox(mc);
             case SHOOTING_CLIPBOARD -> shootingClipboard(mc);
+            case SHOOTING_SCHEDULE -> shootingSchedule(mc);
             case SHOOTING_RECIPES -> shootingRecipes(mc);
             case DONE -> { }
         }
@@ -907,7 +919,66 @@ public final class WorldSelfCheck {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "prompt-worldcheck-clipboard.png",
             mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
         LOGGER.info("saved screenshots/prompt-worldcheck-clipboard.png");
-        advance(Phase.SHOOTING_RECIPES);
+        advance(Phase.SHOOTING_SCHEDULE);
+    }
+
+    /**
+     * Opens the schedule editor, edits a condition and adds a stop by clicking where each one is
+     * drawn.
+     */
+    private static void shootingSchedule(Minecraft mc) {
+        if (ticksInPhase == 1) {
+            scheduled = new Schedule();
+            ScheduleEntry first = new ScheduleEntry(new DestinationInstruction("Andesite Yard"));
+            first.add(new ScheduledDelay(200));
+            ScheduleEntry second = new ScheduleEntry(new DestinationInstruction("Brass Depot"));
+            second.add(new ScheduledDelay(100));
+            scheduled.entries.add(first);
+            scheduled.entries.add(second);
+            mc.displayGuiScreen(new ScheduleScreen(EnumHand.MAIN_HAND, scheduled,
+                List.of("Andesite Yard", "Brass Depot")));
+        }
+        if (ticksInPhase < 20) {
+            return;
+        }
+        if (!(mc.currentScreen instanceof ScheduleScreen screen)) {
+            FAILURES.add("the schedule window did not open");
+            advance(Phase.SHOOTING_RECIPES);
+            return;
+        }
+
+        int left = (screen.width - AllGuiTextures.SCHEDULE.getWidth()) / 2;
+        int top = (screen.height - AllGuiTextures.SCHEDULE.getHeight()) / 2;
+        if (ticksInPhase == 20) {
+            screenshot(mc, "prompt-worldcheck-schedule.png");
+            // The first stop's first condition.
+            click(screen, left + 56, top + 58);
+        } else if (ticksInPhase == 30) {
+            screenshot(mc, "prompt-worldcheck-schedule-editor.png");
+            Index.get().invoke(screen, Index.get().declaredMethod(ScheduleScreen.class, "keyTyped",
+                char.class, int.class), '\r', Keyboard.KEY_RETURN);
+        } else if (ticksInPhase == 32) {
+            // The button under the last card, then the editor's tick.
+            click(screen, left + 50, top + 180);
+            click(screen, left + 233, top + 96);
+        } else if (ticksInPhase == 34) {
+            if (scheduled.entries.size() != 3) {
+                FAILURES.add("adding a stop left the schedule with " + scheduled.entries.size());
+            }
+            mc.displayGuiScreen(null);
+            advance(Phase.SHOOTING_RECIPES);
+        }
+    }
+
+    private static void click(GuiScreen screen, int x, int y) {
+        Index.get().invoke(screen, Index.get().declaredMethod(ScheduleScreen.class, "mouseClicked",
+            int.class, int.class, int.class), x, y, 0);
+    }
+
+    private static void screenshot(Minecraft mc, String name) {
+        ScreenShotHelper.saveScreenshot(mc.gameDir, name, mc.displayWidth, mc.displayHeight,
+            mc.getFramebuffer());
+        LOGGER.info("saved screenshots/{}", name);
     }
 
     /** Opens each of Prompt's pages in HEI, when HEI is there. */

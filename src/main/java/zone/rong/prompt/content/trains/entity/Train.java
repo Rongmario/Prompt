@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.content.trains.entity;
 
+import zone.rong.prompt.content.trains.track.TrackBlockEntity;
+import zone.rong.prompt.content.trains.track.BezierTrackPointLocation;
+import zone.rong.prompt.content.trains.track.BezierConnection;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.content.trains.graph.TrackGraphHelper;
 import zone.rong.prompt.content.trains.track.ITrackBlock;
@@ -1007,24 +1010,21 @@ public class Train {
      * train is in the way.
      */
     public boolean relocate(World world, BlockPos pos, Vec3d look, boolean simulate) {
+        return this.relocate(world, pos, null, look, simulate, null);
+    }
+
+    /**
+     * {@code curve} picks a point along a curve from the block at {@code pos}. {@code path}, when
+     * given, collects where each wheel would land for as far as they fit.
+     */
+    public boolean relocate(World world, BlockPos pos, @Nullable BezierTrackPointLocation curve,
+                            Vec3d look, boolean simulate, @Nullable List<Vec3d> path) {
         IBlockState state = world.getBlockState(pos);
         if (!(state.getBlock() instanceof ITrackBlock track)) {
             return false;
         }
-        Vec3d axis = null;
-        double best = -1;
-        for (Vec3d candidate : track.getTrackAxes(world, pos, state)) {
-            double alignment = Math.abs(candidate.normalize().dotProduct(look));
-            if (alignment > best) {
-                best = alignment;
-                axis = candidate;
-            }
-        }
-        if (axis == null) {
-            return false;
-        }
-        TrackGraphLocation location = TrackGraphHelper.getGraphLocationAt(world, pos,
-            axis.dotProduct(look) < 0 ? AxisDirection.NEGATIVE : AxisDirection.POSITIVE, axis);
+        TrackGraphLocation location = curve == null ? straightLocation(world, pos, state, track, look)
+            : curveLocation(world, pos, curve, look);
         if (location == null) {
             return false;
         }
@@ -1046,7 +1046,7 @@ public class Train {
         TravellingPoint probe = new TravellingPoint(node1, node2, edge, location.position);
         TravellingPoint.ITrackSelector straight =
             probe.steer(TravellingPoint.SteerDirection.NONE, track.getUpNormal(world, pos, state));
-        TravellingPoint[] places = this.placeWheels(target, probe, straight, gaps, true);
+        TravellingPoint[] places = this.placeWheels(target, probe, straight, gaps, true, path);
         if (places == null) {
             return false;
         }
@@ -1076,6 +1076,36 @@ public class Train {
         return true;
     }
 
+    private static @Nullable TrackGraphLocation straightLocation(World world, BlockPos pos, IBlockState state,
+                                                                 ITrackBlock track, Vec3d look) {
+        Vec3d axis = null;
+        double best = -1;
+        for (Vec3d candidate : track.getTrackAxes(world, pos, state)) {
+            double alignment = Math.abs(candidate.normalize().dotProduct(look));
+            if (alignment > best) {
+                best = alignment;
+                axis = candidate;
+            }
+        }
+        return axis == null ? null : TrackGraphHelper.getGraphLocationAt(world, pos,
+            axis.dotProduct(look) < 0 ? AxisDirection.NEGATIVE : AxisDirection.POSITIVE, axis);
+    }
+
+    private static @Nullable TrackGraphLocation curveLocation(World world, BlockPos pos,
+                                                              BezierTrackPointLocation point, Vec3d look) {
+        if (!(world.getTileEntity(pos) instanceof TrackBlockEntity tile)) {
+            return null;
+        }
+        BezierConnection curve = tile.getConnections().get(point.curveTarget());
+        if (curve == null) {
+            return null;
+        }
+        double t = curve.getSegmentT(point.segment());
+        Vec3d along = curve.getPosition(Math.min(1, t + 0.01D)).subtract(curve.getPosition(Math.max(0, t - 0.01D)));
+        return TrackGraphHelper.getCurveGraphLocationAt(world, pos,
+            along.dotProduct(look) > 0 ? AxisDirection.POSITIVE : AxisDirection.NEGATIVE, point);
+    }
+
     /**
      * Sets the whole train down beyond the portal its leading end stands against. False where
      * there is no room yet, which leaves it waiting.
@@ -1100,7 +1130,7 @@ public class Train {
             return false;
         }
         TravellingPoint[] places =
-            this.placeWheels(this.graph, probe, selector, gaps, !backwards);
+            this.placeWheels(this.graph, probe, selector, gaps, !backwards, null);
         if (places == null) {
             return false;
         }
@@ -1160,7 +1190,8 @@ public class Train {
      */
     private @Nullable TravellingPoint[] placeWheels(TrackGraph target, TravellingPoint probe,
                                                      TravellingPoint.ITrackSelector selector,
-                                                     List<Double> gaps, boolean rearFirst) {
+                                                     List<Double> gaps, boolean rearFirst,
+                                                     @Nullable List<Vec3d> path) {
         TravellingPoint[] places = new TravellingPoint[gaps.size()];
         int dimension = probe.node1.getLocation().getDimension();
         Vec3d previous = null;
@@ -1177,6 +1208,9 @@ public class Train {
                 places[i].reverse(target);
             }
             Vec3d here = places[i].getPosition();
+            if (path != null) {
+                path.add(here);
+            }
             if (previous != null) {
                 for (Train other : GlobalRailwayManager.get().getTrains()) {
                     if (other != this && (other.graph == null || other.graph == target)

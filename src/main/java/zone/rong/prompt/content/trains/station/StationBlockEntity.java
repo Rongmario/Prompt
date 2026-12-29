@@ -168,6 +168,10 @@ public class StationBlockEntity extends SmartBlockEntity {
         if (this.world.isRemote) {
             this.flag.chase(this.trainPresent ? 1 : 0, 0.1F, LerpedFloat.Chaser.LINEAR);
             this.flag.tickChaser();
+            // The overlay along the track is drawn from what the client finds there.
+            if (this.isAssembling()) {
+                this.refreshAssemblyInfo();
+            }
             return;
         }
 
@@ -387,9 +391,14 @@ public class StationBlockEntity extends SmartBlockEntity {
         if (!this.edgePoint.hasValidTrack()) {
             return;
         }
-        GlobalStation station = this.getStation();
-        if (station == null || station.getPresentTrain() != null) {
-            return;
+        if (this.world.isRemote) {
+            // The client has no graph to ask, and is not told when the station is flipped.
+            this.assemblyDirection = null;
+        } else {
+            GlobalStation station = this.getStation();
+            if (station == null || station.getPresentTrain() != null) {
+                return;
+            }
         }
         EnumFacing direction = this.getAssemblyDirection();
         if (direction == null) {
@@ -461,6 +470,24 @@ public class StationBlockEntity extends SmartBlockEntity {
         return -1;
     }
 
+    /** Whether another bogey may stand so many blocks along the assembly track. */
+    public boolean isValidBogeyOffset(int offset) {
+        boolean free = offset == 0 || offset >= 3 && this.bogeyCount > 0;
+        for (int i = 0; i < this.bogeyCount; i++) {
+            free &= Math.abs(offset - this.bogeyLocations[i]) > 2;
+        }
+        return free;
+    }
+
+    public boolean hasBogeyAt(int offset) {
+        for (int i = 0; i < this.bogeyCount; i++) {
+            if (this.bogeyLocations[i] == offset) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * The first bogey goes on the marked block nearest the station, and the rest clear of each
      * other. A click where none may go changes the size of the bogey beside it.
@@ -468,11 +495,7 @@ public class StationBlockEntity extends SmartBlockEntity {
     public boolean allowsBogey(BlockPos track, EntityPlayer player) {
         this.refreshAssemblyInfo();
         int offset = this.assemblyOffset(track);
-        boolean free = offset == 0 || offset >= 3 && this.bogeyCount > 0;
-        for (int i = 0; i < this.bogeyCount; i++) {
-            free &= Math.abs(offset - this.bogeyLocations[i]) > 2;
-        }
-        if (free) {
+        if (this.isValidBogeyOffset(offset)) {
             return true;
         }
 

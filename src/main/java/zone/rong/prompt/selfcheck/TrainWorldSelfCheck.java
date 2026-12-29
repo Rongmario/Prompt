@@ -78,6 +78,11 @@ import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackPropagator;
 import zone.rong.prompt.content.trains.track.TrackShape;
 import zone.rong.prompt.content.trains.track.TrackSwitchBlock;
+import net.minecraft.util.EnumHand;
+import zone.rong.prompt.AllItems;
+import zone.rong.prompt.content.trains.entity.TrainRelocationPacket;
+import zone.rong.prompt.content.trains.entity.TrainRelocator;
+import zone.rong.prompt.infrastructure.network.PromptNetwork;
 
 /**
  * Drives the train content against a running world, which is the only place it works at all.
@@ -176,8 +181,8 @@ public final class TrainWorldSelfCheck {
 
     private static final double CAMERA_Z = 8.5D;
 
-    private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, NAMING, ASSEMBLING, SCHEDULING,
-        RUNNING, READING, SHOOTING,
+    private enum Phase { MENU, LOADING, MOVING, BUILDING, SETTLING, NAMING, SHOOTING_ASSEMBLY, ASSEMBLING,
+        SCHEDULING, RUNNING, READING, SHOOTING, RELOCATING,
         MEET_BUILDING, MEET_FIRST, MEET_SECOND, MEET_SCHEDULING, MEET_RUNNING, MEET_READING,
         WYE_BUILDING, WYE_READING,
         SWITCH_BUILDING, SWITCH_ASSEMBLING, SWITCH_RUNNING, SWITCH_READING,
@@ -208,6 +213,8 @@ public final class TrainWorldSelfCheck {
 
     /** Where the server parked the carriage, which the client has to end up agreeing on. */
     private static double parkedZ;
+
+    private static volatile int moveTo;
 
     /** The two trains of the second site, which share one line. */
     private static @Nullable UUID firstTrain;
@@ -265,11 +272,13 @@ public final class TrainWorldSelfCheck {
             case BUILDING -> building(mc);
             case SETTLING -> settling();
             case NAMING -> naming(mc);
+            case SHOOTING_ASSEMBLY -> shootingAssembly(mc);
             case ASSEMBLING -> assembling(mc);
             case SCHEDULING -> scheduling(mc);
             case RUNNING -> running(mc);
             case READING -> reading(mc);
             case SHOOTING -> shooting(mc);
+            case RELOCATING -> relocating(mc);
             case MEET_BUILDING -> meetBuilding(mc);
             case MEET_FIRST -> meetFirst(mc);
             case MEET_SECOND -> meetSecond(mc);
@@ -396,7 +405,7 @@ public final class TrainWorldSelfCheck {
         if (server == null) {
             return;
         }
-        advance(Phase.ASSEMBLING);
+        advance(Phase.SHOOTING_ASSEMBLY);
         server.addScheduledTask(() -> {
             WorldServer world = server.getWorld(0);
             Collection<TrackGraph> graphs = GlobalRailwayManager.get().getTrackNetworks();
@@ -437,6 +446,39 @@ public final class TrainWorldSelfCheck {
                         + graph.getPoints(EdgePointType.OBSERVER).size()
                         + " observers, expected 1");
                 }
+            }
+        });
+    }
+
+    /** The station's assembly overlay is only drawn, so it takes a picture to see it. */
+    private static void shootingAssembly(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        if (ticksInPhase == 20) {
+            server.addScheduledTask(() -> {
+                StationBlockEntity station = stationAt(server.getWorld(0), STATION_A);
+                if (station == null || !station.enterAssemblyMode(null)) {
+                    FAILURES.add("the station would not show its assembly overlay");
+                }
+                for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                    player.setPositionAndUpdate(CAMERA_X, CAMERA_Y, CAMERA_Z);
+                }
+            });
+        }
+        if (ticksInPhase > 20) {
+            aim(mc);
+        }
+        if (ticksInPhase < 60) {
+            return;
+        }
+        shoot(mc, "prompt-traincheck-assembly.png");
+        advance(Phase.ASSEMBLING);
+        server.addScheduledTask(() -> {
+            StationBlockEntity station = stationAt(server.getWorld(0), STATION_A);
+            if (station != null) {
+                station.exitAssemblyMode();
             }
         });
     }
@@ -739,7 +781,67 @@ public final class TrainWorldSelfCheck {
         }
 
         shoot(mc, "prompt-traincheck.png");
+        advance(Phase.RELOCATING);
+    }
+
+    /**
+     * Picks the parked train up with a wrench, looks at track further along to see where it would
+     * stand, and puts it down there.
+     */
+    private static void relocating(Minecraft mc) {
+        MinecraftServer server = server(mc);
+        if (server == null) {
+            return;
+        }
+        if (ticksInPhase == 1) {
+            server.addScheduledTask(() -> {
+                Train train = train();
+                if (train == null) {
+                    FAILURES.add("no train to move");
+                    return;
+                }
+                train.runtime.discardSchedule();
+                train.navigation.cancelNavigation();
+                train.speed = 0;
+                double at = train.carriages.get(0).positionAnchor.z;
+                // Behind the parked train where there is room, ahead of it otherwise.
+                moveTo = (int) at + (at > 20 ? -10 : 10);
+            });
+        }
+        if (ticksInPhase < 10) {
+            return;
+        }
+        int z = moveTo;
+        BlockPos target = new BlockPos(0, Y, z);
+        if (ticksInPhase == 10) {
+            server.addScheduledTask(() -> {
+                for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                    player.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(AllItems.WRENCH.get()));
+                    player.setPositionAndUpdate(-1.0D, Y + 2.0D, z - 1.0D);
+                    TrainRelocator.start(player, train());
+                }
+            });
+        }
+        // Looking down the line, south east, which is the way the train then faces.
+        aim(mc, -1.0D, Y + 2.0D, z - 1.0D, 315.0F, 59.0F);
+        if (ticksInPhase == 50) {
+            shoot(mc, "prompt-traincheck-relocate.png");
+            PromptNetwork.sendToServer(new TrainRelocationPacket(target, null, true));
+        }
+        if (ticksInPhase < 70) {
+            return;
+        }
         advance(Phase.MEET_BUILDING);
+        server.addScheduledTask(() -> {
+            Train train = train();
+            Vec3d anchor = train == null ? null : train.carriages.get(0).positionAnchor;
+            if (anchor == null || Math.abs(anchor.z - z) > 6.0D) {
+                FAILURES.add("the moved train stands at " + anchor + ", not by " + target);
+            }
+            for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+                player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+            }
+        });
     }
 
     private static void shoot(Minecraft mc, String name) {

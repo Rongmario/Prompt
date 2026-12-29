@@ -12,6 +12,8 @@ import zone.rong.prompt.content.equipment.zapper.ZapperBeamPacket;
 import zone.rong.prompt.content.fluids.transfer.FluidSplashPacket;
 import zone.rong.prompt.content.kinetics.base.RotationIndicatorPacket;
 import zone.rong.prompt.content.trains.entity.TrainPromptPacket;
+import zone.rong.prompt.content.trains.entity.TrainRelocationPacket;
+import zone.rong.prompt.content.trains.entity.TrainRelocationPreviewPacket;
 import zone.rong.prompt.content.trains.entity.TrainHudPacket;
 import zone.rong.prompt.foundation.utility.ServerSpeedPacket;
 import zone.rong.prompt.content.trains.TrainHonkEffectPacket;
@@ -246,7 +248,9 @@ public final class PromptNetwork {
         toServer(RadialWrenchPacket.class, id++);
         toServer(ClothStockRequestPacket.class, id++);
         toClient(ClothStockPacket.class, id++);
-        toClient(ServerSpeedPacket.class, id);
+        toClient(ServerSpeedPacket.class, id++);
+        toServer(TrainRelocationPacket.class, id++);
+        toClient(TrainRelocationPreviewPacket.class, id);
     }
 
     public static void sendToServer(PromptPacket packet) {

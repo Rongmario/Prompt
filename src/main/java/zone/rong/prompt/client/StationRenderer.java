@@ -19,6 +19,7 @@ import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.content.trains.station.StationBlock;
 import zone.rong.prompt.content.trains.station.StationBlockEntity;
+import zone.rong.prompt.foundation.utility.AngleHelper;
 
 /** The mark on a station's track, and the flag beside it, raised while a train stands there. */
 @SideOnly(Side.CLIENT)
@@ -37,6 +38,9 @@ public final class StationRenderer extends BlockEntityRenderer<StationBlockEntit
             return;
         }
         BlockPos track = station.edgePoint.getGlobalPosition();
+        if (station.isAssembling() && !station.isTrainPresent()) {
+            renderAssembly(station, track, pose, buffer);
+        }
         Vec3d axis = station.edgePoint.getTrack().getTrackAxes(station.getWorld(), track,
             station.edgePoint.getTrackBlockState()).get(0)
             .scale(station.edgePoint.getTargetDirection().getOffset());
@@ -71,6 +75,32 @@ public final class StationRenderer extends BlockEntityRenderer<StationBlockEntit
             .light(packedLight)
             .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT));
         pose.popPose();
+    }
+
+    /** Marks where bogeys stand on the assembly track and where one more may go. */
+    private static void renderAssembly(StationBlockEntity station, BlockPos track, PoseStack pose,
+                                       MultiBufferSource buffer) {
+        EnumFacing direction = station.getAssemblyDirection();
+        if (direction == null) {
+            return;
+        }
+        for (int i = 0; i < station.getAssemblyLength(); i++) {
+            boolean taken = station.hasBogeyAt(i);
+            if (!taken && !station.isValidBogeyOffset(i)) {
+                continue;
+            }
+            BlockPos at = track.offset(direction, i + 1);
+            BlockPos local = at.subtract(station.getPos());
+            pose.pushPose();
+            pose.translate(local.getX() + 0.5F, local.getY(), local.getZ() + 0.5F);
+            pose.mulPose(new Quaternionf().rotationY(AngleHelper.rad(AngleHelper.horizontalAngle(direction))));
+            pose.translate(-0.5F, 0, -0.5F);
+            SuperByteBufferCache.partial(AllPartialModels.TRACK_ASSEMBLING_OVERLAY)
+                .color(taken ? 0xCAFF96 : 0x96B5FF)
+                .light(station.getWorld().getCombinedLight(at, 0))
+                .renderInto(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT));
+            pose.popPose();
+        }
     }
 
     @Override

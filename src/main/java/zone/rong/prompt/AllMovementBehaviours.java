@@ -12,6 +12,7 @@ import zone.rong.prompt.content.contraptions.behaviour.BellMovementBehaviour;
 import zone.rong.prompt.content.equipment.bell.HauntedBellMovementBehaviour;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerMovementBehaviour;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsMovement;
+import zone.rong.prompt.content.contraptions.actors.controls.ControlsMovementBehaviour;
 import net.minecraft.init.Blocks;
 import zone.rong.prompt.content.contraptions.behaviour.DispenserMovementBehaviour;
 import zone.rong.prompt.content.contraptions.behaviour.DropperMovementBehaviour;
@@ -64,6 +65,7 @@ public final class AllMovementBehaviours {
             new ContactMovementBehaviour());
         MovementBehaviour.register(AllBlocks.CONTRAPTION_CONTROLS.get(), new ContraptionControlsMovement());
         MovementBehaviour.register(AllBlocks.BLAZE_BURNER.get(), new BlazeBurnerMovementBehaviour());
+        MovementBehaviour.register(AllBlocks.CONTROLS.get(), new ControlsMovementBehaviour());
         BellMovementBehaviour bell = new BellMovementBehaviour();
         MovementBehaviour.register(AllBlocks.DESK_BELL.get(), bell);
         MovementBehaviour.register(AllBlocks.PECULIAR_BELL.get(), bell);

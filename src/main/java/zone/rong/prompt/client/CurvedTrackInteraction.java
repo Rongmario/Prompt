@@ -6,6 +6,8 @@
 package zone.rong.prompt.client;
 
 import net.minecraft.entity.player.EntityPlayer;
+import zone.rong.prompt.content.trains.track.BezierTrackPointLocation;
+import zone.rong.prompt.content.trains.entity.TrainRelocationPacket;
 import zone.rong.prompt.content.trains.track.CurvedTrackSelectionPacket;
 import zone.rong.prompt.content.trains.track.TrackTargetingBlockItem;
 import javax.annotation.Nullable;
@@ -112,6 +114,15 @@ public final class CurvedTrackInteraction {
         }
         int key = event.getButton() - 100;
         boolean attack = isBound(client.gameSettings.keyBindAttack, key);
+        // A wrench moving a train sets it down on a curve, or calls the move off when sneaking.
+        if (isBound(client.gameSettings.keyBindUseItem, key) && TrainRelocationClient.relocating()
+            && client.player.getHeldItem(EnumHand.MAIN_HAND).getItem() == AllItems.WRENCH.get()) {
+            PromptNetwork.sendToServer(new TrainRelocationPacket(selected.pos,
+                new BezierTrackPointLocation(selected.target, selected.segment), true));
+            client.player.swingArm(EnumHand.MAIN_HAND);
+            event.setCanceled(true);
+            return;
+        }
         boolean wrench = isBound(client.gameSettings.keyBindUseItem, key)
             && client.player.isSneaking()
             && client.player.getHeldItem(EnumHand.MAIN_HAND).getItem() == AllItems.WRENCH.get();
