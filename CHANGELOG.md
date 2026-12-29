@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.3.0 - 2026-12-29
+
+> [!WARNING]
+> This version has breaking changes! More details below.
+
+### Breaking Changes
+
+- Let basin recipes use fluid already in the output tanks *[commit by [@Rongmario](https://github.com/Rongmario) in [5fd5b53](https://github.com/Rongmario/Prompt/commit/5fd5b53d6a9f9b45d178ee9ef59afce39d58c4ff)]*
+  - BasinBlockEntity.getInputFluidTanks() is now getRecipeFluidTanks().
+- Turn the display board's flaps *[commit by [@Rongmario](https://github.com/Rongmario) in [812749f](https://github.com/Rongmario/Prompt/commit/812749f9821d68007b31b15fca9304196aabfe33)]*
+  - Text on display boards placed before this is not carried over, boards now need medium speed, and rows join only where they are the same length.
+
+### Comprehensive
+
+- Finish the train screens *[commit by [@Rongmario](https://github.com/Rongmario) in [a09836a](https://github.com/Rongmario/Prompt/commit/a09836a6f2d5b0073f9a0a5a92caaf1aa6bbd868)]*
+
+### Feature
+
+- Make redstone, glowstone and gunpowder from potions in a spout *[commit by [@Rongmario](https://github.com/Rongmario) in [11aa22d](https://github.com/Rongmario/Prompt/commit/11aa22d97487170566a953fb052603576480e4e2)]*
+- Connect the textures of what a copycat wears *[commit by [@Rongmario](https://github.com/Rongmario) in [440afed](https://github.com/Rongmario/Prompt/commit/440afede5adfe0c570b23011921609bdc405daae)]*
+- Edit schedules on Create's card screen *[commit by [@Rongmario](https://github.com/Rongmario) in [a09836a](https://github.com/Rongmario/Prompt/commit/a09836a6f2d5b0073f9a0a5a92caaf1aa6bbd868)]*
+- Outline where a moved train will stand, on curves too *[commit by [@Rongmario](https://github.com/Rongmario) in [a09836a](https://github.com/Rongmario/Prompt/commit/a09836a6f2d5b0073f9a0a5a92caaf1aa6bbd868)]*
+- Move the levers of train controls while someone drives *[commit by [@Rongmario](https://github.com/Rongmario) in [a09836a](https://github.com/Rongmario/Prompt/commit/a09836a6f2d5b0073f9a0a5a92caaf1aa6bbd868)]*
+- Mark the bogey places on a station's assembly track *[commit by [@Rongmario](https://github.com/Rongmario) in [a09836a](https://github.com/Rongmario/Prompt/commit/a09836a6f2d5b0073f9a0a5a92caaf1aa6bbd868)]*
+- Add a config screen behind a Prompt menu button *[commit by [@Rongmario](https://github.com/Rongmario) in [96305b9](https://github.com/Rongmario/Prompt/commit/96305b916d6b8a4d2d773c7fb950f6b466e58d93)]*
+- Lean the track block where two slopes meet *[commit by [@Rongmario](https://github.com/Rongmario) in [4803019](https://github.com/Rongmario/Prompt/commit/4803019306c59082725fb59e6a0fe2c6a50cb239)]*
+- Outline track with Create's shapes *[commit by [@Rongmario](https://github.com/Rongmario) in [4ffa153](https://github.com/Rongmario/Prompt/commit/4ffa1538b1dcb53844ef4e23bd068d9a320df326)]*
+- Let a bogey hang under its track *[commit by [@Rongmario](https://github.com/Rongmario) in [7a27bed](https://github.com/Rongmario/Prompt/commit/7a27beda74e68aaa84383a9257087bdf77f69319)]*
+- Give each run of track a material that bogeys are built for *[commit by [@Rongmario](https://github.com/Rongmario) in [73955ed](https://github.com/Rongmario/Prompt/commit/73955edb8f740855a920db7ed4cbab4264484238)]*
+- Draw signal markers and light their lamps *[commit by [@Rongmario](https://github.com/Rongmario) in [5fe9736](https://github.com/Rongmario/Prompt/commit/5fe9736bc508ae169b5084752fa95c593163c5b5)]*
+- Draw the girders under curved track *[commit by [@Rongmario](https://github.com/Rongmario) in [6c6ee86](https://github.com/Rongmario/Prompt/commit/6c6ee86923e5fccf1ec14c1666e6167306f424f7)]*
+- Crack every cell of a belt, curve or water wheel being broken *[commit by [@Rongmario](https://github.com/Rongmario) in [77ade1a](https://github.com/Rongmario/Prompt/commit/77ade1ae5ebb5ab4d9fadf8016823b7966a2fbac)]*
+
+### Bug Fix
+
+- Keep water from spilling off the side of a water wheel *[commit by [@Rongmario](https://github.com/Rongmario) in [3b824e1](https://github.com/Rongmario/Prompt/commit/3b824e189dd84c8f301477ca97f3964100bbae6d)]*
+- Let fans blow through empty copycats *[commit by [@Rongmario](https://github.com/Rongmario) in [25329f2](https://github.com/Rongmario/Prompt/commit/25329f2a1cc7aaefe8702fa79ba3234325f61c36)]*
+- Point mechanical crafter arrows the right way *[commit by [@Rongmario](https://github.com/Rongmario) in [6407b16](https://github.com/Rongmario/Prompt/commit/6407b1689f0e2f5a2f13238d17406a91174b2c4e)]*
+- Hurt what a moving train runs over *[commit by [@Rongmario](https://github.com/Rongmario) in [120f334](https://github.com/Rongmario/Prompt/commit/120f334fd9810c0c0704427cfbcef4181d352c61)]*
+- Burn vanilla fuel in trains *[commit by [@Rongmario](https://github.com/Rongmario) in [41adca4](https://github.com/Rongmario/Prompt/commit/41adca4a149e254d1132f3d7a412191b35c88d93)]*
+- Settle light before drawing instances, for Alfheim *[commit by [@Rongmario](https://github.com/Rongmario) in [e11782b](https://github.com/Rongmario/Prompt/commit/e11782b815269f3ea44d5b08a587bedd34efe8d4)]*
+- Work actors on a bearing's axis and hold contraption actors on pistons *[commit by [@Rongmario](https://github.com/Rongmario) in [89784dc](https://github.com/Rongmario/Prompt/commit/89784dc638a4b065b7b92fab0b7cff2781cd745e)]*
+- Sort the translucent faces of contraptions *[commit by [@Rongmario](https://github.com/Rongmario) in [bcb27f8](https://github.com/Rongmario/Prompt/commit/bcb27f86e2abe6591e9d4312b895ca8874c0706c)]*
+
+### Performance
+
+- Instance belts and scrolling textures *[commit by [@Rongmario](https://github.com/Rongmario) in [3b612de](https://github.com/Rongmario/Prompt/commit/3b612deeb7f7d6b58d4fe223751ed18dd6787599)]*
+
+### Documentation
+
+- Say what is instanced *[commit by [@Rongmario](https://github.com/Rongmario) in [655a91a](https://github.com/Rongmario/Prompt/commit/655a91a538850263ed8907b141ceb7213119264a)]*
+
+### Testing
+
+- Check train fuel, observer filters, run-overs and station offsets *[commit by [@Rongmario](https://github.com/Rongmario) in [8d4a53b](https://github.com/Rongmario/Prompt/commit/8d4a53b331aaa2bb222bf16732b02c27777be94e)]*
+- Run Create's game tests against Prompt *[commit by [@Rongmario](https://github.com/Rongmario) in [768cfdc](https://github.com/Rongmario/Prompt/commit/768cfdc6290b4c07e668a30bb1ee5587a4a42fa6)]*
+
+**Full Changelog**: https://github.com/Rongmario/Prompt/compare/0.2.0...0.3.0
+
 ## 0.2.0 - 2026-12-29
 
 > [!WARNING]
