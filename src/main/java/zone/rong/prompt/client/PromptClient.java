@@ -57,6 +57,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import zone.rong.prompt.backport.registrate.ItemEntry;
 import java.util.Set;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -237,6 +238,11 @@ public final class PromptClient {
 
     private static final LinkedControllerItemRenderer CONTROLLER = new LinkedControllerItemRenderer();
 
+    private static final Map<ItemEntry<?>, CustomItemRenderer> CUSTOM_ITEMS = Map.of(
+        AllItems.LINKED_CONTROLLER, CONTROLLER,
+        AllItems.WRENCH, new WrenchItemRenderer(),
+        AllItems.POTATO_CANNON, new PotatoCannonItemRenderer());
+
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
         // The model event is the one client-side hook Prompt has during pre-init, which is when a
@@ -257,7 +263,7 @@ public final class PromptClient {
                 && stack.getTagCompound().hasKey("Editing") ? 1.0F : 0.0F);
 
         ModelLoaderRegistry.registerLoader(new CreateItemModelLoader());
-        AllItems.LINKED_CONTROLLER.get().setTileEntityItemStackRenderer(CONTROLLER);
+        CUSTOM_ITEMS.forEach((item, renderer) -> item.get().setTileEntityItemStackRenderer(renderer));
         ClientRegistry.bindTileEntitySpecialRenderer(LecternControllerBlockEntity.class,
             new LecternControllerRenderer(CONTROLLER));
         for (Item item : ForgeRegistries.ITEMS) {
@@ -457,12 +463,14 @@ public final class PromptClient {
         wrapCopycats(event);
         ConnectedTextures.wrap(event);
         PipeAttachmentModel.wrap(event);
-        ModelResourceLocation controller = new ModelResourceLocation(
-            new ResourceLocation(Prompt.ID, "linked_controller"), "inventory");
-        IBakedModel controllerModel = event.getModelRegistry().getObject(controller);
-        if (controllerModel != null) {
-            event.getModelRegistry().putObject(controller, CONTROLLER.wrap(controllerModel));
-        }
+        CUSTOM_ITEMS.forEach((item, renderer) -> {
+            ModelResourceLocation location =
+                new ModelResourceLocation(item.get().getRegistryName(), "inventory");
+            IBakedModel model = event.getModelRegistry().getObject(location);
+            if (model != null) {
+                event.getModelRegistry().putObject(location, renderer.wrap(model));
+            }
+        });
         fixParticles(event);
         SuperByteBufferCache.invalidate();
     }
@@ -622,6 +630,8 @@ public final class PromptClient {
             } else {
                 ContraptionHandler.tick(client.world);
                 Outliner.getInstance().tick();
+                WrenchItemRenderer.tick();
+                PotatoCannonItemRenderer.tick();
                 GhostBlocks.tick();
                 PlacementClient.tick();
                 SchematicHandler.tick();

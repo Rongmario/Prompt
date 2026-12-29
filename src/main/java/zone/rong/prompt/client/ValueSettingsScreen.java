@@ -197,6 +197,7 @@ public class ValueSettingsScreen extends AbstractSimiScreen {
 
         ValueSettings closest = this.closest(mouseX, mouseY);
         if (!closest.equals(this.lastHovered) && this.soundCooldown == 0) {
+            WrenchItemRenderer.bump((this.lastHovered.value() - closest.value()) * 3);
             float pitch = 1.15F + closest.value() / (float) this.board.maxValue() * 0.35F;
             this.mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(
                 AllSoundEvents.SCROLL_VALUE.getMainEvent(), pitch));

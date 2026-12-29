@@ -346,6 +346,10 @@ public final class AllPartialModels {
     public static final PartialModel SIGNAL_YELLOW_GLOW = block("track_signal/yellow_glow");
     public static final PartialModel SIGNAL_YELLOW = block("track_signal/yellow_tube");
 
+    public static final PartialModel WRENCH_GEAR = PartialModel.of(Prompt.ID, "item/wrench/gear");
+
+    public static final PartialModel POTATO_CANNON_COG = PartialModel.of(Prompt.ID, "item/potato_cannon/cog");
+
     public static final PartialModel LINKED_CONTROLLER_POWERED =
         PartialModel.of(Prompt.ID, "item/linked_controller/powered");
 

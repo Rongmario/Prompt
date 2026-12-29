@@ -5,6 +5,15 @@
 
 package zone.rong.prompt.content.equipment.potatoCannon;
 
+import zone.rong.prompt.foundation.utility.PromptLang;
+import zone.rong.prompt.client.PotatoCannonItemRenderer;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.util.ITooltipFlag;
+import net.minecraft.client.Minecraft;
+import java.util.List;
 import net.minecraft.util.EnumParticleTypes;
 import zone.rong.prompt.foundation.utility.VecHelper;
 import zone.rong.prompt.client.AirParticle;
@@ -58,6 +67,36 @@ public class PotatoCannonItem extends Item {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip, ITooltipFlag flag) {
+        EntityPlayer player = Minecraft.getMinecraft().player;
+        ItemStack ammo = player == null ? null : findAmmo(player);
+        if (ammo == null) {
+            return;
+        }
+        PotatoProjectileType type = AllPotatoProjectileTypes.find(ammo);
+        int power = EnchantmentHelper.getEnchantmentLevel(Enchantments.POWER, stack);
+        int punch = EnchantmentHelper.getEnchantmentLevel(Enchantments.PUNCH, stack);
+        float damage = type.getDamage() * (1 + 0.2F * power);
+        // Green marks what an enchantment has raised.
+        tooltip.add("");
+        tooltip.add(TextFormatting.GRAY + ammo.getDisplayName() + ":");
+        tooltip.add(" " + stat("attack_damage",
+            boosted(power > 0, damage == MathHelper.floor(damage) ? Integer.toString((int) damage) : Float.toString(damage))));
+        tooltip.add(" " + stat("reload_ticks", type.getReloadTicks()));
+        tooltip.add(" " + stat("knockback", boosted(punch > 0, Float.toString(type.getKnockback() + 0.5F * punch))));
+    }
+
+    private static String stat(String name, Object value) {
+        return TextFormatting.DARK_GREEN
+            + PromptLang.translate("potato_cannon.ammo." + name, value).string();
+    }
+
+    private static String boosted(boolean raised, String value) {
+        return raised ? TextFormatting.GREEN + value + TextFormatting.DARK_GREEN : value;
+    }
+
+    @Override
     public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player,
                                                     EnumHand hand) {
         ItemStack cannon = player.getHeldItem(hand);
@@ -68,6 +107,7 @@ public class PotatoCannonItem extends Item {
 
         PotatoProjectileType type = AllPotatoProjectileTypes.find(ammo);
         if (world.isRemote) {
+            PotatoCannonItemRenderer.shoot(hand);
             // The muzzle throws crumbs of the shot ahead of a puff of air.
             Vec3d ahead = player.getLookVec();
             Vec3d muzzle = player.getPositionEyes(1).add(ahead).subtract(0, 0.25D, 0);
