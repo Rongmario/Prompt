@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.logistics.stockTicker;
 
+import zone.rong.prompt.content.logistics.packagerLink.GlobalLogisticsManager;
+import zone.rong.prompt.content.equipment.goggles.IHaveHoveringInformation;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.client.Minecraft;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -42,7 +49,7 @@ import zone.rong.prompt.foundation.utility.PromptLang;
  * <p>Its keeper takes orders for anything the network holds, sorted into the ticker's categories.
  * A redstone pulse asks for the filtered item, in the amount the filter was set to.
  */
-public class StockTickerBlockEntity extends StockCheckingBlockEntity {
+public class StockTickerBlockEntity extends StockCheckingBlockEntity implements IHaveHoveringInformation {
 
     private FilteringBehaviour filtering;
 
@@ -117,6 +124,28 @@ public class StockTickerBlockEntity extends StockCheckingBlockEntity {
             this.hiddenCategories.put(player, new ArrayList<>(hidden));
         }
         this.notifyUpdate();
+    }
+
+    /** Those who may administrate the network see what is waiting to be collected. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean addToTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        if (this.payments.isEmpty()
+            || !GlobalLogisticsManager.mayAdministrate(this.behaviour.freqId, Minecraft.getMinecraft().player)) {
+            return false;
+        }
+        PromptLang.translate("stock_ticker.contains_payments").style(TextFormatting.WHITE).forGoggles(tooltip);
+        InventorySummary summary = new InventorySummary();
+        for (int slot = 0; slot < this.payments.getSlots(); slot++) {
+            summary.add(this.payments.getStackInSlot(slot));
+        }
+        for (BigItemStack entry : summary.getStacksByCount()) {
+            PromptLang.text(entry.stack.getDisplayName() + " x" + entry.count)
+                .style(TextFormatting.GREEN)
+                .forGoggles(tooltip);
+        }
+        PromptLang.translate("stock_ticker.click_to_retrieve").style(TextFormatting.GRAY).forGoggles(tooltip);
+        return true;
     }
 
     /** @return whether there was anything to collect */

@@ -20,12 +20,14 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllSoundEvents;
 import zone.rong.prompt.backport.animation.LerpedFloat;
+import zone.rong.prompt.content.equipment.goggles.IHaveHoveringInformation;
 import zone.rong.prompt.content.logistics.box.PackageItem;
 import zone.rong.prompt.content.logistics.box.PackageStyles;
 import zone.rong.prompt.content.logistics.packagePort.PackagePortBlockEntity;
@@ -34,11 +36,12 @@ import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.item.ExtractionCountMode;
 import zone.rong.prompt.foundation.item.ItemHelper;
+import zone.rong.prompt.foundation.item.TooltipHelper;
 
 /**
  * Catches boxes off a chain for the inventory below, and puts boxes from there onto the chain.
  */
-public class FrogportBlockEntity extends PackagePortBlockEntity {
+public class FrogportBlockEntity extends PackagePortBlockEntity implements IHaveHoveringInformation {
 
     /** Which way the frog looks without a target, set from where the player stood. */
     public float passiveYaw;
@@ -76,6 +79,15 @@ public class FrogportBlockEntity extends PackagePortBlockEntity {
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
         this.registerAwardables(behaviours, AllAdvancements.FROGPORT);
+    }
+
+    @Override
+    public boolean addToTooltip(List<ITextComponent> tooltip, boolean sneaking) {
+        if (!this.failedLastExport) {
+            return false;
+        }
+        TooltipHelper.addHint(tooltip, "hint.blocked_frogport");
+        return true;
     }
 
     @Override

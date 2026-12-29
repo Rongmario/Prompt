@@ -5,6 +5,9 @@
 
 package zone.rong.prompt.selfcheck.world;
 
+import zone.rong.prompt.content.logistics.stockTicker.StockTickerBlockEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import zone.rong.prompt.foundation.item.ItemDescription;
 import zone.rong.prompt.foundation.item.KineticStats;
@@ -45,6 +48,7 @@ public class GoggleCheck implements WorldCheck {
         world.setBlockState(plot.add(11, 1, 8), AllBlocks.FLUID_TANK.getDefaultState());
         world.setBlockState(plot.add(14, 1, 8), AllBlocks.CHUTE.getDefaultState());
         world.setBlockState(plot.add(17, 1, 8), AllBlocks.ANALOG_LEVER.getDefaultState());
+        world.setBlockState(plot.add(14, 1, 5), AllBlocks.STOCK_TICKER.getDefaultState());
     }
 
     @Override
@@ -60,6 +64,10 @@ public class GoggleCheck implements WorldCheck {
         this.expect(world, plot.add(11, 1, 8), 2, failures);
         this.expect(world, plot.add(14, 1, 8), 3, failures);
         this.expect(world, plot.add(17, 1, 8), 1, failures);
+
+        ((StockTickerBlockEntity) world.getTileEntity(plot.add(14, 1, 5))).payments
+            .setStackInSlot(0, new ItemStack(Items.EMERALD, 3));
+        this.expect(world, plot.add(14, 1, 5), 3, failures);
 
         this.checkItems(failures);
 
