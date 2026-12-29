@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client;
 
+import dev.engine_room.flywheel.api.backend.Backend;
+import dev.engine_room.flywheel.api.backend.BackendManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
@@ -37,7 +39,9 @@ public final class ClientCommands {
                 .withFaceTexture(AllSpecialTextures.SELECTION);
             case DEBUG_INFO -> {
                 GuiScreen.setClipboardString(packet.text + DebugInfo.collect("Client")
-                    + "  Graphics: " + GlStateManager.glGetString(GL11.GL_RENDERER) + "\n");
+                    + "  Graphics: " + GlStateManager.glGetString(GL11.GL_RENDERER)
+                    + ", OpenGL " + GlStateManager.glGetString(GL11.GL_VERSION) + "\n"
+                    + "  Flywheel backend: " + Backend.REGISTRY.getIdOrThrow(BackendManager.currentBackend()) + "\n");
                 mc.player.sendMessage(
                     new TextComponentTranslation(Prompt.ID + ".command.debuginfo.saved_to_clipboard"));
             }
