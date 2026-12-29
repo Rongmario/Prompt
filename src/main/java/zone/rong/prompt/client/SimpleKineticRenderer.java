@@ -12,6 +12,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.backport.render.VertexConsumer;
+import zone.rong.prompt.content.decoration.girder.BracketedBlockEntityBehaviour;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.ICogWheel;
 import zone.rong.prompt.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
@@ -29,8 +30,9 @@ public final class SimpleKineticRenderer extends ShaftRenderer<SimpleKineticBloc
     protected void renderSafe(SimpleKineticBlockEntity blockEntity, IBlockState state,
                               float partialTick, PoseStack pose, VertexConsumer consumer,
                               int packedLight) {
-        if (blockEntity.getBracket() != null) {
-            SuperByteBufferCache.block(blockEntity.getBracket())
+        IBlockState bracket = blockEntity.getBehaviour(BracketedBlockEntityBehaviour.TYPE).getBracket();
+        if (bracket != null) {
+            SuperByteBufferCache.block(bracket)
                 .light(packedLight)
                 .renderInto(pose, consumer);
         }

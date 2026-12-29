@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.content.decoration.girder.BracketedBlockEntityBehaviour;
 import zone.rong.prompt.backport.block.Surroundings;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
@@ -173,6 +174,9 @@ public class FluidPipeBlock extends BaseBlock implements IWrenchable {
     @Override
     public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
                                        @Nullable EntityPlayer player) {
+        if (player != null && BracketedBlockEntityBehaviour.tryRemove(world, pos, player)) {
+            return EnumActionResult.SUCCESS;
+        }
         EnumFacing.Axis axis = FluidPropagator.getStraightPipeAxis(openSides(world, pos));
         if (axis == null && player != null) {
             Vec3d eyes = player.getPositionEyes(1);
@@ -219,10 +223,10 @@ public class FluidPipeBlock extends BaseBlock implements IWrenchable {
             | bit(EnumFacing.getFacingFromAxis(EnumFacing.AxisDirection.NEGATIVE, axis));
     }
 
-    static void updateOpenSides(World world, BlockPos pos, @Nullable EnumFacing ignore,
-                                @Nullable EnumFacing preferred) {
+    public static void updateOpenSides(World world, BlockPos pos, @Nullable EnumFacing ignore,
+                                       @Nullable EnumFacing preferred) {
         if (world.isRemote || !(world.getTileEntity(pos) instanceof FluidPipeBlockEntity pipe)
-            || pipe.isLocked()) {
+            || pipe.isLocked() || pipe.isBracketed()) {
             return;
         }
         int previous = pipe.getOpenSides();
@@ -271,6 +275,11 @@ public class FluidPipeBlock extends BaseBlock implements IWrenchable {
             ? pipe.getOpenSides() : computeOpenSides(world, pos, 0, null, null);
     }
 
+    /** The line a pipe lies along, or null where it bends or branches. */
+    public static EnumFacing.@Nullable Axis straightAxis(IBlockAccess world, BlockPos pos) {
+        return FluidPropagator.getStraightPipeAxis(openSides(world, pos));
+    }
+
     static IBlockState withOpenSides(IBlockState state, int open) {
         for (EnumFacing side : EnumFacing.VALUES) {
             state = state.withProperty(propertyOf(side), (open & bit(side)) != 0);
@@ -290,7 +299,12 @@ public class FluidPipeBlock extends BaseBlock implements IWrenchable {
             return true;
         }
         IBlockState neighbour = world.getBlockState(neighbourPos);
-        if (neighbour.getBlock() instanceof FluidPipeBlock || neighbour.getBlock() == Blocks.CAULDRON) {
+        if (neighbour.getBlock() instanceof FluidPipeBlock) {
+            // A bracketed pipe only joins along its own line.
+            return !(world.getTileEntity(neighbourPos) instanceof FluidPipeBlockEntity pipe && pipe.isBracketed())
+                || straightAxis(world, neighbourPos) == side.getAxis();
+        }
+        if (neighbour.getBlock() == Blocks.CAULDRON) {
             return true;
         }
         FluidTransportBehaviour transport = FluidPropagator.getPipe(world, neighbourPos);

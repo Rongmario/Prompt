@@ -4,6 +4,10 @@
       "model": "prompt:bracket/cog/ground_metal",
       "x": 180
     },
+    "axis_along_first=false,facing=down,type=pipe": {
+      "model": "prompt:bracket/pipe/ground_metal",
+      "x": 180
+    },
     "axis_along_first=false,facing=down,type=shaft": {
       "model": "prompt:bracket/shaft/ground_metal",
       "x": 180
@@ -11,11 +15,19 @@
     "axis_along_first=false,facing=east,type=cog": {
       "model": "prompt:bracket/cog/wall_metal"
     },
+    "axis_along_first=false,facing=east,type=pipe": {
+      "model": "prompt:bracket/pipe/wall_metal"
+    },
     "axis_along_first=false,facing=east,type=shaft": {
       "model": "prompt:bracket/shaft/wall_metal"
     },
     "axis_along_first=false,facing=north,type=cog": {
       "model": "prompt:bracket/cog/wall_metal",
+      "x": 90,
+      "y": 270
+    },
+    "axis_along_first=false,facing=north,type=pipe": {
+      "model": "prompt:bracket/pipe/wall_metal",
       "x": 90,
       "y": 270
     },
@@ -29,6 +41,11 @@
       "x": 90,
       "y": 90
     },
+    "axis_along_first=false,facing=south,type=pipe": {
+      "model": "prompt:bracket/pipe/wall_metal",
+      "x": 90,
+      "y": 90
+    },
     "axis_along_first=false,facing=south,type=shaft": {
       "model": "prompt:bracket/shaft/wall_metal",
       "x": 90,
@@ -37,11 +54,18 @@
     "axis_along_first=false,facing=up,type=cog": {
       "model": "prompt:bracket/cog/ground_metal"
     },
+    "axis_along_first=false,facing=up,type=pipe": {
+      "model": "prompt:bracket/pipe/ground_metal"
+    },
     "axis_along_first=false,facing=up,type=shaft": {
       "model": "prompt:bracket/shaft/ground_metal"
     },
     "axis_along_first=false,facing=west,type=cog": {
       "model": "prompt:bracket/cog/wall_metal",
+      "y": 180
+    },
+    "axis_along_first=false,facing=west,type=pipe": {
+      "model": "prompt:bracket/pipe/wall_metal",
       "y": 180
     },
     "axis_along_first=false,facing=west,type=shaft": {
@@ -50,6 +74,11 @@
     },
     "axis_along_first=true,facing=down,type=cog": {
       "model": "prompt:bracket/cog/ground_metal",
+      "x": 180,
+      "y": 90
+    },
+    "axis_along_first=true,facing=down,type=pipe": {
+      "model": "prompt:bracket/pipe/ground_metal",
       "x": 180,
       "y": 90
     },
@@ -62,12 +91,20 @@
       "model": "prompt:bracket/cog/wall_metal",
       "x": 90
     },
+    "axis_along_first=true,facing=east,type=pipe": {
+      "model": "prompt:bracket/pipe/wall_metal",
+      "x": 90
+    },
     "axis_along_first=true,facing=east,type=shaft": {
       "model": "prompt:bracket/shaft/wall_metal",
       "x": 90
     },
     "axis_along_first=true,facing=north,type=cog": {
       "model": "prompt:bracket/cog/wall_metal",
+      "y": 270
+    },
+    "axis_along_first=true,facing=north,type=pipe": {
+      "model": "prompt:bracket/pipe/wall_metal",
       "y": 270
     },
     "axis_along_first=true,facing=north,type=shaft": {
@@ -78,6 +115,10 @@
       "model": "prompt:bracket/cog/wall_metal",
       "y": 90
     },
+    "axis_along_first=true,facing=south,type=pipe": {
+      "model": "prompt:bracket/pipe/wall_metal",
+      "y": 90
+    },
     "axis_along_first=true,facing=south,type=shaft": {
       "model": "prompt:bracket/shaft/wall_metal",
       "y": 90
@@ -86,12 +127,21 @@
       "model": "prompt:bracket/cog/ground_metal",
       "y": 90
     },
+    "axis_along_first=true,facing=up,type=pipe": {
+      "model": "prompt:bracket/pipe/ground_metal",
+      "y": 90
+    },
     "axis_along_first=true,facing=up,type=shaft": {
       "model": "prompt:bracket/shaft/ground_metal",
       "y": 90
     },
     "axis_along_first=true,facing=west,type=cog": {
       "model": "prompt:bracket/cog/wall_metal",
+      "x": 90,
+      "y": 180
+    },
+    "axis_along_first=true,facing=west,type=pipe": {
+      "model": "prompt:bracket/pipe/wall_metal",
       "x": 90,
       "y": 180
     },

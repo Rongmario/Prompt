@@ -25,8 +25,11 @@ import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.Prompt;
+import zone.rong.prompt.content.decoration.girder.BracketedBlockEntityBehaviour;
 import zone.rong.prompt.content.decoration.girder.GirderBlock;
 import zone.rong.prompt.content.decoration.palettes.ScaffoldBlock;
+import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
+import zone.rong.prompt.content.fluids.pipes.FluidPipeBlockEntity;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
@@ -122,15 +125,32 @@ public class PlacementCheck implements WorldCheck {
         bracket.onItemUse(player, world, relay, EnumHand.MAIN_HAND, EnumFacing.WEST, 0.0F, 0.5F, 0.5F);
         player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
         SimpleKineticBlockEntity bracketed = (SimpleKineticBlockEntity) world.getTileEntity(relay);
-        if (bracketed.getBracket() == null
+        if (bracketed.getBehaviour(BracketedBlockEntityBehaviour.TYPE).getBracket() == null
             || !bracketed.writeToNBT(new NBTTagCompound()).hasKey("Bracket") || bracket.getCount() != 1) {
             failures.add("a bracket did not go onto a shaft");
         }
         ((ShaftBlock) AllBlocks.SHAFT.get()).onWrenched(world.getBlockState(relay), world, relay, EnumFacing.UP,
             player);
-        if (bracketed.getBracket() != null || world.getBlockState(relay).getBlock() != AllBlocks.SHAFT.get()) {
+        if (bracketed.getBehaviour(BracketedBlockEntityBehaviour.TYPE).getBracket() != null || world.getBlockState(relay).getBlock() != AllBlocks.SHAFT.get()) {
             failures.add("a wrench did not take the bracket off a shaft");
         }
+
+        BlockPos pipe = plot.add(14, 1, 5);
+        world.setBlockState(pipe.down(), Blocks.STONE.getDefaultState());
+        world.setBlockState(pipe, AllBlocks.FLUID_PIPE.getDefaultState());
+        world.setBlockState(pipe.east(), AllBlocks.FLUID_PIPE.getDefaultState());
+        player.setHeldItem(EnumHand.MAIN_HAND, bracket);
+        bracket.onItemUse(player, world, pipe, EnumHand.MAIN_HAND, EnumFacing.UP, 0.5F, 1.0F, 0.5F);
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        world.setBlockState(pipe.south(), AllBlocks.FLUID_PIPE.getDefaultState());
+        IBlockState held = world.getBlockState(pipe).getActualState(world, pipe);
+        if (!((FluidPipeBlockEntity) world.getTileEntity(pipe)).isBracketed()
+            || held.getValue(FluidPipeBlock.SOUTH) || !held.getValue(FluidPipeBlock.EAST)) {
+            failures.add("a bracket did not hold a straight pipe to its line");
+        }
+        world.destroyBlock(pipe.south(), false);
+        world.destroyBlock(pipe.east(), false);
+        world.destroyBlock(pipe, false);
 
         Block ladder = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(Prompt.ID, "brass_ladder"));
         BlockPos wall = plot.add(12, 2, 11);

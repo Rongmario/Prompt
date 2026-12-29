@@ -36,11 +36,11 @@ import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.decoration.placard.PlacardBlock;
 import zone.rong.prompt.content.equipment.wrench.IWrenchable;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
-import zone.rong.prompt.content.kinetics.base.SimpleKineticBlockEntity;
 import zone.rong.prompt.content.redstone.nixieTube.NixieTubeBlock;
 import zone.rong.prompt.content.trains.display.FlapDisplayBlock;
 import zone.rong.prompt.content.trains.track.TrackBlock;
 import zone.rong.prompt.content.trains.track.TrackShape;
+import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /**
  * A metal girder. It runs along the axis it was set on, joins whatever runs into it from the side and
@@ -177,10 +177,12 @@ public class GirderBlock extends BaseBlock implements IWrenchable {
             || neighbour.getBlockFaceShape(world, beside, side.getOpposite()) == BlockFaceShape.CENTER_SMALL;
     }
 
-    /** A relay whose bracket stands on the girder's side of it. */
+    /** A shaft, cogwheel or pipe whose bracket stands on the girder's side of it. */
     private static boolean facesBracket(IBlockAccess world, BlockPos beside, EnumFacing side) {
-        return world.getTileEntity(beside) instanceof SimpleKineticBlockEntity relay && relay.getBracket() != null
-            && relay.getBracket().getValue(BracketBlock.FACING) == side;
+        BracketedBlockEntityBehaviour held =
+            BlockEntityBehaviour.get(world, beside, BracketedBlockEntityBehaviour.TYPE);
+        return held != null && held.getBracket() != null
+            && held.getBracket().getValue(BracketBlock.FACING) == side;
     }
 
     /** A girder as it is set down, braced to whatever is already there. */

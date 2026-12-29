@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.content.decoration.girder.BracketedBlockEntityBehaviour;
+import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
+import zone.rong.prompt.content.contraptions.StructureTransform;
+import net.minecraft.tileentity.TileEntity;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +23,7 @@ import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /** A pipe's joins, which it remembers rather than reads off its neighbours each time. */
-public class FluidPipeBlockEntity extends SmartBlockEntity {
+public class FluidPipeBlockEntity extends SmartBlockEntity implements TransformableBlockEntity {
 
     private static final int UNSET = -1;
 
@@ -35,6 +39,25 @@ public class FluidPipeBlockEntity extends SmartBlockEntity {
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         this.registerAwardables(behaviours, AllAdvancements.WATER_SUPPLY, AllAdvancements.CROSS_STREAMS);
         behaviours.add(this.transport = new Transport(this));
+        behaviours.add(new BracketedBlockEntityBehaviour(this));
+    }
+
+    public boolean isBracketed() {
+        return this.getBehaviour(BracketedBlockEntityBehaviour.TYPE).getBracket() != null;
+    }
+
+    @Override
+    public void transform(TileEntity blockEntity, StructureTransform transform) {
+        if (this.openSides != UNSET) {
+            int turned = 0;
+            for (EnumFacing side : EnumFacing.VALUES) {
+                if (this.isOpenAt(side)) {
+                    turned |= 1 << transform.rotateFacing(transform.mirrorFacing(side)).getIndex();
+                }
+            }
+            this.setOpenSides(turned);
+        }
+        this.getBehaviour(BracketedBlockEntityBehaviour.TYPE).transform(transform);
     }
 
     public boolean hasOpenSides() {

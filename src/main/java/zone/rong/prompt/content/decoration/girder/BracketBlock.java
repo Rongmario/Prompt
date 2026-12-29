@@ -7,6 +7,7 @@ package zone.rong.prompt.content.decoration.girder;
 
 import java.util.Locale;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -17,21 +18,24 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import org.jetbrains.annotations.Nullable;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.content.fluids.pipes.FluidPipeBlock;
+import zone.rong.prompt.content.fluids.pipes.GlassFluidPipeBlock;
+import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.base.RotatedPillarKineticBlock;
 import zone.rong.prompt.content.kinetics.simpleRelays.CogWheelBlock;
 
 /**
- * A bracket. Fitted to a shaft or cogwheel it is part of that block, held by its block entity. Set
- * down on its own it decorates whatever it stands against, in the cogwheel's shape.
+ * A bracket. Fitted to a shaft, cogwheel or pipe it is part of that block, held by its block entity.
+ * Set down on its own it decorates whatever it stands against, in the cogwheel's shape.
  */
 public class BracketBlock extends DirectionalAxisKineticBlock {
 
-    /** Which relay a fitted bracket wraps. Not in the metadata, which a placed one has no use for. */
+    /** What a fitted bracket wraps. Not in the metadata, which a placed one has no use for. */
     public static final PropertyEnum<Type> TYPE = PropertyEnum.create("type", Type.class);
 
     public enum Type implements IStringSerializable {
-        COG, SHAFT;
+        COG, SHAFT, PIPE;
 
         @Override
         public String getName() {
@@ -52,10 +56,18 @@ public class BracketBlock extends DirectionalAxisKineticBlock {
         return new BlockStateContainer(this, FACING, AXIS_ALONG_FIRST_COORDINATE, TYPE);
     }
 
-    /** The bracket that holds a relay from one face, or null where the face is one the shaft leaves by. */
-    public @Nullable IBlockState fitting(IBlockState relay, EnumFacing side) {
-        EnumFacing.Axis shaft = relay.getValue(RotatedPillarKineticBlock.AXIS);
-        if (shaft == side.getAxis()) {
+    /**
+     * The bracket that holds a shaft, cogwheel or pipe from one face. Null where it leaves by that face,
+     * or is a pipe that is not straight.
+     */
+    public @Nullable IBlockState fitting(IBlockAccess world, BlockPos pos, EnumFacing side) {
+        IBlockState held = world.getBlockState(pos);
+        Block block = held.getBlock();
+        EnumFacing.Axis shaft = block instanceof AbstractSimpleShaftBlock
+            ? held.getValue(RotatedPillarKineticBlock.AXIS)
+            : block instanceof GlassFluidPipeBlock ? held.getValue(GlassFluidPipeBlock.AXIS)
+            : block instanceof FluidPipeBlock ? FluidPipeBlock.straightAxis(world, pos) : null;
+        if (shaft == null || shaft == side.getAxis()) {
             return null;
         }
         boolean alongFirst = side.getAxis() != EnumFacing.Axis.Z ? shaft == EnumFacing.Axis.Z
@@ -63,7 +75,8 @@ public class BracketBlock extends DirectionalAxisKineticBlock {
         return this.getDefaultState()
             .withProperty(FACING, side)
             .withProperty(AXIS_ALONG_FIRST_COORDINATE, !alongFirst)
-            .withProperty(TYPE, relay.getBlock() instanceof CogWheelBlock ? Type.COG : Type.SHAFT);
+            .withProperty(TYPE, block instanceof CogWheelBlock ? Type.COG
+                : block instanceof AbstractSimpleShaftBlock ? Type.SHAFT : Type.PIPE);
     }
 
     @Override

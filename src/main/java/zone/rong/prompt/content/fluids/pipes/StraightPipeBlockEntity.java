@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.content.decoration.girder.BracketedBlockEntityBehaviour;
+import zone.rong.prompt.content.contraptions.TransformableBlockEntity;
+import zone.rong.prompt.content.contraptions.StructureTransform;
+import net.minecraft.tileentity.TileEntity;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import java.util.List;
 import java.util.function.BiPredicate;
@@ -17,7 +21,7 @@ import zone.rong.prompt.foundation.blockEntity.SmartBlockEntity;
 import zone.rong.prompt.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 /** A pipe along one axis, which its state gives. */
-public class StraightPipeBlockEntity extends SmartBlockEntity {
+public class StraightPipeBlockEntity extends SmartBlockEntity implements TransformableBlockEntity {
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
@@ -25,6 +29,12 @@ public class StraightPipeBlockEntity extends SmartBlockEntity {
         behaviours.add(new StraightTransport(this, (state, side) ->
             state.getBlock() instanceof GlassFluidPipeBlock
                 && state.getValue(GlassFluidPipeBlock.AXIS) == side.getAxis()));
+        behaviours.add(new BracketedBlockEntityBehaviour(this));
+    }
+
+    @Override
+    public void transform(TileEntity blockEntity, StructureTransform transform) {
+        this.getBehaviour(BracketedBlockEntityBehaviour.TYPE).transform(transform);
     }
 
     public static class StraightTransport extends FluidTransportBehaviour {

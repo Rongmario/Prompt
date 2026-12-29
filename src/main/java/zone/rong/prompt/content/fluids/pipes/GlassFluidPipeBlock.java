@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.fluids.pipes;
 
+import zone.rong.prompt.content.decoration.girder.BracketedBlockEntityBehaviour;
 import zone.rong.prompt.backport.block.Surroundings;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -85,6 +86,9 @@ public class GlassFluidPipeBlock extends BaseBlock implements IWrenchable {
     @Override
     public EnumActionResult onWrenched(IBlockState state, World world, BlockPos pos, EnumFacing face,
                                        EntityPlayer player) {
+        if (player != null && BracketedBlockEntityBehaviour.tryRemove(world, pos, player)) {
+            return EnumActionResult.SUCCESS;
+        }
         if (!world.isRemote) {
             EnumFacing.Axis axis = state.getValue(AXIS);
             FluidPipeBlock.toPlain(world, pos, FluidPipeBlock.ends(axis),

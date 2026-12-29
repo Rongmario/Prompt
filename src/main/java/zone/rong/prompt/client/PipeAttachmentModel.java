@@ -11,6 +11,7 @@ import java.util.Map;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -26,6 +27,7 @@ import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.block.Surroundings;
 import zone.rong.prompt.backport.render.PartialModel;
+import zone.rong.prompt.content.decoration.girder.BracketedBlockEntityBehaviour;
 import zone.rong.prompt.content.fluids.FluidPropagator;
 import zone.rong.prompt.content.fluids.FluidTransportBehaviour;
 import zone.rong.prompt.content.fluids.pipes.EncasedFluidPipeBlock;
@@ -110,6 +112,13 @@ public class PipeAttachmentModel extends BakedModelWrapper<IBakedModel> {
         }
         if (listed.getBlock() instanceof FluidPipeBlock && junction(listed)) {
             result.addAll(AllPartialModels.FLUID_PIPE_CASING.get().getQuads(null, side, rand));
+        }
+        BracketedBlockEntityBehaviour bracketed =
+            BlockEntityBehaviour.get(around.world(), around.pos(), BracketedBlockEntityBehaviour.TYPE);
+        if (bracketed != null && bracketed.getBracket() != null) {
+            IBlockState bracket = bracketed.getBracket();
+            result.addAll(Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(bracket)
+                .getQuads(bracket, side, rand));
         }
         return result;
     }
