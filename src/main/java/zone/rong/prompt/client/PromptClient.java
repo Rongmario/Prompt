@@ -668,6 +668,7 @@ public final class PromptClient {
             GhostBlocks.clear();
             SchematicHandler.clear();
             SchematicQuillHandler.clear();
+            event.getWorld().addEventListener(new DestroyEffects());
         }
     }
 

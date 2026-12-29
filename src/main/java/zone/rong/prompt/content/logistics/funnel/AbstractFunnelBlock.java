@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.logistics.funnel;
 
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.client.DestroyEffects;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
@@ -107,5 +111,11 @@ public abstract class AbstractFunnelBlock extends BaseBlock implements IWrenchab
     @Override
     public boolean isPassable(net.minecraft.world.IBlockAccess world, BlockPos pos) {
         return false;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean addDestroyEffects(World world, BlockPos pos, ParticleManager manager) {
+        return DestroyEffects.addDestroyParticles(world, pos, manager);
     }
 }

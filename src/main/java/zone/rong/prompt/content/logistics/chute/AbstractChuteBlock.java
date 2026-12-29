@@ -5,6 +5,10 @@
 
 package zone.rong.prompt.content.logistics.chute;
 
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.client.DestroyEffects;
 import zone.rong.prompt.foundation.advancement.AllAdvancements;
 import net.minecraft.util.math.Vec3d;
 import zone.rong.prompt.content.logistics.box.PackageEntity;
@@ -190,5 +194,11 @@ public abstract class AbstractChuteBlock extends BaseBlock implements IWrenchabl
         player.inventory.placeItemBackInInventory(world, chute.getItem());
         chute.setItem(ItemStack.EMPTY);
         return true;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean addDestroyEffects(World world, BlockPos pos, ParticleManager manager) {
+        return DestroyEffects.addDestroyParticles(world, pos, manager);
     }
 }

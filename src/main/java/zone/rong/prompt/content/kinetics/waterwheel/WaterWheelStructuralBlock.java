@@ -5,6 +5,13 @@
 
 package zone.rong.prompt.content.kinetics.waterwheel;
 
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.client.DestroyEffects;
+import zone.rong.prompt.foundation.block.IMultiPosDestruction;
+import java.util.Collection;
+import java.util.List;
 import net.minecraft.util.EnumHand;
 import net.minecraft.entity.player.EntityPlayer;
 import zone.rong.prompt.content.equipment.goggles.IProxyHoveringInformation;
@@ -32,7 +39,7 @@ import zone.rong.prompt.backport.block.BlockProperties;
  * wheel, so the wheel can be found from any of them by walking that direction, and so one of them
  * knows it is still part of a wheel rather than left behind.
  */
-public class WaterWheelStructuralBlock extends BaseBlock implements IProxyHoveringInformation {
+public class WaterWheelStructuralBlock extends BaseBlock implements IProxyHoveringInformation, IMultiPosDestruction {
 
     public static final PropertyDirection FACING = PropertyDirection.create("facing");
 
@@ -160,5 +167,16 @@ public class WaterWheelStructuralBlock extends BaseBlock implements IProxyHoveri
     @Override
     public BlockPos getInformationSource(World world, BlockPos pos, IBlockState state) {
         return getMaster(world, pos, state);
+    }
+
+    @Override
+    public Collection<BlockPos> getExtraDestructionPositions(World world, BlockPos pos, IBlockState state) {
+        return this.stillValid(world, pos, state, false) ? List.of(getMaster(world, pos, state)) : List.of();
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean addDestroyEffects(World world, BlockPos pos, ParticleManager manager) {
+        return DestroyEffects.addDestroyParticles(world, pos, manager);
     }
 }

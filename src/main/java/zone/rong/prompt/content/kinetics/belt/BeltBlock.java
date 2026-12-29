@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.kinetics.belt;
 
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.client.DestroyEffects;
+import zone.rong.prompt.foundation.block.IMultiPosDestruction;
+import java.util.Collection;
 import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.backport.shape.Shapes;
 import zone.rong.prompt.content.logistics.tunnel.BeltTunnelBlock;
@@ -73,7 +79,7 @@ import zone.rong.prompt.content.kinetics.simpleRelays.ShaftBlock;
  * reads the slope off the block rather than the state, and {@link #withSlope} swaps block rather
  * than setting a property. Everything else ports as written.
  */
-public class BeltBlock extends HorizontalKineticBlock implements TransformableBlock {
+public class BeltBlock extends HorizontalKineticBlock implements TransformableBlock, IMultiPosDestruction {
 
     public static final PropertyEnum<BeltPart> PART = PropertyEnum.create("part", BeltPart.class);
 
@@ -623,5 +629,17 @@ public class BeltBlock extends HorizontalKineticBlock implements TransformableBl
 
     public static boolean isShaft(IBlockState state) {
         return state.getBlock() instanceof ShaftBlock;
+    }
+
+    @Override
+    public Collection<BlockPos> getExtraDestructionPositions(World world, BlockPos pos, IBlockState state) {
+        return world.getTileEntity(pos) instanceof BeltBlockEntity belt
+            ? getBeltChain(world, belt.getController()) : List.of();
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean addDestroyEffects(World world, BlockPos pos, ParticleManager manager) {
+        return DestroyEffects.addDestroyParticles(world, pos, manager);
     }
 }

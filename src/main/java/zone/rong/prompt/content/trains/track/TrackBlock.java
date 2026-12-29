@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.client.DestroyEffects;
+import zone.rong.prompt.foundation.block.IMultiPosDestruction;
+import java.util.Collection;
 import zone.rong.prompt.content.trains.station.StationBlockEntity;
 import net.minecraft.tileentity.TileEntity;
 import java.util.List;
@@ -38,7 +44,7 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  * Train track. The block holds which way its track runs, and the graph is rebuilt around it
  * whenever one is placed or broken. Curves between distant blocks hang off {@link TrackTurnBlock}.
  */
-public class TrackBlock extends BaseBlock implements ITrackBlock {
+public class TrackBlock extends BaseBlock implements ITrackBlock, IMultiPosDestruction {
 
     public static final PropertyEnum<TrackShape> SHAPE =
         PropertyEnum.create("shape", TrackShape.class);
@@ -269,5 +275,17 @@ public class TrackBlock extends BaseBlock implements ITrackBlock {
     @Override
     protected BlockStateContainer createBlockState() {
         return new BlockStateContainer(this, SHAPE);
+    }
+
+    @Override
+    public Collection<BlockPos> getExtraDestructionPositions(World world, BlockPos pos, IBlockState state) {
+        return world.getTileEntity(pos) instanceof TrackBlockEntity track
+            ? track.getConnections().keySet() : List.of();
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean addDestroyEffects(World world, BlockPos pos, ParticleManager manager) {
+        return DestroyEffects.addDestroyParticles(world, pos, manager);
     }
 }

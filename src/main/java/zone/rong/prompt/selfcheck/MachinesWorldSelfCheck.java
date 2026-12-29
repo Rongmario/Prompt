@@ -297,12 +297,10 @@ public final class MachinesWorldSelfCheck {
 
     /** Two wheels six blocks apart and a motor beside one. */
     private static void buildChainConveyor(WorldServer world) {
-        world.setBlockState(CONVEYOR, AllBlocks.CHAIN_CONVEYOR.getDefaultState()
-            .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Z));
-        world.setBlockState(CONVEYOR.west(6), AllBlocks.CHAIN_CONVEYOR.getDefaultState()
-            .withProperty(RotatedPillarKineticBlock.AXIS, EnumFacing.Axis.Z));
-        world.setBlockState(CONVEYOR.north(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
-            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.SOUTH));
+        world.setBlockState(CONVEYOR, AllBlocks.CHAIN_CONVEYOR.getDefaultState());
+        world.setBlockState(CONVEYOR.west(6), AllBlocks.CHAIN_CONVEYOR.getDefaultState());
+        world.setBlockState(CONVEYOR.down(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+            .withProperty(DirectionalKineticBlock.FACING, EnumFacing.UP));
     }
 
     private static void readChainConveyor(WorldServer world, List<String> failures) {

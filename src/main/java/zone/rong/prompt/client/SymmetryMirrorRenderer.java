@@ -88,7 +88,7 @@ public final class SymmetryMirrorRenderer {
         return mirror instanceof EmptyMirror ? null : mirror;
     }
 
-    private static PartialModel model(SymmetryMirror mirror) {
+    static PartialModel model(SymmetryMirror mirror) {
         if (mirror instanceof TriplePlaneMirror) {
             return AllPartialModels.SYMMETRY_TRIPLEPLANE;
         }
@@ -96,7 +96,7 @@ public final class SymmetryMirrorRenderer {
             : AllPartialModels.SYMMETRY_PLANE;
     }
 
-    private static float yaw(SymmetryMirror mirror) {
+    static float yaw(SymmetryMirror mirror) {
         if (mirror instanceof PlaneMirror plane) {
             return plane.align() == PlaneMirror.Align.XY ? 0 : 90;
         }

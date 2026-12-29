@@ -12,7 +12,6 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.RayTraceResult;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.util.EnumActionResult;
@@ -28,7 +27,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import zone.rong.prompt.backport.block.BlockProperties;
-import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
+import zone.rong.prompt.content.kinetics.base.KineticBlock;
 
 /**
  * A chain conveyor wheel. Chains run between wheels and carry packages along them.
@@ -36,7 +35,7 @@ import zone.rong.prompt.content.kinetics.base.AbstractSimpleShaftBlock;
  * <p>Create also rides players on its chains and routes packages by address. Prompt carries a
  * package to the next wheel and hands it to whatever is next to it.
  */
-public class ChainConveyorBlock extends AbstractSimpleShaftBlock implements IHaveBigOutline {
+public class ChainConveyorBlock extends KineticBlock implements IHaveBigOutline {
 
     /** The rim overhangs the block by ten pixels on each side. */
     private static final AxisAlignedBB OUTLINE =
@@ -48,6 +47,16 @@ public class ChainConveyorBlock extends AbstractSimpleShaftBlock implements IHav
 
     public ChainConveyorBlock(BlockProperties properties) {
         super(properties);
+    }
+
+    @Override
+    public EnumFacing.Axis getRotationAxis(IBlockState state) {
+        return EnumFacing.Axis.Y;
+    }
+
+    @Override
+    public boolean hasShaftTowards(IBlockAccess world, BlockPos pos, IBlockState state, EnumFacing face) {
+        return face.getAxis() == EnumFacing.Axis.Y;
     }
 
     @Override
@@ -66,14 +75,6 @@ public class ChainConveyorBlock extends AbstractSimpleShaftBlock implements IHav
             }
         }
         return super.canPlaceBlockAt(world, pos);
-    }
-
-    /** A wheel always lies flat, whatever it is placed against. */
-    @Override
-    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX,
-                                            float hitY, float hitZ, int meta, EntityLivingBase placer,
-                                            EnumHand hand) {
-        return this.getDefaultState();
     }
 
     @Override
