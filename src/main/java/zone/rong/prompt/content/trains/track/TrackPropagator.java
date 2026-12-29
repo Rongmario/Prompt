@@ -53,8 +53,15 @@ public final class TrackPropagator {
     public static void onCurveRemoved(World world, BezierConnection curve) {
         int dimension = world.provider.getDimension();
         rebuild(world, Arrays.asList(
-            new DiscoveredLocation(dimension, curve.starts.first()),
-            new DiscoveredLocation(dimension, curve.starts.second())), null);
+            new DiscoveredLocation(dimension, curve.starts.first())
+                .raised(curve.yOffsetAt(curve.starts.first())),
+            new DiscoveredLocation(dimension, curve.starts.second())
+                .raised(curve.yOffsetAt(curve.starts.second()))), null);
+    }
+
+    /** A block's ends have moved: takes down the nodes they had and walks the run again. */
+    public static void onRailChanged(World world, Collection<DiscoveredLocation> former) {
+        rebuild(world, former, null);
     }
 
     private static void rebuild(World world, Collection<DiscoveredLocation> ends,

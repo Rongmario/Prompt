@@ -32,6 +32,8 @@ import net.minecraft.world.World;
 public class TrackNodeLocation extends Vec3i {
 
     private int dimension;
+    /** How far above its block a node on leaning track stands. */
+    private int yOffsetPixels;
 
     public TrackNodeLocation(Vec3d vec) {
         this(vec.x, vec.y, vec.z);
@@ -56,7 +58,13 @@ public class TrackNodeLocation extends Vec3i {
     }
 
     public Vec3d getLocation() {
-        return new Vec3d(this.getX() / 2.0D, this.getY() / 2.0D, this.getZ() / 2.0D);
+        return new Vec3d(this.getX() / 2.0D, this.getY() / 2.0D + this.yOffsetPixels / 16.0D,
+            this.getZ() / 2.0D);
+    }
+
+    public TrackNodeLocation raised(int pixels) {
+        this.yOffsetPixels = pixels;
+        return this;
     }
 
     public int getDimension() {
@@ -66,30 +74,36 @@ public class TrackNodeLocation extends Vec3i {
     @Override
     public boolean equals(Object other) {
         return super.equals(other) && other instanceof TrackNodeLocation location
-            && location.dimension == this.dimension;
+            && location.dimension == this.dimension
+            && location.yOffsetPixels == this.yOffsetPixels;
     }
 
     @Override
     public int hashCode() {
-        return (this.getY() + (this.getZ() * 31 + this.dimension) * 31) * 31 + this.getX();
+        return (this.getY() + ((this.getZ() + this.yOffsetPixels * 31) * 31 + this.dimension) * 31) * 31
+            + this.getX();
     }
 
     public NBTTagCompound write() {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setLong("Pos", new BlockPos(this.getX(), this.getY(), this.getZ()).toLong());
         tag.setInteger("D", this.dimension);
+        if (this.yOffsetPixels != 0) {
+            tag.setInteger("YO", this.yOffsetPixels);
+        }
         return tag;
     }
 
     public static TrackNodeLocation read(NBTTagCompound tag) {
         return new TrackNodeLocation(BlockPos.fromLong(tag.getLong("Pos")))
-            .in(tag.getInteger("D"));
+            .in(tag.getInteger("D"))
+            .raised(tag.getInteger("YO"));
     }
 
     /** Every block that could hold a track reaching this node. */
     public Collection<BlockPos> allAdjacent() {
         Set<BlockPos> positions = new HashSet<>();
-        Vec3d vec = this.getLocation();
+        Vec3d vec = this.getLocation().subtract(0, this.yOffsetPixels / 16.0D, 0);
         double step = 1 / 8.0D;
         for (int x : SIGNS) {
             for (int y : SIGNS) {
@@ -118,6 +132,12 @@ public class TrackNodeLocation extends Vec3i {
         public DiscoveredLocation(int dimension, Vec3d vec) {
             super(vec);
             this.in(dimension);
+        }
+
+        @Override
+        public DiscoveredLocation raised(int pixels) {
+            super.raised(pixels);
+            return this;
         }
 
         public DiscoveredLocation forceNode() {

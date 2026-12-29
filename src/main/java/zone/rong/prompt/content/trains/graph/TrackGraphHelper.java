@@ -49,8 +49,10 @@ public final class TrackGraphHelper {
         if (curve == null || !curve.primary) {
             return null;
         }
-        TrackNodeLocation start = new TrackNodeLocation(curve.starts.first()).in(world);
-        TrackNodeLocation end = new TrackNodeLocation(curve.starts.second()).in(world);
+        TrackNodeLocation start = new TrackNodeLocation(curve.starts.first()).in(world)
+            .raised(curve.yOffsetAt(curve.starts.first()));
+        TrackNodeLocation end = new TrackNodeLocation(curve.starts.second()).in(world)
+            .raised(curve.yOffsetAt(curve.starts.second()));
         TrackGraph graph = GlobalRailwayManager.get().getGraph(start);
         if (graph == null) {
             return null;

@@ -49,6 +49,11 @@ public interface ITrackBlock {
      * Both ends of the track on this block, as node locations. A crossing reports the ends of each
      * of its axes, which is what makes it a junction in the graph.
      */
+    /** How many pixels above the block the track's end at {@code end} stands. */
+    default int getYOffsetAt(IBlockAccess world, BlockPos pos, Vec3d end) {
+        return 0;
+    }
+
     default Collection<DiscoveredLocation> getConnected(IBlockAccess world, BlockPos pos,
                                                         IBlockState state, int dimension) {
         return this.getConnected(world, pos, state, dimension, null);
@@ -76,7 +81,8 @@ public interface ITrackBlock {
                 DiscoveredLocation location = new DiscoveredLocation(dimension, end)
                     .withNormal(normal)
                     .withDirection(axis)
-                    .withMaterial(this.getTrackMaterial(world, pos));
+                    .withMaterial(this.getTrackMaterial(world, pos))
+                    .raised(this.getYOffsetAt(world, pos, end));
                 // A crossing has no single direction through it, so it always gets a node.
                 if (axes.size() > 1) {
                     location.forceNode();

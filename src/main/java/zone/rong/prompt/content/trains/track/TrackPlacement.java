@@ -418,6 +418,8 @@ public final class TrackPlacement {
             if (first != null && second != null) {
                 first.addConnection(curve);
                 second.addConnection(curve.secondary());
+                TrackBlockEntityTilt.tryApplySmoothing(first);
+                TrackBlockEntityTilt.tryApplySmoothing(second);
             }
         }
         TrackPropagator.onRailAdded(world, info.pos1, world.getBlockState(info.pos1));

@@ -31,6 +31,8 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
     public final boolean primary;
     public final boolean girder;
     public TrackMaterial material = TrackMaterial.ANDESITE;
+    /** How many pixels each end stands above its block, where the block leans. */
+    public @Nullable Couple<Integer> smoothing;
 
     private volatile @Nullable Runtime runtime;
 
@@ -48,7 +50,30 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
         BezierConnection reverse = new BezierConnection(this.positions.swap(), this.starts.swap(),
             this.axes.swap(), this.normals.swap(), !this.primary, this.girder);
         reverse.material = this.material;
+        reverse.smoothing = this.smoothing == null ? null : this.smoothing.swap();
         return reverse;
+    }
+
+    /** The same curve leaving this end from elsewhere. */
+    BezierConnection withStart(Vec3d start, Vec3d axis, int pixels) {
+        BezierConnection moved = new BezierConnection(this.positions,
+            new Couple<>(start, this.starts.second()), new Couple<>(axis, this.axes.second()),
+            this.normals, this.primary, this.girder);
+        moved.material = this.material;
+        int far = this.smoothing == null ? 0 : this.smoothing.second();
+        moved.smoothing = pixels == 0 && far == 0 ? null : new Couple<>(pixels, far);
+        return moved;
+    }
+
+    public int yOffsetAt(Vec3d end) {
+        if (this.smoothing == null) {
+            return 0;
+        }
+        if (TrackBlockEntityTilt.compareHandles(this.starts.first(), end)) {
+            return this.smoothing.first();
+        }
+        return TrackBlockEntityTilt.compareHandles(this.starts.second(), end)
+            ? this.smoothing.second() : 0;
     }
 
     /** The block the other end is on. */
@@ -174,6 +199,10 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
         writeVec(tag, "Normal1", this.normals.first());
         writeVec(tag, "Normal2", this.normals.second());
         tag.setString("Material", this.material.id().toString());
+        if (this.smoothing != null) {
+            tag.setIntArray("Smoothing",
+                new int[] { this.smoothing.first(), this.smoothing.second() });
+        }
         return tag;
     }
 
@@ -187,6 +216,10 @@ public class BezierConnection implements Iterable<BezierConnection.Segment> {
             new Couple<>(readVec(tag, "Normal1"), readVec(tag, "Normal2")),
             tag.getBoolean("Primary"), tag.getBoolean("Girder"));
         connection.material = TrackMaterial.get(tag.getString("Material"));
+        int[] smoothing = tag.getIntArray("Smoothing");
+        if (smoothing.length == 2) {
+            connection.smoothing = new Couple<>(smoothing[0], smoothing[1]);
+        }
         return connection;
     }
 

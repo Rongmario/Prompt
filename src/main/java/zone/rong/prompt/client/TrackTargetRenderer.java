@@ -56,6 +56,17 @@ public final class TrackTargetRenderer<T extends SmartBlockEntity> extends Block
             if (axis.y != 0) {
                 pose.translate(0, 7 / 16.0F, (float) (step * 2.5D / 16));
             }
+            if (tile.getWorld().getTileEntity(pos) instanceof TrackBlockEntity leaning
+                && leaning.getSmoothingAngle() != null) {
+                double raise = 0;
+                for (BezierConnection connection : leaning.getConnections().values()) {
+                    raise += connection.starts.first().y - pos.getY();
+                }
+                pose.translate(0.5F, 0.5F, 0.5F);
+                pose.mulPose(new Quaternionf().rotationX(
+                    (float) Math.toRadians(-step * leaning.getSmoothingAngle())));
+                pose.translate(-0.5F, -0.5F + (float) raise / 2, -0.5F);
+            }
         } else {
             BezierConnection connection = tile.getWorld().getTileEntity(pos)
                 instanceof TrackBlockEntity be

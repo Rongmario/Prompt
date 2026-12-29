@@ -5,6 +5,12 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import net.minecraftforge.common.property.IUnlistedProperty;
+import net.minecraftforge.common.property.IExtendedBlockState;
+import net.minecraftforge.common.property.ExtendedBlockState;
+import net.minecraft.block.state.BlockStateContainer;
+import net.minecraft.block.properties.IProperty;
+import net.minecraft.util.math.Vec3d;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Random;
@@ -30,6 +36,29 @@ import zone.rong.prompt.content.trains.graph.TrackNodeLocation.DiscoveredLocatio
  */
 public class TrackTurnBlock extends TrackBlock {
 
+    /** How far the block leans, carried to the model. */
+    public static final IUnlistedProperty<Double> TILT = new IUnlistedProperty<>() {
+        @Override
+        public String getName() {
+            return "tilt";
+        }
+
+        @Override
+        public boolean isValid(Double value) {
+            return true;
+        }
+
+        @Override
+        public Class<Double> getType() {
+            return Double.class;
+        }
+
+        @Override
+        public String valueToString(Double value) {
+            return String.valueOf(value);
+        }
+    };
+
     public TrackTurnBlock(BlockProperties properties) {
         super(properties);
     }
@@ -51,6 +80,31 @@ public class TrackTurnBlock extends TrackBlock {
     }
 
     @Override
+    protected BlockStateContainer createBlockState() {
+        return new ExtendedBlockState(this, new IProperty<?>[] { SHAPE },
+            new IUnlistedProperty<?>[] { TILT });
+    }
+
+    @Override
+    public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return state instanceof IExtendedBlockState extended
+            && world.getTileEntity(pos) instanceof TrackBlockEntity track
+            ? extended.withProperty(TILT, track.getSmoothingAngle()) : state;
+    }
+
+    @Override
+    public int getYOffsetAt(IBlockAccess world, BlockPos pos, Vec3d end) {
+        if (world.getTileEntity(pos) instanceof TrackBlockEntity track) {
+            for (BezierConnection curve : track.getConnections().values()) {
+                if (TrackBlockEntityTilt.compareHandles(curve.starts.first(), end)) {
+                    return curve.yOffsetAt(end);
+                }
+            }
+        }
+        return 0;
+    }
+
+    @Override
     public Collection<DiscoveredLocation> getConnected(IBlockAccess world, BlockPos pos,
                                                        IBlockState state, int dimension,
                                                        @Nullable TrackNodeLocation fromEnd) {
@@ -62,10 +116,12 @@ public class TrackTurnBlock extends TrackBlock {
         for (BezierConnection curve : track.getConnections().values()) {
             DiscoveredLocation near = new DiscoveredLocation(dimension, curve.starts.first())
                 .withNormal(curve.normals.first())
-                .viaTurn(curve);
+                .viaTurn(curve)
+                .raised(curve.yOffsetAt(curve.starts.first()));
             DiscoveredLocation far = new DiscoveredLocation(dimension, curve.starts.second())
                 .withNormal(curve.normals.second())
-                .viaTurn(curve);
+                .viaTurn(curve)
+                .raised(curve.yOffsetAt(curve.starts.second()));
             if (fromEnd == null) {
                 list.add(near);
                 list.add(far);

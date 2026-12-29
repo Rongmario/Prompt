@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.selfcheck;
 
+import net.minecraft.util.math.BlockPos;
 import zone.rong.prompt.content.trains.track.TrackVoxelShapes;
 import zone.rong.prompt.content.trains.track.TrackPropagator;
 import zone.rong.prompt.content.trains.track.TrackMaterial;
@@ -147,6 +148,13 @@ public final class TrainsSelfCheck {
         assert wheel.getPosition().y == 2.0D;
         wheel.upsideDown = true;
         assert wheel.getPosition().y == 0.0D;
+
+        // A node on leaning track stands above its block, and is found again through its block.
+        TrackNodeLocation raised = new TrackNodeLocation(0.5D, 3.0D, 0).raised(6);
+        assert raised.getLocation().y == 3.375D;
+        assert !raised.equals(new TrackNodeLocation(0.5D, 3.0D, 0));
+        assert TrackNodeLocation.read(raised.write()).equals(raised);
+        assert raised.allAdjacent().contains(new BlockPos(0, 3, 0));
 
         // A crossing is outlined as one plus-shaped solid, with no lines where its halves meet.
         int[] edges = { 0 };

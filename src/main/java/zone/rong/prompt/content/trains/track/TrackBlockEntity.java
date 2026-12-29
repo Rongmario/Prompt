@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.content.trains.track;
 
+import java.util.Objects;
 import net.minecraft.block.Block;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.world.WorldServer;
@@ -35,6 +36,9 @@ public class TrackBlockEntity extends SmartBlockEntity {
 
     boolean cancelDrops;
 
+    /** Degrees the block leans by, or null where it lies flat. */
+    @Nullable Double smoothingAngle;
+
     /** Turns the track at {@code pos} into a curve end if it is not one yet. */
     public static @Nullable TrackBlockEntity getOrCreate(net.minecraft.world.World world,
                                                          BlockPos pos) {
@@ -64,6 +68,10 @@ public class TrackBlockEntity extends SmartBlockEntity {
         return 192 * 192;
     }
 
+    public @Nullable Double getSmoothingAngle() {
+        return this.smoothingAngle;
+    }
+
     public Map<BlockPos, BezierConnection> getConnections() {
         return this.connections;
     }
@@ -77,6 +85,9 @@ public class TrackBlockEntity extends SmartBlockEntity {
     /** Drops one curve from this end, turning the block back into plain track with the last one. */
     public void removeConnection(BlockPos target) {
         BezierConnection removed = this.connections.remove(target);
+        if (this.smoothingAngle != null && !this.connections.isEmpty()) {
+            TrackBlockEntityTilt.undoSmoothing(this);
+        }
         this.notifyUpdate();
 
         IBlockState state = this.world.getBlockState(this.pos);
@@ -132,6 +143,7 @@ public class TrackBlockEntity extends SmartBlockEntity {
             }
             if (!other.connections.containsKey(this.pos)) {
                 other.addConnection(connection.secondary());
+                TrackBlockEntityTilt.tryApplySmoothing(other);
             }
         }
     }
@@ -162,6 +174,11 @@ public class TrackBlockEntity extends SmartBlockEntity {
     @Override
     protected void read(NBTTagCompound tag, boolean clientPacket) {
         super.read(tag, clientPacket);
+        Double leant = this.smoothingAngle;
+        this.smoothingAngle = tag.hasKey("Smoothing") ? tag.getDouble("Smoothing") : null;
+        if (clientPacket && this.world != null && !Objects.equals(leant, this.smoothingAngle)) {
+            this.world.markBlockRangeForRenderUpdate(this.pos, this.pos);
+        }
         this.connections.clear();
         NBTTagList list = tag.getTagList("Connections", 10);
         for (int i = 0; i < list.tagCount(); i++) {
@@ -173,6 +190,9 @@ public class TrackBlockEntity extends SmartBlockEntity {
 
     @Override
     protected NBTTagCompound write(NBTTagCompound tag, boolean clientPacket) {
+        if (this.smoothingAngle != null) {
+            tag.setDouble("Smoothing", this.smoothingAngle);
+        }
         NBTTagList list = new NBTTagList();
         for (BezierConnection connection : this.connections.values()) {
             list.appendTag(connection.write(this.pos));

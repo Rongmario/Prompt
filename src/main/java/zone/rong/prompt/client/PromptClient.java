@@ -485,6 +485,7 @@ public final class PromptClient {
         PartialModel.bakeAll();
         wrapCopycats(event);
         wrapTableCloths(event);
+        wrapCurveEnds(event);
         ConnectedTextures.wrap(event);
         PipeAttachmentModel.wrap(event);
         CUSTOM_ITEMS.forEach((item, renderer) -> {
@@ -497,6 +498,18 @@ public final class PromptClient {
         });
         fixParticles(event);
         SuperByteBufferCache.invalidate();
+    }
+
+    private static void wrapCurveEnds(ModelBakeEvent event) {
+        for (ModelResourceLocation location : new ArrayList<>(event.getModelRegistry().getKeys())) {
+            if (Prompt.ID.equals(location.getNamespace()) && "track_turn".equals(location.getPath())
+                && !"inventory".equals(location.getVariant())) {
+                IBakedModel baked = event.getModelRegistry().getObject(location);
+                if (baked != null) {
+                    event.getModelRegistry().putObject(location, new TiltedTrackModel(baked));
+                }
+            }
+        }
     }
 
     private static void wrapTableCloths(ModelBakeEvent event) {
