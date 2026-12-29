@@ -310,8 +310,7 @@ public final class PromptClient {
         BlockEntityRenderers.register(PostboxBlockEntity.class, new PostboxRenderer());
         BlockEntityRenderers.register(TrackBlockEntity.class, new TrackRenderer());
         BlockEntityRenderers.register(StationBlockEntity.class, new StationRenderer());
-        BlockEntityRenderers.register(SignalBlockEntity.class,
-            new TrackTargetRenderer<>(AllPartialModels.TRACK_SIGNAL_OVERLAY));
+        BlockEntityRenderers.register(SignalBlockEntity.class, new SignalRenderer());
         BlockEntityRenderers.register(TrackObserverBlockEntity.class,
             new TrackTargetRenderer<>(AllPartialModels.TRACK_OBSERVER_OVERLAY));
         BlockEntityRenderers.register(CuckooClockBlockEntity.class, new CuckooClockRenderer());

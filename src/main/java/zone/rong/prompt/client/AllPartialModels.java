@@ -341,6 +341,9 @@ public final class AllPartialModels {
 
     public static final PartialModel DISPLAY_LINK_GLOW = block("display_link/glow");
 
+    public static final PartialModel SIGNAL_LAMP_RED = block("track_signal/lamp_red");
+    public static final PartialModel SIGNAL_LAMP_GREEN = block("track_signal/lamp_green");
+    public static final PartialModel SIGNAL_LAMP_YELLOW = block("track_signal/lamp_yellow");
     public static final PartialModel SIGNAL_PANEL = block("track_signal/panel");
     public static final PartialModel SIGNAL_WHITE_CUBE = block("track_signal/white_cube");
     public static final PartialModel SIGNAL_WHITE_GLOW = block("track_signal/white_glow");
