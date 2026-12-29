@@ -27,9 +27,9 @@ import zone.rong.prompt.content.kinetics.steamEngine.PoweredShaftBlock;
 
 public class ShaftBlock extends AbstractSimpleShaftBlock {
 
-    private static final VoxelShape SHAPE_Y = Shapes.boxPixels(6, 0, 6, 10, 16, 10);
-    private static final VoxelShape SHAPE_X = Shapes.boxPixels(0, 6, 6, 16, 10, 10);
-    private static final VoxelShape SHAPE_Z = Shapes.boxPixels(6, 6, 0, 10, 10, 16);
+    private static final VoxelShape SHAPE_Y = Shapes.boxPixels(5, 0, 5, 11, 16, 11);
+    private static final VoxelShape SHAPE_X = Shapes.boxPixels(0, 5, 5, 16, 11, 11);
+    private static final VoxelShape SHAPE_Z = Shapes.boxPixels(5, 5, 0, 11, 11, 16);
 
     public ShaftBlock(BlockProperties properties) {
         super(properties);

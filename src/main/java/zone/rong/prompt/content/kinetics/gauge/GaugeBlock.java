@@ -5,9 +5,11 @@
 
 package zone.rong.prompt.content.kinetics.gauge;
 
+import java.util.List;
 import java.util.Random;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -16,12 +18,15 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.backport.block.BlockProperties;
+import zone.rong.prompt.backport.shape.Shapes;
+import zone.rong.prompt.backport.shape.VoxelShape;
 import zone.rong.prompt.content.contraptions.ContraptionWorld;
 import zone.rong.prompt.content.kinetics.base.DirectionalAxisKineticBlock;
 import zone.rong.prompt.content.kinetics.base.IRotate;
@@ -32,9 +37,6 @@ import zone.rong.prompt.foundation.utility.VecHelper;
  */
 public abstract class GaugeBlock extends DirectionalAxisKineticBlock {
 
-    private static final AxisAlignedBB SHAPE =
-        new AxisAlignedBB(0, 0, 0, 1, 2 / 16.0D, 1);
-
     protected GaugeBlock(BlockProperties properties) {
         super(properties);
     }
@@ -44,18 +46,45 @@ public abstract class GaugeBlock extends DirectionalAxisKineticBlock {
         return true;
     }
 
+    /** A plate against the face it sits on and the dial's housing above it, both lengthways to the shaft. */
+    private VoxelShape shapeFor(IBlockState state) {
+        EnumFacing facing = state.getValue(FACING);
+        EnumFacing.Axis shaft = this.getRotationAxis(state);
+        return Shapes.or(box(facing, shaft, 0, 2, 0, 1), box(facing, shaft, 2, 14, 1, 2));
+    }
+
+    /**
+     * @param from where the box starts, in pixels out from the face it sits on
+     * @param ends what it falls short of the block by along the shaft
+     * @param sides what it falls short by across the shaft
+     */
+    private static VoxelShape box(EnumFacing facing, EnumFacing.Axis shaft, int from, int to, int ends, int sides) {
+        double[] min = new double[3];
+        double[] max = new double[3];
+        for (EnumFacing.Axis axis : EnumFacing.Axis.values()) {
+            int inset = axis == shaft ? ends : sides;
+            boolean outwards = axis == facing.getAxis();
+            boolean positive = facing.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE;
+            min[axis.ordinal()] = outwards ? positive ? from : 16 - to : inset;
+            max[axis.ordinal()] = outwards ? positive ? to : 16 - from : 16 - inset;
+        }
+        return Shapes.boxPixels(min[0], min[1], min[2], max[0], max[1], max[2]);
+    }
+
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        EnumFacing facing = state.getValue(FACING);
-        double depth = 2 / 16.0D;
-        switch (facing) {
-            case DOWN: return new AxisAlignedBB(0, 1 - depth, 0, 1, 1, 1);
-            case UP: return SHAPE;
-            case NORTH: return new AxisAlignedBB(0, 0, 1 - depth, 1, 1, 1);
-            case SOUTH: return new AxisAlignedBB(0, 0, 0, 1, 1, depth);
-            case WEST: return new AxisAlignedBB(1 - depth, 0, 0, 1, 1, 1);
-            default: return new AxisAlignedBB(0, 0, 0, depth, 1, 1);
-        }
+        return this.shapeFor(state).bounds();
+    }
+
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area,
+                                      List<AxisAlignedBB> boxes, Entity entity, boolean isActualState) {
+        this.shapeFor(state).addBoxesTo(pos, area, boxes);
+    }
+
+    @Override
+    public RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos, Vec3d start, Vec3d end) {
+        return this.shapeFor(state).clip(start, end, pos);
     }
 
     @Override

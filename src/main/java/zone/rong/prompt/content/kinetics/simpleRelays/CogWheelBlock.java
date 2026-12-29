@@ -34,13 +34,13 @@ import zone.rong.prompt.foundation.utility.AxisHelper;
  */
 public class CogWheelBlock extends AbstractSimpleShaftBlock implements ICogWheel {
 
-    private static final VoxelShape SMALL_Y = Shapes.boxPixels(2, 6, 2, 14, 10, 14);
-    private static final VoxelShape SMALL_X = Shapes.boxPixels(6, 2, 2, 10, 14, 14);
-    private static final VoxelShape SMALL_Z = Shapes.boxPixels(2, 2, 6, 14, 14, 10);
+    private static final VoxelShape SMALL_Y = gear(Shapes.boxPixels(2, 6, 2, 14, 10, 14), EnumFacing.Axis.Y);
+    private static final VoxelShape SMALL_X = gear(Shapes.boxPixels(6, 2, 2, 10, 14, 14), EnumFacing.Axis.X);
+    private static final VoxelShape SMALL_Z = gear(Shapes.boxPixels(2, 2, 6, 14, 14, 10), EnumFacing.Axis.Z);
 
-    private static final VoxelShape LARGE_Y = Shapes.boxPixels(0, 6, 0, 16, 10, 16);
-    private static final VoxelShape LARGE_X = Shapes.boxPixels(6, 0, 0, 10, 16, 16);
-    private static final VoxelShape LARGE_Z = Shapes.boxPixels(0, 0, 6, 16, 16, 10);
+    private static final VoxelShape LARGE_Y = gear(Shapes.boxPixels(0, 6, 0, 16, 10, 16), EnumFacing.Axis.Y);
+    private static final VoxelShape LARGE_X = gear(Shapes.boxPixels(6, 0, 0, 10, 16, 16), EnumFacing.Axis.X);
+    private static final VoxelShape LARGE_Z = gear(Shapes.boxPixels(0, 0, 6, 16, 16, 10), EnumFacing.Axis.Z);
 
     private final boolean large;
 
@@ -107,6 +107,11 @@ public class CogWheelBlock extends AbstractSimpleShaftBlock implements ICogWheel
             }
         }
         return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer, hand);
+    }
+
+    /** The disc of a gear on the shaft that carries it. */
+    private static VoxelShape gear(VoxelShape disc, EnumFacing.Axis axis) {
+        return Shapes.or(disc, ShaftBlock.shapeFor(axis));
     }
 
     public VoxelShape shapeFor(EnumFacing.Axis axis) {
