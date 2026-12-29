@@ -107,6 +107,11 @@ public class WorldshaperItem extends Item {
         stack.setTagCompound(tag);
     }
 
+    public static boolean hasBlock(ItemStack stack) {
+        NBTTagCompound tag = stack.getTagCompound();
+        return tag != null && tag.hasKey(BLOCK);
+    }
+
     /** The block the shaper places, picked by sneak-clicking one in the world. */
     public static IBlockState getBlock(ItemStack stack, World world) {
         NBTTagCompound tag = stack.getTagCompound();

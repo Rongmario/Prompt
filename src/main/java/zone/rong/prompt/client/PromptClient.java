@@ -239,10 +239,14 @@ public final class PromptClient {
     private static final LinkedControllerItemRenderer CONTROLLER = new LinkedControllerItemRenderer();
 
     private static final Map<ItemEntry<?>, CustomItemRenderer> CUSTOM_ITEMS = Map.of(
-        AllItems.EXTENDO_GRIP, new ExtendoGripItemRenderer(),
         AllItems.LINKED_CONTROLLER, CONTROLLER,
         AllItems.WRENCH, new WrenchItemRenderer(),
-        AllItems.POTATO_CANNON, new PotatoCannonItemRenderer());
+        AllItems.POTATO_CANNON, new PotatoCannonItemRenderer(),
+        AllItems.EXTENDO_GRIP, new ExtendoGripItemRenderer(),
+        AllItems.WAND_OF_SYMMETRY, new SymmetryWandItemRenderer(),
+        AllItems.WORLDSHAPER, new WorldshaperItemRenderer(),
+        AllItems.SAND_PAPER, new SandPaperItemRenderer(),
+        AllItems.RED_SAND_PAPER, new SandPaperItemRenderer());
 
     @SubscribeEvent
     public static void onRegisterModels(ModelRegistryEvent event) {
@@ -634,6 +638,7 @@ public final class PromptClient {
                 WrenchItemRenderer.tick();
                 PotatoCannonItemRenderer.tick();
                 ExtendoGripItemRenderer.tick();
+                WorldshaperItemRenderer.tick();
                 GhostBlocks.tick();
                 PlacementClient.tick();
                 SchematicHandler.tick();

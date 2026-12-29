@@ -356,6 +356,24 @@ public final class AllPartialModels {
 
     public static final PartialModel EXTENDO_WIDE_LONG = PartialModel.of(Prompt.ID, "item/extendo_grip/wide_long");
 
+    public static final PartialModel SYMMETRY_CORE =
+        PartialModel.of(Prompt.ID, "item/wand_of_symmetry/core");
+
+    public static final PartialModel SYMMETRY_CORE_GLOW =
+        PartialModel.of(Prompt.ID, "item/wand_of_symmetry/core_glow");
+
+    public static final PartialModel SYMMETRY_BITS =
+        PartialModel.of(Prompt.ID, "item/wand_of_symmetry/bits");
+
+    public static final PartialModel WORLDSHAPER_CORE =
+        PartialModel.of(Prompt.ID, "item/handheld_worldshaper/core");
+
+    public static final PartialModel WORLDSHAPER_CORE_GLOW =
+        PartialModel.of(Prompt.ID, "item/handheld_worldshaper/core_glow");
+
+    public static final PartialModel WORLDSHAPER_ACCELERATOR =
+        PartialModel.of(Prompt.ID, "item/handheld_worldshaper/accelerator");
+
     public static final PartialModel WRENCH_GEAR = PartialModel.of(Prompt.ID, "item/wrench/gear");
 
     public static final PartialModel POTATO_CANNON_COG = PartialModel.of(Prompt.ID, "item/potato_cannon/cog");
@@ -483,6 +501,11 @@ public final class AllPartialModels {
         new ResourceLocation("block/dark_oak_log"),
         new ResourceLocation("block/dark_oak_log_top"),
         new ResourceLocation("block/stripped_dark_oak_log"),
+        new ResourceLocation("block/obsidian"),
+        new ResourceLocation("block/white_concrete_powder"),
+        new ResourceLocation("block/light_blue_concrete_powder"),
+        new ResourceLocation("block/white_stained_glass"),
+        new ResourceLocation("block/light_blue_stained_glass"),
         texture("crafter_thingies"),
         texture("mechanical_arm"), texture("hat_test"),
         texture("blaze_inert"), texture("blaze_idle"), texture("blaze_active"), texture("blaze_super"),

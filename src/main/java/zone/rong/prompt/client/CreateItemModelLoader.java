@@ -20,15 +20,12 @@ import java.util.function.Function;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ModelBlock;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.resources.IResourceManager;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.ICustomModelLoader;
@@ -38,11 +35,9 @@ import net.minecraftforge.client.model.PerspectiveMapWrapper;
 import net.minecraftforge.client.model.SimpleModelState;
 import net.minecraftforge.client.model.obj.OBJLoader;
 import net.minecraftforge.common.model.IModelState;
-import net.minecraftforge.common.model.TRSRTransformation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.tuple.Pair;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import zone.rong.prompt.Prompt;
 
@@ -62,21 +57,13 @@ final class CreateItemModelLoader implements ICustomModelLoader {
         "crushing_wheel", "empty_blaze_burner", "flywheel", "large_water_wheel",
         "mechanical_roller", "water_wheel");
 
-    private static final Map<String, List<Part>> TOOLS = Map.of(
-        // The moving parts of these are drawn by their item renderers.
-        "wrench", List.of(),
-        "potato_cannon", List.of(),
-        "extendo_grip", List.of(),
-        "handheld_worldshaper", parts("handheld_worldshaper/core",
-            "handheld_worldshaper/core_glow", "handheld_worldshaper/accelerator"),
-        "wand_of_symmetry", parts("wand_of_symmetry/core", "wand_of_symmetry/bits",
-            "wand_of_symmetry/core_glow"));
+    /** Items whose model is the {@code item} part alone, with the moving parts left to their renderers. */
+    private static final Set<String> TOOLS =
+        Set.of("wrench", "potato_cannon", "extendo_grip", "handheld_worldshaper", "wand_of_symmetry");
 
     private static final String SWORD = "cardboard_sword";
 
     private IResourceManager manager;
-
-    private record Part(String model, TRSRTransformation place) {}
 
     @Override
     public void onResourceManagerReload(IResourceManager resourceManager) {
@@ -89,7 +76,7 @@ final class CreateItemModelLoader implements ICustomModelLoader {
             return false;
         }
         String item = location.getPath().substring(FOLDER.length());
-        return OBJ_ITEMS.contains(item) || item.endsWith("_valve_handle") || TOOLS.containsKey(item)
+        return OBJ_ITEMS.contains(item) || item.endsWith("_valve_handle") || TOOLS.contains(item)
             || item.equals(SWORD);
     }
 
@@ -100,8 +87,7 @@ final class CreateItemModelLoader implements ICustomModelLoader {
             return new SwordModel(ModelLoaderRegistry.getModel(part(SWORD + "/item")),
                 ModelLoaderRegistry.getModel(part(SWORD + "/item_in_hand")));
         }
-        List<Part> tool = TOOLS.get(item);
-        return tool == null ? this.loadObj(location) : loadTool(item, tool);
+        return TOOLS.contains(item) ? ModelLoaderRegistry.getModel(part(item + "/item")) : this.loadObj(location);
     }
 
     private IModel loadObj(ResourceLocation location) throws Exception {
@@ -135,7 +121,7 @@ final class CreateItemModelLoader implements ICustomModelLoader {
             .process(ImmutableMap.of("flip-v", "true"))
             .retexture(ImmutableMap.copyOf(textures));
         return new ItemModel(shape, new SimpleModelState(
-            PerspectiveMapWrapper.getTransforms(model.getAllTransforms())), List.of());
+            PerspectiveMapWrapper.getTransforms(model.getAllTransforms())));
     }
 
     private JsonObject read(ResourceLocation model) throws IOException {
@@ -146,29 +132,12 @@ final class CreateItemModelLoader implements ICustomModelLoader {
         }
     }
 
-    private static IModel loadTool(String item, List<Part> parts) throws Exception {
-        IModel body = ModelLoaderRegistry.getModel(part(item + "/item"));
-        List<ItemModel> attached = new ArrayList<>();
-        for (Part part : parts) {
-            attached.add(new ItemModel(ModelLoaderRegistry.getModel(part(part.model)), part.place, List.of()));
-        }
-        return new ItemModel(body, body.getDefaultState(), attached);
-    }
-
     private static ResourceLocation part(String model) {
         return new ResourceLocation(Prompt.ID, model.startsWith("block/") ? model : "item/" + model);
     }
 
-    private static List<Part> parts(String... models) {
-        List<Part> parts = new ArrayList<>();
-        for (String model : models) {
-            parts.add(new Part(model, TRSRTransformation.identity()));
-        }
-        return parts;
-    }
-
-    /** A model with its own default placement, and the parts drawn along with it. */
-    private record ItemModel(IModel body, IModelState state, List<ItemModel> parts) implements IModel {
+    /** A model with its own default placement. */
+    private record ItemModel(IModel body, IModelState state) implements IModel {
 
         @Override
         public Collection<ResourceLocation> getTextures() {
@@ -183,19 +152,7 @@ final class CreateItemModelLoader implements ICustomModelLoader {
         @Override
         public IBakedModel bake(IModelState state, VertexFormat format,
                                 Function<ResourceLocation, TextureAtlasSprite> textures) {
-            IBakedModel baked = this.body.bake(state, format, textures);
-            if (this.parts.isEmpty()) {
-                return baked;
-            }
-            List<BakedQuad> quads = new ArrayList<>(baked.getQuads(null, null, 0));
-            for (ItemModel part : this.parts) {
-                IBakedModel shape = part.bake(part.state, format, textures);
-                quads.addAll(shape.getQuads(null, null, 0));
-                for (EnumFacing side : EnumFacing.VALUES) {
-                    quads.addAll(shape.getQuads(null, side, 0));
-                }
-            }
-            return new Baked(baked, quads);
+            return this.body.bake(state, format, textures);
         }
     }
 
@@ -222,27 +179,6 @@ final class CreateItemModelLoader implements ICustomModelLoader {
                         .handlePerspective(type);
                 }
             };
-        }
-    }
-
-    private static final class Baked extends BakedModelWrapper<IBakedModel> {
-
-        private final List<BakedQuad> quads;
-
-        private Baked(IBakedModel body, List<BakedQuad> quads) {
-            super(body);
-            this.quads = quads;
-        }
-
-        @Override
-        public List<BakedQuad> getQuads(@Nullable IBlockState state, @Nullable EnumFacing side, long rand) {
-            return side == null ? this.quads : super.getQuads(state, side, rand);
-        }
-
-        @Override
-        public Pair<? extends IBakedModel, javax.vecmath.Matrix4f> handlePerspective(
-            ItemCameraTransforms.TransformType type) {
-            return Pair.of(this, super.handlePerspective(type).getRight());
         }
     }
 }

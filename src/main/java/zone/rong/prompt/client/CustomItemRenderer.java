@@ -9,6 +9,8 @@ import javax.vecmath.Matrix4f;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -73,5 +75,22 @@ public abstract class CustomItemRenderer extends TileEntityItemStackRenderer {
             LightUtil.renderQuadColor(buffer, quad, -1);
         }
         tessellator.draw();
+    }
+
+    /**
+     * Draws a part that shines by its own light.
+     *
+     * @param light from dark at 0 to full bright at 15
+     */
+    protected static void glow(IBakedModel model, float light) {
+        float x = OpenGlHelper.lastBrightnessX;
+        float y = OpenGlHelper.lastBrightnessY;
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light * 16, Math.max(light, 4) * 16);
+        GlStateManager.disableLighting();
+        GlStateManager.enableBlend();
+        quads(model);
+        GlStateManager.disableBlend();
+        GlStateManager.enableLighting();
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, x, y);
     }
 }
