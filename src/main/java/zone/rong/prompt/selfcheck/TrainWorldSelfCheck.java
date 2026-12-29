@@ -83,6 +83,9 @@ import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.trains.entity.TrainRelocationPacket;
 import zone.rong.prompt.content.trains.entity.TrainRelocator;
 import zone.rong.prompt.infrastructure.network.PromptNetwork;
+import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.tileentity.TileEntityChest;
+import zone.rong.prompt.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 
 /**
  * Drives the train content against a running world, which is the only place it works at all.
@@ -203,6 +206,12 @@ public final class TrainWorldSelfCheck {
     private static boolean signalWentRed;
 
     private static boolean observerFired;
+
+    /** Whether the observer reported the train while filtering for something it did not carry. */
+    private static boolean observerFiredUnmatched;
+
+    /** Put in the way of the moving train. */
+    private static @Nullable EntityPig pig;
 
     /** Whether the client has seen a wheel turn under a moving carriage. */
     private static boolean wheelsRolled;
@@ -371,8 +380,11 @@ public final class TrainWorldSelfCheck {
 
             placeCarriage(world, 0, FIRST_BOGEY, SECOND_BOGEY);
             // Somewhere aboard for the mail to travel.
-            world.setBlockState(new BlockPos(0, Y + 2, FIRST_BOGEY + 1),
-                Blocks.CHEST.getDefaultState(), 3);
+            BlockPos chest = new BlockPos(0, Y + 2, FIRST_BOGEY + 1);
+            world.setBlockState(chest, Blocks.CHEST.getDefaultState(), 3);
+            if (world.getTileEntity(chest) instanceof TileEntityChest cargo) {
+                cargo.setInventorySlotContents(0, new ItemStack(Items.COAL, 4));
+            }
             IBlockState postbox =
                 AllBlocks.postbox(EnumDyeColor.WHITE).getDefaultState();
             world.setBlockState(POSTBOX_BETA, postbox, 3);
@@ -461,6 +473,17 @@ public final class TrainWorldSelfCheck {
                 StationBlockEntity station = stationAt(server.getWorld(0), STATION_A);
                 if (station == null || !station.enterAssemblyMode(null)) {
                     FAILURES.add("the station would not show its assembly overlay");
+                    return;
+                }
+                station.refreshAssemblyInfo();
+                StringBuilder offsets = new StringBuilder();
+                for (int i = 0; i < 7; i++) {
+                    offsets.append(station.hasBogeyAt(i) ? 'B'
+                        : station.isValidBogeyOffset(i) ? 'o' : '.');
+                }
+                // A bogey keeps two blocks either side of it clear.
+                if (!offsets.toString().equals("B..B..o")) {
+                    FAILURES.add("the assembly track offers " + offsets + ", expected B..B..o");
                 }
                 for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
                     player.setPositionAndUpdate(CAMERA_X, CAMERA_Y, CAMERA_Z);
@@ -565,6 +588,7 @@ public final class TrainWorldSelfCheck {
             schedule.entries.add(stop("Beta"));
             schedule.entries.add(stop("Gamma"));
             train.runtime.setSchedule(schedule);
+            observerFilter(server.getWorld(0), new ItemStack(Items.APPLE));
             LOGGER.info("handed the train a two-stop schedule, paused {}", train.runtime.paused);
         });
     }
@@ -629,12 +653,25 @@ public final class TrainWorldSelfCheck {
 
             TrackObserver observer = observerAt(world);
             if (observer != null && observer.isActivated()) {
-                observerFired = true;
+                if (reachedFarStation) {
+                    observerFired = true;
+                } else {
+                    observerFiredUnmatched = true;
+                }
             }
 
             GlobalStation far = stationPoint(world, STATION_B);
-            if (far != null && far.getPresentTrain() == train) {
+            if (far != null && far.getPresentTrain() == train && !reachedFarStation) {
                 reachedFarStation = true;
+                // It passes the observer again on the way back.
+                observerFilter(world, new ItemStack(Items.COAL));
+            }
+
+            double front = train.carriages.get(0).getLeadingPoint().getPosition().z;
+            if (pig == null && Math.abs(train.speed) > 0.4D && front > 8 && front < 26) {
+                pig = new EntityPig(world);
+                pig.setPosition(0.5D, Y + 0.25D, front + 6);
+                world.spawnEntity(pig);
             }
             GlobalStation near = stationPoint(world, STATION_C);
             if (reachedFarStation && near != null && near.getPresentTrain() == train) {
@@ -676,7 +713,29 @@ public final class TrainWorldSelfCheck {
                 FAILURES.add("the signal never showed red while the train was in its block");
             }
             if (!observerFired) {
-                FAILURES.add("the observer never saw the train pass");
+                FAILURES.add("the observer never saw the train pass with what it filters for");
+            }
+            if (observerFiredUnmatched) {
+                FAILURES.add("the observer reported a train without what it filters for");
+            }
+            if (pig == null) {
+                FAILURES.add("the train never got fast enough to run anything over");
+            } else if (pig.isEntityAlive() && pig.getHealth() >= pig.getMaxHealth()) {
+                FAILURES.add("the train passed a pig on the track without hurting it");
+            }
+            if (train != null) {
+                int[] coal = { 0 };
+                train.carriages.get(0).withCargo(items -> {
+                    for (int slot = 0; slot < items.getSlots(); slot++) {
+                        if (items.getStackInSlot(slot).getItem() == Items.COAL) {
+                            coal[0] += items.getStackInSlot(slot).getCount();
+                        }
+                    }
+                });
+                if (train.fuelTicks <= 0 || coal[0] >= 4) {
+                    FAILURES.add("the train burnt no coal, " + coal[0] + " aboard and "
+                        + train.fuelTicks + " ticks of fuel");
+                }
             }
             if (!reachedFarStation) {
                 FAILURES.add("the train never arrived at the far station");
@@ -842,6 +901,12 @@ public final class TrainWorldSelfCheck {
                 player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
             }
         });
+    }
+
+    private static void observerFilter(World world, ItemStack filter) {
+        if (world.getTileEntity(OBSERVER) instanceof TrackObserverBlockEntity observer) {
+            observer.getBehaviour(FilteringBehaviour.TYPE).setFilter(filter);
+        }
     }
 
     private static void shoot(Minecraft mc, String name) {
