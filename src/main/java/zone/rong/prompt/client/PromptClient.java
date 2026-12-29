@@ -548,6 +548,7 @@ public final class PromptClient {
         SchematicHandler.render(cameraPosition(), event.getPartialTicks());
         CouplingRenderer.render(cameraPosition(), event.getPartialTicks());
         CarriageCouplingRenderer.render(cameraPosition(), event.getPartialTicks());
+        SymmetryMirrorRenderer.render(cameraPosition(), event.getPartialTicks());
         BlockEntityRenderers.flush(0.0D, 0.0D, 0.0D);
         ValueBoxRenderer.render(cameraPosition());
     }
@@ -639,6 +640,7 @@ public final class PromptClient {
                 PotatoCannonItemRenderer.tick();
                 ExtendoGripItemRenderer.tick();
                 WorldshaperItemRenderer.tick();
+                SymmetryMirrorRenderer.tick();
                 GhostBlocks.tick();
                 PlacementClient.tick();
                 SchematicHandler.tick();

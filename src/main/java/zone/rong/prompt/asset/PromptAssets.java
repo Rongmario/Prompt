@@ -742,6 +742,10 @@ private static void pistons() {
         ingredient("red_sand_paper");
         ingredient("potato_cannon");
         ingredient("wand_of_symmetry");
+        blockTexture("symmetry_mirror");
+        for (String mirror : new String[] { "plane", "crossplane", "tripleplane" }) {
+            blockModel("symmetry_effect/" + mirror);
+        }
         ingredient("crafting_blueprint");
         // Create's own models for these list armour trims, which 1.12.2 does not have, so Prompt
         // ships the models itself.

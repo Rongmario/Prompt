@@ -356,6 +356,12 @@ public final class AllPartialModels {
 
     public static final PartialModel EXTENDO_WIDE_LONG = PartialModel.of(Prompt.ID, "item/extendo_grip/wide_long");
 
+    public static final PartialModel SYMMETRY_PLANE = block("symmetry_effect/plane");
+
+    public static final PartialModel SYMMETRY_CROSSPLANE = block("symmetry_effect/crossplane");
+
+    public static final PartialModel SYMMETRY_TRIPLEPLANE = block("symmetry_effect/tripleplane");
+
     public static final PartialModel SYMMETRY_CORE =
         PartialModel.of(Prompt.ID, "item/wand_of_symmetry/core");
 
@@ -450,7 +456,7 @@ public final class AllPartialModels {
         texture("harvester"),
         texture("brass_casing"),
         texture("link_details"),
-        texture("brass_block"),
+        texture("brass_block"), texture("symmetry_mirror"),
         texture("rotation_speed_controller_bracket"),
         texture("funnel/brass_funnel_neutral"),
         texture("funnel/brass_funnel"),
