@@ -13,6 +13,9 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import zone.rong.prompt.content.contraptions.bearing.BearingContraption;
+import zone.rong.prompt.api.behaviour.MovementBehaviour;
+import zone.rong.prompt.content.contraptions.behaviour.MovementContext;
 import zone.rong.prompt.foundation.utility.AngleHelper;
 import zone.rong.prompt.foundation.utility.VecHelper;
 
@@ -57,6 +60,28 @@ public class ControlledContraptionEntity extends AbstractContraptionEntity {
 
     public @Nullable EnumFacing.Axis getRotationAxis() {
         return this.rotationAxis;
+    }
+
+    /** An actor on a bearing's own axis never changes block, so it goes by a timer instead. */
+    @Override
+    protected boolean shouldActorTrigger(MovementContext context, MovementBehaviour behaviour,
+                                         Vec3d actorPosition, BlockPos gridPosition) {
+        if (super.shouldActorTrigger(context, behaviour, actorPosition, gridPosition)) {
+            return true;
+        }
+        if (!(this.contraption instanceof BearingContraption bearing)) {
+            return false;
+        }
+        Vec3d axis = new Vec3d(bearing.getFacing().getDirectionVec());
+        if (behaviour.getActiveAreaOffset(context).crossProduct(axis).lengthSquared() != 0.0D
+            || new Vec3d(context.localPos).crossProduct(axis).lengthSquared() != 0.0D) {
+            return false;
+        }
+        context.motion = axis.scale(this.angleDelta / 360.0D);
+        context.relativeMotion = context.motion;
+        int timer = context.data.getInteger("StationaryTimer");
+        context.data.setInteger("StationaryTimer", timer > 0 ? timer - 1 : 20);
+        return timer <= 0;
     }
 
     @Override

@@ -13,6 +13,8 @@ import java.util.Map;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
+import net.minecraft.block.BlockLeaves;
+import net.minecraft.block.BlockStairs;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -73,16 +75,26 @@ public abstract class AttachedActorBlock extends BaseBlock implements IWrenchabl
     public boolean canSurvive(IBlockAccess world, BlockPos pos, IBlockState state) {
         EnumFacing facing = state.getValue(FACING);
         BlockPos behind = pos.offset(facing.getOpposite());
-        return world.getBlockState(behind).isSideSolid(world, behind, facing);
+        IBlockState support = world.getBlockState(behind);
+        if (support.isSideSolid(world, behind, facing)) {
+            return true;
+        }
+        // Create holds these on any face that collision covers. Forge's solid sides leave pistons out.
+        AxisAlignedBB box = support.getCollisionBoundingBox(world, behind);
+        if (box == null || support.getBlock() instanceof BlockLeaves || support.getBlock() instanceof BlockStairs) {
+            return false;
+        }
+        boolean alongX = facing.getAxis() == EnumFacing.Axis.X;
+        double reach = facing.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE
+            ? (alongX ? box.maxX : box.maxZ) : 1.0D - (alongX ? box.minX : box.minZ);
+        return reach >= 1.0D && box.minY <= 0.0D && box.maxY >= 1.0D
+            && (alongX ? box.minZ <= 0.0D && box.maxZ >= 1.0D : box.minX <= 0.0D && box.maxX >= 1.0D);
     }
 
     @Override
     public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
-        if (side.getAxis().isVertical()) {
-            return true;
-        }
-        BlockPos behind = pos.offset(side.getOpposite());
-        return world.getBlockState(behind).isSideSolid(world, behind, side);
+        return side.getAxis().isVertical()
+            || this.canSurvive(world, pos, this.getDefaultState().withProperty(FACING, side));
     }
 
     @Override
