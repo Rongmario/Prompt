@@ -672,6 +672,7 @@ public final class PromptClient {
                 WorldshaperRenderHandler.tick();
                 HatLayer.tick();
                 BlueprintOverlayRenderer.tick();
+                KineticDebugger.tick();
                 SymmetryMirrorRenderer.tick();
                 GhostBlocks.tick();
                 PlacementClient.tick();

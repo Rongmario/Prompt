@@ -75,6 +75,9 @@ public class KineticBlockEntityRenderer<T extends KineticBlockEntity> extends Bl
     }
 
     private static int tint(KineticBlockEntity blockEntity) {
+        if (blockEntity.network != null && KineticDebugger.isActive()) {
+            return KineticDebugger.colorOf(blockEntity.network);
+        }
         float effect = blockEntity.effects.getOverStressedEffect();
         return ColorHelper.mix(0xFFFFFF, effect > 0 ? OVERSTRESSED_TINT : RECOVERED_TINT,
             Math.abs(effect));

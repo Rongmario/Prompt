@@ -42,6 +42,8 @@ public final class ClientConfig {
 
     public static boolean ENABLE_OVERSTRESSED_TOOLTIP;
 
+    public static boolean RAINBOW_DEBUG;
+
     public static boolean OVERLAY_CUSTOM_COLOR;
     public static int OVERLAY_BACKGROUND_COLOR;
     public static int OVERLAY_BORDER_COLOR_TOP;
@@ -149,5 +151,8 @@ public final class ClientConfig {
             "Bottom of the overlay's border, as ARGB.");
         ENABLE_OVERSTRESSED_TOOLTIP = config.getBoolean("enableOverstressedTooltip", CLIENT, true,
             "Explain an overstressed network to anyone looking at it.");
+        RAINBOW_DEBUG = config.getBoolean("rainbowDebug", CLIENT, false,
+            "While the F3 screen is open, colour each kinetic network and outline where the one looked at"
+                + " takes its rotation from.");
     }
 }
