@@ -22,15 +22,15 @@ import org.joml.Matrix4f;
  *
  * <p>The renderer runs as usual and stays the only description of what a block looks like. While it
  * runs, each cutout model is recorded here, and once the backend has taken the recording over, the
- * model is no longer written vertex by vertex. Items, fluids, scrolling textures and translucent
+ * model is no longer written vertex by vertex. Items, fluids and translucent
  * geometry are drawn as before. Nothing here depends on a particular backend.
  */
 @SideOnly(Side.CLIENT)
 public final class InstancedModels {
 
     /** One model, placed relative to the block's own corner. */
-    public record Part(SuperByteBuffer model, ResourceLocation texture, boolean diffuse, Matrix4f transform,
-                       int red, int green, int blue, int alpha, int light) {}
+    public record Part(SuperByteBuffer model, @Nullable ModelBuffer.UvShift uvShift, ResourceLocation texture,
+                       boolean diffuse, Matrix4f transform, int red, int green, int blue, int alpha, int light) {}
 
     private static final Map<TileEntity, InstancedModels> ALL = new ConcurrentHashMap<>();
 
@@ -90,10 +90,10 @@ public final class InstancedModels {
      * @param transform from model space to the space the renderer draws in
      * @return whether the backend draws this model, so the caller must not
      */
-    static boolean record(SuperByteBuffer model, ResourceLocation texture, boolean diffuse, Matrix4f transform,
-                          int red, int green, int blue, int alpha, int light) {
+    static boolean record(SuperByteBuffer model, @Nullable ModelBuffer.UvShift uvShift, ResourceLocation texture,
+                          boolean diffuse, Matrix4f transform, int red, int green, int blue, int alpha, int light) {
         Matrix4f local = new Matrix4f(transform).translateLocal(-originX, -originY, -originZ);
-        recording.parts.add(new Part(model, texture, diffuse, local, red, green, blue, alpha, light));
+        recording.parts.add(new Part(model, uvShift, texture, diffuse, local, red, green, blue, alpha, light));
         return recording.taken;
     }
 }

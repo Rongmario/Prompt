@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.backport.render;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -59,6 +60,15 @@ public final class ModelBuffer {
          * @param out receives the replacement u in slot 0 and v in slot 1
          */
         void shift(float u, float v, float[] out);
+
+        /**
+         * The nearest of a few fixed shifts, each of which an instancing backend keeps as a model
+         * of its own, or null for a shift it cannot keep. Snapped shifts must be equal when they
+         * move the texture the same way.
+         */
+        default @Nullable UvShift snapped() {
+            return null;
+        }
     }
 
     /**
@@ -69,9 +79,10 @@ public final class ModelBuffer {
         if (model == null) {
             return;
         }
-        ResourceLocation texture = InstancedModels.isRecording() && uvShift == null
+        UvShift snapped = uvShift == null ? null : uvShift.snapped();
+        ResourceLocation texture = InstancedModels.isRecording() && (uvShift == null || snapped != null)
             ? consumer.instancingTexture() : null;
-        if (texture != null && InstancedModels.record(SuperByteBufferCache.model(model), texture, true,
+        if (texture != null && InstancedModels.record(SuperByteBufferCache.model(model), snapped, texture, true,
             pose.last().pose(), tint >> 16 & 0xFF, tint >> 8 & 0xFF, tint & 0xFF, tint >>> 24, packedLight)) {
             return;
         }

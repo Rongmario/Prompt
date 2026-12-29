@@ -135,9 +135,10 @@ public final class SuperByteBuffer {
         this.positionMatrix.set(pose.last().pose()).mul(local);
         this.normalMatrix.set(pose.last().normal()).mul(this.transforms.last().normal());
 
-        ResourceLocation texture = InstancedModels.isRecording() && this.lightWorld == null && this.uvShift == null
-            ? consumer.instancingTexture() : null;
-        if (texture != null && InstancedModels.record(this, texture, !this.disableDiffuse, this.positionMatrix,
+        ModelBuffer.UvShift snapped = this.uvShift == null ? null : this.uvShift.snapped();
+        ResourceLocation texture = InstancedModels.isRecording() && this.lightWorld == null
+            && (this.uvShift == null || snapped != null) ? consumer.instancingTexture() : null;
+        if (texture != null && InstancedModels.record(this, snapped, texture, !this.disableDiffuse, this.positionMatrix,
             this.red, this.green, this.blue, this.alpha, this.packedLight)) {
             this.reset();
             return;

@@ -77,10 +77,25 @@ public final class SpriteShift {
      * @param vScroll how far down the sheet to slide, as a fraction of the whole sheet
      */
     public ModelBuffer.UvShift scrolling(float vScroll) {
-        return (u, v, out) -> {
-            TextureAtlasSprite from = this.original();
+        return new Scroll(this, vScroll);
+    }
+
+    private record Scroll(SpriteShift sprite, float vScroll) implements ModelBuffer.UvShift {
+
+        /** A half texel of a 16 pixel frame, which is finer than the eye follows on a moving belt. */
+        private static final int STEPS_PER_FRAME = 32;
+
+        @Override
+        public void shift(float u, float v, float[] out) {
+            TextureAtlasSprite from = this.sprite.original();
             out[0] = from.getUnInterpolatedU(u) / 16.0F;
-            out[1] = from.getUnInterpolatedV(v) / 16.0F * this.frameSpan + vScroll;
-        };
+            out[1] = from.getUnInterpolatedV(v) / 16.0F * this.sprite.frameSpan + this.vScroll;
+        }
+
+        @Override
+        public ModelBuffer.UvShift snapped() {
+            float step = this.sprite.frameSpan / STEPS_PER_FRAME;
+            return new Scroll(this.sprite, Math.round(this.vScroll / step) * step);
+        }
     }
 }

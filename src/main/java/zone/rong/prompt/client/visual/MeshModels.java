@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.client.visual;
 
+import javax.annotation.Nullable;
+import zone.rong.prompt.backport.render.ModelBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,7 +36,8 @@ final class MeshModels {
 
     private static final RendererReloadCache<Key, Model> CACHE = new RendererReloadCache<>(MeshModels::create);
 
-    record Key(SuperByteBuffer model, ResourceLocation texture, boolean diffuse) {}
+    record Key(SuperByteBuffer model, @Nullable ModelBuffer.UvShift uvShift, ResourceLocation texture,
+               boolean diffuse) {}
 
     private MeshModels() {}
 
@@ -56,10 +59,22 @@ final class MeshModels {
                 }
             }
             if (count > 0) {
+                if (key.uvShift() != null) {
+                    shift(quads, count, key.uvShift());
+                }
                 meshes.add(new Model.ConfiguredMesh(material(key.texture(), shaded), new Quads(quads, count / STRIDE)));
             }
         }
         return new SimpleModel(meshes);
+    }
+
+    private static void shift(int[] quads, int count, ModelBuffer.UvShift uvShift) {
+        float[] uv = new float[2];
+        for (int base = 0; base < count; base += STRIDE) {
+            uvShift.shift(Float.intBitsToFloat(quads[base + 4]), Float.intBitsToFloat(quads[base + 5]), uv);
+            quads[base + 4] = Float.floatToRawIntBits(uv[0]);
+            quads[base + 5] = Float.floatToRawIntBits(uv[1]);
+        }
     }
 
     private static Material material(ResourceLocation texture, boolean shaded) {

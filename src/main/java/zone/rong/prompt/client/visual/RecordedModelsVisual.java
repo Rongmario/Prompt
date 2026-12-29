@@ -7,6 +7,7 @@ package zone.rong.prompt.client.visual;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 import dev.engine_room.flywheel.api.instance.Instance;
@@ -67,7 +68,8 @@ final class RecordedModelsVisual<T extends TileEntity> extends AbstractBlockEnti
     }
 
     private Slot createSlot(InstancedModels.Part part) {
-        MeshModels.Key key = new MeshModels.Key(part.model(), part.texture(), part.diffuse());
+        MeshModels.Key key = new MeshModels.Key(part.model(), part.uvShift(), part.texture(),
+            part.diffuse());
         return new Slot(key, this.instancerProvider()
             .instancer(InstanceTypes.TRANSFORMED, MeshModels.get(key))
             .createInstance());
@@ -98,6 +100,7 @@ final class RecordedModelsVisual<T extends TileEntity> extends AbstractBlockEnti
 
         boolean matches(InstancedModels.Part part) {
             return this.key.model() == part.model() && this.key.diffuse() == part.diffuse()
+                && Objects.equals(this.key.uvShift(), part.uvShift())
                 && this.key.texture().equals(part.texture());
         }
     }
