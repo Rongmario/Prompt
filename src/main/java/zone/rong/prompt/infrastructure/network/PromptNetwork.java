@@ -5,6 +5,8 @@
 
 package zone.rong.prompt.infrastructure.network;
 
+import zone.rong.prompt.content.logistics.tableCloth.ClothStockRequestPacket;
+import zone.rong.prompt.content.logistics.tableCloth.ClothStockPacket;
 import zone.rong.prompt.content.equipment.wrench.RadialWrenchPacket;
 import zone.rong.prompt.content.equipment.zapper.ZapperBeamPacket;
 import zone.rong.prompt.content.fluids.transfer.FluidSplashPacket;
@@ -242,6 +244,8 @@ public final class PromptNetwork {
         toClient(FluidSplashPacket.class, id++);
         toClient(ZapperBeamPacket.class, id++);
         toServer(RadialWrenchPacket.class, id++);
+        toServer(ClothStockRequestPacket.class, id++);
+        toClient(ClothStockPacket.class, id++);
         toClient(ServerSpeedPacket.class, id);
     }
 

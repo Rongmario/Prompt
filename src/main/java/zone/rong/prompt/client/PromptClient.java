@@ -636,7 +636,6 @@ public final class PromptClient {
     public static void onRenderOverlay(RenderGameOverlayEvent.Post event) {
         GoggleOverlayRenderer.render(event);
         BlueprintOverlayRenderer.render(event);
-        TableClothOverlayRenderer.render(event);
         if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) {
             ValueSettingsClient.renderOverlay(event.getResolution());
             RemainingAirOverlay.render(event.getResolution());
@@ -689,6 +688,7 @@ public final class PromptClient {
                 WorldshaperRenderHandler.tick();
                 HatLayer.tick();
                 BlueprintOverlayRenderer.tick();
+                TableClothOverlayRenderer.tick();
                 KineticDebugger.tick();
                 SymmetryMirrorRenderer.tick();
                 GhostBlocks.tick();
