@@ -447,7 +447,7 @@ public final class TrackPlacement {
         return TrackBlockEntity.getOrCreate(world, pos);
     }
 
-    private static int countTracks(EntityPlayer player) {
+    public static int countTracks(EntityPlayer player) {
         Item track = Item.getItemFromBlock(AllBlocks.TRACK.get());
         int count = 0;
         for (ItemStack stack : player.inventory.mainInventory) {

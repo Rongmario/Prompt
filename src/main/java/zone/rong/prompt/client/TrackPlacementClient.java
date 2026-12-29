@@ -86,6 +86,10 @@ public final class TrackPlacementClient {
                     + I18n.format(info.message)), true);
         }
         outline(info);
+        if (info.requiredTracks > 0 && !player.capabilities.isCreativeMode) {
+            BlueprintOverlayRenderer.showCost(new ItemStack(item), info.requiredTracks,
+                TrackPlacement.countTracks(player) >= info.requiredTracks);
+        }
     }
 
     private static void outline(TrackPlacement.Info info) {

@@ -210,7 +210,7 @@ public class BlueprintEntity extends EntityHanging implements IEntityAdditionalS
     }
 
     /** The section at a point given from the middle of the sheet, counted from the bottom left. */
-    private int sectionAt(Vec3d hit) {
+    public int sectionAt(Vec3d hit) {
         return this.cell(hit, this.right()) + this.cell(hit, this.up()) * this.size;
     }
 
@@ -344,7 +344,8 @@ public class BlueprintEntity extends EntityHanging implements IEntityAdditionalS
         return count;
     }
 
-    private static int findIngredient(EntityPlayer player, ItemStack needed, int[] taken) {
+    /** @return an inventory slot with one more of {@code needed} than is {@code taken} from it, or -1 */
+    public static int findIngredient(EntityPlayer player, ItemStack needed, int[] taken) {
         for (int slot = 0; slot < taken.length; slot++) {
             ItemStack stack = player.inventory.getStackInSlot(slot);
             if (stack.getCount() > taken[slot] && FilterItemStack.of(needed).test(stack)) {

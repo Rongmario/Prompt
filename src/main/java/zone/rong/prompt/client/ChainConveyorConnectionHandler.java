@@ -19,6 +19,7 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import zone.rong.prompt.AllItems;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorBlockEntity;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorConnectionPacket;
 import zone.rong.prompt.content.logistics.chainConveyor.ChainConveyorConnections;
@@ -131,6 +132,11 @@ public final class ChainConveyorConnectionHandler {
 
         String problem = problem(player, from, to);
         int color = problem == null ? 0x95CD41 : 0xEA5C2B;
+        if (!player.capabilities.isCreativeMode
+            && (problem == null || problem.equals("chain_conveyor.not_enough_chains"))) {
+            BlueprintOverlayRenderer.showCost(AllItems.CHAIN.asStack(),
+                ChainConveyorConnections.cost(to.subtract(from)), problem == null);
+        }
         if (problem == null) {
             PromptLang.translate("chain_conveyor.valid_connection")
                 .style(TextFormatting.GREEN).sendStatus(player);
