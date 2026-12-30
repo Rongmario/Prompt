@@ -188,6 +188,11 @@ public final class CartsAndActorsCheck implements WorldCheck {
                 instanceof AbstractContraptionEntity seen) || seen.getContraption() == null) {
             return;
         }
+
+        // The structure can reach the client before the wall behind it does.
+        if (client.world.getBlockState(this.rig.south()).getBlock() != Blocks.NOTEBLOCK) {
+            return;
+        }
         boolean start = event.phase == TickEvent.Phase.START;
         if (start) {
             this.clientTicks++;
