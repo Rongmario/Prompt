@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 - 2026-12-30
+
+### Testing
+
+- Wait for the wall before clicking the carried lever *[commit by [@Rongmario](https://github.com/Rongmario) in [e2275a3](https://github.com/Rongmario/Prompt/commit/e2275a37d55c4105893c60cfa43e1048b009aaaf)]*
+
+**Full Changelog**: https://github.com/Rongmario/Prompt/compare/0.4.0...0.4.1
+
 ## 0.4.0 - 2026-12-30
 
 > [!WARNING]
