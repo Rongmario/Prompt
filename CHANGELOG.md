@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 - 2026-12-30
+
+> [!WARNING]
+> This version has breaking changes! More details below.
+
+### Breaking Changes
+
+- Stop allocating poses, item matrices and unmoved parts every frame *[commit by [@Rongmario](https://github.com/Rongmario) in [5904f3e](https://github.com/Rongmario/Prompt/commit/5904f3ec18dfaf87d92e4c1bccbfca375a50137b)]*
+  - A PoseStack.Pose kept past its popPose() is now overwritten by the next push.
+- Draw contraptions, kinetics, items and curved track on the GPU *[commit by [@Rongmario](https://github.com/Rongmario) in [839865a](https://github.com/Rongmario/Prompt/commit/839865aaa8047a1e566b91e875d29c9c1c1082f3)]*
+  - ContraptionEntityRenderer.applyLocalTransforms() is now public, and InstancedModels.Part has a new item component.
+
+**Full Changelog**: https://github.com/Rongmario/Prompt/compare/0.3.0...0.4.0
+
 ## 0.3.0 - 2026-12-29
 
 > [!WARNING]
