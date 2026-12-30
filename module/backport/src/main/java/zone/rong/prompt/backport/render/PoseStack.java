@@ -5,8 +5,8 @@
 
 package zone.rong.prompt.backport.render;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.ArrayList;
+import java.util.List;
 
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -30,26 +30,34 @@ import org.joml.Vector3f;
 @SideOnly(Side.CLIENT)
 public final class PoseStack {
 
-    private final Deque<Pose> stack = new ArrayDeque<>();
+    /** Every depth the stack has reached, so that pushing again reuses its matrices. */
+    private final List<Pose> levels = new ArrayList<>();
+    private int top;
 
     public PoseStack() {
-        this.stack.add(new Pose(new Matrix4f(), new Matrix3f()));
+        this.levels.add(new Pose(new Matrix4f(), new Matrix3f()));
     }
 
+    /** A later push to the same depth overwrites this entry, so do not keep it past its pop. */
     public Pose last() {
-        return this.stack.getLast();
+        return this.levels.get(this.top);
     }
 
     public void pushPose() {
         Pose last = this.last();
-        this.stack.addLast(new Pose(new Matrix4f(last.pose()), new Matrix3f(last.normal())));
+        if (++this.top == this.levels.size()) {
+            this.levels.add(new Pose(new Matrix4f(), new Matrix3f()));
+        }
+        Pose next = this.levels.get(this.top);
+        next.pose.set(last.pose);
+        next.normal.set(last.normal);
     }
 
     public void popPose() {
-        if (this.stack.size() == 1) {
+        if (this.top == 0) {
             throw new IllegalStateException("Popped an empty pose stack");
         }
-        this.stack.removeLast();
+        this.top--;
     }
 
     public void translate(double x, double y, double z) {
@@ -112,11 +120,11 @@ public final class PoseStack {
     }
 
     public boolean clear() {
-        return this.stack.size() == 1;
+        return this.top == 0;
     }
 
     public int depth() {
-        return this.stack.size();
+        return this.top + 1;
     }
 
     /**

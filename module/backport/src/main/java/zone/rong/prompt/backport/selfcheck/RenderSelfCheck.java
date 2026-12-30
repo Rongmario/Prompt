@@ -62,6 +62,11 @@ public final class RenderSelfCheck {
         assert position(pose, 0, 0, 0).x == 1.0F : "popping has to undo the child's transform";
         assert pose.clear();
 
+        pose.pushPose();
+        assert pose.depth() == 2;
+        assert position(pose, 0, 0, 0).x == 1.0F : "a push after a pop must not see what the popped pose held";
+        pose.popPose();
+
         boolean threw = false;
         try {
             pose.popPose();

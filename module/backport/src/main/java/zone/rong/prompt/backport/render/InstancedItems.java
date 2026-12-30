@@ -16,11 +16,14 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
+import net.minecraftforge.client.model.BakedItemModel;
+import net.minecraftforge.client.model.PerspectiveMapWrapper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Matrix4f;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -41,6 +44,11 @@ public final class InstancedItems {
 
     private static final Map<IBakedModel, Info> INFO = new IdentityHashMap<>();
     private static final Map<Key, SuperByteBuffer> BUFFERS = new HashMap<>();
+    /**
+     * The display transform of each model that always answers with the same one, which Forge's two
+     * standard item models do. Any other model is asked every time.
+     */
+    private static final Map<IBakedModel, Matrix4f> DISPLAY = new IdentityHashMap<>();
 
     private static final Matrix4f TRANSFORM = new Matrix4f();
     private static final Matrix4f PERSPECTIVE = new Matrix4f();
@@ -48,17 +56,28 @@ public final class InstancedItems {
     private InstancedItems() {}
 
     /**
+     * Records a stack shown as {@code TransformType.FIXED} shows it.
+     *
      * @return whether the backend draws this stack, so the caller must not
      */
-    public static boolean record(ItemStack stack, ItemCameraTransforms.TransformType type, PoseStack pose,
-                                 int packedLight) {
+    public static boolean record(ItemStack stack, PoseStack pose, int packedLight) {
         if (!InstancedModels.isRecording() || stack.isEmpty() || stack.hasEffect()) {
             return false;
         }
         IBakedModel model = Minecraft.getMinecraft().getRenderItem()
             .getItemModelWithOverrides(stack, null, null);
-        Pair<? extends IBakedModel, javax.vecmath.Matrix4f> perspective = model.handlePerspective(type);
-        IBakedModel drawn = perspective.getLeft();
+        IBakedModel drawn = model;
+        Matrix4f display = DISPLAY.get(model);
+        if (display == null) {
+            Pair<? extends IBakedModel, javax.vecmath.Matrix4f> perspective =
+                model.handlePerspective(ItemCameraTransforms.TransformType.FIXED);
+            drawn = perspective.getLeft();
+            display = convert(perspective.getRight());
+            if ((model.getClass() == BakedItemModel.class || model.getClass() == PerspectiveMapWrapper.class)
+                && DISPLAY.size() < LIMIT) {
+                DISPLAY.put(model, new Matrix4f(display));
+            }
+        }
         Info info = INFO.get(drawn);
         if (info == null) {
             if (INFO.size() >= LIMIT) {
@@ -75,13 +94,7 @@ public final class InstancedItems {
             return false;
         }
 
-        TRANSFORM.set(pose.last().pose());
-        javax.vecmath.Matrix4f m = perspective.getRight();
-        if (m != null) {
-            TRANSFORM.mul(PERSPECTIVE.set(m.m00, m.m10, m.m20, m.m30, m.m01, m.m11, m.m21, m.m31,
-                m.m02, m.m12, m.m22, m.m32, m.m03, m.m13, m.m23, m.m33));
-        }
-        TRANSFORM.translate(-0.5F, -0.5F, -0.5F);
+        TRANSFORM.set(pose.last().pose()).mul(display).translate(-0.5F, -0.5F, -0.5F);
         return InstancedModels.record(buffer, null, TextureMap.LOCATION_BLOCKS_TEXTURE, true, true, TRANSFORM,
             0xFF, 0xFF, 0xFF, 0xFF, packedLight);
     }
@@ -90,6 +103,14 @@ public final class InstancedItems {
     static void invalidate() {
         INFO.clear();
         BUFFERS.clear();
+        DISPLAY.clear();
+    }
+
+    /** Into a shared matrix, which the next call overwrites. */
+    private static Matrix4f convert(@Nullable javax.vecmath.Matrix4f m) {
+        return m == null ? PERSPECTIVE.identity()
+            : PERSPECTIVE.set(m.m00, m.m10, m.m20, m.m30, m.m01, m.m11, m.m21, m.m31,
+                m.m02, m.m12, m.m22, m.m32, m.m03, m.m13, m.m23, m.m33);
     }
 
     private static SuperByteBuffer buffer(ItemStack stack, IBakedModel model, int[] tintIndices) {

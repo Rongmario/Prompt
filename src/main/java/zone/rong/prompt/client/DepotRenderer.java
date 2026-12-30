@@ -146,7 +146,7 @@ public final class DepotRenderer extends BlockEntityRenderer<DepotBlockEntity> {
     }
 
     static void drawItem(PoseStack pose, ItemStack stack, int packedLight) {
-        if (InstancedItems.record(stack, ItemCameraTransforms.TransformType.FIXED, pose, packedLight)) {
+        if (InstancedItems.record(stack, pose, packedLight)) {
             return;
         }
         MATRIX.clear();

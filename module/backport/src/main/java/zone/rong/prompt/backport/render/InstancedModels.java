@@ -8,6 +8,7 @@ package zone.rong.prompt.backport.render;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 
@@ -34,13 +35,19 @@ public final class InstancedModels {
                        boolean diffuse, boolean item, Matrix4f transform, int red, int green, int blue, int alpha,
                        int light) {}
 
+    /** A move this small is rounding, which changes as the viewer moves past a part that stands still. */
+    private static final float ROUNDING = 1.0E-4F;
+
     private static final Map<TileEntity, InstancedModels> ALL = new ConcurrentHashMap<>();
 
     private static InstancedModels recording;
     /** Takes what a renderer draws into its block's own space. */
     private static final Matrix4f TO_LOCAL = new Matrix4f();
+    private static final Matrix4f LOCAL = new Matrix4f();
 
     private final List<Part> parts = new ArrayList<>();
+    /** How many parts the running renderer has drawn so far. */
+    private int drawn;
     private boolean dirty;
     private boolean taken;
 
@@ -57,7 +64,7 @@ public final class InstancedModels {
     }
 
     /**
-     * @return what was recorded since the last call, or null when the renderer has not run since
+     * @return what the renderer drew last, or null when that has not changed since the last call
      */
     public @Nullable List<Part> take() {
         if (!this.dirty) {
@@ -87,12 +94,15 @@ public final class InstancedModels {
     private static void start(TileEntity blockEntity) {
         recording = ALL.get(blockEntity);
         if (recording != null) {
-            recording.parts.clear();
-            recording.dirty = true;
+            recording.drawn = 0;
         }
     }
 
     public static void end() {
+        if (recording != null && recording.drawn < recording.parts.size()) {
+            recording.parts.subList(recording.drawn, recording.parts.size()).clear();
+            recording.dirty = true;
+        }
         recording = null;
     }
 
@@ -107,8 +117,24 @@ public final class InstancedModels {
     static boolean record(SuperByteBuffer model, @Nullable ModelBuffer.UvShift uvShift, ResourceLocation texture,
                           boolean diffuse, boolean item, Matrix4f transform, int red, int green, int blue,
                           int alpha, int light) {
-        Matrix4f local = TO_LOCAL.mul(transform, new Matrix4f());
-        recording.parts.add(new Part(model, uvShift, texture, diffuse, item, local, red, green, blue, alpha, light));
+        TO_LOCAL.mul(transform, LOCAL);
+        List<Part> parts = recording.parts;
+        int index = recording.drawn++;
+        Part last = index < parts.size() ? parts.get(index) : null;
+        if (last != null && last.model == model && last.diffuse == diffuse && last.item == item
+            && last.red == red && last.green == green && last.blue == blue && last.alpha == alpha
+            && last.light == light && Objects.equals(last.uvShift, uvShift) && last.texture.equals(texture)
+            && last.transform.equals(LOCAL, ROUNDING)) {
+            return recording.taken;
+        }
+        Part part = new Part(model, uvShift, texture, diffuse, item, new Matrix4f(LOCAL), red, green, blue, alpha,
+            light);
+        if (last == null) {
+            parts.add(part);
+        } else {
+            parts.set(index, part);
+        }
+        recording.dirty = true;
         return recording.taken;
     }
 }

@@ -57,10 +57,17 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.init.Biomes;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.init.Items;
 import java.nio.IntBuffer;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.ScreenShotHelper;
@@ -95,6 +102,8 @@ import zone.rong.prompt.Prompt;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.render.BlockEntityRenderers;
 import zone.rong.prompt.backport.render.BufferSource;
+import zone.rong.prompt.backport.render.InstancedItems;
+import zone.rong.prompt.backport.render.InstancedModels;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.OverlayTexture;
 import zone.rong.prompt.backport.render.PartialModel;
@@ -177,6 +186,7 @@ public final class ClientBaseCheck implements WorldCheck {
                 buffers(this.clientFailures);
                 structures(this.clientFailures);
                 spinning(this.clientFailures);
+                recording(this.clientFailures);
                 clock(this.clientFailures);
                 waterWheelWood(this.clientFailures);
                 cuckooFigure(this.clientFailures);
@@ -507,6 +517,86 @@ public final class ClientBaseCheck implements WorldCheck {
         }
     }
 
+    /** A visual hears about its parts again only when they change, wherever the viewer stands. */
+    private static void recording(List<String> failures) {
+        TileEntity tile = new TileEntityChest();
+        InstancedModels models = InstancedModels.register(tile);
+        Vertices drawn = new Vertices() {
+
+            @Override
+            public ResourceLocation instancingTexture() {
+                return TextureMap.LOCATION_BLOCKS_TEXTURE;
+            }
+        };
+        SuperByteBuffer shaft = SuperByteBufferCache.partial(AllPartialModels.SHAFT_HALF);
+        Matrix4f near = new Matrix4f().translation(3, 4, 5);
+        Matrix4f far = new Matrix4f().translation(57.3F, -12.9F, 41.7F);
+        BiConsumer<Matrix4f, Consumer<PoseStack>> render = (view, renderer) -> {
+            PoseStack pose = new PoseStack();
+            pose.mulPose(view);
+            InstancedModels.beginCarried(tile, view, BlockPos.ORIGIN);
+            renderer.accept(pose);
+            InstancedModels.end();
+        };
+        Consumer<PoseStack> still = pose -> {
+            pose.translate(0.1F, 0.2F, 0.3F);
+            shaft.light(0xF000F0).renderInto(pose, drawn);
+        };
+
+        render.accept(near, still);
+        expectParts(models, 1, "a part drawn for the first time", failures);
+        drawn.all.clear();
+        render.accept(near, still);
+        expectParts(models, -1, "a part that has not changed", failures);
+        render.accept(far, still);
+        expectParts(models, -1, "a part that stands still while the viewer moves", failures);
+        if (!drawn.all.isEmpty()) {
+            failures.add("a renderer still draws a part that the backend has taken");
+        }
+        render.accept(far, pose -> {
+            pose.translate(0.11F, 0.2F, 0.3F);
+            shaft.light(0xF000F0).renderInto(pose, drawn);
+        });
+        expectParts(models, 1, "a part that moved", failures);
+        render.accept(far, pose -> {
+            pose.translate(0.11F, 0.2F, 0.3F);
+            shaft.light(0x500050).renderInto(pose, drawn);
+        });
+        expectParts(models, 1, "a part whose light changed", failures);
+        render.accept(far, pose -> {});
+        expectParts(models, 0, "a part that is no longer drawn", failures);
+
+        // The second round takes each item's display transform from the cache.
+        for (ItemStack stack : new ItemStack[] { new ItemStack(Items.IRON_INGOT), new ItemStack(Blocks.STONE) }) {
+            IBakedModel model = Minecraft.getMinecraft().getRenderItem().getItemModelWithOverrides(stack, null, null);
+            javax.vecmath.Matrix4f m = model.handlePerspective(ItemCameraTransforms.TransformType.FIXED).getRight();
+            Matrix4f display = m == null ? new Matrix4f() : new Matrix4f(m.m00, m.m10, m.m20, m.m30, m.m01, m.m11,
+                m.m21, m.m31, m.m02, m.m12, m.m22, m.m32, m.m03, m.m13, m.m23, m.m33);
+            for (float x : new float[] { 0.25F, 0.5F }) {
+                render.accept(near, pose -> {
+                    pose.translate(x, 0, 0);
+                    InstancedItems.record(stack, pose, 0xF000F0);
+                });
+                List<InstancedModels.Part> parts = models.take();
+                Matrix4f expected = new Matrix4f().translation(x, 0, 0).mul(display).translate(-0.5F, -0.5F, -0.5F);
+                if (parts == null || parts.size() != 1 || !parts.getFirst().transform().equals(expected, 1.0E-4F)) {
+                    failures.add("a recorded " + stack.getItem().getRegistryName() + " sits at " + parts + ", not "
+                        + expected);
+                }
+            }
+        }
+        InstancedModels.unregister(tile, models);
+    }
+
+    /** @param count how many parts the visual is handed, or -1 for none because nothing changed */
+    private static void expectParts(InstancedModels models, int count, String what, List<String> failures) {
+        List<InstancedModels.Part> parts = models.take();
+        int handed = parts == null ? -1 : parts.size();
+        if (handed != count) {
+            failures.add(what + " hands the visual " + handed + " parts, not " + count);
+        }
+    }
+
     /** A drill and a fan turn the way their shaft does, whichever way they face. */
     private static void spinning(List<String> failures) {
         PoseStack pose = new PoseStack();
@@ -595,7 +685,7 @@ public final class ClientBaseCheck implements WorldCheck {
     }
 
     /** Position, colour, texture coordinates, overlay, light and normal of every vertex written. */
-    static final class Vertices implements VertexConsumer {
+    static class Vertices implements VertexConsumer {
 
         final List<float[]> all = new ArrayList<>();
 
