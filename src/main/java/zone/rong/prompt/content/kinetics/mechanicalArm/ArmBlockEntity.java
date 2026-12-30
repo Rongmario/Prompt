@@ -535,9 +535,17 @@ public class ArmBlockEntity extends KineticBlockEntity implements TransformableB
         }
     }
 
+    // The renderer's culling asks many times a frame.
+    private BlockPos renderBoundsPos;
+    private AxisAlignedBB renderBounds;
+
     @Override
     @SideOnly(Side.CLIENT)
     public AxisAlignedBB getRenderBoundingBox() {
-        return new AxisAlignedBB(this.pos).grow(3);
+        if (this.renderBoundsPos != this.pos) {
+            this.renderBoundsPos = this.pos;
+            this.renderBounds = new AxisAlignedBB(this.pos).grow(3);
+        }
+        return this.renderBounds;
     }
 }

@@ -20,6 +20,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Matrix4f;
 import zone.rong.prompt.backport.render.InstancedModels;
+import zone.rong.prompt.content.contraptions.ContraptionWorld;
 
 /** One instance for each model the block entity's renderer drew last. */
 @SideOnly(Side.CLIENT)
@@ -28,6 +29,8 @@ final class RecordedModelsVisual<T extends TileEntity> extends AbstractBlockEnti
     private final InstancedModels models;
     private final List<Slot> slots = new ArrayList<>();
     private final Matrix4f pose = new Matrix4f();
+    /** Items go out of sight with their renderer, where models that are part of the block stay. */
+    private boolean itemsHidden;
 
     RecordedModelsVisual(VisualizationContext context, T blockEntity, float partialTick) {
         super(context, blockEntity, partialTick);
@@ -37,6 +40,16 @@ final class RecordedModelsVisual<T extends TileEntity> extends AbstractBlockEnti
 
     /** CrankShaft may delete a visual from a worker thread. */
     synchronized void apply() {
+        boolean far = !(this.blockEntity.getWorld() instanceof ContraptionWorld)
+            && !InstancedRendering.inRange(this.blockEntity);
+        if (far != this.itemsHidden) {
+            this.itemsHidden = far;
+            for (Slot slot : this.slots) {
+                if (slot.key.item()) {
+                    slot.instance.setVisible(!far);
+                }
+            }
+        }
         List<InstancedModels.Part> parts = this.models.take();
         if (parts == null) {
             return;
@@ -69,7 +82,7 @@ final class RecordedModelsVisual<T extends TileEntity> extends AbstractBlockEnti
 
     private Slot createSlot(InstancedModels.Part part) {
         MeshModels.Key key = new MeshModels.Key(part.model(), part.uvShift(), part.texture(),
-            part.diffuse());
+            part.diffuse(), part.item());
         return new Slot(key, this.instancerProvider()
             .instancer(InstanceTypes.TRANSFORMED, MeshModels.get(key))
             .createInstance());
@@ -100,6 +113,7 @@ final class RecordedModelsVisual<T extends TileEntity> extends AbstractBlockEnti
 
         boolean matches(InstancedModels.Part part) {
             return this.key.model() == part.model() && this.key.diffuse() == part.diffuse()
+                && this.key.item() == part.item()
                 && Objects.equals(this.key.uvShift(), part.uvShift())
                 && this.key.texture().equals(part.texture());
         }

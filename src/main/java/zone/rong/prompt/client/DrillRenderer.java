@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -31,6 +32,13 @@ public final class DrillRenderer extends BlockEntityRenderer<DrillBlockEntity> {
         float angle = KineticBlockEntityRenderer.angle(blockEntity, partialTick, blockEntity.getSpeed());
 
         draw(facing, angle, pose, buffer, packedLight, packedOverlay);
+    }
+
+    /** What a visual draws in place of this renderer. */
+    public static void parts(DrillBlockEntity blockEntity, IBlockState state, KineticParts parts) {
+        EnumFacing facing = state.getValue(DirectionalKineticBlock.FACING);
+        parts.turning(SuperByteBufferCache.partialFacing(AllPartialModels.DRILL_HEAD, facing), facing.getAxis(),
+            blockEntity.getSpeed(), KineticBlockEntityRenderer.angleOffset(blockEntity, facing.getAxis()));
     }
 
     public static void renderInContraption(MovementContext context, PoseStack pose, MultiBufferSource buffer,

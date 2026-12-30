@@ -24,14 +24,14 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public final class SpriteShift {
 
     private final ResourceLocation original;
-    private final ResourceLocation sheet;
+    private final ResourceLocation sheetTexture;
     private final float frameSpan;
 
     private TextureAtlasSprite originalSprite;
 
     private SpriteShift(ResourceLocation original, ResourceLocation sheet, int frames) {
         this.original = original;
-        this.sheet = sheet;
+        this.sheetTexture = new ResourceLocation(sheet.getNamespace(), "textures/" + sheet.getPath() + ".png");
         this.frameSpan = 1.0F / frames;
     }
 
@@ -50,8 +50,7 @@ public final class SpriteShift {
      * The sheet as a bindable texture path, which is what a render type wants.
      */
     public ResourceLocation sheetTexture() {
-        return new ResourceLocation(this.sheet.getNamespace(),
-            "textures/" + this.sheet.getPath() + ".png");
+        return this.sheetTexture;
     }
 
     /**

@@ -21,8 +21,8 @@ public final class ControlledContraptionEntityRenderer
     extends ContraptionEntityRenderer<ControlledContraptionEntity> {
 
     @Override
-    protected void applyLocalTransforms(ControlledContraptionEntity entity, PoseStack pose,
-                                        float partialTick) {
+    public void applyLocalTransforms(ControlledContraptionEntity entity, PoseStack pose,
+                                     float partialTick) {
         EnumFacing.Axis axis = entity.getRotationAxis();
         if (axis == null) {
             return;

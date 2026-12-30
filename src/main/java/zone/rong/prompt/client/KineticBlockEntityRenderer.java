@@ -55,8 +55,26 @@ public class KineticBlockEntityRenderer<T extends KineticBlockEntity> extends Bl
 
     protected void renderSafe(T blockEntity, IBlockState state, float partialTick, PoseStack pose,
                               VertexConsumer consumer, int packedLight) {
-        renderRotating(this.getRotatedModel(blockEntity, state), blockEntity, axisOf(state),
-            angle(blockEntity, partialTick, blockEntity.getSpeed()), pose, consumer, packedLight);
+        this.parts(blockEntity, state, new KineticParts() {
+
+            @Override
+            public void turning(SuperByteBuffer model, EnumFacing.Axis axis, float speed, float offset) {
+                renderRotating(model, blockEntity, axis, angle(partialTick, speed) + offset, pose, consumer,
+                    packedLight);
+            }
+
+            @Override
+            public void still(SuperByteBuffer model) {
+                model.light(packedLight).renderInto(pose, consumer);
+            }
+        });
+    }
+
+    /** The models this component is drawn from, when it draws nothing else. */
+    public void parts(T blockEntity, IBlockState state, KineticParts parts) {
+        EnumFacing.Axis axis = axisOf(state);
+        parts.turning(this.getRotatedModel(blockEntity, state), axis, blockEntity.getSpeed(),
+            angleOffset(blockEntity, axis));
     }
 
     protected SuperByteBuffer getRotatedModel(T blockEntity, IBlockState state) {
@@ -74,7 +92,8 @@ public class KineticBlockEntityRenderer<T extends KineticBlockEntity> extends Bl
             .renderInto(pose, consumer);
     }
 
-    private static int tint(KineticBlockEntity blockEntity) {
+    /** White, or the colour that shows the component's stress. */
+    public static int tint(KineticBlockEntity blockEntity) {
         if (blockEntity.network != null && KineticDebugger.isActive()) {
             return KineticDebugger.colorOf(blockEntity.network);
         }
@@ -94,11 +113,13 @@ public class KineticBlockEntityRenderer<T extends KineticBlockEntity> extends Bl
 
     /** How far a component has turned, set off so its teeth fall between its neighbours'. */
     public static float angle(KineticBlockEntity blockEntity, float partialTick, float speed) {
-        IBlockState state = blockEntity.getBlockState();
-        EnumFacing.Axis axis = axisOf(state);
-        float angle = angle(partialTick, speed) + shaftOffset(blockEntity, axis);
-        return ICogWheel.isLargeCog(state) && staggerOffset(blockEntity.getPos(), axis) == 0
-            ? angle + LARGE_TOOTH : angle;
+        return angle(partialTick, speed) + angleOffset(blockEntity, axisOf(blockEntity.getBlockState()));
+    }
+
+    protected static float angleOffset(KineticBlockEntity blockEntity, EnumFacing.Axis axis) {
+        float offset = shaftOffset(blockEntity, axis);
+        return ICogWheel.isLargeCog(blockEntity.getBlockState()) && staggerOffset(blockEntity.getPos(), axis) == 0
+            ? offset + LARGE_TOOTH : offset;
     }
 
     /**

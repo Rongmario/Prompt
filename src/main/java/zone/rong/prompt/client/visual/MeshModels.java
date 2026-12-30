@@ -12,6 +12,7 @@ import java.util.List;
 
 import dev.engine_room.flywheel.api.material.CardinalLightingMode;
 import dev.engine_room.flywheel.api.material.Material;
+import dev.engine_room.flywheel.api.material.Transparency;
 import dev.engine_room.flywheel.api.model.Model;
 import dev.engine_room.flywheel.api.vertex.MutableVertexList;
 import dev.engine_room.flywheel.lib.material.CutoutShaders;
@@ -37,7 +38,7 @@ final class MeshModels {
     private static final RendererReloadCache<Key, Model> CACHE = new RendererReloadCache<>(MeshModels::create);
 
     record Key(SuperByteBuffer model, @Nullable ModelBuffer.UvShift uvShift, ResourceLocation texture,
-               boolean diffuse) {}
+               boolean diffuse, boolean item) {}
 
     private MeshModels() {}
 
@@ -62,7 +63,7 @@ final class MeshModels {
                 if (key.uvShift() != null) {
                     shift(quads, count, key.uvShift());
                 }
-                meshes.add(new Model.ConfiguredMesh(material(key.texture(), shaded), new Quads(quads, count / STRIDE)));
+                meshes.add(new Model.ConfiguredMesh(material(key, shaded), new Quads(quads, count / STRIDE)));
             }
         }
         return new SimpleModel(meshes);
@@ -77,12 +78,16 @@ final class MeshModels {
         }
     }
 
-    private static Material material(ResourceLocation texture, boolean shaded) {
+    /** Items are lit, blended and sampled the way {@code RenderItem} draws them. */
+    private static Material material(Key key, boolean shaded) {
+        ResourceLocation texture = key.texture();
+        CardinalLightingMode lighting = key.item() ? CardinalLightingMode.ENTITY : CardinalLightingMode.CHUNK;
         return SimpleMaterial.builder()
             .cutout(CutoutShaders.ONE_TENTH)
             .texture(texture)
-            .mipmap(TextureMap.LOCATION_BLOCKS_TEXTURE.equals(texture))
-            .cardinalLightingMode(shaded ? CardinalLightingMode.CHUNK : CardinalLightingMode.OFF)
+            .mipmap(!key.item() && TextureMap.LOCATION_BLOCKS_TEXTURE.equals(texture))
+            .transparency(key.item() ? Transparency.TRANSLUCENT : Transparency.OPAQUE)
+            .cardinalLightingMode(shaded ? lighting : CardinalLightingMode.OFF)
             .ambientOcclusion(false)
             .useOverlay(false)
             .build();

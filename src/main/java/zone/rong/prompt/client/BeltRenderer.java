@@ -5,15 +5,15 @@
 
 package zone.rong.prompt.client;
 
-import java.nio.FloatBuffer;
 import java.util.Random;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.WorldVertexBufferUploader;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.item.EnumDyeColor;
@@ -25,8 +25,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.lwjgl.BufferUtils;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
@@ -59,9 +60,10 @@ import zone.rong.prompt.content.logistics.box.PackageItem;
 @SideOnly(Side.CLIENT)
 public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {
 
-    private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
-
     private static final ResourceLocation SHADOW = new ResourceLocation("textures/misc/shadow.png");
+    private static final BufferBuilder SHADOWS = new BufferBuilder(0x400);
+    private static final WorldVertexBufferUploader UPLOADER = new WorldVertexBufferUploader();
+    private static final Vector3f CORNER = new Vector3f();
 
     @Override
     public void render(BeltBlockEntity blockEntity, float partialTick, PoseStack pose,
@@ -230,10 +232,17 @@ public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {
         RenderHelper.enableStandardItemLighting();
         GlStateManager.enableRescaleNormal();
 
+        float lightmapX = OpenGlHelper.lastBrightnessX;
+        float lightmapY = OpenGlHelper.lastBrightnessY;
+        SHADOWS.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+
         for (TransportedItemStack transported : inventory.getTransportedItems()) {
             this.renderItem(blockEntity, partialTick, pose, transported, beltFacing, slope, verticality,
                 slopeAlongX, directionX, directionZ);
         }
+
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightmapX, lightmapY);
+        drawShadows();
 
         GlStateManager.disableRescaleNormal();
         RenderHelper.disableStandardItemLighting();
@@ -295,7 +304,7 @@ public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {
         pose.pushPose();
         tilt(pose, slopeAlongX, slopeAngle);
         pose.translate(0.0F, -1.0F / 8.0F + 0.005F, 0.0F);
-        drawShadow(pose);
+        addShadow(pose);
         pose.popPose();
         if (!upright) {
             tilt(pose, slopeAlongX, slopeAngle);
@@ -348,27 +357,32 @@ public final class BeltRenderer extends BlockEntityRenderer<BeltBlockEntity> {
         }
     }
 
-    /** The soft round shadow vanilla puts under entities. */
-    private static void drawShadow(PoseStack pose) {
-        MATRIX.clear();
-        pose.last().pose().get(MATRIX);
-        GlStateManager.pushMatrix();
-        GlStateManager.multMatrix(MATRIX);
-        GlStateManager.disableLighting();
-        GlStateManager.enableBlend();
-        GlStateManager.depthMask(false);
-        Minecraft.getMinecraft().getTextureManager().bindTexture(SHADOW);
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        builder.pos(-0.2D, 0, -0.2D).tex(0, 0).color(1, 1, 1, 0.375F).endVertex();
-        builder.pos(-0.2D, 0, 0.2D).tex(0, 1).color(1, 1, 1, 0.375F).endVertex();
-        builder.pos(0.2D, 0, 0.2D).tex(1, 1).color(1, 1, 1, 0.375F).endVertex();
-        builder.pos(0.2D, 0, -0.2D).tex(1, 0).color(1, 1, 1, 0.375F).endVertex();
-        Tessellator.getInstance().draw();
-        GlStateManager.depthMask(true);
-        GlStateManager.disableBlend();
-        GlStateManager.enableLighting();
-        GlStateManager.popMatrix();
+    /** The soft round shadow vanilla puts under entities, one quad of the batch a belt draws. */
+    private static void addShadow(PoseStack pose) {
+        Matrix4f matrix = pose.last().pose();
+        shadowCorner(matrix, -0.2F, -0.2F, 0, 0);
+        shadowCorner(matrix, -0.2F, 0.2F, 0, 1);
+        shadowCorner(matrix, 0.2F, 0.2F, 1, 1);
+        shadowCorner(matrix, 0.2F, -0.2F, 1, 0);
+    }
+
+    private static void shadowCorner(Matrix4f matrix, float x, float z, float u, float v) {
+        matrix.transformPosition(x, 0, z, CORNER);
+        SHADOWS.pos(CORNER.x, CORNER.y, CORNER.z).tex(u, v).color(1, 1, 1, 0.375F).endVertex();
+    }
+
+    private static void drawShadows() {
+        SHADOWS.finishDrawing();
+        if (SHADOWS.getVertexCount() > 0) {
+            GlStateManager.disableLighting();
+            GlStateManager.enableBlend();
+            GlStateManager.depthMask(false);
+            Minecraft.getMinecraft().getTextureManager().bindTexture(SHADOW);
+            UPLOADER.draw(SHADOWS);
+            GlStateManager.depthMask(true);
+            GlStateManager.disableBlend();
+            GlStateManager.enableLighting();
+        }
     }
 
     private static float radians(float degrees) {

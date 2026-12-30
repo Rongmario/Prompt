@@ -13,6 +13,7 @@ import org.joml.Quaternionf;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SuperByteBuffer;
 import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.backport.render.VertexConsumer;
 import zone.rong.prompt.content.trains.track.BezierConnection;
@@ -29,18 +30,33 @@ public final class TrackRenderer extends BlockEntityRenderer<TrackBlockEntity> {
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
         VertexConsumer consumer = buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT);
         for (BezierConnection curve : track.getConnections().values()) {
-            if (curve.primary) {
-                renderCurve(track, curve, pose, consumer);
-                if (curve.girder) {
-                    renderGirder(track, curve, pose, consumer);
-                }
+            curve(curve, pose, (model, lit) -> model.light(track.getWorld().getCombinedLight(lit, 0))
+                .renderInto(pose, consumer));
+        }
+    }
+
+    /** One model of a curve, to be drawn under the pose as it stands at the call. */
+    @FunctionalInterface
+    public interface Piece {
+
+        /**
+         * @param lit the block whose light the model takes
+         */
+        void draw(SuperByteBuffer model, BlockPos lit);
+    }
+
+    /** Walks everything a curve is drawn from, under a pose at its first block. */
+    public static void curve(BezierConnection curve, PoseStack pose, Piece piece) {
+        if (curve.primary) {
+            renderCurve(curve, pose, piece);
+            if (curve.girder) {
+                renderGirder(curve, pose, piece);
             }
         }
     }
 
     /** A girder under each rail, a beam with a cap above and below it. */
-    private static void renderGirder(TrackBlockEntity track, BezierConnection curve, PoseStack pose,
-                                     VertexConsumer consumer) {
+    private static void renderGirder(BezierConnection curve, PoseStack pose, Piece piece) {
         BlockPos origin = curve.positions.first();
         Vec3d[][] previous = null;
         for (BezierConnection.Segment segment : curve) {
@@ -53,8 +69,7 @@ public final class TrackRenderer extends BlockEntityRenderer<TrackBlockEntity> {
                 ends[rail] = new Vec3d[] { top.add(bottom).scale(0.5D), top, bottom };
             }
             if (previous != null) {
-                int light = track.getWorld().getCombinedLight(
-                    origin.add(new BlockPos(ends[0][0].add(ends[1][0]).scale(0.5D))), 0);
+                BlockPos lit = origin.add(new BlockPos(ends[0][0].add(ends[1][0]).scale(0.5D)));
                 float stretch = segment.index() == curve.getSegmentCount() ? 2.3F : 2.2F;
                 // Neighbouring pieces overlap, so every other one sits a hair higher.
                 float lift = 2 / 16.0F + (segment.index() % 2 == 0 ? 1 : -1) / 2048.0F - 1 / 1024.0F;
@@ -65,11 +80,9 @@ public final class TrackRenderer extends BlockEntityRenderer<TrackBlockEntity> {
                         orient(pose, previous[rail][part], segment.normal(), along);
                         pose.translate(0, lift, -1 / 32.0F);
                         pose.scale(1, 1, (float) along.length() * stretch);
-                        SuperByteBufferCache.partial(part == 0 ? AllPartialModels.GIRDER_SEGMENT_MIDDLE
+                        piece.draw(SuperByteBufferCache.partial(part == 0 ? AllPartialModels.GIRDER_SEGMENT_MIDDLE
                                 : part == 1 ? AllPartialModels.GIRDER_SEGMENT_TOP
-                                : AllPartialModels.GIRDER_SEGMENT_BOTTOM)
-                            .light(light)
-                            .renderInto(pose, consumer);
+                                : AllPartialModels.GIRDER_SEGMENT_BOTTOM), lit);
                         pose.popPose();
                     }
                 }
@@ -78,8 +91,7 @@ public final class TrackRenderer extends BlockEntityRenderer<TrackBlockEntity> {
         }
     }
 
-    private static void renderCurve(TrackBlockEntity track, BezierConnection curve, PoseStack pose,
-                                    VertexConsumer consumer) {
+    private static void renderCurve(BezierConnection curve, PoseStack pose, Piece piece) {
         BlockPos origin = curve.positions.first();
         Vec3d[] previous = null;
         for (BezierConnection.Segment segment : curve) {
@@ -90,14 +102,12 @@ public final class TrackRenderer extends BlockEntityRenderer<TrackBlockEntity> {
             if (previous != null) {
                 Vec3d middle = rails[0].add(rails[1]).scale(0.5D);
                 Vec3d previousMiddle = previous[0].add(previous[1]).scale(0.5D);
-                int light = track.getWorld().getCombinedLight(origin.add(new BlockPos(middle)), 0);
+                BlockPos lit = origin.add(new BlockPos(middle));
 
                 pose.pushPose();
                 orient(pose, previousMiddle, segment.normal(), middle.subtract(previousMiddle));
                 pose.translate(-0.5F, -2 / 16.0F - 1 / 256.0F, 0);
-                SuperByteBufferCache.partial(AllPartialModels.TRACK_TIE)
-                    .light(light)
-                    .renderInto(pose, consumer);
+                piece.draw(SuperByteBufferCache.partial(AllPartialModels.TRACK_TIE), lit);
                 pose.popPose();
 
                 float stretch = segment.index() == curve.getSegmentCount() ? 2.2F : 2.1F;
@@ -107,11 +117,9 @@ public final class TrackRenderer extends BlockEntityRenderer<TrackBlockEntity> {
                     orient(pose, previous[rail], segment.normal(), along);
                     pose.translate(0, -2 / 16.0F - 1 / 256.0F, -1 / 32.0F);
                     pose.scale(1, 1, (float) along.length() * stretch);
-                    SuperByteBufferCache.partial(rail == 0
-                            ? AllPartialModels.TRACK_SEGMENT_LEFT
-                            : AllPartialModels.TRACK_SEGMENT_RIGHT)
-                        .light(light)
-                        .renderInto(pose, consumer);
+                    piece.draw(SuperByteBufferCache.partial(rail == 0
+                        ? AllPartialModels.TRACK_SEGMENT_LEFT
+                        : AllPartialModels.TRACK_SEGMENT_RIGHT), lit);
                     pose.popPose();
                 }
             }

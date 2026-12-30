@@ -83,7 +83,7 @@ public final class ModelBuffer {
         ResourceLocation texture = InstancedModels.isRecording() && (uvShift == null || snapped != null)
             ? consumer.instancingTexture() : null;
         if (texture != null && InstancedModels.record(SuperByteBufferCache.model(model), snapped, texture, true,
-            pose.last().pose(), tint >> 16 & 0xFF, tint >> 8 & 0xFF, tint & 0xFF, tint >>> 24, packedLight)) {
+            false, pose.last().pose(), tint >> 16 & 0xFF, tint >> 8 & 0xFF, tint & 0xFF, tint >>> 24, packedLight)) {
             return;
         }
 

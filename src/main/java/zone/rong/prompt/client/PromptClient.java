@@ -43,6 +43,7 @@ import zone.rong.prompt.content.logistics.packagePort.postbox.PostboxBlockEntity
 import zone.rong.prompt.content.logistics.packagePort.frogport.FrogportBlockEntity;
 import zone.rong.prompt.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import zone.rong.prompt.content.processing.burner.BlazeBurnerBlockEntity;
+import zone.rong.prompt.content.contraptions.AbstractContraptionEntity;
 import zone.rong.prompt.content.contraptions.actors.contraptionControls.ContraptionControlsBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableFluidInterfaceBlockEntity;
 import zone.rong.prompt.content.contraptions.actors.psi.PortableStorageInterfaceBlockEntity;
@@ -99,6 +100,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import zone.rong.prompt.client.visual.InstancedRendering;
+import zone.rong.prompt.client.visual.LightSync;
 import zone.rong.prompt.AllBlocks;
 import zone.rong.prompt.AllFluids;
 import zone.rong.prompt.backport.animation.AnimationTickHolder;
@@ -349,7 +351,8 @@ public final class PromptClient {
         RenderingRegistry.registerEntityRenderingHandler(BlueprintEntity.class,
             BlueprintRenderer::new);
 
-        BlockEntityRenderers.register(SimpleKineticBlockEntity.class, new SimpleKineticRenderer());
+        SimpleKineticRenderer simpleKinetic = new SimpleKineticRenderer();
+        BlockEntityRenderers.register(SimpleKineticBlockEntity.class, simpleKinetic);
         ShaftHalvesRenderer shaftHalves = new ShaftHalvesRenderer();
         BlockEntityRenderers.register(CreativeMotorBlockEntity.class, shaftHalves);
         BlockEntityRenderers.register(GearboxBlockEntity.class, shaftHalves);
@@ -418,18 +421,34 @@ public final class PromptClient {
             new BogeyBlockEntityRenderer());
 
         InstancedRendering.register();
+        // These draw only models that turn or stand still, so the backend needs no renderer for them.
+        InstancedRendering.visualize(SimpleKineticBlockEntity.class, simpleKinetic);
+        List.of(CreativeMotorBlockEntity.class, GearboxBlockEntity.class, ClutchBlockEntity.class,
+            GearshiftBlockEntity.class, SequencedGearshiftBlockEntity.class)
+            .forEach(type -> InstancedRendering.visualize(type, shaftHalves));
+        List.of(ChainDriveBlockEntity.class, ChainGearshiftBlockEntity.class)
+            .forEach(type -> InstancedRendering.visualize(type, shaft));
+        List.of(GantryShaftBlockEntity.class, PoweredShaftBlockEntity.class, TurntableBlockEntity.class)
+            .forEach(type -> InstancedRendering.visualize(type, wholeBlock));
+        InstancedRendering.visualize(DrillBlockEntity.class, DrillRenderer::parts, false);
+        InstancedRendering.visualize(MillstoneBlockEntity.class, MillstoneRenderer::parts, false);
+        InstancedRendering.visualize(EncasedFanBlockEntity.class, EncasedFanRenderer::parts, false);
 
-        EntityRenderers.register(ControlledContraptionEntity.class,
-            new ControlledContraptionEntityRenderer());
-        EntityRenderers.register(OrientedContraptionEntity.class,
+        registerContraption(ControlledContraptionEntity.class, new ControlledContraptionEntityRenderer());
+        registerContraption(OrientedContraptionEntity.class,
             new OrientedContraptionEntityRenderer<OrientedContraptionEntity>());
         // A carriage turns about two axes like any oriented structure; its train, not a vehicle,
         // is what put it there.
-        EntityRenderers.register(CarriageContraptionEntity.class,
-            new CarriageContraptionEntityRenderer());
+        registerContraption(CarriageContraptionEntity.class, new CarriageContraptionEntityRenderer());
         // Nothing to turn, so the shared renderer draws it where the shaft put it.
-        EntityRenderers.register(GantryContraptionEntity.class,
+        registerContraption(GantryContraptionEntity.class,
             new ContraptionEntityRenderer<GantryContraptionEntity>());
+    }
+
+    private static <T extends AbstractContraptionEntity> void registerContraption(
+        Class<T> type, ContraptionEntityRenderer<? super T> renderer) {
+        EntityRenderers.register(type, renderer);
+        InstancedRendering.visualize(type, renderer);
     }
 
     /**
@@ -682,6 +701,7 @@ public final class PromptClient {
             SchematicHandler.clear();
             SchematicQuillHandler.clear();
             event.getWorld().addEventListener(new DestroyEffects());
+            event.getWorld().addEventListener(new LightSync(event.getWorld()));
         }
     }
 

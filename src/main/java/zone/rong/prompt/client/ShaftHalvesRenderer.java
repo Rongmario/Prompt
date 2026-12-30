@@ -9,9 +9,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import zone.rong.prompt.backport.render.PoseStack;
 import zone.rong.prompt.backport.render.SuperByteBufferCache;
-import zone.rong.prompt.backport.render.VertexConsumer;
 import zone.rong.prompt.content.kinetics.base.IRotate;
 import zone.rong.prompt.content.kinetics.base.KineticBlockEntity;
 import zone.rong.prompt.content.kinetics.gearbox.GearboxBlockEntity;
@@ -22,18 +20,15 @@ import zone.rong.prompt.content.kinetics.transmission.SplitShaftBlockEntity;
 public final class ShaftHalvesRenderer extends KineticBlockEntityRenderer<KineticBlockEntity> {
 
     @Override
-    protected void renderSafe(KineticBlockEntity blockEntity, IBlockState state, float partialTick,
-                              PoseStack pose, VertexConsumer consumer, int packedLight) {
+    public void parts(KineticBlockEntity blockEntity, IBlockState state, KineticParts parts) {
         IRotate block = (IRotate) state.getBlock();
         for (EnumFacing face : EnumFacing.VALUES) {
             if (!block.hasShaftTowards(blockEntity.getWorld(), blockEntity.getPos(), state, face)) {
                 continue;
             }
             EnumFacing.Axis axis = face.getAxis();
-            float angle = angle(partialTick, blockEntity.getSpeed() * modifier(blockEntity, face))
-                + shaftOffset(blockEntity, axis);
-            renderRotating(SuperByteBufferCache.partialFacing(AllPartialModels.SHAFT_HALF, face),
-                blockEntity, axis, angle, pose, consumer, packedLight);
+            parts.turning(SuperByteBufferCache.partialFacing(AllPartialModels.SHAFT_HALF, face), axis,
+                blockEntity.getSpeed() * modifier(blockEntity, face), shaftOffset(blockEntity, axis));
         }
     }
 

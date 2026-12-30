@@ -5,9 +5,6 @@
 
 package zone.rong.prompt.backport.render;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockRendererDispatcher;
@@ -21,6 +18,8 @@ import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * A whole structure's chunk geometry, baked once and re-emitted under one transform. What
@@ -37,17 +36,21 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class StructureBuffer {
 
-    /** {@code DefaultVertexFormats.BLOCK}: 3 floats, 4 bytes, 2 floats, 2 shorts. */
-    private static final int STRIDE = 28;
-    private static final int COLOUR_OFFSET = 12;
-    private static final int UV_OFFSET = 16;
-    private static final int LIGHT_OFFSET = 24;
+    /** Ints per vertex in {@code DefaultVertexFormats.BLOCK}: position, colour, uv and lightmap. */
+    private static final int STRIDE = 7;
+    private static final int COLOUR = 3;
+    private static final int U = 4;
+    private static final int V = 5;
+    private static final int LIGHT = 6;
 
-    private final byte[] data;
+    private final int[] data;
+    /** A copy of {@link #data} whose positions and light each emit overwrites. */
+    private final int[] moved;
     private final int vertexCount;
 
-    private StructureBuffer(byte[] data, int vertexCount) {
+    private StructureBuffer(int[] data, int vertexCount) {
         this.data = data;
+        this.moved = data.clone();
         this.vertexCount = vertexCount;
     }
 
@@ -90,12 +93,8 @@ public final class StructureBuffer {
         builder.finishDrawing();
 
         int vertexCount = builder.getVertexCount();
-        byte[] data = new byte[vertexCount * STRIDE];
-        ByteBuffer bytes = builder.getByteBuffer();
-        bytes.position(0);
-        bytes.limit(data.length);
-        bytes.get(data);
-        bytes.clear();
+        int[] data = new int[vertexCount * STRIDE];
+        builder.getByteBuffer().asIntBuffer().get(data);
 
         return new StructureBuffer(data, vertexCount);
     }
@@ -108,6 +107,11 @@ public final class StructureBuffer {
         return this.vertexCount;
     }
 
+    /** Seven ints a vertex in the block format. Not to be written to. */
+    public int[] vertexData() {
+        return this.data;
+    }
+
     /**
      * Writes every baked vertex through the transform.
      *
@@ -118,37 +122,47 @@ public final class StructureBuffer {
         if (this.isEmpty()) {
             return;
         }
+        if (out instanceof BufferBuilderConsumer buffer && this.append(pose.last().pose(), buffer, probe)) {
+            return;
+        }
 
-        ByteBuffer bytes = ByteBuffer.wrap(this.data).order(ByteOrder.nativeOrder());
         VertexConsumer transformed = VertexConsumer.transformed(out, pose.last());
 
-        for (int vertex = 0; vertex < this.vertexCount; vertex++) {
-            int base = vertex * STRIDE;
-            float x = bytes.getFloat(base);
-            float y = bytes.getFloat(base + 4);
-            float z = bytes.getFloat(base + 8);
-
+        for (int base = 0; base < this.data.length; base += STRIDE) {
+            float x = Float.intBitsToFloat(this.data[base]);
+            float y = Float.intBitsToFloat(this.data[base + 1]);
+            float z = Float.intBitsToFloat(this.data[base + 2]);
             // Vanilla writes the colour as little endian RGBA bytes.
-            int red = bytes.get(base + COLOUR_OFFSET) & 0xFF;
-            int green = bytes.get(base + COLOUR_OFFSET + 1) & 0xFF;
-            int blue = bytes.get(base + COLOUR_OFFSET + 2) & 0xFF;
-            int alpha = bytes.get(base + COLOUR_OFFSET + 3) & 0xFF;
-
-            float u = bytes.getFloat(base + UV_OFFSET);
-            float v = bytes.getFloat(base + UV_OFFSET + 4);
-
-            // The lightmap element is two shorts, which recombine into the packing a consumer
-            // takes.
-            int baked = (bytes.getShort(base + LIGHT_OFFSET) & 0xFFFF) << 16
-                | bytes.getShort(base + LIGHT_OFFSET + 2) & 0xFFFF;
+            int colour = this.data[base + COLOUR];
 
             // No normal: DefaultVertexFormats.BLOCK declares none, and the shading is already in
             // the colour the bake wrote.
             transformed.addVertex(x, y, z)
-                .setColor(red, green, blue, alpha)
-                .setUv(u, v)
-                .setLight(probe.light(x, y, z, baked));
+                .setColor(colour & 0xFF, colour >> 8 & 0xFF, colour >> 16 & 0xFF, colour >>> 24)
+                .setUv(Float.intBitsToFloat(this.data[base + U]), Float.intBitsToFloat(this.data[base + V]))
+                .setLight(probe.light(x, y, z, this.bakedLight(base)));
         }
+    }
+
+    /** The same vertices written as one block, for a buffer that takes this layout as it stands. */
+    private boolean append(Matrix4f transform, BufferBuilderConsumer out, LightProbe probe) {
+        Vector3f position = new Vector3f();
+        for (int base = 0; base < this.data.length; base += STRIDE) {
+            float x = Float.intBitsToFloat(this.data[base]);
+            float y = Float.intBitsToFloat(this.data[base + 1]);
+            float z = Float.intBitsToFloat(this.data[base + 2]);
+            transform.transformPosition(x, y, z, position);
+            this.moved[base] = Float.floatToRawIntBits(position.x);
+            this.moved[base + 1] = Float.floatToRawIntBits(position.y);
+            this.moved[base + 2] = Float.floatToRawIntBits(position.z);
+            this.moved[base + LIGHT] = probe.light(x, y, z, this.bakedLight(base));
+        }
+        return out.append(DefaultVertexFormats.BLOCK, this.moved);
+    }
+
+    /** The lightmap element's two shorts, recombined in the order a probe has always been given. */
+    private int bakedLight(int base) {
+        return Integer.rotateLeft(this.data[base + LIGHT], 16);
     }
 
     /**

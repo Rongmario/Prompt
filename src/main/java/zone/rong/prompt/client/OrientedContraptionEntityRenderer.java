@@ -27,7 +27,7 @@ public class OrientedContraptionEntityRenderer<T extends OrientedContraptionEnti
     extends ContraptionEntityRenderer<T> {
 
     @Override
-    protected void applyLocalTransforms(T entity, PoseStack pose, float partialTick) {
+    public void applyLocalTransforms(T entity, PoseStack pose, float partialTick) {
         pose.translate(-0.5F, 0.0F, -0.5F);
 
         Entity vehicle = entity.getRidingEntity();

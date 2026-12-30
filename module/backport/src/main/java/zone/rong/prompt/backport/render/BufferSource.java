@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -41,6 +42,7 @@ public final class BufferSource implements MultiBufferSource {
     private final WorldVertexBufferUploader uploader = new WorldVertexBufferUploader();
     private final Map<RenderType, Batch> batches = new Object2ObjectLinkedOpenHashMap<>();
     private final List<Batch> ordered = new ArrayList<>();
+    private final Function<RenderType, Batch> newBatch = Batch::new;
 
     private double sortX;
     private double sortY;
@@ -58,7 +60,7 @@ public final class BufferSource implements MultiBufferSource {
 
     @Override
     public VertexConsumer getBuffer(RenderType type) {
-        Batch batch = this.batches.computeIfAbsent(type, Batch::new);
+        Batch batch = this.batches.computeIfAbsent(type, this.newBatch);
         batch.begin();
         return batch.consumer;
     }

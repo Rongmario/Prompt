@@ -22,6 +22,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.joml.Quaternionf;
 import org.lwjgl.BufferUtils;
+import zone.rong.prompt.backport.render.InstancedItems;
 import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
@@ -145,6 +146,9 @@ public final class DepotRenderer extends BlockEntityRenderer<DepotBlockEntity> {
     }
 
     static void drawItem(PoseStack pose, ItemStack stack, int packedLight) {
+        if (InstancedItems.record(stack, ItemCameraTransforms.TransformType.FIXED, pose, packedLight)) {
+            return;
+        }
         MATRIX.clear();
         pose.last().pose().get(MATRIX);
 

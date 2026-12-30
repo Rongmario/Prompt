@@ -12,9 +12,14 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.BufferUtils;
 import java.nio.FloatBuffer;
+import java.util.Collection;
 import java.util.HashMap;
+import org.joml.Matrix4f;
+import zone.rong.prompt.backport.render.InstancedModels;
 import java.util.Map;
 import java.util.WeakHashMap;
+import dev.engine_room.flywheel.api.visualization.VisualizationManager;
+import zone.rong.prompt.client.visual.InstancedRendering;
 
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -84,17 +89,15 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
             return;
         }
 
-        Baked baked = CACHE.get(contraption);
-        if (baked == null || baked.revision != contraption.getRevision()) {
-            baked = bake(entity.world, contraption);
-            CACHE.put(contraption, baked);
-        }
+        Baked baked = baked(entity.world, contraption);
 
         pose.pushPose();
         this.applyLocalTransforms(entity, pose, partialTick);
 
         LightProbeFor probe = new LightProbeFor(entity, partialTick);
-        baked.opaque.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), probe);
+        if (!VisualizationManager.supportsVisualization(entity.world) || !InstancedRendering.draws(baked.opaque)) {
+            baked.opaque.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), probe);
+        }
         baked.translucent.emit(pose, buffer.getBuffer(PromptRenderTypes.BLOCK_TRANSLUCENT_LIT), probe);
         baked.showStorage(contraption.getStorage());
         this.renderBlockEntities(entity, baked, partialTick, pose, buffer, probe);
@@ -103,11 +106,30 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
         pose.popPose();
     }
 
+    /** The solid geometry of a contraption's structure, as last baked. */
+    public StructureBuffer solidStructure(T entity) {
+        return baked(entity.world, entity.getContraption()).opaque;
+    }
+
+    /** The block entities the last bake built, keyed by where they sit in the structure. */
+    public Collection<TileEntity> carriedBlockEntities(T entity) {
+        return baked(entity.world, entity.getContraption()).blockEntities.values();
+    }
+
+    private static Baked baked(World world, Contraption contraption) {
+        Baked baked = CACHE.get(contraption);
+        if (baked == null || baked.revision != contraption.getRevision()) {
+            baked = bake(world, contraption);
+            CACHE.put(contraption, baked);
+        }
+        return baked;
+    }
+
     /**
      * How far the structure has turned, applied to the pose before its blocks are emitted. The base
      * contraption does not turn, so this does nothing.
      */
-    protected void applyLocalTransforms(T entity, PoseStack pose, float partialTick) {}
+    public void applyLocalTransforms(T entity, PoseStack pose, float partialTick) {}
 
     /** Lets a structure move one of its block entities just before it is drawn. */
     protected void poseBlockEntity(T entity, BlockPos local, TileEntity blockEntity,
@@ -124,6 +146,7 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
      */
     private void renderBlockEntities(T entity, Baked baked, float partialTick, PoseStack pose,
                                      MultiBufferSource buffer, LightProbeFor probe) {
+        Matrix4f structure = new Matrix4f(pose.last().pose());
         for (Map.Entry<BlockPos, TileEntity> entry : baked.blockEntities.entrySet()) {
             TileEntity blockEntity = entry.getValue();
             BlockEntityRenderer<TileEntity> renderer = BlockEntityRenderers.rendererFor(blockEntity);
@@ -136,12 +159,17 @@ public class ContraptionEntityRenderer<T extends AbstractContraptionEntity>
             BlockPos local = entry.getKey();
             int light = probe.light(local.getX(), local.getY(), local.getZ(), 0);
 
+            if (InstancedRendering.draws(blockEntity)) {
+                continue;
+            }
             pose.pushPose();
             pose.translate(local.getX(), local.getY(), local.getZ());
             this.poseBlockEntity(entity, local, blockEntity, pose, partialTick);
             if (renderer != null) {
+                InstancedModels.beginCarried(blockEntity, structure, local);
                 renderer.render(blockEntity, partialTick, pose, buffer, light,
                     OverlayTexture.NO_OVERLAY);
+                InstancedModels.end();
             } else {
                 renderImmediately(special, blockEntity, partialTick, pose, light);
             }

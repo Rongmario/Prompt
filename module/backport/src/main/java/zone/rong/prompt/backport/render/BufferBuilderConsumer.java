@@ -119,6 +119,19 @@ public final class BufferBuilderConsumer implements VertexConsumer {
     }
 
     /**
+     * Appends whole vertices already laid out as {@code layout}, which skips the per element
+     * writes. Returns false when this buffer takes another format.
+     */
+    boolean append(VertexFormat layout, int[] vertexData) {
+        if (!this.format.equals(layout)) {
+            return false;
+        }
+        this.flush();
+        this.builder.addVertexData(vertexData);
+        return true;
+    }
+
+    /**
      * Writes any staged vertex. Called for you when the next vertex starts, and has to be called
      * once more before the buffer is drawn.
      */

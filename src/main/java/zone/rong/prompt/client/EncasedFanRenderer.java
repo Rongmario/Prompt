@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
@@ -49,6 +50,17 @@ public final class EncasedFanRenderer extends BlockEntityRenderer<EncasedFanBloc
         this.part(AllPartialModels.ENCASED_FAN_INNER, facing, axis,
             KineticBlockEntityRenderer.angle(partialTick, propellerSpeed(speed)),
             pose, buffer, inFront, packedOverlay);
+    }
+
+    /** What a visual draws in place of this renderer. */
+    public static void parts(EncasedFanBlockEntity blockEntity, IBlockState state, KineticParts parts) {
+        EnumFacing facing = state.getValue(DirectionalKineticBlock.FACING);
+        EnumFacing.Axis axis = facing.getAxis();
+        float speed = blockEntity.getSpeed();
+        parts.turning(SuperByteBufferCache.partialFacing(AllPartialModels.SHAFT_HALF, facing.getOpposite()), axis,
+            speed, KineticBlockEntityRenderer.angleOffset(blockEntity, axis), facing.getOpposite());
+        parts.turning(SuperByteBufferCache.partialFacing(AllPartialModels.ENCASED_FAN_INNER, facing.getOpposite()),
+            axis, propellerSpeed(speed), 0, facing);
     }
 
     private static float propellerSpeed(float speed) {

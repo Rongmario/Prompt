@@ -49,6 +49,15 @@ import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.LanguageManager;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.init.Blocks;
+import zone.rong.prompt.backport.render.StructureBuffer;
+import zone.rong.prompt.backport.render.BufferBuilderConsumer;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.world.WorldType;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.init.Biomes;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.BufferBuilder;
+import java.nio.IntBuffer;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -100,6 +109,7 @@ import zone.rong.prompt.client.AllPartialModels;
 import zone.rong.prompt.client.DrillRenderer;
 import zone.rong.prompt.client.EncasedFanRenderer;
 import zone.rong.prompt.client.KineticBlockEntityRenderer;
+import zone.rong.prompt.client.KineticParts;
 import zone.rong.prompt.client.PromptClient;
 import zone.rong.prompt.client.PromptRenderTypes;
 import zone.rong.prompt.client.lang.PromptLangLoader;
@@ -165,6 +175,7 @@ public final class ClientBaseCheck implements WorldCheck {
             try {
                 shading(this.clientFailures);
                 buffers(this.clientFailures);
+                structures(this.clientFailures);
                 spinning(this.clientFailures);
                 clock(this.clientFailures);
                 waterWheelWood(this.clientFailures);
@@ -419,6 +430,65 @@ public final class ClientBaseCheck implements WorldCheck {
         }
     }
 
+    /** A buffer that takes the block format gets the same bytes in one write as vertex by vertex. */
+    private static void structures(List<String> failures) {
+        List<BlockPos> blocks = List.of(new BlockPos(0, 0, 0), new BlockPos(1, 0, 0), new BlockPos(1, 1, 0));
+        IBlockState[] states = { Blocks.STONE.getDefaultState(), Blocks.GRASS.getDefaultState(),
+            Blocks.OAK_STAIRS.getDefaultState() };
+        IBlockAccess world = (IBlockAccess) Proxy.newProxyInstance(ClientBaseCheck.class.getClassLoader(),
+            new Class<?>[] { IBlockAccess.class }, (proxy, method, args) -> {
+                if (method.getReturnType() == IBlockState.class) {
+                    int i = blocks.indexOf(args[0]);
+                    return i < 0 ? Blocks.AIR.getDefaultState() : states[i];
+                }
+                if (method.getReturnType() == int.class) {
+                    return 0x500070;
+                }
+                if (method.getReturnType() == boolean.class) {
+                    return false;
+                }
+                if (method.getReturnType() == Biome.class) {
+                    return Biomes.PLAINS;
+                }
+                return method.getReturnType() == WorldType.class ? WorldType.DEFAULT : null;
+            });
+        StructureBuffer structure = StructureBuffer.bake(world, blocks, BlockRenderLayer.SOLID,
+            BlockRenderLayer.CUTOUT_MIPPED);
+        PoseStack pose = new PoseStack();
+        pose.translate(3.5F, -4, 5);
+        pose.mulPose(new Quaternionf().rotateY(0.4F).rotateX(1.1F));
+        StructureBuffer.LightProbe probe = (x, y, z, baked) -> baked + (int) x * 16 + ((int) y << 20);
+
+        BufferBuilder bulk = new BufferBuilder(0x100);
+        bulk.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+        BufferBuilderConsumer whole = new BufferBuilderConsumer(bulk);
+        BufferBuilder single = new BufferBuilder(0x100);
+        single.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+        BufferBuilderConsumer each = new BufferBuilderConsumer(single);
+        // Twice, because the second write starts past the buffer's beginning and reuses the scratch.
+        for (int i = 0; i < 2; i++) {
+            structure.emit(pose, whole, probe);
+            structure.emit(pose, VertexConsumer.transformed(each, new PoseStack().last()), probe);
+        }
+        whole.flush();
+        each.flush();
+
+        int ints = single.getVertexCount() * DefaultVertexFormats.BLOCK.getIntegerSize();
+        if (structure.isEmpty() || bulk.getVertexCount() != single.getVertexCount()) {
+            failures.add("a structure written whole has " + bulk.getVertexCount() + " vertices, not "
+                + single.getVertexCount());
+            return;
+        }
+        IntBuffer actual = bulk.getByteBuffer().asIntBuffer();
+        IntBuffer expected = single.getByteBuffer().asIntBuffer();
+        for (int i = 0; i < ints; i++) {
+            if (actual.get(i) != expected.get(i)) {
+                failures.add("a structure written whole differs at int " + i);
+                return;
+            }
+        }
+    }
+
     /** One block has full sky light, everything around it has none, and the buffer brings a lamp along. */
     private static void levelLight(SuperByteBuffer block, List<String> failures) {
         BlockPos lit = new BlockPos(-10, 64, 10);
@@ -461,6 +531,9 @@ public final class ClientBaseCheck implements WorldCheck {
             spun(AllPartialModels.DRILL_HEAD, facing.getAxis(),
                 KineticBlockEntityRenderer.angle(drill, 0.5F, 64), facing, pose, expected);
             drawn.compare("a drill facing " + facing, expected, failures);
+            Vertices listed = new Vertices();
+            DrillRenderer.parts(drill, drill.getBlockState(), turned(pose, listed));
+            listed.compare("the parts of a drill facing " + facing, drawn, failures);
 
             EncasedFanBlockEntity fan = new EncasedFanBlockEntity() {
 
@@ -483,7 +556,28 @@ public final class ClientBaseCheck implements WorldCheck {
             spun(AllPartialModels.ENCASED_FAN_INNER, facing.getAxis(),
                 KineticBlockEntityRenderer.angle(0.5F, 320), facing.getOpposite(), pose, fanExpected);
             fanDrawn.compare("a fan facing " + facing, fanExpected, failures);
+            Vertices fanListed = new Vertices();
+            EncasedFanRenderer.parts(fan, fan.getBlockState(), turned(pose, fanListed));
+            fanListed.compare("the parts of a fan facing " + facing, fanDrawn, failures);
         }
+    }
+
+    /** Draws the parts a visual is given at the angle its shader would hold them at. */
+    private static KineticParts turned(PoseStack pose, VertexConsumer out) {
+        return new KineticParts() {
+
+            @Override
+            public void turning(SuperByteBuffer model, EnumFacing.Axis axis, float speed, float offset) {
+                float degrees = KineticBlockEntityRenderer.angle(0.5F, speed) + offset;
+                model.rotateCentered((float) Math.toRadians(degrees), axis).light(0xF000F0).overlay(0)
+                    .renderInto(pose, out);
+            }
+
+            @Override
+            public void still(SuperByteBuffer model) {
+                model.light(0xF000F0).overlay(0).renderInto(pose, out);
+            }
+        };
     }
 
     private static void spun(PartialModel model, EnumFacing.Axis axis, float degrees, EnumFacing facing,

@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.backport.render;
 
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -24,23 +25,31 @@ import org.joml.Quaternionf;
 public final class SuperByteBufferCache {
 
     private static final Map<Object, SuperByteBuffer> BUFFERS = new HashMap<>();
+    // A block state hashes by walking its properties on every call, and equals only itself.
+    private static final Map<IBlockState, SuperByteBuffer> BLOCKS = new Reference2ObjectOpenHashMap<>();
 
     private SuperByteBufferCache() {}
 
     /** The model the block draws in the world, with the tint it has outside of any biome. */
     public static SuperByteBuffer block(IBlockState state) {
-        return BUFFERS.computeIfAbsent(state, key -> SuperByteBuffer.bake(
-            Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(state), state,
-            new PoseStack().last()));
+        SuperByteBuffer buffer = BLOCKS.get(state);
+        if (buffer == null) {
+            buffer = SuperByteBuffer.bake(
+                Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(state), state,
+                new PoseStack().last());
+            BLOCKS.put(state, buffer);
+        }
+        return buffer;
     }
 
     static SuperByteBuffer model(IBakedModel model) {
-        return BUFFERS.computeIfAbsent(model, key -> SuperByteBuffer.bake(model, null, new PoseStack().last()));
+        return BUFFERS.computeIfAbsent(model,
+            key -> SuperByteBuffer.bake((IBakedModel) key, null, new PoseStack().last()));
     }
 
     public static SuperByteBuffer partial(PartialModel partial) {
         return BUFFERS.computeIfAbsent(partial,
-            key -> SuperByteBuffer.bake(partial.get(), null, new PoseStack().last()));
+            key -> SuperByteBuffer.bake(((PartialModel) key).get(), null, new PoseStack().last()));
     }
 
     /** A model authored pointing south, turned to point the given way. */
@@ -67,6 +76,8 @@ public final class SuperByteBufferCache {
     /** Call once new models are baked, because a buffer keeps texture coordinates of the old atlas. */
     public static void invalidate() {
         BUFFERS.clear();
+        BLOCKS.clear();
+        InstancedItems.invalidate();
     }
 
     private record Faced(PartialModel partial, EnumFacing facing, float tilt) {}

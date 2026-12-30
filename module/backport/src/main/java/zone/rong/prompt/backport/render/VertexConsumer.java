@@ -46,7 +46,8 @@ public interface VertexConsumer {
 
             @Override
             public VertexConsumer addVertex(float x, float y, float z) {
-                delegate.addVertex(pose.pose(), x, y, z);
+                pose.pose().transformPosition(x, y, z, this.scratch);
+                delegate.addVertex(this.scratch.x, this.scratch.y, this.scratch.z);
                 return this;
             }
 

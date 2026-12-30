@@ -7,6 +7,7 @@ package zone.rong.prompt.backport.render;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 import javax.annotation.Nullable;
 
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
@@ -79,6 +80,15 @@ public final class SuperByteBuffer {
      * @param transform baked into the vertices
      */
     static SuperByteBuffer bake(IBakedModel model, @Nullable IBlockState state, PoseStack.Pose transform) {
+        return bake(model, state, state == null ? index -> -1 : index -> Minecraft.getMinecraft().getBlockColors()
+            .colorMultiplier(state, null, null, index), transform);
+    }
+
+    /**
+     * @param tints the colour for a quad's tint index, as RGB
+     */
+    static SuperByteBuffer bake(IBakedModel model, @Nullable IBlockState state, IntUnaryOperator tints,
+                                PoseStack.Pose transform) {
         List<BakedQuad> quads = new ArrayList<>(model.getQuads(state, null, 0L));
         for (EnumFacing side : EnumFacing.values()) {
             quads.addAll(model.getQuads(state, side, 0L));
@@ -90,10 +100,7 @@ public final class SuperByteBuffer {
         for (int i = 0; i < shaded.length; i++) {
             BakedQuad quad = quads.get(i);
             shaded[i] = quad.shouldApplyDiffuseLighting();
-            int tint = state != null && quad.hasTintIndex()
-                ? Minecraft.getMinecraft().getBlockColors()
-                    .colorMultiplier(state, null, null, quad.getTintIndex())
-                : -1;
+            int tint = quad.hasTintIndex() ? tints.applyAsInt(quad.getTintIndex()) : -1;
 
             int start = i * VERTICES * STRIDE;
             System.arraycopy(quad.getVertexData(), 0, vertices, start, VERTICES * STRIDE);
@@ -138,7 +145,7 @@ public final class SuperByteBuffer {
         ModelBuffer.UvShift snapped = this.uvShift == null ? null : this.uvShift.snapped();
         ResourceLocation texture = InstancedModels.isRecording() && this.lightWorld == null
             && (this.uvShift == null || snapped != null) ? consumer.instancingTexture() : null;
-        if (texture != null && InstancedModels.record(this, snapped, texture, !this.disableDiffuse, this.positionMatrix,
+        if (texture != null && InstancedModels.record(this, snapped, texture, !this.disableDiffuse, false, this.positionMatrix,
             this.red, this.green, this.blue, this.alpha, this.packedLight)) {
             this.reset();
             return;

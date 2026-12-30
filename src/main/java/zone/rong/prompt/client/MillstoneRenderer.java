@@ -5,6 +5,7 @@
 
 package zone.rong.prompt.client;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -12,6 +13,7 @@ import zone.rong.prompt.backport.render.BlockEntityRenderer;
 import zone.rong.prompt.backport.render.ModelBuffer;
 import zone.rong.prompt.backport.render.MultiBufferSource;
 import zone.rong.prompt.backport.render.PoseStack;
+import zone.rong.prompt.backport.render.SuperByteBufferCache;
 import zone.rong.prompt.content.kinetics.millstone.MillstoneBlockEntity;
 
 /**
@@ -36,5 +38,14 @@ public final class MillstoneRenderer extends BlockEntityRenderer<MillstoneBlockE
         ModelBuffer.emit(AllPartialModels.MILLSTONE_COG.get(), pose,
             buffer.getBuffer(PromptRenderTypes.BLOCK_CUTOUT_LIT), packedLight, packedOverlay);
         pose.popPose();
+    }
+
+    /** What a visual draws in place of this renderer. */
+    public static void parts(MillstoneBlockEntity blockEntity, IBlockState state, KineticParts parts) {
+        float speed = blockEntity.getSpeed();
+        if (speed != 0) {
+            parts.turning(SuperByteBufferCache.partial(AllPartialModels.MILLSTONE_COG), EnumFacing.Axis.Y, speed,
+                KineticBlockEntityRenderer.angleOffset(blockEntity, EnumFacing.Axis.Y));
+        }
     }
 }
